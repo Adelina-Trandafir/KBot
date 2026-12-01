@@ -19,6 +19,8 @@ Partial Class KBotDataView
     Private _resizingColumn As KBotDataColumn
     Private _resizeStartX As Integer
     Private _resizeStartWidth As Integer
+    ' Slice AV02-05: -1 when the dragged edge is on the LEFT of the column being resized (percent mode).
+    Private _resizeDirection As Integer = 1
 
     ' ========================================================================
     ' SELECȚIE
@@ -540,9 +542,12 @@ Partial Class KBotDataView
             If HandleFilterIconMouseDown(e.Location) Then Return
 
             ' 1) Început de redimensionare pe marginea unei coloane din antet.
-            Dim resizeTarget As KBotDataColumn = HeaderResizeTarget(e.Location)
+            Dim k_direction As Integer = 1
+            Dim resizeTarget As KBotDataColumn = HeaderResizeTarget(e.Location, k_direction)
             If resizeTarget IsNot Nothing Then
                 _resizingColumn = resizeTarget
+                _resizeDirection = k_direction
+                BeginPercentResize()
                 _resizeStartX = e.X
                 ' Lățimea PICTATĂ, nu cea logică: tragerea se măsoară în pixeli de ecran (`e.X`),
                 ' deci reperul de pornire trebuie să fie în aceleași unități. Conversia înapoi la
@@ -570,7 +575,8 @@ Partial Class KBotDataView
                Not _editing AndAlso CanEdit(col.Key, rowIndex) Then
                 ' Slice 0094: a click on a combo cell's chevron also opens the list.
                 If BeginEdit(col.Key, rowIndex) Then
-                    If IsOnComboChevron(col, rowIndex, e.Location) Then
+                    ' Slice AV04-04: a pick-only combo opens from anywhere in its cell.
+                    If IsOnComboChevron(col, rowIndex, e.Location) OrElse (col.ColumnType = KBotColumnType.Combo AndAlso col.ComboSelectOnly) Then
                         editCombo.DroppedDown = True
                     ElseIf IsOnDateButton(col, rowIndex, e.Location) Then
                         ' A click on a date cell's calendar button also opens the calendar.
@@ -601,7 +607,7 @@ Partial Class KBotDataView
         If editCombo.Visible Then
             ' Slice 0094: the chevron opens / closes the list; elsewhere in the cell the text is
             ' selected, like a click on a text cell.
-            If IsOnComboChevron(col, _editRowIndex, pt) Then
+            If IsOnComboChevron(col, _editRowIndex, pt) OrElse col.ComboSelectOnly Then
                 editCombo.DroppedDown = Not editCombo.DroppedDown
             Else
                 editCombo.SelectAll()
@@ -628,11 +634,17 @@ Partial Class KBotDataView
                 ' operatorul și ce s-ar serializa). Se scrie deci lățimea nescalată — altfel, la
                 ' 150%, o coloană trasă la 300 px pe ecran s-ar ține minte ca 300 logici, adică
                 ' 450 pe ecran la următoarea așezare, și ar sări de sub cursor.
-                Dim nouaPx As Integer = _resizeStartWidth + (e.X - _resizeStartX)
-                _resizingColumn.Width = UnscaleX(nouaPx)
-                ' English (slice 0013): a manual drag pins this column — a ToContent pass must
-                ' not undo it. Fill/shrink still applies (via ResetColumnSizing to restore auto).
-                _resizingColumn.UserSized = True
+                Dim nouaPx As Integer = _resizeStartWidth + (e.X - _resizeStartX) * _resizeDirection
+                If UsesPercentWidths() Then
+                    ResizeInPercentMode(_resizingColumn, nouaPx)
+                Else
+                    ' Slice DGV0-04: the start width already holds the fill remainder, and the suspended pass will not clear it.
+                    _resizingColumn.LayoutExtraPx = 0
+                    _resizingColumn.Width = UnscaleX(nouaPx)
+                    ' English (slice 0013): a manual drag pins this column — a ToContent pass must
+                    ' not undo it. Fill/shrink still applies (via ResetColumnSizing to restore auto).
+                    _resizingColumn.UserSized = True
+                End If
                 LayoutChanged()
                 Return
             End If
@@ -705,7 +717,7 @@ Partial Class KBotDataView
         MyBase.OnMouseUp(e)
         Try
             If _resizingColumn IsNot Nothing Then
-                _resizingColumn = Nothing
+                EndColumnResize()
                 Return
             End If
 
@@ -730,6 +742,24 @@ Partial Class KBotDataView
         Catch ex As Exception
             GlobalErrorLog.Write("KBotDataView.OnMouseUp", ex)
         End Try
+    End Sub
+
+    ' Slice DGV0-04: the drag can end without a MouseUp (another window takes the mouse); the pass must not stay suspended.
+    Protected Overrides Sub OnMouseCaptureChanged(e As EventArgs)
+        MyBase.OnMouseCaptureChanged(e)
+        Try
+            If Not Capture Then EndColumnResize()
+        Catch ex As Exception
+            GlobalErrorLog.Write("KBotDataView.OnMouseCaptureChanged", ex)
+        End Try
+    End Sub
+
+    ' Slice DGV0-04: the one place a column drag ends. The layout pass suspended during the drag runs now.
+    Private Sub EndColumnResize()
+        If _resizingColumn Is Nothing Then Return
+        _resizingColumn = Nothing
+        _resizeStartPercentPx.Clear()
+        LayoutChanged()
     End Sub
 
     Protected Overrides Sub OnMouseDoubleClick(e As MouseEventArgs)
@@ -763,7 +793,15 @@ Partial Class KBotDataView
 
     ' Coloana a cărei margine dreaptă din antet e sub punct (toleranță ~4px), dacă e
     ' redimensionabilă. Nothing în rest.
-    Private Function HeaderResizeTarget(pt As Point) As KBotDataColumn
+    ' Slice AV02-05: in percent mode the edge may resize the column on its RIGHT; k_direction is then -1.
+    Private Function HeaderResizeTarget(pt As Point, Optional ByRef k_direction As Integer = 1) As KBotDataColumn
+        Dim k_target As KBotDataColumn = HeaderEdgeColumn(pt)
+        If k_target IsNot Nothing AndAlso UsesPercentWidths() Then k_target = PercentResizeColumn(k_target, k_direction)
+        Return If(k_target IsNot Nothing AndAlso k_target.Resizable, k_target, Nothing)
+    End Function
+
+    ' The column whose right edge, in the header, is under the point.
+    Private Function HeaderEdgeColumn(pt As Point) As KBotDataColumn
         ' Banda EFECTIVĂ: cu un titlu pe mai multe linii ea e mai înaltă, iar marginea trebuie să
         ' se poată apuca pe toată înălțimea ei, nu doar pe primii 30 de pixeli.
         If Not _showHeader OrElse pt.Y >= HeaderBandHeight() Then Return Nothing
@@ -771,13 +809,13 @@ Partial Class KBotDataView
 
         For Each cl In _frozenLayout
             Dim edge As Integer = cl.X + cl.Column.WidthPx
-            If Math.Abs(pt.X - edge) <= tol Then Return If(cl.Column.Resizable, cl.Column, Nothing)
+            If Math.Abs(pt.X - edge) <= tol Then Return cl.Column
         Next
 
         Dim hOffset As Integer = HScrollOffset()
         For Each cl In _scrollLayout
             Dim edge As Integer = _frozenBandWidth + cl.X + cl.Column.WidthPx - hOffset
-            If Math.Abs(pt.X - edge) <= tol Then Return If(cl.Column.Resizable, cl.Column, Nothing)
+            If Math.Abs(pt.X - edge) <= tol Then Return cl.Column
         Next
 
         Return Nothing

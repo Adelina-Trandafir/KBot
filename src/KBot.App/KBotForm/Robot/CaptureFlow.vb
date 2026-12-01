@@ -30,7 +30,7 @@ Friend NotInheritable Class CaptureFlow
 
     ''' <param name="k_reservationSessionOpen">
     ''' True when the angajament has reservation edits still kept (the watcher's memory): its
-    ''' pictures are then NOT offered for deletion, because the «DA» that takes the rows is yet to come.
+    ''' pictures are then NOT deleted, because the «DA» that takes the rows is yet to come.
     ''' </param>
     Friend Sub New(k_host As IShellHost, k_owner As IWin32Window, k_controller As ForexeController,
                    k_capturiApi As IForexeCapturiApi, k_reservationSessionOpen As Func(Of String, Boolean))
@@ -75,8 +75,8 @@ Friend NotInheritable Class CaptureFlow
     ''' The pictures waiting on disk for this angajament go to the server, each on the number
     ''' the page's marker named (the DDF revision for a reservation, the reception snapshot
     ''' for a reception). One that goes is taken off the disk. The ones that do not go are
-    ''' offered for deletion (operator, 28.09.2026 - the same question as for the signed PDFs
-    ''' that did not reach the server); «Nu» keeps them for the next download of the angajament.
+    ''' deleted too, without asking (operator, 01.12.2026, slice 0106-02): see
+    ''' <see cref="DeleteNotSent"/> for the ones that stay.
     ''' </summary>
     Friend Async Function SendAsync(cod As String, fel As String) As Task
         Const Sursa As String = "CaptureFlow.SendAsync"
@@ -148,24 +148,25 @@ Friend NotInheritable Class CaptureFlow
         If trimise > 0 Then
             _controller.SpuneStare($"{trimise} captură(i) din FOREXE au fost salvate pentru «{cod}».")
         End If
-        CapturiLog.Write(Sursa, $"«{cod}», {fel}: {trimise} trimise, {ramase.Count} rămase pe disc.",
+        CapturiLog.Write(Sursa, $"«{cod}», {fel}: {trimise} trimise, {ramase.Count} netrimise.",
                          If(ramase.Count > 0, KBotLogLevel.Warn, KBotLogLevel.Info))
-        If ramase.Count > 0 Then AskToDelete(cod, fel, ramase)
+        If ramase.Count > 0 Then DeleteNotSent(cod, fel, ramase)
     End Function
 
     ''' <summary>
-    ''' Asks whether to delete the pictures that did not reach the server. A reservation
-    ''' session still being worked on is NOT asked about: its «before» picture waits for the
-    ''' number the first save reserves, and its rows are not in K-BOT until «DA» - deleting
-    ''' them now would take them out of the document.
+    ''' Deletes the pictures that did not reach the server; each one is written in
+    ''' <see cref="CapturiLog"/> with the reason it was not sent. A reservation session still
+    ''' being worked on is NOT touched: its «before» picture waits for the number the first
+    ''' save reserves, and its rows are not in K-BOT until «DA» - deleting them now would
+    ''' take them out of the document.
     ''' </summary>
-    Private Sub AskToDelete(cod As String, fel As String,
-                            ramase As List(Of KeyValuePair(Of CapturaForexe, String)))
+    Private Sub DeleteNotSent(cod As String, fel As String,
+                              ramase As List(Of KeyValuePair(Of CapturaForexe, String)))
         Try
             Dim sesiuneDeschisa As Boolean =
                 String.Equals(fel, CapturaStore.FelRezervare, StringComparison.OrdinalIgnoreCase) AndAlso
                 _reservationSessionOpen(cod)
-            Dim deIntrebat As New List(Of KeyValuePair(Of CapturaForexe, String))()
+            Dim k_toDelete As New List(Of KeyValuePair(Of CapturaForexe, String))()
             For Each kvp As KeyValuePair(Of CapturaForexe, String) In ramase
                 Dim c As CapturaForexe = kvp.Key
                 ' The «before» picture of today with no number yet: the first save is still to come.
@@ -173,51 +174,36 @@ Friend NotInheritable Class CaptureFlow
                     String.Equals(c.Moment, CapturaStore.MomentInainte, StringComparison.OrdinalIgnoreCase) AndAlso
                     c.Marcaj <= 0 AndAlso c.LuataLa.Date = Date.Today
                 If sesiuneDeschisa OrElse inainteFaraNumar Then Continue For
-                deIntrebat.Add(kvp)
+                k_toDelete.Add(kvp)
             Next
 
             Dim folder As String = CapturaStore.FolderAngajament(cod)
-            Dim inLucru As Integer = ramase.Count - deIntrebat.Count
+            Dim inLucru As Integer = ramase.Count - k_toDelete.Count
             If inLucru > 0 Then
-                _controller.SpuneCapturi("CaptureFlow.AskToDelete",
+                _controller.SpuneCapturi("CaptureFlow.DeleteNotSent",
                     $"{inLucru} captură(i) ale sesiunii de rezervări în lucru rămân pe disc ({folder}) " &
-                    $"— sesiune deschisă: {If(sesiuneDeschisa, "da", "nu")}; nu se întreabă de ștergere.")
+                    $"— sesiune deschisă: {If(sesiuneDeschisa, "da", "nu")}; nu se șterg.")
             End If
-            If deIntrebat.Count = 0 Then Return
+            If k_toDelete.Count = 0 Then Return
 
-            Dim nl As String = Environment.NewLine
-            Dim randuri As IEnumerable(Of String) = deIntrebat.Select(
-                Function(kvp) $" - {PictureLabel(kvp.Key)}, din {kvp.Key.LuataLa:dd.MM.yyyy HH:mm}: {kvp.Value}")
-            Dim text As String =
-                $"«{cod}»: {deIntrebat.Count} captură(i) din FOREXE NU au ajuns pe server:" & nl &
-                String.Join(nl, randuri) & nl & nl &
-                "Le ștergeți de pe acest calculator?" & nl &
-                "Da = se șterg (nu vor mai apărea în documente); " &
-                "Nu = rămân și se reîncearcă la următoarea descărcare a angajamentului."
-            If KBotMessage.Show(_owner, text, "Capturi FOREXE", MessageBoxButtons.YesNo,
-                                MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then
-                _controller.SpuneCapturi("CaptureFlow.AskToDelete",
-                    $"Operatorul a ales «Nu»: {deIntrebat.Count} captură(i) rămân pe disc ({folder}).")
-                Return
-            End If
-
-            CapturiLog.Write("CaptureFlow.AskToDelete",
-                             $"Operatorul a ales «Da»: se șterg {deIntrebat.Count} captură(i) ale lui «{cod}».")
-            For Each kvp As KeyValuePair(Of CapturaForexe, String) In deIntrebat
-                CapturiLog.Write("CaptureFlow.AskToDelete",
+            CapturiLog.Write("CaptureFlow.DeleteNotSent",
+                             $"Se șterg automat {k_toDelete.Count} captură(i) netrimise ale lui «{cod}».",
+                             KBotLogLevel.Warn)
+            For Each kvp As KeyValuePair(Of CapturaForexe, String) In k_toDelete
+                CapturiLog.Write("CaptureFlow.DeleteNotSent",
                                  $"Șterg: {CapturaStore.Descrie(kvp.Key)} (motiv netrimis: {kvp.Value})")
                 CapturaStore.Sterge(kvp.Key)
             Next
             ' Sterge logs and swallows; what is still on disk is said once.
-            Dim neSterse As Integer = deIntrebat.Where(Function(kvp) IO.File.Exists(kvp.Key.Fisier)).Count()
+            Dim neSterse As Integer = k_toDelete.Where(Function(kvp) IO.File.Exists(kvp.Key.Fisier)).Count()
             If neSterse > 0 Then
-                CapturiLog.Write("CaptureFlow.AskToDelete",
+                CapturiLog.Write("CaptureFlow.DeleteNotSent",
                                  $"{neSterse} captură(i) nu s-au putut șterge din «{folder}».", KBotLogLevel.Error)
                 KBotMessage.Show(_owner, $"{neSterse} captură(i) nu s-au putut șterge. Fișierele sunt în «{folder}».",
                                  "Capturi FOREXE", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             End If
         Catch ex As Exception
-            GlobalErrorLog.Write("CaptureFlow.AskToDelete", ex)
+            GlobalErrorLog.Write("CaptureFlow.DeleteNotSent", ex)
         End Try
     End Sub
 
@@ -237,16 +223,5 @@ Friend NotInheritable Class CaptureFlow
             GlobalErrorLog.Write("CaptureFlow.SayNotSent", ex)
         End Try
     End Sub
-
-    ''' <summary>The operator's name of one picture, for the deletion question.</summary>
-    Private Shared Function PictureLabel(c As CapturaForexe) As String
-        Select Case If(c.Moment, String.Empty).ToLowerInvariant()
-            Case CapturaStore.MomentInainte : Return "rezervări, înainte de modificare"
-            Case CapturaStore.MomentDupa : Return "rezervări, după modificare"
-            Case CapturaStore.MomentReceptii : Return "recepții"
-            Case CapturaStore.MomentInfoComplete : Return "informații complete contract"
-            Case Else : Return If(String.IsNullOrEmpty(c.Moment), c.Nume, c.Moment)
-        End Select
-    End Function
 
 End Class

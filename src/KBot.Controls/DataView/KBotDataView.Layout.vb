@@ -674,17 +674,18 @@ Partial Class KBotDataView
 
     ' ── Rotița mouse-ului ───────────────────────────────────────────────────────
 
-    Protected Overrides Sub OnMouseWheel(e As MouseEventArgs)
-        MyBase.OnMouseWheel(e)
+    Protected Overrides Sub OnMouseWheel(p_e As MouseEventArgs)
+        MyBase.OnMouseWheel(p_e)
         Try
-            Dim notches As Integer = e.Delta \ 120
+            Dim notches As Integer = p_e.Delta \ 120
             If notches = 0 Then Return
 
             ' Shift + rotiță => derulare orizontală (convenție Windows).
             Dim k_horizontal As Boolean = (ModifierKeys And Keys.Shift) = Keys.Shift
             Dim linesPerNotch As Integer = Math.Max(1, SystemInformation.MouseWheelScrollLines)
-            If Not k_horizontal AndAlso _tableTipWindow IsNot Nothing AndAlso
-                _tableTipWindow.ScrollTable(-notches * linesPerNotch) Then Return
+            If Not k_horizontal AndAlso _cellTip IsNot Nothing AndAlso
+                _cellTip.ScrollTable(-notches * linesPerNotch) Then Return
+            CancelCellTooltip()
             Dim bar As KBotScrollBar = If(k_horizontal, hScroll, vScroll)
             If bar Is Nothing OrElse Not bar.Visible Then Return
 

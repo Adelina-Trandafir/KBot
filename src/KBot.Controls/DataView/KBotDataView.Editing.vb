@@ -256,28 +256,29 @@ Partial Class KBotDataView
     ''' Enters edit mode on the given cell. An open editor is committed first (one live editor
     ''' only). Returns False when the cell is not editable or the previous commit was rejected.
     ''' </summary>
-    Friend Function BeginEdit(colKey As String, rowIndex As Integer) As Boolean
+    Friend Function BeginEdit(p_colKey As String, p_rowIndex As Integer) As Boolean
         Try
             If _editing Then
                 If Not CommitEdit() Then Return False     ' commit rejected => stay where we were
             End If
             _escArmed = False
-            If Not CanEdit(colKey, rowIndex) Then Return False
+            If Not CanEdit(p_colKey, p_rowIndex) Then Return False
 
-            EnsureVisible(rowIndex)
+            EnsureVisible(p_rowIndex)
             RecalcColumnLayout()
 
-            Dim col As KBotDataColumn = Column(colKey)
-            Dim rect As Rectangle = CellRect(col, rowIndex)
+            Dim col As KBotDataColumn = Column(p_colKey)
+            Dim rect As Rectangle = CellRect(col, p_rowIndex)
             If rect.Width <= 0 OrElse rect.Height <= 0 Then Return False
 
-            Dim value As Object = _rows(rowIndex)(colKey)
+            Dim value As Object = _rows(p_rowIndex)(p_colKey)
+            CancelCellTooltip()
             _suppressEditorEvents = True
             Try
                 ' The edit state goes first: PlaceEditor and the painter both read it.
                 _editing = True
-                _editColumnKey = colKey
-                _editRowIndex = rowIndex
+                _editColumnKey = p_colKey
+                _editRowIndex = p_rowIndex
 
                 If col.ColumnType = KBotColumnType.Text Then
                     editText.Text = FormatValue(value, col)
@@ -288,8 +289,10 @@ Partial Class KBotDataView
                     editText.SelectAll()
                 Else
                     ' The host may give this cell its own list (RaiseEvent inside the suppress window: the editor is not shown yet).
-                    Dim k_itemsArgs As New KBotComboItemsEventArgs(colKey, rowIndex, col.ComboItems)
+                    Dim k_itemsArgs As New KBotComboItemsEventArgs(p_colKey, p_rowIndex, col.ComboItems)
                     RaiseEvent ComboItemsRequested(Me, k_itemsArgs)
+                    ' Slice AV04-04: set for every cell, the one combo serves all the columns. Before the items and the text.
+                    editCombo.Editable = Not col.ComboSelectOnly
                     editCombo.DropDownWidth = col.ComboDropDownWidth
                     editCombo.RequireExplicitSelection = col.ComboRequireExplicitSelection
                     editCombo.FindInItemOrder = col.ComboFindInItemOrder
@@ -316,7 +319,7 @@ Partial Class KBotDataView
             End Try
 
             ' The painter now skips this cell's text; repaint so the old glyphs are gone.
-            InvalidateRow(rowIndex)
+            InvalidateRow(p_rowIndex)
             Return True
         Catch ex As Exception
             GlobalErrorLog.Write("KBotDataView.BeginEdit", ex)
@@ -902,6 +905,8 @@ Partial Class KBotDataView
         If editCombo.Visible Then
             ' Slice 0094: the combo editor is typeable too, so it follows the same rule.
             If editCombo.DroppedDown OrElse editCombo.SelectionLength > 0 Then Return False
+            ' Slice AV04-04: a pick-only combo has no caret, so both arrows move to the next cell.
+            If Not editCombo.Editable Then Return True
             If towardLeft Then Return editCombo.SelectionStart <= 0
             Return editCombo.SelectionStart >= editCombo.TextLength
         End If

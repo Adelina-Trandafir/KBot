@@ -44,7 +44,6 @@ Partial Class KBotFilterPopupFilterView
         ' 
         ' tlyFilter
         ' 
-        tlyFilter.AutoFitToTheme = False
         tlyFilter.ColumnCount = 3
         tlyFilter.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 36F))
         tlyFilter.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 42.35669F))
@@ -141,7 +140,7 @@ Partial Class KBotFilterPopupFilterView
         btnClearFilter.Dock = DockStyle.Fill
         btnClearFilter.FlatAppearance.BorderSize = 0
         btnClearFilter.FlatStyle = FlatStyle.Flat
-        btnClearFilter.Image = My.Resources.Resources.filter_delete
+        btnClearFilter.Image = My.Resources.Resources.filter_clear_24
         btnClearFilter.ImageAlign = ContentAlignment.MiddleLeft
         btnClearFilter.Location = New Point(169, 0)
         btnClearFilter.Margin = New Padding(0)
@@ -161,7 +160,7 @@ Partial Class KBotFilterPopupFilterView
         btnConditions.Dock = DockStyle.Fill
         btnConditions.FlatAppearance.BorderSize = 0
         btnConditions.FlatStyle = FlatStyle.Flat
-        btnConditions.Image = My.Resources.Resources.filter_edit
+        btnConditions.Image = My.Resources.Resources.filter_advanced_24
         btnConditions.ImageAlign = ContentAlignment.MiddleLeft
         btnConditions.Location = New Point(0, 0)
         btnConditions.Margin = New Padding(0)

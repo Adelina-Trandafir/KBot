@@ -30,6 +30,7 @@ Partial Class AvacontMain
         Dim KBotRibbonButton5 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButton6 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim historyButton As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
+        Dim btnPopupRestore As New Controls.KBotRibbonButton()
         Dim KBotRibbonButton7 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButton8 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButton9 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
@@ -84,7 +85,6 @@ Partial Class AvacontMain
         Dim KBotRibbonButton40 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButton41 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButton42 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
-        Dim KBotRibbonButton43 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButton44 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButton45 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButton46 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
@@ -97,6 +97,19 @@ Partial Class AvacontMain
         Dim KBotRibbonButton53 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButton54 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim btnNotaManuala As New Controls.KBotRibbonButton()
+        Dim btnSabloaneAdauga As New Controls.KBotRibbonButton()
+        Dim btnSabloaneModifica As New Controls.KBotRibbonButton()
+        Dim btnSabloaneSalveaza As New Controls.KBotRibbonButton()
+        Dim btnSabloaneRenunta As New Controls.KBotRibbonButton()
+        Dim btnOperatiiSalveaza As New Controls.KBotRibbonButton()
+        Dim btnOperatiiRenunta As New Controls.KBotRibbonButton()
+        Dim btnOperatiiStatNou As New Controls.KBotRibbonButton()
+        Dim btnOperatiiStatRedenumeste As New Controls.KBotRibbonButton()
+        Dim btnOperatiiStatSterge As New Controls.KBotRibbonButton()
+        Dim btnOperatiiDocAdauga As New Controls.KBotRibbonButton()
+        Dim btnOperatiiOpModifica As New Controls.KBotRibbonButton()
+        Dim btnOperatiiOpSterge As New Controls.KBotRibbonButton()
+        Dim btnOperatiiDocSterge As New Controls.KBotRibbonButton()
         Dim KBotRibbonTab7 As KBot.Controls.KBotRibbonTab = New Controls.KBotRibbonTab()
         Dim KBotRibbonGroup13 As KBot.Controls.KBotRibbonGroup = New Controls.KBotRibbonGroup()
         Dim KBotRibbonGroup14 As KBot.Controls.KBotRibbonGroup = New Controls.KBotRibbonGroup()
@@ -172,17 +185,11 @@ Partial Class AvacontMain
         KBotRibbonButton5.ToolTipHeader = "Sincronizează facturi primite"
         KBotRibbonButton5.ToolTipText = "Aduce de la ANAF facturile primite: alegi perioada (7-60 de zile) din lista care se deschide."
         KBotRibbonButton5.Visible = False
-        KBotRibbonButton43.Image = CType(resources.GetObject("KBotRibbonButton4.Image"), Image)
-        KBotRibbonButton43.Key = "parteneri_access_preia"
-        KBotRibbonButton43.Text = "Preia date din Access"
-        KBotRibbonButton43.ToolTipHeader = "Preia date din Access"
-        KBotRibbonButton43.ToolTipText = "Citește din Access partenerii tuturor unităților bazei deschise și adaugă în K-BOT pe cei care lipsesc." & vbLf & "Partenerii pe care K-BOT îi are deja rămân neschimbați. Lista se reîncarcă singură dacă s-a adăugat ceva."
-        KBotRibbonButton43.Visible = False
         KBotRibbonButton44.Image = CType(resources.GetObject("KBotRibbonButton5.Image"), Image)
         KBotRibbonButton44.Key = "parteneri_anaf_selecteaza"
         KBotRibbonButton44.Text = "Selectează Parteneri Sincronizare Anaf"
         KBotRibbonButton44.ToolTipHeader = "Selectează Parteneri Sincronizare Anaf"
-        KBotRibbonButton44.ToolTipText = "Arată în listă toți partenerii (și pe cei ascunși) cu câte o căsuță de bifat." & vbLf & "Bifează-i pe cei pe care vrei să-i sincronizezi cu ANAF, apoi apasă «Sincronizează ANAF». Se pot sincroniza doar partenerii cu cod fiscal de 6-12 cifre."
+        KBotRibbonButton44.ToolTipText = "Arată în listă toți partenerii (și pe cei ascunși) cu câte o căsuță de bifat." & vbLf & "Bifează-i pe cei pe care vrei să-i sincronizezi cu ANAF, apoi apasă «Sincronizează ANAF». Se pot sincroniza doar partenerii cu cod fiscal de 2-10 cifre."
         KBotRibbonButton44.Visible = False
         KBotRibbonButton45.Image = CType(resources.GetObject("KBotRibbonButton5.Image"), Image)
         KBotRibbonButton45.Key = "parteneri_anaf_sincronizeaza"
@@ -195,13 +202,12 @@ Partial Class AvacontMain
         ribbon.FormGroup.Buttons.Add(KBotRibbonButton3)
         ribbon.FormGroup.Buttons.Add(KBotRibbonButton4)
         ribbon.FormGroup.Buttons.Add(KBotRibbonButton5)
-        ribbon.FormGroup.Buttons.Add(KBotRibbonButton43)
         ribbon.FormGroup.Buttons.Add(KBotRibbonButton44)
         ribbon.FormGroup.Buttons.Add(KBotRibbonButton45)
         ribbon.Location = New Point(1, 2)
         ribbon.Margin = New Padding(0)
         ribbon.Name = "ribbon"
-        KBotRibbonButton6.Image = My.Resources.Resources.Everaldo_Crystal_Clear_Action_cancel_128_resized
+        KBotRibbonButton6.Image = My.Resources.Resources.Fatcow_Farm_Fresh_Door_out_32
         KBotRibbonButton6.Key = "pagina_inchide"
         KBotRibbonButton6.Text = "Închide"
         KBotRibbonButton6.ToolTipHeader = "Închide"
@@ -211,7 +217,14 @@ Partial Class AvacontMain
         historyButton.Text = "Istoric"
         historyButton.ToolTipHeader = "Istoricul navigarii (CTRL+TAB)"
         historyButton.ToolTipText = "Revino la o machetă deschisă sau redeschide una din lista «Machete deschise»." & vbLf & "Ctrl+Tab: ține Ctrl apăsat și alege o machetă deschisă; eliberează Ctrl pentru a o activa. Ctrl+Shift+Tab merge invers, Esc anulează."
+        btnPopupRestore.Image = My.Resources.Resources.Restore_64
+        btnPopupRestore.Key = "popup_restore"
+        btnPopupRestore.Text = "Restaurează"
+        btnPopupRestore.ToolTipHeader = "Restaurează fereastra"
+        btnPopupRestore.ToolTipText = "Readuce fereastra mărită la dimensiunea ei, cu bara ei de titlu."
+        btnPopupRestore.Visible = False
         ribbon.PinnedButtons.Add(historyButton)
+        ribbon.PinnedButtons.Add(btnPopupRestore)
         ribbon.PinnedButtons.Add(KBotRibbonButton6)
         KBotRibbonButton7.Image = My.Resources.Resources.binvoice
         KBotRibbonButton7.Key = "sumar_parteneri"
@@ -469,6 +482,98 @@ Partial Class AvacontMain
         btnModOpStergeDoc.ToolTipText = "Șterge documentul operației alese, cu toate operațiile lui. Merge doar dacă fiecare operație a documentului se poate șterge."
         btnModOpStergeDoc.Visible = False
         ribbon.RightGroup.Buttons.Add(btnModOpStergeDoc)
+        btnSabloaneAdauga.Image = My.Resources.Resources.plus_green
+        btnSabloaneAdauga.Key = "sabloane_adauga"
+        btnSabloaneAdauga.Text = "Adaugă"
+        btnSabloaneAdauga.ToolTipHeader = "Adaugă"
+        btnSabloaneAdauga.ToolTipText = "Adaugă un șablon sub nodul ales în arbore."
+        btnSabloaneAdauga.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnSabloaneAdauga)
+        btnSabloaneModifica.Image = My.Resources.Resources.Papirus_Team_Papirus_Apps_Accessories_text_editor_512_resized
+        btnSabloaneModifica.Key = "sabloane_modifica"
+        btnSabloaneModifica.SeparatorAfter = True
+        btnSabloaneModifica.Text = "Modifică"
+        btnSabloaneModifica.ToolTipHeader = "Modifică"
+        btnSabloaneModifica.ToolTipText = "Deschide pentru scriere șablonul ales în arbore."
+        btnSabloaneModifica.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnSabloaneModifica)
+        btnSabloaneSalveaza.Image = My.Resources.Resources.save_32
+        btnSabloaneSalveaza.Key = "sabloane_salveaza"
+        btnSabloaneSalveaza.Text = "Salvează"
+        btnSabloaneSalveaza.ToolTipHeader = "Salvează"
+        btnSabloaneSalveaza.ToolTipText = "Salvează șabloanele modificate și ștergerile de pe pagină."
+        btnSabloaneSalveaza.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnSabloaneSalveaza)
+        btnSabloaneRenunta.Image = My.Resources.Resources.Everaldo_Crystal_Clear_Action_cancel_128_resized
+        btnSabloaneRenunta.Key = "sabloane_renunta"
+        btnSabloaneRenunta.Text = "Renunță"
+        btnSabloaneRenunta.ToolTipHeader = "Renunță"
+        btnSabloaneRenunta.ToolTipText = "Renunță la tot ce nu e salvat pe pagină."
+        btnSabloaneRenunta.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnSabloaneRenunta)
+        btnOperatiiStatNou.Image = My.Resources.Resources.plus_green
+        btnOperatiiStatNou.Key = "operatii_stat_nou"
+        btnOperatiiStatNou.Text = "Stat nou"
+        btnOperatiiStatNou.ToolTipHeader = "Stat nou"
+        btnOperatiiStatNou.ToolTipText = "Începe un stat de salarii pe o formă, lună și an."
+        btnOperatiiStatNou.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnOperatiiStatNou)
+        btnOperatiiSalveaza.Image = My.Resources.Resources.save_32
+        btnOperatiiSalveaza.Key = "operatii_salveaza"
+        btnOperatiiSalveaza.Text = "Salvează"
+        btnOperatiiSalveaza.ToolTipHeader = "Salvează"
+        btnOperatiiSalveaza.ToolTipText = "Înregistrează ce ați completat pe pagină: operațiile diverse sau facturile noi și plata cu ordinul ei."
+        btnOperatiiSalveaza.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnOperatiiSalveaza)
+        btnOperatiiRenunta.Image = My.Resources.Resources.Everaldo_Crystal_Clear_Action_cancel_128_resized
+        btnOperatiiRenunta.Key = "operatii_renunta"
+        btnOperatiiRenunta.Text = "Renunță"
+        btnOperatiiRenunta.ToolTipHeader = "Renunță"
+        btnOperatiiRenunta.ToolTipText = "Renunță la ce ați completat pe pagină."
+        btnOperatiiRenunta.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnOperatiiRenunta)
+        btnOperatiiStatRedenumeste.Image = My.Resources.Resources.edit_fact
+        btnOperatiiStatRedenumeste.Key = "operatii_stat_redenumeste"
+        btnOperatiiStatRedenumeste.Text = "Modifică denumire"
+        btnOperatiiStatRedenumeste.ToolTipHeader = "Modifică denumire"
+        btnOperatiiStatRedenumeste.ToolTipText = "Schimbă luna, anul și explicația statului deschis."
+        btnOperatiiStatRedenumeste.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnOperatiiStatRedenumeste)
+        btnOperatiiStatSterge.Image = My.Resources.Resources.minus_red
+        btnOperatiiStatSterge.Key = "operatii_stat_sterge"
+        btnOperatiiStatSterge.Text = "Șterge stat"
+        btnOperatiiStatSterge.ToolTipHeader = "Șterge stat"
+        btnOperatiiStatSterge.ToolTipText = "Șterge statul deschis. Un stat cu operații contabile nu se șterge."
+        btnOperatiiStatSterge.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnOperatiiStatSterge)
+        btnOperatiiDocAdauga.Image = My.Resources.Resources.plus_green
+        btnOperatiiDocAdauga.Key = "operatii_stat_doc_adauga"
+        btnOperatiiDocAdauga.Text = "Adaugă document"
+        btnOperatiiDocAdauga.ToolTipHeader = "Adaugă document"
+        btnOperatiiDocAdauga.ToolTipText = "Înregistrează într-un document nou rândurile bifate."
+        btnOperatiiDocAdauga.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnOperatiiDocAdauga)
+        btnOperatiiOpModifica.Image = My.Resources.Resources.Papirus_Team_Papirus_Apps_Accessories_text_editor_512_resized
+        btnOperatiiOpModifica.Key = "operatii_stat_op_modifica"
+        btnOperatiiOpModifica.Text = "Modifică operație"
+        btnOperatiiOpModifica.ToolTipHeader = "Modifică operație"
+        btnOperatiiOpModifica.ToolTipText = "Deschide operația aleasă în editorul de note."
+        btnOperatiiOpModifica.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnOperatiiOpModifica)
+        btnOperatiiOpSterge.Image = My.Resources.Resources.minus_red
+        btnOperatiiOpSterge.Key = "operatii_stat_op_sterge"
+        btnOperatiiOpSterge.Text = "Șterge operație"
+        btnOperatiiOpSterge.ToolTipHeader = "Șterge operație"
+        btnOperatiiOpSterge.ToolTipText = "Șterge operația aleasă din document."
+        btnOperatiiOpSterge.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnOperatiiOpSterge)
+        btnOperatiiDocSterge.Image = My.Resources.Resources.minus_red
+        btnOperatiiDocSterge.Key = "operatii_stat_doc_sterge"
+        btnOperatiiDocSterge.Text = "Șterge document"
+        btnOperatiiDocSterge.ToolTipHeader = "Șterge document"
+        btnOperatiiDocSterge.ToolTipText = "Șterge documentul de pe ecran, cu operațiile lui."
+        btnOperatiiDocSterge.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnOperatiiDocSterge)
         ribbon.SelectedTabIndex = 2
         ribbon.Size = New Size(1920, 184)
         ribbon.TabIndex = 1

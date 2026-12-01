@@ -1,11 +1,11 @@
 Imports KBot.Controls
 
-' «Plan de conturi» (slice AV01-04): the shell. It hosts the two views, one at a time (the subunit is chosen in the main window's title bar, slice AV01-06):
+' «Plan de conturi» (slice AV01-04): the shell. It hosts the two views, one at a time (the subunit and the source are chosen on the window's own title bar, slice AV10-01):
 ' PlanContConturiView (tree + fields of the account) and PlanContSolduriView (grid of opening balances).
 ' All controls are declared HERE (docs/kbot-forms-ui-convention.md). Coordinates are written at 144 dpi.
 <Global.Microsoft.VisualBasic.CompilerServices.DesignerGenerated()>
 Partial Class PlanContForm
-    Inherits Global.KBot.Theming.KBotShellForm
+    Inherits Global.KBot.Theming.KBotModalForm
 
     <System.Diagnostics.DebuggerNonUserCode()>
     Protected Overrides Sub Dispose(disposing As Boolean)
@@ -51,7 +51,7 @@ Partial Class PlanContForm
         tlyMain.RowStyles.Add(New RowStyle())
         tlyMain.RowStyles.Add(New RowStyle())
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyMain.Size = New Size(1436, 836)
+        tlyMain.Size = New Size(1896, 996)
         tlyMain.TabIndex = 0
         ' 
         ' capBar
@@ -65,7 +65,7 @@ Partial Class PlanContForm
         capBar.OptionButtonPadding = 0
         capBar.ShowMaximize = True
         capBar.ShowTextScaleSlider = False
-        capBar.Size = New Size(1436, 66)
+        capBar.Size = New Size(1896, 66)
         capBar.TabIndex = 0
         capBar.TabStop = False
         capBar.Text = "K-BOT — Plan de conturi"
@@ -78,7 +78,7 @@ Partial Class PlanContForm
         pnlCard.Margin = New Padding(0)
         pnlCard.Name = "pnlCard"
         pnlCard.Padding = New Padding(12, 9, 12, 9)
-        pnlCard.Size = New Size(1436, 692)
+        pnlCard.Size = New Size(1896, 852)
         pnlCard.TabIndex = 2
         pnlCard.Tag = "Card"
         ' 
@@ -93,7 +93,7 @@ Partial Class PlanContForm
         tlyBody.Name = "tlyBody"
         tlyBody.RowCount = 1
         tlyBody.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyBody.Size = New Size(1412, 674)
+        tlyBody.Size = New Size(1872, 834)
         tlyBody.TabIndex = 0
         ' 
         ' pnlHost
@@ -104,7 +104,7 @@ Partial Class PlanContForm
         pnlHost.Location = New Point(0, 0)
         pnlHost.Margin = New Padding(0)
         pnlHost.Name = "pnlHost"
-        pnlHost.Size = New Size(1412, 674)
+        pnlHost.Size = New Size(1872, 834)
         pnlHost.TabIndex = 1
         ' 
         ' viewSolduri
@@ -114,7 +114,7 @@ Partial Class PlanContForm
         viewSolduri.Location = New Point(0, 0)
         viewSolduri.Margin = New Padding(0)
         viewSolduri.Name = "viewSolduri"
-        viewSolduri.Size = New Size(1412, 674)
+        viewSolduri.Size = New Size(1872, 834)
         viewSolduri.TabIndex = 1
         viewSolduri.Visible = False
         ' 
@@ -125,7 +125,7 @@ Partial Class PlanContForm
         viewConturi.Location = New Point(0, 0)
         viewConturi.Margin = New Padding(0)
         viewConturi.Name = "viewConturi"
-        viewConturi.Size = New Size(1412, 674)
+        viewConturi.Size = New Size(1872, 834)
         viewConturi.TabIndex = 0
         ' 
         ' ntfMesaj
@@ -135,7 +135,7 @@ Partial Class PlanContForm
         ntfMesaj.Location = New Point(12, 72)
         ntfMesaj.Margin = New Padding(12, 9, 12, 0)
         ntfMesaj.Name = "ntfMesaj"
-        ntfMesaj.Size = New Size(1412, 60)
+        ntfMesaj.Size = New Size(1872, 60)
         ntfMesaj.TabIndex = 1
         ntfMesaj.TabStop = False
         ntfMesaj.Visible = False
@@ -145,16 +145,16 @@ Partial Class PlanContForm
         AutoFitToTheme = False
         AutoScaleDimensions = New SizeF(144F, 144F)
         AutoScaleMode = AutoScaleMode.Dpi
-        ClientSize = New Size(1440, 840)
+        ClientSize = New Size(1900, 1000)
         Controls.Add(tlyMain)
         FormBorderStyle = FormBorderStyle.None
         Margin = New Padding(4)
         MinimizeBox = False
-        MinimumSize = New Size(1440, 840)
+        MinimumSize = New Size(1900, 1000)
         Name = "PlanContForm"
         Padding = New Padding(2)
         ShowInTaskbar = False
-        StartPosition = FormStartPosition.CenterScreen
+        StartPosition = FormStartPosition.CenterParent
         Text = "K-BOT — Plan de conturi"
         tlyMain.ResumeLayout(False)
         pnlCard.ResumeLayout(False)

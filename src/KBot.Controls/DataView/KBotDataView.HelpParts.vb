@@ -8,7 +8,8 @@ Imports KBot.Theming
 ''' <item><see cref="IKBotHelpParts"/> -- where each painted piece is, for the guided tours.
 ''' Parts: <c>header</c> (the column titles), <c>header.filter</c> (the first column menu icon
 ''' on screen), <c>rows</c>, <c>footer</c> (the totals band), <c>footer.left</c>,
-''' <c>footer.right</c>, <c>footer.collapse</c>. All are always drawn: no demo.</item>
+''' <c>footer.right</c>, <c>footer.collapse</c>. All are always drawn except the header funnel,
+''' which the demo of <c>header.filter</c> keeps on screen (slice DGV0-03).</item>
 ''' <item><see cref="IKBotCaptureRedaction"/> -- the visible cells whose text is sensitive, for
 ''' the help capture's blur.</item>
 ''' </list>
@@ -41,8 +42,14 @@ Partial Class KBotDataView
         End Select
     End Function
 
+    ' Slice DGV0-03: True while a tour step points at the header funnel (hidden without hover).
+    Private _helpShowsFilterIcons As Boolean
+
     Public Sub SetHelpPartDemo(part As String, show As Boolean) Implements IKBotHelpParts.SetHelpPartDemo
-        HelpPartBounds(part)   ' validates the name; every grid part is always drawn
+        HelpPartBounds(part)   ' validates the name
+        If part <> "header.filter" OrElse _helpShowsFilterIcons = show Then Return
+        _helpShowsFilterIcons = show
+        Invalidate()
     End Sub
 
     ' The column menu icon of the first column (frozen band first, then the scrolled one) whose

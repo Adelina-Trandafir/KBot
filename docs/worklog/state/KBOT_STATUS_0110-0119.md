@@ -97,6 +97,34 @@ Built and tried on screen in the copy `KBOT_TEST`, brought into `KBOT\src` on 13
 |------:|------|--------|---------|
 | 0113 | Fereastra gazdă și paginile — inițial | GATA pe cod (build of the merge 0/0; 99 failing tests = the same as before), seen on screen only in `KBOT_TEST`; help 0000-69 | [0113](../SLICE-0113-fereastra-principala-machete-pagini.md#slice-0113) |
 | 0113-01 | Pagini păstrate deschise, modale și stivă | GATA pe cod (build `KBot.App` 0/0); **nimic rulat, nevăzut pe ecran**; ajutor 0000-86 | [0113-01](../SLICE-0113-fereastra-principala-machete-pagini.md#slice-0113-01) |
+| 0113-02 | Capătul din dreapta al ribbonului merge cât e deschisă o fereastră modală (butoanele ei + «Închide»); Alt+F4, Ctrl+Tab, F1 tratate | GATA pe cod (build `KBot.App` 0/0); **nimic rulat, nevăzut pe ecran**; ajutor 0000-187 | [0113-02](../SLICE-0113-fereastra-principala-machete-pagini.md#slice-0113-02) |
+| 0113-03 | Fereastra modală se deschide mereu centrată în spațiul de sub ribbon | GATA pe cod (build `KBot.App` 0/0); **nimic rulat, nevăzut pe ecran**; ajutorul de actualizat | [0113-03](../SLICE-0113-fereastra-principala-machete-pagini.md#slice-0113-03) |
+| 0113-04 | Cât e deschisă o fereastră popup, partea blocată a ribbonului se vede estompată, cu iconițe fără culoare | GATA pe cod (build `KBot.Controls` 0/0; `KBot.App` nereconstruit, aplicația era pornită); **nimic rulat, nevăzut pe ecran**; ajutor 0000-193 | [0113-04](../SLICE-0113-fereastra-principala-machete-pagini.md#slice-0113-04) |
+| 0113-05 | Fereastra popup mărită își ascunde bara de titlu; bara aplicației devine activă (titlu `PopupWindowTitle` îngroșat, doar combo-urile ferestrei se pot alege, X și istoricul stinse); buton «Restaurează» în ribbon | **ÎNCHIS 30.11.2026**, probat de operator pe ecran («merge corect»); ajutor 0000-198 | [0113-05](../SLICE-0113-fereastra-principala-machete-pagini.md#slice-0113-05) |
+| 0113-06 | Popup mărit: rămâne în fereastra principală; trece peste panoul lateral când spațiul paginilor e mai îngust decât fereastra (minimul de lățime din AV10-02 rămâne doar pentru fereastra nemărită); o fereastră care nu încape nu mai apare la «Erori din sesiune» (doar în `mesaje_operator.log`); anulare: `_undo/0113-06/undo.ps1` | **ÎNCHIS 01.12.2026**, probat de operator pe ecran («merge corect») | [0113-06](../SLICE-0113-fereastra-principala-machete-pagini.md#slice-0113-06) |
+
+### Open threads — 0113-06
+
+- Neconfirmate separat: panou lateral strâns sau ascuns, popup-urile mai înguste (DDF, ORD, legături recepții, Notă manuală), al doilea monitor.
+- **Ajutor de actualizat**: `contabil/fereastra.md`, «Pagini și ferestre» («trec de marginile ei, și mărite la fel»; panoul lateral acoperit în «Fereastra mărită»).
+
+### Open threads — 0113-05
+
+- Neconfirmate separat: popup peste popup mărit, temă / mărime text schimbate cât e mărită, al doilea monitor, fereastra directorului.
+
+### Open threads — 0113-04
+
+- **Nevăzut pe ecran**: cât de vizibilă e estomparea în fiecare temă, ribbonul compact, popup peste popup.
+
+### Open threads — 0113-03
+
+- **Nevăzut pe ecran**: fereastră scundă, ribbon pliat, al doilea monitor, popup peste popup.
+- **Ajutor de actualizat**: `contabil/fereastra.md`, «Pagini și ferestre» (poziția la deschidere).
+
+### Open threads — 0113-02
+
+- **Nevăzut pe ecran**: lista de probe e în jurnal (popup peste popup, mesaj peste popup, browserul FOREXE andocat dedesubt, revenirea aplicației din fundal).
+- Singura fereastră popup cu butoane proprii în ribbon este «Șabloane» (AV01-20); celelalte arată doar «Închide».
 
 ### Open threads — 0113-01
 
@@ -150,6 +178,7 @@ Built and tried on screen in the copy `KBOT_TEST`, brought into `KBOT\src` on 13
 | 0114-27 | Programul DDF/ORD după SS și repararea antetului (23.10.2026) | Build curat; nerulat, nevăzut. | `SLICE-0114-27-program-ddf-dupa-ss-indicatori.md` |
 | 0114-28 | Rezervări: coloana «Indicator» după «Clasificație» în grilă; grila agregată grupează pe (clasificație, indicator) (04.11.2026) | GATA pe cod: build KBot.App 0 avertismente / 0 erori; nerulat, nevăzut; captura de ajutor neredată | `SLICE-0114-28-rezervari-coloana-indicator.md` |
 | 0114-29 | Poarta rezervărilor fără revizie (0114-26) opțională din Setări › FOREXE (bifă, implicit pornită); scroll vertical în vederea FOREXE (ultimul rând Percent → Absolute 20) (07.11.2026) | GATA pe cod: build KBot.App 0 avertismente / 0 erori; nerulat, nevăzut; cauza lipsei scroll-ului neconfirmată; Check-Help nerulat | `SLICE-0114-29-poarta-rezervari-optionala.md` |
+| 0114-30 | Butonul «Închide» din dreapta ribbonului are iconița «ușă» (`Fatcow-Farm-Fresh-Door-out.32`) (28.11.2026) | GATA pe cod: build KBot.App curat; nerulat, nevăzut | `SLICE-0114-30-iconita-inchide-ribbon.md` |
 
 ### Open threads — 0114
 

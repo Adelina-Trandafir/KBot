@@ -42,8 +42,24 @@ Friend NotInheritable Class AvcContext
     ''' <summary>The database with the shared nomenclators (<c>DefaCont</c>, <c>DefaClsfF</c>, ...).</summary>
     Public Property CommonDatabase As String = "AVACONT_COMUN"
 
-    ''' <summary>The CodFiscal of the unit as typed on the form (proposed from the Windows registry); goes into the journal header. Never persisted.</summary>
+    ''' <summary>
+    ''' The CodFiscal typed on the form (proposed from the Windows registry): the code of the unit written INTO (slice ME01-45, the target
+    ''' code); goes into the journal header. Never persisted.
+    ''' </summary>
     Public Property CodFiscal As String = String.Empty
+
+    ''' <summary>Slice ME01-45: <c>UNIT.CUI</c> of the ticked unit files, the code of the unit the data comes from; set at «Citește».</summary>
+    Public Property SourceCui As String = String.Empty
+
+    ''' <summary>Slice ME01-45: why the source code is not usable (missing, or different between the ticked units); empty when it is.</summary>
+    Public Property SourceCuiProblem As String = String.Empty
+
+    ''' <summary>Slice ME01-45: the source and the target tax code together.</summary>
+    Public ReadOnly Property Codes As AvcUnitCodes
+        Get
+            Return New AvcUnitCodes(SourceCui, CodFiscal)
+        End Get
+    End Property
 
     ''' <summary>The received e-invoice store <c>ef_&lt;year&gt;.accdb</c> (step «E-Factura»); set by the form.</summary>
     Public Property EfReceivedFile As String = String.Empty
@@ -97,9 +113,27 @@ Friend NotInheritable Class AvcContext
     ''' <summary>IdUnitate ▸ the subunit the run will CREATE for it; filled by the subunits step's verification so the steps after it know the unit gets one.</summary>
     Public ReadOnly Property PlannedSubunits As New Dictionary(Of Integer, AvcSubunit)()
 
+    ''' <summary>Slice AV19-04: the partner codes the unit files use, once read (<see cref="AvcUsedPartners.Of"/>).</summary>
+    Friend Property Used As AvcUsedPartners
+
     ''' <summary>The account symbols and journal keys contributed by the verified steps of this run.</summary>
     Public ReadOnly Property PlannedAccounts As New HashSet(Of (IdUnitate As Integer, Simbol As String))()
     Public ReadOnly Property PlannedJournals As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+
+    ''' <summary>Slice ME01-41: the operations (Access unit and <c>IdOperatie</c>) the verified step «Operatii» will write, so the payments step does not report them as missing.</summary>
+    Public ReadOnly Property PlannedOperations As New HashSet(Of (IdUnitate As Integer, IdOperatie As Integer))()
+
+    ''' <summary>Slice ME01-41: "IdUnitate|CodPartener" of the partners the verified steps of this run will add to <c>Parteneri</c>.</summary>
+    Public ReadOnly Property PlannedPartners As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+
+    ''' <summary>
+    ''' Slice AV03-10: the rows of the Access salary template this run will bring, by (unit, ANG / VA / PC / PN, Access key). Filled by the
+    ''' verification of «Șabloane de salarii» (no target keys yet); its write empties it, the pay-roll step then reads the rows from the target.
+    ''' </summary>
+    Public ReadOnly Property SalaryTemplate As New Dictionary(Of (IdUnitate As Integer, Fel As String, Id As Long), AvcSalTemplateRef)()
+
+    ''' <summary>Slice AV03-10: the pay rolls and rows the verified step «State de salarii» will write, for the verification of «Operații».</summary>
+    Public ReadOnly Property PlannedPayroll As New AvcPayrollKeys()
 
     ''' <summary>The year the opening balances and turnovers belong to (the <c>An</c> of the <c>TZ_</c> rows).</summary>
     Public ReadOnly Property Year As Integer
@@ -110,5 +144,14 @@ Friend NotInheritable Class AvcContext
 
     ''' <summary>Where the SQL journal folders are written.</summary>
     Public Property JournalRoot As String = String.Empty
+
+    ''' <summary>Slice ME01-40: for each finding, its step and the Access rows it is about (the window «Randuri cu probleme»).</summary>
+    Public ReadOnly Property FindingRows As New AvcFindingRows()
+
+    ''' <summary>Slice ME01-40: every table read from the Access files, as read (the window «Tabele citite»).</summary>
+    Public ReadOnly Property ReadLog As New AvcReadLog()
+
+    ''' <summary>Slice ME01-41: the E-Factura tables of the last verification, with every row looked at (the window «Detalii E-Factura»).</summary>
+    Public ReadOnly Property EfTables As New List(Of EfTablePlan)()
 
 End Class

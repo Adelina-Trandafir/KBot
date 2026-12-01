@@ -17,6 +17,8 @@ Friend NotInheritable Class AvcEnsuredPartner
     Public ReadOnly Property Uses As New List(Of String)()
     ''' <summary>What asked for the partner (a template of the step); the step says which of them are written.</summary>
     Public ReadOnly Property Owners As New List(Of Object)()
+    ''' <summary>Slice ME01-40: the Access template row of every use, with what asked for it.</summary>
+    Public ReadOnly Property UseSources As New List(Of (Owner As Object, Source As AvcSourceRow))()
 End Class
 
 ''' <summary>
@@ -39,16 +41,19 @@ Friend NotInheritable Class AvcPartnerEnsure
     Public Const NotSupplierSource As String = "AVC_NEFURNIZOR"
 
     Private ReadOnly _access As Dictionary(Of String, AvcPartnerRow)
+    ' Slice ME01-45: the source unit's own code is written as the target's
+    Private ReadOnly _context As AvcContext
 
-    Public Sub New(k_access As Dictionary(Of String, AvcPartnerRow))
+    Public Sub New(k_access As Dictionary(Of String, AvcPartnerRow), k_context As AvcContext)
         _access = If(k_access, New Dictionary(Of String, AvcPartnerRow)())
+        _context = k_context
     End Sub
 
     ''' <summary>"IdUnitate|CodPartener" ▸ the partner.</summary>
     Public ReadOnly Property Items As New SortedDictionary(Of String, AvcEnsuredPartner)(StringComparer.Ordinal)
 
     ''' <summary>Registers (or finds) the missing partner; true always: a missing partner is not a problem, it is created. <paramref name="k_id"/> is its id once created.</summary>
-    Public Function Ensure(k_unit As Integer, k_code As String, k_use As String, k_owner As Object, ByRef k_id As Long?) As Boolean
+    Public Function Ensure(k_unit As Integer, k_code As String, k_use As String, k_owner As Object, k_source As AvcSourceRow, ByRef k_id As Long?) As Boolean
         Dim k_key As String = k_unit.ToString(CultureInfo.InvariantCulture) & "|" & k_code
         Dim k_item As AvcEnsuredPartner = Nothing
         If Not Items.TryGetValue(k_key, k_item) Then
@@ -61,33 +66,37 @@ Friend NotInheritable Class AvcPartnerEnsure
         End If
         k_item.Uses.Add(k_use)
         k_item.Owners.Add(k_owner)
+        k_item.UseSources.Add((k_owner, k_source))
         k_id = k_item.IdPartener
         Return True
     End Function
 
     ''' <summary>Creates, in the transaction, the partners that at least one written template needs. Server I/O: logs and rethrows.</summary>
-    Public Sub CreateNeeded(k_cn As MySqlConnection, k_transaction As MySqlTransaction, k_isWritten As Func(Of Object, Boolean), k_cancel As CancellationToken)
+    Public Sub CreateNeeded(k_cn As MySqlConnection, k_transaction As MySqlTransaction, k_dump As SqlDumpWriter,
+                            k_isWritten As Func(Of Object, Boolean), k_cancel As CancellationToken)
         Try
             For Each k_item In Items.Values
                 k_cancel.ThrowIfCancellationRequested()
                 If k_item.IdPartener.HasValue OrElse Not k_item.Owners.Any(k_isWritten) Then Continue For
                 Dim k_row As AvcPartnerRow = k_item.Access
-                Using k_cmd As New MySqlCommand("INSERT INTO `Parteneri` (`IdUnitate`, `CodPartener`, `DenumirePartener`, `CodFiscal`, `ContIBAN`, `Banca`, `Adresa`, `Tip`, `Ascuns`, `Provenienta`) " &
-                                                "VALUES (@unit, @cod, @den, @cf, @iban, @banca, @adresa, @tip, @ascuns, @prov)", k_cn, k_transaction)
+                ' slice AV19-04: a scholarship beneficiary has type 3; neither type has a supplier
+                Dim k_type As String = AvcUsedPartners.Of(_context).TypeFor(k_item.IdUnitate, k_item.Code, NotSupplierTip)
+                Using k_cmd As New MySqlCommand("INSERT INTO `Parteneri` (`IdUnitate`, `CodPartener`, `DenumirePartener`, `CodFiscal`, `Adresa`, `Tip`, `Ascuns`, `Provenienta`) " &
+                                                "VALUES (@unit, @cod, @den, @cf, @adresa, @tip, @ascuns, @prov)", k_cn, k_transaction)
                     k_cmd.Parameters.AddWithValue("@unit", k_item.IdUnitate)
                     k_cmd.Parameters.AddWithValue("@cod", k_item.Code)
                     k_cmd.Parameters.AddWithValue("@den", k_item.Denumire)
-                    k_cmd.Parameters.AddWithValue("@cf", NullIfEmpty(If(k_row Is Nothing, String.Empty, k_row.CodFiscal)))
-                    k_cmd.Parameters.AddWithValue("@iban", NullIfEmpty(If(k_row Is Nothing, String.Empty, k_row.ContIBAN)))
-                    k_cmd.Parameters.AddWithValue("@banca", NullIfEmpty(If(k_row Is Nothing, String.Empty, k_row.Banca)))
+                    k_cmd.Parameters.AddWithValue("@cf", NullIfEmpty(If(k_row Is Nothing, String.Empty, _context.Codes.ForTarget(k_row.CodFiscal))))
                     k_cmd.Parameters.AddWithValue("@adresa", NullIfEmpty(If(k_row Is Nothing, String.Empty, k_row.Adresa)))
-                    k_cmd.Parameters.AddWithValue("@tip", NotSupplierTip)
+                    k_cmd.Parameters.AddWithValue("@tip", k_type)
                     k_cmd.Parameters.AddWithValue("@ascuns", 0)
                     k_cmd.Parameters.AddWithValue("@prov", NotSupplierSource)
                     k_cmd.ExecuteNonQuery()
                     k_item.IdPartener = k_cmd.LastInsertedId
                 End Using
+                AvcPartnerAccounts.Write(_context, k_cn, k_transaction, k_dump, k_row, k_item.IdPartener.Value, Nothing)
             Next
+            AvcPartnerAccounts.MarkSingle(k_cn, k_transaction, k_dump)
         Catch ex As Exception
             GlobalErrorLog.Write("AvcPartnerEnsure.CreateNeeded", ex)
             Throw
@@ -102,16 +111,32 @@ Friend NotInheritable Class AvcPartnerEnsure
         Dim k_who As String = $"cod {k_item.Code} «{k_item.Denumire}»" &
                               If(k_item.Access IsNot Nothing AndAlso k_item.Access.CodFiscal.Length > 0, $", cod fiscal «{k_item.Access.CodFiscal}»", String.Empty)
         Dim k_source As String = If(k_item.Access Is Nothing, "nu există în tabelul Parteneri din Access: se creează doar cu codul și denumirea «Partener " & k_item.Code & "»", "date din Access")
-        Return $"Partener {If(k_created, "creat", "nou, de creat")} în Parteneri (unitatea {k_context.UnitLabel(k_item.IdUnitate)}), NU este furnizor (Tip {NotSupplierTip}, nu apare în listele de furnizori): " &
+        Dim k_type As String = AvcUsedPartners.Of(k_context).TypeFor(k_item.IdUnitate, k_item.Code, NotSupplierTip)
+        Return $"Partener {If(k_created, "creat", "nou, de creat")} în Parteneri (unitatea {k_context.UnitLabel(k_item.IdUnitate)}), NU este furnizor (Tip {k_type}, nu apare în listele de furnizori): " &
                $"{k_who} ({k_source}); folosit în {k_item.Uses.Count} locuri din șabloane" &
                If(k_created AndAlso k_item.IdPartener.HasValue, $"; IdPartener {k_item.IdPartener.Value.ToString(CultureInfo.InvariantCulture)}.", ".")
     End Function
 
     ''' <summary>Verification: one warning for every partner that a written template needs and that the write will create.</summary>
     Public Sub AddFindings(k_findings As List(Of Finding), k_context As AvcContext, k_area As String, k_isWritten As Func(Of Object, Boolean))
-        For Each k_item In Items.Values
+        ' slice ME01-45: how many of the created partners are written with the target unit's code
+        Dim k_codes As AvcUnitCodes = k_context.Codes
+        Dim k_rewritten As Integer = Items.Values.Where(Function(k_i) k_i.Access IsNot Nothing AndAlso k_codes.IsRewritten(k_i.Access.CodFiscal) AndAlso
+                                                                      k_i.Owners.Any(k_isWritten)).Count()
+        If k_rewritten > 0 Then
+            k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Informativ, k_area, String.Empty,
+                                       k_codes.RewrittenText(k_rewritten, "parteneri de creat"), k_rewritten))
+        End If
+        AvcPartnerAccounts.AddBadFinding(k_findings, k_context,
+                                          Items.Values.Where(Function(k_i) k_i.Access IsNot Nothing AndAlso k_i.Owners.Any(k_isWritten)).
+                                              Select(Function(k_i) k_i.Access))
+        For Each k_pair In Items
+            Dim k_item As AvcEnsuredPartner = k_pair.Value
             If k_item.Owners.Any(k_isWritten) Then
-                k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Atentie, k_area, String.Empty, Describe(k_item, k_context, False)))
+                k_context.PlannedPartners.Add(k_pair.Key)   ' slice ME01-41: the steps after this one find it
+                Dim k_sources As New List(Of AvcSourceRow) From {k_item.Access?.SourceRow}
+                k_sources.AddRange(k_item.UseSources.Where(Function(k_u) k_isWritten(k_u.Owner)).Select(Function(k_u) k_u.Source))
+                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.REZUMAT, FindingClass.Atentie, k_area, String.Empty, Describe(k_item, k_context, False)), k_sources))
             End If
         Next
     End Sub

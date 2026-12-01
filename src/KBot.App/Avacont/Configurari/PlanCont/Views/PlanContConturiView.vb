@@ -650,6 +650,11 @@ Public Class PlanContConturiView
             End Try
             If IsDisposed OrElse k_saved Is Nothing Then Return False
             _dirty = False
+            ' Slice AV04-01: a subunit lists the accounts of its sector+source, so one saved on another source (typed on «Toate») leaves this list.
+            If Not String.Equals(k_toSave.SursaSector, _ctx.Subunitate.SursaSector, StringComparison.Ordinal) Then
+                KBotMessage.Show(Me, $"Contul «{k_saved.Simbol}» a fost salvat cu sursa {k_toSave.SursaSector}." & vbLf &
+                                 "Se vede la subunitățile cu această sursă.", "Salvare cont", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            End If
             RaiseEvent PlanChanged(k_saved.IdCont)
             Return True
         Catch ex As ApiException

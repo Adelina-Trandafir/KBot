@@ -1,5 +1,17 @@
 # VERCON — status (registru separat, ca ADECHIT_STATUS)
 
+## SLICE-VC04-07 — Expirarea sesiunii VERCON cu formular deschis — 26.11.2026
+
+**IMPLEMENTAT LOCAL.** Cererea periodică verifică dacă sesiunea este valabilă și prelungește doar rezervarea gestiunii. Sesiunea poate expira după intervalul configurat de inactivitate chiar cu formularul deschis. Proba în aplicație și publicarea sunt în așteptare. [Worklog VC04-07](../docs/worklog/SLICE-VC04-07-expirarea-sesiunii-vercon.md).
+
+## SLICE-VC25-03 — Poziția câmpurilor facturii la Adăugare NIR — 26.11.2026
+
+**IMPLEMENTAT LOCAL.** Coloana **Număr factură / Data facturii** apare înaintea coloanei **Număr NIR / Data NIR** în formularul de adăugare. Proba în aplicație și publicarea sunt în așteptare. [Worklog VC25-03](../docs/worklog/SLICE-VC25-03-adaugare-nir-pozitie-factura.md).
+
+## SLICE-VC25-02 — Data și numărul la Adăugare NIR — 26.11.2026
+
+**IMPLEMENTAT LOCAL.** Schimbarea datei facturii actualizează Data NIR. Schimbarea Datei NIR păstrează data facturii și cere o dată egală cu sau ulterioară. După schimbarea datei se propune automat un întreg liber, un subnumăr liber dacă intervalul impune asta sau ultimul întreg plus unu la capătul seriei. Proba în aplicație și publicarea sunt în așteptare. [Worklog VC25-02](../docs/worklog/SLICE-VC25-02-adaugare-nir-data-numar.md).
+
 ## SLICE-VC24-04 — Schimbarea bonurilor atașate listei de alimente — 25.11.2026
 
 **IMPLEMENTAT LOCAL.** Meniul listei salvate deschide selectorul de bonuri cu selecție multiplă. Data unui bon nou atașat trebuie să fie cel mult data listei, iar bonurile atașate altor liste sunt excluse. Salvarea fără bonuri cere confirmare prin avertisment. Proba în aplicație și publicarea sunt în așteptare. [Worklog VC24-04](../docs/worklog/SLICE-VC24-04-schimba-bonurile-listei.md).

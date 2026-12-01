@@ -116,7 +116,7 @@ Public NotInheritable Class ContSalvat
 End Class
 
 ''' <summary>
-''' The opening balance and the cumulated turnovers of one account for one year (TZ_SoldInitial, the row of the account itself).
+''' The opening balance and the cumulated turnovers of one account for one year (TZ_Solduri_Conturi).
 ''' An account with no stored row is zero everywhere.
 ''' </summary>
 Public NotInheritable Class SoldCont

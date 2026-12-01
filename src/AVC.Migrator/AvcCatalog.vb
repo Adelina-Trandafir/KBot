@@ -8,15 +8,22 @@ Friend NotInheritable Class AvcCatalog
     End Sub
 
     ''' <summary>A fresh set of steps (they keep what they read, so every file read starts from new instances).</summary>
+    ''' <remarks>
+    ''' Slice ME01-43: one list. First the configuration, up to the accounting operations: subunits, accounts, partners, journals, templates.
+    ''' Then the data steps: the two opening balances (ticked like the rest, slice ME01-46), pay rolls, operations, payments, E-Factura.
+    ''' </remarks>
     Public Shared Function Create() As List(Of AvcStep)
         Return New List(Of AvcStep) From {
             New AvcSubunitsStep(),
             New AvcPlanContStep(),
-            New AvcParteneriCodClientStep(),
-            New AvcParteneriSiStep(),
+            New AvcParteneriStep(),
+            New AvcBurseStep(),
             New AvcJurnaleStep(),
             New AvcSablonOperatiiStep(),
             New AvcSablonSalariiStep(),
+            New AvcSoldContStep(),
+            New AvcParteneriSiStep(),
+            New AvcStatSalariiStep(),
             New AvcOperatiiStep(),
             New AvcPlatiStep(),
             New AvcEFacturaStep()

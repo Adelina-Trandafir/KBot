@@ -27,6 +27,8 @@ Partial Public Class ApiClient
         Public Property idclsf As Integer?
         Public Property analiticdebit As String
         Public Property analiticcredit As String
+        ' Read only: the server ignores it on save.
+        Public Property areoperatii As Boolean
     End Class
 
     Private NotInheritable Class SablonClsfWire
@@ -66,7 +68,6 @@ Partial Public Class ApiClient
 
     Private NotInheritable Class SablonJurnalWire
         Public Property idjurnal As Integer
-        Public Property sursasector As String
         Public Property cod As String
         Public Property denumire As String
     End Class
@@ -80,6 +81,9 @@ Partial Public Class ApiClient
         Public Property idpartener As Integer
         Public Property cod As String
         Public Property denumire As String
+        ' Slice AV04-02: sent by the salary templates route only.
+        Public Property idunitate As Integer?
+        Public Property sursasector As String
     End Class
 
     Private NotInheritable Class SablonClasificatieWire
@@ -120,8 +124,7 @@ Partial Public Class ApiClient
                 .Sabloane = If(k_payload.sabloane, New List(Of SablonWire)()).Select(AddressOf ToSablon).ToList(),
                 .Jurnale = If(k_payload.jurnale, New List(Of SablonJurnalWire)()).Select(
                     Function(k_j) New JurnalInfo() With {
-                        .IdJurnal = k_j.idjurnal, .SursaSector = If(k_j.sursasector, String.Empty),
-                        .Cod = If(k_j.cod, String.Empty), .Denumire = If(k_j.denumire, String.Empty)}).ToList(),
+                        .IdJurnal = k_j.idjurnal, .Cod = If(k_j.cod, String.Empty), .Denumire = If(k_j.denumire, String.Empty)}).ToList(),
                 .Conturi = If(k_payload.conturi, New List(Of SablonContWire)()).Select(
                     Function(k_c) New SablonContInfo() With {.Simbol = k_c.simbol, .Denumire = If(k_c.denumire, String.Empty)}).ToList(),
                 .ClasificatiiLinii = If(k_payload.clsf, New List(Of SablonClsfWire)()).Select(
@@ -182,11 +185,11 @@ Partial Public Class ApiClient
                 Function(k_l) New SablonLinieInfo() With {
                     .IdLinie = If(k_l.idlinie, 0), .Forma = If(k_l.forma, String.Empty),
                     .ContDebit = k_l.contdebit, .ContCredit = k_l.contcredit,
-                    .PartDebitMod = If(k_l.partdebitmod, SablonOperatiiModuri.Nimic), .IdPartDebit = If(k_l.idpartdebit, 0),
-                    .PartCreditMod = If(k_l.partcreditmod, SablonOperatiiModuri.Nimic), .IdPartCredit = If(k_l.idpartcredit, 0),
+                    .PartDebitMod = k_l.partdebitmod, .IdPartDebit = If(k_l.idpartdebit, 0),
+                    .PartCreditMod = k_l.partcreditmod, .IdPartCredit = If(k_l.idpartcredit, 0),
                     .PA = k_l.pa, .Ordonantare = k_l.ordonantare, .Chelt = k_l.chelt,
                     .IdClsf = If(k_l.idclsf, 0), .AnaliticDebit = If(k_l.analiticdebit, String.Empty),
-                    .AnaliticCredit = If(k_l.analiticcredit, String.Empty)}).ToList()}
+                    .AnaliticCredit = If(k_l.analiticcredit, String.Empty), .HasOperations = k_l.areoperatii}).ToList()}
     End Function
 
     Private Shared Function ToWire(k_s As SablonOperatieInfo) As SablonWire

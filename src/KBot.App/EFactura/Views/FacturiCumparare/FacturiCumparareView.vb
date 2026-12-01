@@ -109,6 +109,8 @@ Public Class FacturiCumparareView
         AddHandler detalii.pgContare.ClasificatieAleasa, AddressOf PgContare_ClasificatieAleasa
         AddHandler detalii.pgContare.SablonAles, AddressOf PgContare_SablonAles
         AddHandler detalii.pgContare.PlatitSchimbat, AddressOf PgContare_PlatitSchimbat
+        AddHandler detalii.pgContare.CodAles, AddressOf PgContare_CodAles
+        AddHandler detalii.pgContare.ContAles, AddressOf PgContare_ContAles
         AddHandler detalii.pgContare.SalvareStareSchimbata, AddressOf PgContare_SalvareStareSchimbata
     End Sub
 

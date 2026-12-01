@@ -169,7 +169,7 @@ Partial Class SabloaneForm
         FormBorderStyle = FormBorderStyle.None
         Margin = New Padding(4, 4, 4, 4)
         MinimizeBox = False
-        MinimumSize = New Size(1650, 960)
+        MinimumSize = New Size(1900, 1000)
         Name = "SabloaneForm"
         Padding = New Padding(3, 3, 3, 3)
         ShowInTaskbar = False

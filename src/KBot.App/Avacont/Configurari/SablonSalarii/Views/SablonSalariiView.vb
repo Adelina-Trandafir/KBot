@@ -12,20 +12,20 @@ Imports KBot.Theming
 
 ''' <summary>
 ''' The salary templates (slice AV01-15, redone in AV01-16), laid out like the Access form OCS: on the left the tree of chapters (the subunits) with the articles
-''' under them, on the right a bar with four tables of the article, each one a view of its own: the commitment (one row, whose first cell is the classification
-''' of the article), the retentions, the viraments and the cash payments. Every row has an explanation, a debit account + partner and a credit account +
-''' partner (base accounts; the partner cell holds a code, «XXX» for the partner of the operation, or nothing).
+''' under them, on the right a bar with four tables of the article, each one a view of its own: the commitment (one row; the classification of the article
+''' is the one in the tree, chosen when the article is made, AV04-03), the retentions, the viraments and the cash payments. Every row has an explanation, a debit account + partner and a credit account +
+''' partner (base accounts; the partner cell holds the code of a fixed partner or is empty).
 ''' </summary>
 ''' <remarks>
 ''' The edits live in memory (the articles read from the server); «Salveaza» sends only the articles that were changed, the deleted ones by id. The tables are
-''' read back into the article when another article is chosen and when saving. The debit of a retention IS the credit of its article: the window shows it
-''' (read-only) and the server writes it. An article is not saved without at least one virament; the server says so. The right-hand side is locked until
+''' read back into the article when another article is chosen and when saving. The debit of a retention is the credit of its article: the column is read-only,
+''' it follows the credit the operator types (and the status line says so), a stored article is shown exactly as it is, and the server refuses a save that
+''' breaks the rule (AV01-19). An article is not saved without at least one virament; the server says so. The right-hand side is locked until
 ''' «Modifica» (menu of an article) or «+» (on a chapter) unlocks it; the last row of every table but the first is an empty one: typing in it adds the line.
 ''' </remarks>
 Public Class SablonSalariiView
-    Implements IThemedControl, ISablonPagina
+    Implements IThemedControl, ISablonRibbonPage
 
-    Private Const ColClsf As String = "clsf"
     Private Const ColCm As String = "cm"
     Private Const ColExpl As String = "expl"
     Private Const ColContD As String = "contd"
@@ -36,7 +36,6 @@ Public Class SablonSalariiView
     Private Const ColRef As String = "ref"
     Private Const ColPar As String = "par"
     Private Const DeleteCaption As String = "✕"
-    Private Const PartMark As String = "XXX"
     Private Const MenuModify As String = "modifica"
     Private Const MenuDelete As String = "sterge"
     Private Const TableAng As String = "ang"
@@ -55,8 +54,6 @@ Public Class SablonSalariiView
     Private ReadOnly _deleted As New List(Of Integer)()
     Private ReadOnly _nodeOf As New Dictionary(Of SablonSalariiArticolInfo, AdvancedTreeControl.TreeItem)()
     Private ReadOnly _accounts As New HashSet(Of Integer)()
-    Private ReadOnly _partnerByCode As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
-    Private ReadOnly _partnerById As New Dictionary(Of Integer, String)()
     Private _shownSubunits As New List(Of SablonSubunitInfo)()
     Private _current As SablonSalariiArticolInfo
     Private _loaded As Boolean
@@ -87,6 +84,7 @@ Public Class SablonSalariiView
             End If
             gridRet.Column(ColContD).ReadOnly = True
             gridRet.Column(ColPartD).ReadOnly = True
+            WireCellTips()
             ShowTable(TableAng)
             ShowArticle(Nothing)
             LoadFromServer()
@@ -150,31 +148,6 @@ Public Class SablonSalariiView
         End Try
     End Function
 
-    ' The account and partner lists of the tables' combo columns.
-    Private Sub FillLists()
-        _accounts.Clear()
-        _partnerByCode.Clear()
-        _partnerById.Clear()
-        Dim k_accountItems As New List(Of Object)(_catalog.Conturi.Count)
-        For Each k_c As SablonContInfo In _catalog.Conturi
-            _accounts.Add(k_c.Simbol)
-            k_accountItems.Add(k_c.Simbol.ToString(CultureInfo.InvariantCulture))
-        Next
-        Dim k_partnerItems As New List(Of Object) From {String.Empty, PartMark}
-        For Each k_p As SablonPartenerInfo In _catalog.Parteneri
-            If String.IsNullOrWhiteSpace(k_p.Cod) OrElse _partnerByCode.ContainsKey(k_p.Cod) Then Continue For
-            _partnerByCode(k_p.Cod) = k_p.IdPartener
-            _partnerById(k_p.IdPartener) = k_p.Cod
-            k_partnerItems.Add(k_p.Cod)
-        Next
-        For Each k_grid As KBotDataView In Grids()
-            k_grid.Column(ColContD).ComboItems = k_accountItems
-            k_grid.Column(ColContC).ComboItems = k_accountItems
-            k_grid.Column(ColPartD).ComboItems = k_partnerItems
-            k_grid.Column(ColPartC).ComboItems = k_partnerItems
-        Next
-    End Sub
-
     Private Function Grids() As KBotDataView()
         Return {gridAng, gridRet, gridVir, gridNum}
     End Function
@@ -212,7 +185,7 @@ Public Class SablonSalariiView
                 For Each k_a As SablonSalariiArticolInfo In _all.Where(Function(k_x) k_x.IdSubunitate = k_s.IdSubunitate).
                         OrderBy(Function(k_x) k_x.Clasificatie, StringComparer.Ordinal).ThenBy(Function(k_x) k_x.Explicatie, StringComparer.CurrentCultureIgnoreCase)
                     Dim k_node As AdvancedTreeControl.TreeItem = tree.AddItem(
-                        $"O|{k_a.IdArticol.ToString(CultureInfo.InvariantCulture)}|{_nodeOf.Count.ToString(CultureInfo.InvariantCulture)}", Escape(CaptionOf(k_a)), k_chapter)
+                        $"O|{k_a.IDS.ToString(CultureInfo.InvariantCulture)}|{_nodeOf.Count.ToString(CultureInfo.InvariantCulture)}", Escape(CaptionOf(k_a)), k_chapter)
                     k_node.Tag = k_a
                     k_node.RightIcon = My.Resources.Resources.menu
                     k_node.ShowRightIconOnHover = True
@@ -302,7 +275,7 @@ Public Class SablonSalariiView
                 End If
                 SetEditing(True)
                 ShowTable(TableAng)
-                gridAng.EditCell(ColClsf, 0)
+                gridAng.EditCell(ColExpl, 0)
             ElseIf String.Equals(k_key, MenuDelete, StringComparison.Ordinal) Then
                 DeleteArticle(k_article)
             End If
@@ -311,10 +284,13 @@ Public Class SablonSalariiView
         End Try
     End Sub
 
-    ' «+» on a chapter: a new article of that chapter, with one empty virament (an article cannot be saved without one); the right-hand side opens for typing.
+    ' «+» on a chapter: the classification is chosen first (AV04-03); then a new article of that chapter, with one empty virament (an article cannot be
+    ' saved without one), and the right-hand side opens for typing.
     Private Sub AddArticle(k_chapter As SablonSubunitInfo)
+        Dim k_clsf As String = PickClassification(k_chapter)
+        If k_clsf Is Nothing Then Return
         FlushCurrent()
-        Dim k_new As New SablonSalariiArticolInfo() With {.IdSubunitate = k_chapter.IdSubunitate}
+        Dim k_new As New SablonSalariiArticolInfo() With {.IdSubunitate = k_chapter.IdSubunitate, .Clasificatie = k_clsf}
         _refSeq -= 1
         k_new.Linii.Add(New SablonSalariiLinieInfo() With {
             .Ref = _refSeq, .Tip = SablonSalariiTipuri.Virament, .ContCredit = If(_accounts.Contains(TreasuryAccount), TreasuryAccount, 0)})
@@ -323,13 +299,13 @@ Public Class SablonSalariiView
         BuildList(k_new)
         SetEditing(True)
         ShowTable(TableAng)
-        gridAng.EditCell(ColClsf, 0)
+        gridAng.EditCell(ColExpl, 0)
     End Sub
 
     Private Sub DeleteArticle(k_article As SablonSalariiArticolInfo)
         If KBotMessage.Show(Me, $"Ștergeți articolul «{CaptionOf(k_article)}» cu toate liniile lui?", "Șabloane de salarii",
                             MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then Return
-        If k_article.IdArticol > 0 Then _deleted.Add(k_article.IdArticol)
+        If k_article.IDS > 0 Then _deleted.Add(k_article.IDS)
         _changed.Remove(k_article)
         _all.Remove(k_article)
         Dim k_keep As SablonSalariiArticolInfo = If(k_article Is _current, Nothing, _current)
@@ -363,6 +339,7 @@ Public Class SablonSalariiView
         _filling = True
         Try
             _current = k_article
+            ShowChapterPartners(k_article)
             For Each k_grid As KBotDataView In Grids()
                 k_grid.BeginUpdate()
                 k_grid.ClearRows()
@@ -370,12 +347,10 @@ Public Class SablonSalariiView
             Try
                 If k_article IsNot Nothing Then
                     Dim k_row As KBotDataRow = gridAng.AddRow()
-                    k_row(ColClsf) = k_article.Clasificatie
                     k_row(ColExpl) = k_article.Explicatie
                     k_row(ColContD) = AccountText(k_article.ContDebit)
-                    k_row(ColPartD) = PartnerText(k_article.PartDebitMod, k_article.IdPartDebit)
                     k_row(ColContC) = AccountText(k_article.ContCredit)
-                    k_row(ColPartC) = PartnerText(k_article.PartCreditMod, k_article.IdPartCredit)
+                    PutPartners(k_row, k_article.IdPartDebit, k_article.IdPartCredit)
                     k_row(ColRef) = 0
                     For Each k_line As SablonSalariiLinieInfo In k_article.Linii
                         AddLineRow(GridOf(k_line.Tip), k_line)
@@ -383,7 +358,7 @@ Public Class SablonSalariiView
                     For Each k_grid As KBotDataView In {gridRet, gridVir, gridNum}
                         AddBlankRow(k_grid)
                     Next
-                    MirrorRetentionDebit()
+                    RefreshLinkCells()
                 End If
             Finally
                 For Each k_grid As KBotDataView In Grids()
@@ -397,7 +372,7 @@ Public Class SablonSalariiView
         SetEditing(False)
     End Sub
 
-    ' The tables are open for typing only after «Modifica» / «+»; «Salveaza» wakes up with it. The bar above them stays alive.
+    ' The tables are open for typing only after «Modifica» / «+»; «Salveaza» and «Renunta» of the ribbon show with it. The bar above them stays alive.
     Private Sub SetEditing(k_value As Boolean)
         _editing = k_value AndAlso _current IsNot Nothing
         pnlTabele.Enabled = _editing
@@ -425,13 +400,12 @@ Public Class SablonSalariiView
         Dim k_row As KBotDataRow = k_grid.AddRow()
         k_row(ColExpl) = k_line.Explicatie
         k_row(ColContD) = AccountText(k_line.ContDebit)
-        k_row(ColPartD) = PartnerText(k_line.PartDebitMod, k_line.IdPartDebit)
         k_row(ColContC) = AccountText(k_line.ContCredit)
-        k_row(ColPartC) = PartnerText(k_line.PartCreditMod, k_line.IdPartCredit)
+        PutPartners(k_row, k_line.IdPartDebit, k_line.IdPartCredit)
         If k_grid IsNot gridNum Then k_row(ColCm) = k_line.EsteCM
         k_row(ColDelete) = DeleteCaption
         k_row(ColRef) = k_line.Ref
-        k_row(ColPar) = k_line.Parinte
+        k_row(ColPar) = k_line.RefVA
     End Sub
 
     ' The empty row at the end of a table: its Ref is 0. Typing in it turns it into a line (see ActivateBlankRow) and a new empty row follows.
@@ -447,15 +421,6 @@ Public Class SablonSalariiView
 
     Private Shared Function AccountText(k_symbol As Integer) As String
         Return If(k_symbol > 0, k_symbol.ToString(CultureInfo.InvariantCulture), String.Empty)
-    End Function
-
-    Private Function PartnerText(k_mode As String, k_id As Integer) As String
-        If String.Equals(k_mode, SablonOperatiiModuri.Operatie, StringComparison.Ordinal) Then Return PartMark
-        If String.Equals(k_mode, SablonOperatiiModuri.Fix, StringComparison.Ordinal) Then
-            Dim k_code As String = Nothing
-            If _partnerById.TryGetValue(k_id, k_code) Then Return k_code
-        End If
-        Return String.Empty
     End Function
 
     Private Shared Function CellText(k_row As KBotDataRow, k_key As String) As String
@@ -475,21 +440,6 @@ Public Class SablonSalariiView
         Return 0
     End Function
 
-    Private Sub PartnerOf(k_text As String, ByRef k_mode As String, ByRef k_id As Integer)
-        k_mode = SablonOperatiiModuri.Nimic
-        k_id = 0
-        If String.IsNullOrEmpty(k_text) Then Return
-        If String.Equals(k_text, PartMark, StringComparison.OrdinalIgnoreCase) Then
-            k_mode = SablonOperatiiModuri.Operatie
-            Return
-        End If
-        Dim k_found As Integer
-        If _partnerByCode.TryGetValue(k_text, k_found) Then
-            k_mode = SablonOperatiiModuri.Fix
-            k_id = k_found
-        End If
-    End Sub
-
     ' Reads the tables back into the article that is in front (the commitment row and every line), so a change of article, a save or a close finds it current.
     ' The empty rows at the end of the tables are not lines.
     Private Sub FlushCurrent()
@@ -497,12 +447,11 @@ Public Class SablonSalariiView
         If Not gridAng.CommitPendingEdit() OrElse Not gridRet.CommitPendingEdit() OrElse Not gridVir.CommitPendingEdit() OrElse Not gridNum.CommitPendingEdit() Then Return
         If gridAng.RowCount > 0 Then
             Dim k_row As KBotDataRow = gridAng.Rows(0)
-            _current.Clasificatie = CellText(k_row, ColClsf)
             _current.Explicatie = CellText(k_row, ColExpl)
             _current.ContDebit = AccountOf(CellText(k_row, ColContD))
             _current.ContCredit = AccountOf(CellText(k_row, ColContC))
-            PartnerOf(CellText(k_row, ColPartD), _current.PartDebitMod, _current.IdPartDebit)
-            PartnerOf(CellText(k_row, ColPartC), _current.PartCreditMod, _current.IdPartCredit)
+            _current.IdPartDebit = PartnerOf(k_row, ColPartD)
+            _current.IdPartCredit = PartnerOf(k_row, ColPartC)
         End If
         Dim k_lines As New List(Of SablonSalariiLinieInfo)()
         For Each k_grid As KBotDataView In {gridRet, gridVir, gridNum}
@@ -510,11 +459,11 @@ Public Class SablonSalariiView
                 Dim k_r As KBotDataRow = k_grid.Rows(k_i)
                 If IsBlankRow(k_r) Then Continue For
                 Dim k_line As New SablonSalariiLinieInfo() With {
-                    .Tip = TipOf(k_grid), .Ref = CellInt(k_r, ColRef), .Parinte = CellInt(k_r, ColPar), .Explicatie = CellText(k_r, ColExpl),
+                    .Tip = TipOf(k_grid), .Ref = CellInt(k_r, ColRef), .RefVA = CellInt(k_r, ColPar), .Explicatie = CellText(k_r, ColExpl),
                     .ContDebit = AccountOf(CellText(k_r, ColContD)), .ContCredit = AccountOf(CellText(k_r, ColContC))}
-                If k_line.Ref > 0 Then k_line.IdLinie = k_line.Ref
-                PartnerOf(CellText(k_r, ColPartD), k_line.PartDebitMod, k_line.IdPartDebit)
-                PartnerOf(CellText(k_r, ColPartC), k_line.PartCreditMod, k_line.IdPartCredit)
+                If k_line.Ref > 0 Then k_line.IDL = k_line.Ref
+                k_line.IdPartDebit = PartnerOf(k_r, ColPartD)
+                k_line.IdPartCredit = PartnerOf(k_r, ColPartC)
                 If k_grid IsNot gridNum Then
                     Dim k_cm As Object = k_r(ColCm)
                     k_line.EsteCM = TypeOf k_cm Is Boolean AndAlso DirectCast(k_cm, Boolean)
@@ -547,9 +496,14 @@ Public Class SablonSalariiView
         End If
     End Sub
 
-    ' A typed account must be one of the list; a typed partner must be nothing, «XXX» or the code of a partner.
+    ' A typed account must be one of the list; a typed partner must be empty or the code of one partner of the chapter.
     Private Sub Grid_CellValidating(sender As Object, e As KBotCellValidatingEventArgs) Handles gridAng.CellValidating, gridRet.CellValidating, gridVir.CellValidating, gridNum.CellValidating
         Try
+            ' A choice of a link list keeps its item as the value of the cell (see LinkCellChanged).
+            If e.ColumnKey = ColLink Then
+                _linkPicked = True
+                Return
+            End If
             Dim k_text As String = Convert.ToString(e.ProposedValue, CultureInfo.CurrentCulture)?.Trim()
             If k_text Is Nothing Then Return
             Select Case e.ColumnKey
@@ -560,12 +514,15 @@ Public Class SablonSalariiView
                         Return
                     End If
                 Case ColPartD, ColPartC
-                    If k_text.Length > 0 AndAlso Not String.Equals(k_text, PartMark, StringComparison.OrdinalIgnoreCase) AndAlso Not _partnerByCode.ContainsKey(k_text) Then
-                        e.Cancel = True
-                        SetStatus($"Partenerul «{k_text}» nu există.")
-                        Return
+                    Dim k_grid As KBotDataView = DirectCast(sender, KBotDataView)
+                    If e.RowIndex >= 0 AndAlso e.RowIndex < k_grid.RowCount Then
+                        Dim k_refusal As String = PartnerRefusal(k_grid.Rows(e.RowIndex), e.ColumnKey, k_text)
+                        If k_refusal IsNot Nothing Then
+                            e.Cancel = True
+                            SetStatus(k_refusal)
+                            Return
+                        End If
                     End If
-                    k_text = If(String.Equals(k_text, PartMark, StringComparison.OrdinalIgnoreCase), PartMark, k_text)
             End Select
             e.ProposedValue = k_text
             SetStatus(Nothing)
@@ -577,23 +534,29 @@ Public Class SablonSalariiView
     Private Sub Grid_CellValueChanged(sender As Object, e As KBotCellValueEventArgs) Handles gridAng.CellValueChanged, gridRet.CellValueChanged, gridVir.CellValueChanged, gridNum.CellValueChanged
         Try
             If Not Editing Then Return
+            ' The link lists compare rows, not texts: two viraments may carry the same explanation.
+            If e.ColumnKey = ColLink Then
+                LinkCellChanged(DirectCast(sender, KBotDataView), e.RowIndex)
+                Return
+            End If
+            ' A cell picked or retyped with the same text (an item of a list against the stored code) changes nothing.
+            If String.Equals(Convert.ToString(e.OldValue, CultureInfo.CurrentCulture), Convert.ToString(e.NewValue, CultureInfo.CurrentCulture),
+                             StringComparison.Ordinal) Then Return
             Dim k_grid As KBotDataView = DirectCast(sender, KBotDataView)
+            If k_grid IsNot gridAng AndAlso e.ColumnKey = ColCm AndAlso RefuseSecondMedicalLeave(k_grid, e.RowIndex, e.OldValue) Then Return
             If k_grid IsNot gridAng AndAlso e.RowIndex >= 0 AndAlso e.RowIndex < k_grid.RowCount AndAlso IsBlankRow(k_grid.Rows(e.RowIndex)) Then
                 ActivateBlankRow(k_grid, e.RowIndex, e.ColumnKey)
             End If
             Touch()
+            ' The link cells show the names of the rows they tie, and follow a link put back by Esc.
+            If k_grid Is gridRet OrElse k_grid Is gridVir Then RefreshLinkCells()
             If k_grid Is gridAng Then
-                If e.ColumnKey = ColClsf OrElse e.ColumnKey = ColExpl Then
-                    If gridAng.RowCount > 0 Then
-                        _current.Clasificatie = CellText(gridAng.Rows(0), ColClsf)
-                        _current.Explicatie = CellText(gridAng.Rows(0), ColExpl)
-                    End If
+                If e.ColumnKey = ColExpl Then
+                    If gridAng.RowCount > 0 Then _current.Explicatie = CellText(gridAng.Rows(0), ColExpl)
                     RefreshNodeCaption()
                 End If
-                ' The debit of a retention IS the credit of the article.
+                ' The debit of a retention is the credit of the article: it follows what the operator types here, and says so.
                 If e.ColumnKey = ColContC OrElse e.ColumnKey = ColPartC Then MirrorRetentionDebit()
-            ElseIf e.ColumnKey = ColCm Then
-                OneMedicalLeave(k_grid, e.RowIndex)
             End If
         Catch ex As Exception
             GlobalErrorLog.Write("SablonSalariiView.Grid_CellValueChanged", ex)
@@ -614,46 +577,13 @@ Public Class SablonSalariiView
             If k_grid Is gridRet AndAlso gridAng.RowCount > 0 Then
                 k_row(ColContD) = CellText(gridAng.Rows(0), ColContC)
                 k_row(ColPartD) = CellText(gridAng.Rows(0), ColPartC)
+                FollowArticleCredit(k_row)
             End If
             AddBlankRow(k_grid)
         Finally
             _filling = False
         End Try
         k_grid.Invalidate()
-    End Sub
-
-    ' «CM» (medical leave) at most once per table: ticking one unticks the others.
-    Private Sub OneMedicalLeave(k_grid As KBotDataView, k_rowIndex As Integer)
-        If k_rowIndex < 0 OrElse k_rowIndex >= k_grid.RowCount Then Return
-        Dim k_value As Object = k_grid.Rows(k_rowIndex)(ColCm)
-        If Not (TypeOf k_value Is Boolean AndAlso DirectCast(k_value, Boolean)) Then Return
-        _filling = True
-        Try
-            For k_i As Integer = 0 To k_grid.RowCount - 1
-                If k_i <> k_rowIndex Then k_grid.Rows(k_i)(ColCm) = False
-            Next
-        Finally
-            _filling = False
-        End Try
-    End Sub
-
-    ' Shows, in the debit cells of the retentions, the credit account and partner of the article (the server writes the same on save).
-    Private Sub MirrorRetentionDebit()
-        If gridAng.RowCount = 0 Then Return
-        Dim k_account As String = CellText(gridAng.Rows(0), ColContC)
-        Dim k_partner As String = CellText(gridAng.Rows(0), ColPartC)
-        Dim k_was As Boolean = _filling
-        _filling = True
-        Try
-            For k_i As Integer = 0 To gridRet.RowCount - 1
-                If IsBlankRow(gridRet.Rows(k_i)) Then Continue For
-                gridRet.Rows(k_i)(ColContD) = k_account
-                gridRet.Rows(k_i)(ColPartD) = k_partner
-            Next
-        Finally
-            _filling = k_was
-        End Try
-        gridRet.Invalidate()
     End Sub
 
     ' Esc twice in a row: a line the operator just started (a new id) goes away; a line that existed goes back as it was (the grid's default).
@@ -664,7 +594,9 @@ Public Class SablonSalariiView
             If e.RowIndex < 0 OrElse e.RowIndex >= k_grid.RowCount Then Return
             If CellInt(k_grid.Rows(e.RowIndex), ColRef) >= 0 Then Return
             e.Handled = True
+            If k_grid Is gridRet Then DropLinksOf(k_grid.Rows(e.RowIndex))
             k_grid.RemoveRowAt(e.RowIndex)
+            RefreshLinkCells()
             Touch()
         Catch ex As Exception
             GlobalErrorLog.Write("SablonSalariiView.Grid_RowCancelRequested", ex)
@@ -677,7 +609,9 @@ Public Class SablonSalariiView
             If e.ColumnKey <> ColDelete OrElse _busy OrElse Not _loaded OrElse _current Is Nothing Then Return
             Dim k_grid As KBotDataView = DirectCast(sender, KBotDataView)
             If e.RowIndex < 0 OrElse e.RowIndex >= k_grid.RowCount OrElse IsBlankRow(k_grid.Rows(e.RowIndex)) Then Return
+            If k_grid Is gridRet AndAlso Not ReleasePayingViraments(k_grid.Rows(e.RowIndex)) Then Return
             k_grid.RemoveRowAt(e.RowIndex)
+            RefreshLinkCells()
             Touch()
         Catch ex As Exception
             GlobalErrorLog.Write("SablonSalariiView.Grid_ButtonClick", ex)
@@ -685,15 +619,6 @@ Public Class SablonSalariiView
     End Sub
 
     ' ── Save ────────────────────────────────────────────────────────────────────
-
-    ' UI boundary.
-    Private Async Sub BtnSalveaza_Click(sender As Object, e As EventArgs) Handles btnSalveaza.Click
-        Try
-            Await SaveAsync().ConfigureAwait(True)
-        Catch ex As Exception
-            GlobalErrorLog.Write("SablonSalariiView.BtnSalveaza_Click", ex)
-        End Try
-    End Sub
 
     ''' <summary>Writes the changed articles and the deleted ones, then reads the list again. True = saved (or nothing to save). Every failure is shown here.</summary>
     Private Async Function SaveAsync() As Task(Of Boolean)
@@ -780,8 +705,8 @@ Public Class SablonSalariiView
     End Sub
 
     Private Sub RefreshButtons()
-        btnSalveaza.Enabled = _loaded AndAlso Not _busy AndAlso (_editing OrElse _changed.Count > 0 OrElse _deleted.Count > 0)
         tree.Enabled = Not _busy
+        RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)   ' the buttons of the page are in the ribbon (AV01-20)
     End Sub
 
     Public Sub ApplyTheme(k_scheme As ThemeScheme) Implements IThemedControl.ApplyTheme
@@ -794,7 +719,6 @@ Public Class SablonSalariiView
             Next
             pnlTabele.BackColor = k_scheme.PanelBack()
             lblStare.ForeColor = k_p.TextDimColor
-            ButtonStyles.ApplyPrimary(btnSalveaza, k_scheme)
         Catch ex As Exception
             GlobalErrorLog.Write("SablonSalariiView.ApplyTheme", ex)
         End Try

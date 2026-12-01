@@ -10,6 +10,8 @@ Friend NotInheritable Class AvcNotaRow
     Public Property IdUnitate As Integer
     Public Property NumarNC As Integer
     Public Property DataNc As Date?
+    ''' <summary>Slice ME01-40: the Access row this came from.</summary>
+    Public Property SourceRow As AvcSourceRow
 End Class
 
 ''' <summary>One document of an Access unit file.</summary>
@@ -26,6 +28,8 @@ Friend NotInheritable Class AvcDocumentRow
     Public Property EditManual As Boolean
     Public Property Platit As Boolean
     Public Property Dtq As Date?
+    ''' <summary>Slice ME01-40: the Access row this came from.</summary>
+    Public Property SourceRow As AvcSourceRow
 End Class
 
 ''' <summary>One operation of an Access unit file.</summary>
@@ -35,6 +39,10 @@ Friend NotInheritable Class AvcOperRow
     Public Property IdDocument As Integer?
     Public Property IdClsfAccess As Integer?
     Public Property Idx As Integer?
+    ''' <summary>Slice AV04-01: the template the operation was made from (<c>Oper.IDA</c> = <c>DefaNoteA.IDA</c>); Nothing = none.</summary>
+    Public Property Ida As Integer?
+    ''' <summary>Slice ME01-44: <c>Oper.IDEFT</c>, the received e-invoice noted on the operation; only checked against <c>EFT_O</c>.</summary>
+    Public Property IdEft As Integer?
     Public Property DataOperatie As Date?
     Public Property Explicatie As String = String.Empty
     Public Property CodJurnal As String = String.Empty
@@ -51,6 +59,8 @@ Friend NotInheritable Class AvcOperRow
     Public Property NrAng As Integer?
     Public Property NrOpe As Integer?
     Public Property Dtq As Date?
+    ''' <summary>Slice ME01-40: the Access row this came from.</summary>
+    Public Property SourceRow As AvcSourceRow
 End Class
 
 ''' <summary>One debit or credit line of an Access unit file (the symbol and the partner code are the Access texts).</summary>
@@ -60,6 +70,10 @@ Friend NotInheritable Class AvcLinieRow
     Public Property SimbolCont As String = String.Empty
     Public Property CodPartener As String = String.Empty
     Public Property Suma As Decimal
+    ''' <summary>Slice ME01-44: the amount cell is empty or is not a number with at most two decimals; the operation is refused.</summary>
+    Public Property BadAmount As Boolean
+    ''' <summary>Slice ME01-40: the Access row this came from.</summary>
+    Public Property SourceRow As AvcSourceRow
 End Class
 
 ''' <summary>One partner of an Access unit file (<c>Parteneri</c>): the code the posting lines use, its name and its tax code (slice ME01-36).</summary>
@@ -68,11 +82,15 @@ Friend NotInheritable Class AvcPartnerRow
     Public Property CodPartener As String = String.Empty
     Public Property Denumire As String = String.Empty
     Public Property CodFiscal As String = String.Empty
+    ''' <summary>Slice AV04-01: Access <c>Parteneri.CodClient</c> (empty when the file does not have the column).</summary>
+    Public Property CodClient As String = String.Empty
     Public Property ContIBAN As String = String.Empty
     Public Property Banca As String = String.Empty
     Public Property Adresa As String = String.Empty
     Public Property Tip As String = String.Empty
     Public Property Ascuns As Integer?
+    ''' <summary>Slice ME01-40: the Access row this came from.</summary>
+    Public Property SourceRow As AvcSourceRow
 End Class
 
 ''' <summary>Everything read from the posting tables of the ticked units.</summary>
@@ -85,6 +103,8 @@ Friend NotInheritable Class AvcOperatiiSet
     ''' <summary>"IdUnitate|CodPartener" ▸ the partner of that unit's Access file (to name a partner that the target lacks and to find it by its tax code).</summary>
     Public ReadOnly Property Parteneri As New Dictionary(Of String, AvcPartnerRow)(StringComparer.OrdinalIgnoreCase)
     Public ReadOnly Property UnitsWithoutTable As New List(Of Integer)()
+    ''' <summary>Slice ME01-44: what cannot be taken from Access as it is. Anything here stops the migration.</summary>
+    Public ReadOnly Property BadRows As New List(Of AvcBadRow)()
     Public ReadOnly Property MissingColumns As New List(Of String)()
 End Class
 
@@ -109,14 +129,17 @@ Friend NotInheritable Class AvcOperatiiReader
                     Next
                     If k_tables.Values.Any(Function(k_t) k_t Is Nothing) Then
                         k_result.UnitsWithoutTable.Add(k_unit.IdUnitate)
+                        k_result.BadRows.Add(New AvcBadRow() With {
+                            .IdUnitate = k_unit.IdUnitate, .Reason = "Fișiere Access fără un tabel obligatoriu al operațiilor",
+                            .What = "lipsesc " & String.Join(", ", k_tables.Where(Function(k_t) k_t.Value Is Nothing).Select(Function(k_t) k_t.Key))})
                         Continue For
                     End If
-                    ReadNotes(k_cn, k_tables("NoteC"), k_unit.IdUnitate, k_result)
-                    ReadDocuments(k_cn, k_tables("Documente"), k_unit.IdUnitate, k_result)
-                    ReadOperations(k_cn, k_tables("Oper"), k_unit.IdUnitate, k_result)
-                    ReadLines(k_cn, k_tables("Debit"), k_unit.IdUnitate, "SumaDebit", k_result.Debit, k_result)
-                    ReadLines(k_cn, k_tables("Credit"), k_unit.IdUnitate, "SumaCredit", k_result.Credit, k_result)
-                    ReadPartners(k_cn, k_unit.IdUnitate, k_result)
+                    ReadNotes(k_context.ReadLog, k_cn, k_tables("NoteC"), k_unit.IdUnitate, k_result)
+                    ReadDocuments(k_context.ReadLog, k_cn, k_tables("Documente"), k_unit.IdUnitate, k_result)
+                    ReadOperations(k_context.ReadLog, k_cn, k_tables("Oper"), k_unit.IdUnitate, k_result)
+                    ReadLines(k_context.ReadLog, k_cn, k_tables("Debit"), k_unit.IdUnitate, "SumaDebit", k_result.Debit, k_result)
+                    ReadLines(k_context.ReadLog, k_cn, k_tables("Credit"), k_unit.IdUnitate, "SumaCredit", k_result.Credit, k_result)
+                    ReadPartners(k_context.ReadLog, k_cn, k_unit.IdUnitate, k_result)
                 End Using
             Next
             Return k_result
@@ -126,48 +149,57 @@ Friend NotInheritable Class AvcOperatiiReader
         End Try
     End Function
 
-    Private Shared Sub ReadNotes(k_cn As OleDbConnection, k_table As String, k_unit As Integer, k_result As AvcOperatiiSet)
-        Using k_reader = AccessSchema.OpenReader(k_cn, k_table)
+    Private Shared Sub ReadNotes(k_log As AvcReadLog, k_cn As OleDbConnection, k_table As String, k_unit As Integer, k_result As AvcOperatiiSet)
+        Using k_reader = AvcAccessReader.Open(k_log, k_cn, k_unit, k_table)
             CheckMissing(k_reader, "NoteC", {"NumarNC", "DataNc"}, k_result)
             While k_reader.Read()
                 Dim k_number = Int(k_reader.ValueOrMissing("NumarNC"))
-                If Not k_number.HasValue Then Continue While
-                k_result.Note.Add(New AvcNotaRow() With {.IdUnitate = k_unit, .NumarNC = k_number.Value, .DataNc = Dat(k_reader.ValueOrMissing("DataNc"))})
+                If Not k_number.HasValue Then
+                    NoNumber(k_result, k_unit, "NoteC: rând fără NumarNC", k_reader.Row())
+                    Continue While
+                End If
+                k_result.Note.Add(New AvcNotaRow() With {.IdUnitate = k_unit, .NumarNC = k_number.Value, .DataNc = Dat(k_reader.ValueOrMissing("DataNc")), .SourceRow = k_reader.Row()})
             End While
         End Using
     End Sub
 
-    Private Shared Sub ReadDocuments(k_cn As OleDbConnection, k_table As String, k_unit As Integer, k_result As AvcOperatiiSet)
-        Using k_reader = AccessSchema.OpenReader(k_cn, k_table)
+    Private Shared Sub ReadDocuments(k_log As AvcReadLog, k_cn As OleDbConnection, k_table As String, k_unit As Integer, k_result As AvcOperatiiSet)
+        Using k_reader = AvcAccessReader.Open(k_log, k_cn, k_unit, k_table)
             CheckMissing(k_reader, "Documente", {"IdDocument", "NumarNC", "NumarDocument", "DataDocument", "FelDocument", "Fel"}, k_result)
             While k_reader.Read()
                 Dim k_id = Int(k_reader.ValueOrMissing("IdDocument"))
-                If Not k_id.HasValue Then Continue While
+                If Not k_id.HasValue Then
+                    NoNumber(k_result, k_unit, "Documente: rând fără IdDocument", k_reader.Row())
+                    Continue While
+                End If
                 k_result.Documente.Add(New AvcDocumentRow() With {
                     .IdUnitate = k_unit, .IdDocument = k_id.Value, .IdSalarii = Pos(k_reader.ValueOrMissing("IDSalarii")), .NumarNC = Int(k_reader.ValueOrMissing("NumarNC")),
                     .NumarDocument = AvcSql.AsText(k_reader.ValueOrMissing("NumarDocument")), .DataDocument = Dat(k_reader.ValueOrMissing("DataDocument")),
                     .FelDocument = AvcSql.AsText(k_reader.ValueOrMissing("FelDocument")), .Fel = AvcSql.AsText(k_reader.ValueOrMissing("Fel")),
                     .Auto = Yes(k_reader.ValueOrMissing("Auto")), .EditManual = Yes(k_reader.ValueOrMissing("EditManual")), .Platit = Yes(k_reader.ValueOrMissing("Platit")),
-                    .Dtq = Dat(k_reader.ValueOrMissing("DTQ"))})
+                    .Dtq = Dat(k_reader.ValueOrMissing("DTQ")), .SourceRow = k_reader.Row()})
             End While
         End Using
     End Sub
 
-    Private Shared Sub ReadOperations(k_cn As OleDbConnection, k_table As String, k_unit As Integer, k_result As AvcOperatiiSet)
-        Using k_reader = AccessSchema.OpenReader(k_cn, k_table)
+    Private Shared Sub ReadOperations(k_log As AvcReadLog, k_cn As OleDbConnection, k_table As String, k_unit As Integer, k_result As AvcOperatiiSet)
+        Using k_reader = AvcAccessReader.Open(k_log, k_cn, k_unit, k_table)
             CheckMissing(k_reader, "Oper", {"IdOperatie", "IdDocument", "IDClsf", "DataOperatie", "Explicatie", "CodJurnal"}, k_result)
             While k_reader.Read()
                 Dim k_id = Int(k_reader.ValueOrMissing("IdOperatie"))
-                If Not k_id.HasValue Then Continue While
+                If Not k_id.HasValue Then
+                    NoNumber(k_result, k_unit, "Oper: rând fără IdOperatie", k_reader.Row())
+                    Continue While
+                End If
                 k_result.Operatii.Add(New AvcOperRow() With {
                     .IdUnitate = k_unit, .IdOperatie = k_id.Value, .IdDocument = Pos(k_reader.ValueOrMissing("IdDocument")), .IdClsfAccess = Pos(k_reader.ValueOrMissing("IDClsf")),
-                    .Idx = Pos(k_reader.ValueOrMissing("IDX")), .DataOperatie = Dat(k_reader.ValueOrMissing("DataOperatie")),
+                    .Idx = Pos(k_reader.ValueOrMissing("IDX")), .Ida = Pos(k_reader.ValueOrMissing("IDA")), .IdEft = Pos(k_reader.ValueOrMissing("IDEFT")), .DataOperatie = Dat(k_reader.ValueOrMissing("DataOperatie")),
                     .Explicatie = AvcSql.AsText(k_reader.ValueOrMissing("Explicatie")), .CodJurnal = AvcSql.AsText(k_reader.ValueOrMissing("CodJurnal")),
                     .Tip = AvcSql.AsText(k_reader.ValueOrMissing("Tip")), .Fel = AvcSql.AsText(k_reader.ValueOrMissing("Fel")), .Comp = AvcSql.AsText(k_reader.ValueOrMissing("Comp")),
                     .Cfpp = Yes(k_reader.ValueOrMissing("CFPP")), .Chelt = Yes(k_reader.ValueOrMissing("Chelt")), .Ordonantare = Yes(k_reader.ValueOrMissing("Ordonantare")),
                     .Angajament = Yes(k_reader.ValueOrMissing("Angajament")), .Propunere = Yes(k_reader.ValueOrMissing("Propunere")), .Auto = Yes(k_reader.ValueOrMissing("Auto")),
                     .Platit = Yes(k_reader.ValueOrMissing("Platit")), .NrAng = Pos(k_reader.ValueOrMissing("NrANG")), .NrOpe = Pos(k_reader.ValueOrMissing("NrOPE")),
-                    .Dtq = Dat(k_reader.ValueOrMissing("DTQ"))})
+                    .Dtq = Dat(k_reader.ValueOrMissing("DTQ")), .SourceRow = k_reader.Row()})
             End While
         End Using
     End Sub
@@ -179,7 +211,7 @@ Friend NotInheritable Class AvcOperatiiReader
             For Each k_unit In k_context.Units
                 If Not k_unit.HasUnitFile Then Continue For
                 Using k_cn = AccessProvider.Open(k_unit.UnitFilePath, k_context.AccessPassword)
-                    ReadPartners(k_cn, k_unit.IdUnitate, k_set)
+                    ReadPartners(k_context.ReadLog, k_cn, k_unit.IdUnitate, k_set)
                 End Using
             Next
             Return k_set.Parteneri
@@ -201,10 +233,10 @@ Friend NotInheritable Class AvcOperatiiReader
     End Function
 
     ''' <summary>The partners of the unit file; a file without a Parteneri table simply gives none (the partner is then reported as unknown in Access).</summary>
-    Private Shared Sub ReadPartners(k_cn As OleDbConnection, k_unit As Integer, k_result As AvcOperatiiSet)
+    Private Shared Sub ReadPartners(k_log As AvcReadLog, k_cn As OleDbConnection, k_unit As Integer, k_result As AvcOperatiiSet)
         Dim k_table As String = AccessSchema.ResolveTableName(k_cn, "Parteneri")
         If k_table Is Nothing Then Return
-        Using k_reader = AccessSchema.OpenReader(k_cn, k_table)
+        Using k_reader = AvcAccessReader.Open(k_log, k_cn, k_unit, k_table)
             While k_reader.Read()
                 Dim k_code As String = AvcSql.AsText(k_reader.ValueOrMissing("CodPartener"))
                 If k_code.Length = 0 Then Continue While
@@ -212,32 +244,44 @@ Friend NotInheritable Class AvcOperatiiReader
                 If k_name.Length = 0 Then k_name = AvcSql.AsText(k_reader.ValueOrMissing("NumePartener"))
                 k_result.Parteneri(k_unit.ToString(CultureInfo.InvariantCulture) & "|" & k_code) =
                     New AvcPartnerRow() With {.IdUnitate = k_unit, .CodPartener = k_code, .Denumire = k_name, .CodFiscal = AvcSql.AsText(k_reader.ValueOrMissing("CodFiscal")),
+                     .CodClient = AvcSql.AsText(k_reader.ValueOrMissing("CodClient")),
                      .ContIBAN = AvcSql.AsText(k_reader.ValueOrMissing("ContIBAN")), .Banca = AvcSql.AsText(k_reader.ValueOrMissing("Banca")),
-                     .Adresa = AvcSql.AsText(k_reader.ValueOrMissing("Adresa")), .Tip = AvcSql.AsText(k_reader.ValueOrMissing("Tip")), .Ascuns = Pos0(k_reader.ValueOrMissing("Ascuns"))}
+                     .Adresa = AvcSql.AsText(k_reader.ValueOrMissing("Adresa")), .Tip = AvcSql.AsText(k_reader.ValueOrMissing("Tip")), .Ascuns = Pos0(k_reader.ValueOrMissing("Ascuns")),
+                     .SourceRow = k_reader.Row()}
             End While
         End Using
     End Sub
 
-    Private Shared Sub ReadLines(k_cn As OleDbConnection, k_table As String, k_unit As Integer, k_amount As String, k_target As List(Of AvcLinieRow), k_result As AvcOperatiiSet)
-        Using k_reader = AccessSchema.OpenReader(k_cn, k_table)
+    Private Shared Sub ReadLines(k_log As AvcReadLog, k_cn As OleDbConnection, k_table As String, k_unit As Integer, k_amount As String, k_target As List(Of AvcLinieRow), k_result As AvcOperatiiSet)
+        Using k_reader = AvcAccessReader.Open(k_log, k_cn, k_unit, k_table)
             CheckMissing(k_reader, k_table, {"IdOperatie", "SimbolCont", "CodPartener", k_amount}, k_result)
             While k_reader.Read()
                 Dim k_id = Int(k_reader.ValueOrMissing("IdOperatie"))
-                If Not k_id.HasValue Then Continue While
+                If Not k_id.HasValue Then
+                    NoNumber(k_result, k_unit, $"{If(k_amount = "SumaDebit", "Debit", "Credit")}: rând fără IdOperatie", k_reader.Row())
+                    Continue While
+                End If
+                Dim k_bad As Boolean = False
+                Dim k_sum As Decimal? = AvcCells.Amount(k_reader.ValueOrMissing(k_amount), k_bad)
                 k_target.Add(New AvcLinieRow() With {
                     .IdUnitate = k_unit, .IdOperatie = k_id.Value, .SimbolCont = AvcSql.AsText(k_reader.ValueOrMissing("SimbolCont")),
-                    .CodPartener = AvcSql.AsText(k_reader.ValueOrMissing("CodPartener")), .Suma = Dec(k_reader.ValueOrMissing(k_amount))})
+                    .CodPartener = AvcSql.AsText(k_reader.ValueOrMissing("CodPartener")), .Suma = k_sum.GetValueOrDefault(),
+                    .BadAmount = k_bad OrElse Not k_sum.HasValue, .SourceRow = k_reader.Row()})
             End While
         End Using
     End Sub
 
-    Private Shared Sub CheckMissing(k_reader As AccessTableReader, k_table As String, k_columns As String(), k_result As AvcOperatiiSet)
+    Private Shared Sub CheckMissing(k_reader As AvcAccessReader, k_table As String, k_columns As String(), k_result As AvcOperatiiSet)
         For Each k_column In k_columns
             If Not k_reader.HasColumn(k_column) Then
                 Dim k_label As String = k_table & "." & k_column
                 If Not k_result.MissingColumns.Contains(k_label) Then k_result.MissingColumns.Add(k_label)
             End If
         Next
+    End Sub
+
+    Private Shared Sub NoNumber(k_result As AvcOperatiiSet, k_unit As Integer, k_what As String, k_source As AvcSourceRow)
+        k_result.BadRows.Add(New AvcBadRow() With {.IdUnitate = k_unit, .Reason = "Rânduri fără număr de identificare", .What = k_what, .Source = k_source})
     End Sub
 
     ' ── cell values ─────────────────────────────────────────────────────────────
@@ -265,13 +309,6 @@ Friend NotInheritable Class AvcOperatiiReader
         Dim k_date As Date
         If Date.TryParse(AvcSql.AsText(k_value), CultureInfo.InvariantCulture, DateTimeStyles.None, k_date) Then Return k_date
         Return Nothing
-    End Function
-
-    Private Shared Function Dec(k_value As Object) As Decimal
-        If k_value Is Nothing OrElse k_value Is DBNull.Value Then Return 0D
-        Dim k_number As Decimal
-        If Decimal.TryParse(AvcSql.AsText(k_value), NumberStyles.Float, CultureInfo.InvariantCulture, k_number) Then Return Math.Round(k_number, 2, MidpointRounding.AwayFromZero)
-        Return 0D
     End Function
 
     Private Shared Function Yes(k_value As Object) As Boolean

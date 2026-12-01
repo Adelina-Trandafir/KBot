@@ -38,6 +38,19 @@ Partial Public Class KbotForm
         End Get
     End Property
 
+    ''' <summary>Slice 0113-05: the sector+source of a subunit; empty when the subunit is not known.</summary>
+    Friend Function SubunitSourceOf(k_idSubunitate As Integer) As String
+        Dim k_sub As SubunitateInfo = _subunitati?.FirstOrDefault(Function(k_s) k_s.IdSubunitate = k_idSubunitate)
+        Return If(k_sub Is Nothing, String.Empty, k_sub.SursaSector)
+    End Function
+
+    ''' <summary>Slice 0113-05: the choices (key, name) the subunit selector has for a sector+source; empty when none is known.</summary>
+    Friend Function SubunitChoicesOf(k_ss As String) As List(Of KeyValuePair(Of String, String))
+        Dim k_all As IEnumerable(Of SubunitateInfo) = If(_subunitati, Enumerable.Empty(Of SubunitateInfo)())
+        Return k_all.Where(Function(k_s) String.Equals(k_s.SursaSector, k_ss, StringComparison.OrdinalIgnoreCase)).
+            Select(Function(k_s) New KeyValuePair(Of String, String)(k_s.IdSubunitate.ToString(CultureInfo.InvariantCulture), k_s.Denumire)).ToList()
+    End Function
+
     ''' <summary>Moves the selector to a key without raising <see cref="SubunitPicked"/> (a page that could not follow a pick puts it back).</summary>
     Public Sub SetSubunitKey(k_key As String) Implements IPlanContHost.SetSubunitKey, ISubunitHost.SetSubunitKey
         Dim k_id As Integer

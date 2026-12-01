@@ -28,6 +28,9 @@ Partial Public Class FacturiCumparareView
     Private _contareENone As Boolean   ' slice 04EF-01: the evidence template was taken off -> payment only
     Private _contarePartner As Integer?
     Private _contarePartnerAsked As Boolean
+    ' Slice AV19-01: the angajament code and the supplier's account the operator chose (Nothing = the server's proposal).
+    Private _contareCod As Integer?
+    Private _contareCont As Integer?
     Private ReadOnly _contarePlatit As New Dictionary(Of Integer, Decimal)()
     Private ReadOnly _tickedIds As New HashSet(Of Integer)()
     Private _contareUltim As EFacturaContariRaspuns
@@ -54,6 +57,8 @@ Partial Public Class FacturiCumparareView
         Try
             If Not Visible OrElse Not _contare Then Return
             _contareClsf = Nothing
+            _contareCod = Nothing
+            _contareCont = Nothing
             _contareE = Nothing
             _contareP = Nothing
             Await RefreshContareAsync().ConfigureAwait(True)
@@ -153,6 +158,8 @@ Partial Public Class FacturiCumparareView
         _contareENone = False
         _contarePartner = Nothing
         _contarePartnerAsked = False
+        _contareCod = Nothing
+        _contareCont = Nothing
         _contarePlatit.Clear()
     End Sub
 
@@ -286,7 +293,8 @@ Partial Public Class FacturiCumparareView
 
     Private Async Function AskContareAsync(k_ids As List(Of Integer)) As Task(Of EFacturaContariRaspuns)
         Dim k_request As New EFacturaContariCerere() With {.IdClsf = _contareClsf, .IdSablonE = If(_contareENone, CType(Nothing, Integer?), _contareE), .IdSablonP = _contareP,
-            .An = YearFilter(), .IdSubunitate = SubunitInForce(), .IdPartener = _contarePartner, .[Mod] = ContareMode(), .Protectie = AppSettings.Current.ContariProtectiePlati}
+            .An = YearFilter(), .IdSubunitate = SubunitInForce(), .IdPartener = _contarePartner, .[Mod] = ContareMode(), .Protectie = AppSettings.Current.ContariProtectiePlati,
+            .IdLegInd = _contareCod, .IdCont = _contareCont}
         k_request.Ids.AddRange(k_ids)
         For Each k_pair As KeyValuePair(Of Integer, Decimal) In _contarePlatit
             If k_ids.Contains(k_pair.Key) Then k_request.Platit(k_pair.Key) = k_pair.Value
@@ -299,6 +307,8 @@ Partial Public Class FacturiCumparareView
     Private Async Sub PgContare_ClasificatieAleasa(k_idClsf As Integer)
         Try
             _contareClsf = k_idClsf
+            _contareCod = Nothing   ' the codes belong to the classification
+            _contareCont = Nothing
             _contareE = Nothing
             _contareP = Nothing
             _contareENone = False
@@ -320,6 +330,26 @@ Partial Public Class FacturiCumparareView
             Await RefreshContareAsync().ConfigureAwait(True)
         Catch ex As Exception
             GlobalErrorLog.Write("FacturiCumparareView.PgContare_SablonAles", ex)
+        End Try
+    End Sub
+
+    ' Slice AV19-01: a chosen code brings its account.
+    Private Async Sub PgContare_CodAles(k_idLegInd As Integer)
+        Try
+            _contareCod = k_idLegInd
+            _contareCont = Nothing
+            Await RefreshContareAsync().ConfigureAwait(True)
+        Catch ex As Exception
+            GlobalErrorLog.Write("FacturiCumparareView.PgContare_CodAles", ex)
+        End Try
+    End Sub
+
+    Private Async Sub PgContare_ContAles(k_idCont As Integer)
+        Try
+            _contareCont = k_idCont
+            Await RefreshContareAsync().ConfigureAwait(True)
+        Catch ex As Exception
+            GlobalErrorLog.Write("FacturiCumparareView.PgContare_ContAles", ex)
         End Try
     End Sub
 
@@ -414,7 +444,8 @@ Partial Public Class FacturiCumparareView
                 .IdSubunitate = If(k_answer.Subunitate?.IdSubunitate, SubunitInForce()),
                 .NumarNC = k_note, .IdNota = If(k_destinatie IsNot Nothing AndAlso k_destinatie.IdNota > 0, k_destinatie.IdNota, CType(Nothing, Integer?)),
                 .NotaNoua = If(k_destinatie Is Nothing OrElse k_destinatie.IdNota > 0, CType(k_destinatie Is Nothing, Boolean?), Nothing),
-                .IdPartener = If(k_answer.IdPartener, _contarePartner), .[Mod] = k_answer.[Mod], .Protectie = AppSettings.Current.ContariProtectiePlati}
+                .IdPartener = If(k_answer.IdPartener, _contarePartner), .[Mod] = k_answer.[Mod], .Protectie = AppSettings.Current.ContariProtectiePlati,
+                .IdLegInd = k_answer.IdLegInd, .IdCont = k_answer.IdCont}
             If Not String.Equals(k_answer.[Mod], "evidentiere", StringComparison.Ordinal) Then
                 k_request.DataOP = detalii.pgContare.DataOP()
                 k_request.ExplicatieOP = detalii.pgContare.ExplicatieOP()

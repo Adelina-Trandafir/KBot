@@ -1,11 +1,13 @@
 Imports System.Windows.Forms
 Imports System.Drawing
+Imports KBot.Controls
 
 ' RootNamespace = AvacontPush, so no Namespace block here.
 Partial Class Form1
     Inherits Form
 
     Private components As System.ComponentModel.IContainer
+    Private fileTooltip As KBotToolTip
 
     ' Layout is entirely TableLayoutPanel-based and docked - no absolute positioning.
     Friend WithEvents tlpRoot As TableLayoutPanel
@@ -103,6 +105,8 @@ Partial Class Form1
     End Sub
 
     Private Sub InitializeComponent()
+        components = New System.ComponentModel.Container()
+        fileTooltip = New KBotToolTip(components)
         tlpRoot = New TableLayoutPanel()
         tlpInputs = New TableLayoutPanel()
         tlpLocal = New TableLayoutPanel()
@@ -1042,7 +1046,6 @@ Partial Class Form1
         tvFiles.Location = New Point(0, 0)
         tvFiles.Name = "tvFiles"
         tvFiles.Margin = New Padding(0, 6, 0, 0)
-        tvFiles.ShowNodeToolTips = True
         tvFiles.Size = New Size(862, 170)
         tvFiles.TabIndex = 1
         ' 

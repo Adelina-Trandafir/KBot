@@ -28,10 +28,10 @@ target: PlatiView.grid
 Clasificația, plătitorul, numărul documentului, data și suma fiecărei plăți a nodului ales.
 
 ## Tabel › Pâlnia unei coloane
-<!-- slice: 0028-03, 0030, 0000-23 -->
+<!-- slice: 0028-03, 0030, 0000-23, DGV0-03, 0000-190 -->
 target: PlatiView.grid
 part: header.filter
-Deschide meniul coloanei, cu trei file: Sortare, Filtrare, Grupare. O pâlnie plină, colorată, arată că pe coloana aceea e pus un filtru.
+Deschide meniul coloanei, cu trei file: Sortare, Filtrare, Grupare. Pe o coloană filtrată semnul se schimbă: plus verde pentru valori bifate, creion pentru o condiție, literele A și Z când e și sortată. Pâlnia apare când treci cu mouse-ul peste antetul coloanei; unde e pus un filtru rămâne la vedere.
 
 ## Tabel › TOTALURI
 <!-- slice: 0017-01, 0000-23 -->

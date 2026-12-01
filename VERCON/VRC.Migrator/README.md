@@ -1,5 +1,9 @@
 # VRC.Migrator — utilizare
 
+## Importul VERCON Manuale
+
+Din 0.3.23.0, fișierele produse de [VRC.Manuale](../VRC.Manuale/README.md) declară în Access că includ edituri. **Testează** verifică sursa-sector a editurilor în baza DC. **Migrează** adaugă editurile în `Parteneri` în aceeași tranzacție cu NIR-urile, cu reutilizarea codurilor deja existente. Conversia și migrarea din această versiune acoperă înregistrarea editurilor fără pas SQL separat.
+
 ## Separare pe conturi, OI din Materiale și asocierea deținătorilor — 03.11.2026 (SLICE-VC10-01)
 
 Versiune în surse **0.3.19.0**, reguli `VC10-OI-OPTIONS-HTML-NULL-2026-11-03`. Cod local; agentul nu a rulat build, teste sau import. Nu se modifică schema MariaDB și nu se scrie în bazele Access.

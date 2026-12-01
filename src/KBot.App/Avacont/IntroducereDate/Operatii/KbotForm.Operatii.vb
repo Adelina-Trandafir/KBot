@@ -7,7 +7,7 @@ Imports KBot.Domain
 Imports KBot.Controls
 Imports KBot.Theming
 
-' Slices AV02-03 / AV02-04 -- the «OperatiiSabloane» window (the pages «Operatii diverse» and «Facturi si plati»). Like «Sabloane», a MODAL window of the main window:
+' Slices AV02-03 / AV02-04 -- the «OperatiiSabloane» window (the pages «Operatii diverse», «Facturi si plati» and, AV03-04, «Salarii»). Like «Sabloane», a MODAL window of the main window:
 ' answered and gone, not a page and not kept in the history. It follows the year and the subunit of the title bar as they were when it opened.
 Partial Public Class KbotForm
 
@@ -82,9 +82,13 @@ Partial Public Class KbotForm
             End If
             Dim k_api As IOperatiiApi = TryCast(_apiClient, IOperatiiApi)
             Dim k_sablonApi As ISablonOperatiiApi = TryCast(_apiClient, ISablonOperatiiApi)
-            If k_api Is Nothing OrElse k_sablonApi Is Nothing Then Throw New InvalidOperationException("The API client does not implement IOperatiiApi / ISablonOperatiiApi.")
+            Dim k_salariiApi As ISalariiApi = TryCast(_apiClient, ISalariiApi)
+            If k_api Is Nothing OrElse k_sablonApi Is Nothing OrElse k_salariiApi Is Nothing Then
+                Throw New InvalidOperationException("The API client does not implement IOperatiiApi / ISablonOperatiiApi / ISalariiApi.")
+            End If
             Dim k_gate As New ReauthGate(Function(k_action) WithReauth(Of Object)(k_action))
-            Using k_form As New OperatiiSabloaneForm(k_api, k_sablonApi, k_gate, _session, CurrentSubunitId, CurrentSubunitSs, _subunitati, OperatiiSources())
+            Using k_form As New OperatiiSabloaneForm(k_api, k_sablonApi, k_salariiApi, k_gate, _session, CurrentSubunitId, CurrentSubunitSs, _subunitati, OperatiiSources(),
+                                                   Function(k_oper, k_subunit, k_year) DeschideNotaManualaAsync(k_oper, k_subunit, k_year))
                 Await ShowModalAsync(k_form, MachetaRef.Create(MachetaOperatiiSabloane)).ConfigureAwait(True)
             End Using
         Catch ex As Exception

@@ -57,17 +57,43 @@ Public NotInheritable Class EfTablePlan
     Public Property RowsSelected As Long
     ''' <summary>Rows left out on purpose (another unit's, or their parent is not imported).</summary>
     Public Property RowsLeftOut As Long
+    ''' <summary>Slice ME01-42: received rows already in the target, recognised by id_sol: never among <see cref="RowsSelected"/>.</summary>
+    Public Property RowsExisting As Long
     ''' <summary>Rows already in the target table before the run.</summary>
     Public Property RowsBefore As Long
     ''' <summary>Rows added by the run (run only).</summary>
     Public Property RowsAdded As Long
     ''' <summary>Rows that were already there, so left as they were (run only).</summary>
     Public Property RowsKept As Long
+    ''' <summary>Slice ME01-41: the Access table the rows come from; empty for a table that is calculated.</summary>
+    Public Property SourceTable As String = String.Empty
+    ''' <summary>Slice ME01-41: the names of the values of <see cref="Rows"/>.</summary>
+    Public Property Columns As IReadOnlyList(Of String) = Array.Empty(Of String)()
+    ''' <summary>Slice ME01-41: every row looked at, with what was decided; filled only when <see cref="EfImportOptions.KeepRows"/> is set.</summary>
+    Public ReadOnly Property Rows As New List(Of EfTracedRow)()
+
+    ''' <summary>Slice ME01-41: how a message names the table, «Access ▸ MariaDB»; only the MariaDB name when it is calculated.</summary>
+    Public ReadOnly Property Label As String
+        Get
+            Return If(SourceTable.Length = 0, TargetTable, $"{SourceTable} ▸ {TargetTable}")
+        End Get
+    End Property
 
     Public Function Describe() As String
-        Return $"{TargetTable} ({Database}): citite {RowsRead}, de scris {RowsSelected}, lăsate deoparte {RowsLeftOut}, deja în țintă {RowsBefore}"
+        Return $"{Label} ({Database}): citite {RowsRead}, de scris {RowsSelected}, lăsate deoparte {RowsLeftOut}, deja în țintă {RowsBefore}" &
+               If(RowsExisting > 0, $"; {RowsExisting} din cele citite există deja (după id_sol) și rămân cum sunt", String.Empty)
     End Function
 
+End Class
+
+''' <summary>Slice ME01-42: one operation link (EFT_O) the import writes, for the caller's own checks.</summary>
+Public NotInheritable Class EfOperationLink
+    ''' <summary>The invoice in Access (IDEFT).</summary>
+    Public Property IdEft As Integer
+    ''' <summary>The invoice in the target.</summary>
+    Public Property IdPrimita As Integer
+    Public Property IdOperatieAccess As Integer
+    Public Property IdUnitate As Integer?
 End Class
 
 ''' <summary>The outcome of a verification.</summary>
@@ -78,6 +104,9 @@ Public NotInheritable Class EfImportReport
 
     Public ReadOnly Property Findings As New List(Of EfFinding)()
     Public ReadOnly Property Tables As New List(Of EfTablePlan)()
+    Public ReadOnly Property Links As New List(Of EfOperationLink)()
+    ''' <summary>Slice ME01-41: tables that are shown only with their rows (classifications to create) and are not among the counts of <see cref="Tables"/>.</summary>
+    Public ReadOnly Property DetailTables As New List(Of EfTablePlan)()
 
     Public ReadOnly Property HasBlocking As Boolean
         Get
@@ -151,6 +180,14 @@ Public NotInheritable Class EfImportOptions
     Public ReadOnly Property UnitBySursa As New Dictionary(Of String, List(Of Integer))(StringComparer.OrdinalIgnoreCase)
     ''' <summary>The unit's tax code. Selects the received messages that belong to this unit.</summary>
     Public Property UnitCui As String = String.Empty
+    ''' <summary>
+    ''' Slice ME01-45: the tax code written into <c>EF_Mesaje.CuiUnitate</c> of the NEW messages when the files are moved into a unit with
+    ''' another code (<see cref="UnitCui"/> then still selects them). Empty (the default) = <c>cui_unit</c> is copied as it is.
+    ''' </summary>
+    Public Property TargetUnitCui As String = String.Empty
+
+    ''' <summary>Slice ME01-41: keep, in each table plan, every row looked at and what was decided about it. Changes nothing that is written.</summary>
+    Public Property KeepRows As Boolean
 
     ''' <summary>
     ''' Set by AVC.Migrator (its step «E-Factura»): the importer then writes on THIS connection and transaction and neither commits, rolls back nor closes them (the runner does).

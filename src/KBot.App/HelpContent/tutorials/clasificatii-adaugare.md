@@ -50,18 +50,19 @@ Iconița din dreapta capului arborelui deschide cele două filtre.<BR>
 <mark>«Arată DOAR clasificațiile folosite în FOREXE» are prioritate: arată numai clasificațiile pentru care FOREXE a raportat un credit bugetar.</mark> Apasă «Înainte» (săgeata verde cu bară, jos în dreapta, ⇥).
 
 ## Adaugă din ribbon
-<!-- slice: 000T-10, 0126-07 -->
+<!-- slice: 000T-10, 0126-07, AV10-01 -->
 anchor: ribbon.clasificatii_adauga
+dim: ring
 wait: opens:ClasificatiiAddForm
 Apasă <b>«Adaugă»</b> (plusul verde) în grupul «Clasificații» din dreapta ribbonului. Se deschide fereastra de adăugare.
 
 ## 1. Sursa și sectorul
-<!-- slice: 000T-10, 000T-13 -->
+<!-- slice: 000T-10, 000T-13, AV10-01 -->
 target: ClasificatiiAddForm.flowSurse
 optional: yes
-why: Dacă în bara de titlu e aleasă o sursă anume, secțiunea nu apare: clasificațiile se adaugă pe sursa din bara de titlu.
-Cu <b>«Toate»</b> în bara de titlu, bifează <b>sursele-sector</b> pentru care adaugi clasificațiile. Se pot alege doar sursele unității.<BR>
-<mark>Cu o sursă anume aleasă în bara de titlu, secțiunea lipsește, iar clasificațiile se adaugă pe sursa aceea.</mark> Apoi apasă «Înainte» (săgeata verde cu bară, jos în dreapta, ⇥).
+why: Dacă în bara de titlu a ferestrei e aleasă o sursă anume, secțiunea nu apare: clasificațiile se adaugă pe sursa aceea.
+Cu <b>«Toate»</b> în bara de titlu a ferestrei, bifează <b>sursele-sector</b> pentru care adaugi clasificațiile. Se pot alege doar sursele unității.<BR>
+<mark>Cu o sursă anume aleasă acolo, secțiunea lipsește, iar clasificațiile se adaugă pe sursa aceea.</mark> Apoi apasă «Înainte» (săgeata verde cu bară, jos în dreapta, ⇥).
 
 ## 2. Clasificația funcțională
 <!-- slice: 000T-10, 000T-13 -->

@@ -1936,7 +1936,16 @@ Public Class ApiClient
                     .DenBene = If(p.den_bene, String.Empty),
                     .CodFiscal = If(p.cod_fiscal, String.Empty),
                     .ContIban = If(p.cont_iban, String.Empty),
-                    .Banca = If(p.banca, String.Empty)})
+                    .Banca = If(p.banca, String.Empty),
+                    .Conturi = If(p.conturi, New List(Of OrdDraftContDto)()).
+                        Select(Function(k_c) New OrdDraftCont() With {
+                            .Iban = If(k_c.iban, String.Empty), .Banca = If(k_c.banca, String.Empty)}).ToList(),
+                    .BeneficiariPlata = If(p.beneficiari_plata, New List(Of OrdDraftBenePlataDto)()).
+                        Select(Function(k_b) New OrdDraftBenePlata() With {
+                            .CodFiscal = If(k_b.cod_fiscal, String.Empty), .Denumire = If(k_b.denumire, String.Empty),
+                            .Conturi = If(k_b.conturi, New List(Of OrdDraftContDto)()).
+                                Select(Function(k_c) New OrdDraftCont() With {
+                                    .Iban = If(k_c.iban, String.Empty), .Banca = If(k_c.banca, String.Empty)}).ToList()}).ToList()})
             Next
         End If
 

@@ -29,11 +29,9 @@ Imports KBot.Theming
 ''' <c>ComputeHeaderCellLayout</c>: nici unul, nici celălalt nu se sacrifică la îngustare, fiindcă
 ''' amândouă se apasă.</para>
 '''
-''' <para><b>Fără imagine dată, se DESENEAZĂ.</b> <c>ColumnFilterIcon</c> lăsat gol înseamnă o
-''' pâlnie trasată din culoarea temei — plină și în accent cât timp coloana chiar are un filtru
-''' așezat, goală altfel. Așa antetul spune dintr-o privire care coloane sunt filtrate, ceea ce e
-''' jumătate din rostul semnului; și așa controlul nu are nevoie de nicio resursă imagine ca să
-''' arate corect în orice schemă.</para>
+''' <para><b>The image says the state (slice DGV0-03).</b> Plain funnel while the column is not
+''' filtered (or its own <c>ColumnFilterIcon</c>); a filtered column shows the applied, advanced
+''' (condition) or sort-and-filter image: see <c>FilterImageFor</c>.</para>
 ''' </summary>
 Partial Class KBotDataView
 
@@ -46,18 +44,20 @@ Partial Class KBotDataView
     Private _hotHeaderCellKey As String = Nothing
     Private _openFilterMenuKey As String = Nothing
 
-    Private _filterIconVisibility As KBotFilterIconVisibility = KBotFilterIconVisibility.Always
+    ' Slice DGV0-03: hover-only is the rule for every grid, so it is the default.
+    Private _filterIconVisibility As KBotFilterIconVisibility = KBotFilterIconVisibility.OnHoverOrFiltered
 
     ''' <summary>
-    ''' Slice DGV0-02: când se desenează pâlnia de filtrare din antet. <c>Always</c> (implicit) o
-    ''' desenează mereu; <c>OnHover</c> doar pe coloana al cărei antet e sub cursor (sau al cărei
-    ''' meniu e deschis); <c>OnHoverOrFiltered</c> la fel, plus pe orice coloană care are deja un
-    ''' filtru pus — așa se vede dintr-o privire ce e filtrat, fără o pâlnie pe fiecare coloană.
-    ''' Locul pâlniei rămâne rezervat în toate modurile: titlul nu se mișcă la hover.
+    ''' Slice DGV0-02 / DGV0-03: when the header funnel is drawn. <c>OnHoverOrFiltered</c> (default):
+    ''' on the column whose header is under the mouse (or whose filter menu is open) and on every
+    ''' filtered or grouped column. <c>OnHover</c>: only under the mouse / open menu.
+    ''' <c>Always</c>: on every column. Slice DGV0-08: while the funnel is hidden the title is laid on
+    ''' the whole cell and makes room when it shows (see <c>KBotDataView.HeaderReveal</c>). Do not set it
+    ''' per grid.
     ''' </summary>
     <Category("K-BOT: Filtrare")>
     <Description("Când se arată pictograma de filtrare din antet: Always = mereu; OnHover = doar sub cursor; OnHoverOrFiltered = sub cursor și pe coloanele care au un filtru pus.")>
-    <DefaultValue(KBotFilterIconVisibility.Always)>
+    <DefaultValue(KBotFilterIconVisibility.OnHoverOrFiltered)>
     Public Property FilterIconVisibility As KBotFilterIconVisibility
         Get
             Return _filterIconVisibility
@@ -79,6 +79,8 @@ Partial Class KBotDataView
     ''' </summary>
     Private Function IsFilterIconShown(col As KBotDataColumn) As Boolean
         If _filterIconVisibility = KBotFilterIconVisibility.Always Then Return True
+        ' Slice DGV0-03: a guided tour is pointing at the funnel, with no mouse on the header.
+        If _helpShowsFilterIcons Then Return True
         If col Is Nothing Then Return False
         If _hotHeaderCellKey IsNot Nothing AndAlso
            String.Equals(_hotHeaderCellKey, col.Key, StringComparison.Ordinal) Then Return True
@@ -198,10 +200,13 @@ Partial Class KBotDataView
     Private Sub DrawColumnFilterIcon(g As Graphics, col As KBotDataColumn, iconRect As Rectangle)
         If iconRect.IsEmpty Then Return
         ' Slice DGV0-02: pâlnia ascunsă nu se desenează (nici placa de hover); locul rămâne rezervat.
-        If Not IsFilterIconShown(col) Then Return
+        ' Slice DGV0-08: it fades in and out; k_reveal is its opacity.
+        Dim k_reveal As Single = FilterReveal(col)
+        If k_reveal <= 0.0F Then Return
 
         If IsFilterIconHot(col) Then
-            Using b As New SolidBrush(FilterIconHoverResolved(col))
+            Dim k_hover As Color = FilterIconHoverResolved(col)
+            Using b As New SolidBrush(Color.FromArgb(CInt(k_hover.A * k_reveal), k_hover))
                 Using path As GraphicsPath = RoundedRect(Rectangle.Inflate(iconRect, 3, 3), ScaleDpi(3))
                     g.FillPath(b, path)
                 End Using
@@ -211,23 +216,59 @@ Partial Class KBotDataView
         ' Slice DGV0-02: o coloană GRUPATĂ (și nefiltrată) arată alt semn în același loc — filtrul câștigă,
         ' deci o coloană și filtrată, și grupată rămâne cu pâlnia.
         If Not HasColumnFilter(col.Key) AndAlso IsColumnGrouped(col) Then
-            DrawGroupGlyph(g, iconRect)
+            DrawGroupGlyph(g, iconRect, k_reveal)
             Return
         End If
 
-        If col.ColumnFilterIcon IsNot Nothing Then
-            g.DrawImage(col.ColumnFilterIcon, iconRect)
-            Return
-        End If
+        DrawFilterImage(g, FilterImageFor(col), iconRect, k_reveal)
+    End Sub
 
-        DrawFunnel(g, iconRect, HasColumnFilter(col.Key))
+    ' Slice DGV0-03: the header images, loaded once (every read of My.Resources makes a new bitmap).
+    Private Shared ReadOnly FunnelImage As Image = My.Resources.Resources.filter_funnel
+    Private Shared ReadOnly AppliedImage As Image = My.Resources.Resources.filter_applied
+    Private Shared ReadOnly AdvancedImage As Image = My.Resources.Resources.filter_advanced
+    Private Shared ReadOnly SortedImage As Image = My.Resources.Resources.filter_sorted
+
+    ''' <summary>
+    ''' Slice DGV0-03: the image of a column's filter button, by state. Filtered columns always show a
+    ''' state image, over the column's own <c>ColumnFilterIcon</c>: sorted too = sort and filter;
+    ''' else a condition = advanced; else picked values = applied. Not filtered = the column's own
+    ''' image, else the plain funnel.
+    ''' </summary>
+    Private Function FilterImageFor(col As KBotDataColumn) As Image
+        Dim k_filter As KBotColumnFilter = ColumnFilter(col.Key)
+        If k_filter Is Nothing Then Return If(col.ColumnFilterIcon, FunnelImage)
+        If SortDirection <> KBotSortDirection.None AndAlso
+           String.Equals(SortColumnKey, col.Key, StringComparison.Ordinal) Then Return SortedImage
+        If k_filter.Condition <> KBotFilterOperator.None Then Return AdvancedImage
+        Return AppliedImage
+    End Function
+
+    ' The source images are 32px and the button is smaller, so they are scaled down smoothly.
+    Private Shared Sub DrawFilterImage(g As Graphics, k_image As Image, r As Rectangle, k_opacity As Single)
+        Dim k_old As InterpolationMode = g.InterpolationMode
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic
+        Try
+            If k_opacity >= 1.0F Then
+                g.DrawImage(k_image, r)
+            Else
+                Using k_attrs As New Imaging.ImageAttributes()
+                    Dim k_matrix As New Imaging.ColorMatrix()
+                    k_matrix.Matrix33 = k_opacity
+                    k_attrs.SetColorMatrix(k_matrix)
+                    g.DrawImage(k_image, r, 0, 0, k_image.Width, k_image.Height, GraphicsUnit.Pixel, k_attrs)
+                End Using
+            End If
+        Finally
+            g.InterpolationMode = k_old
+        End Try
     End Sub
 
     ''' <summary>
     ''' Slice DGV0-02: semnul «coloană grupată» — un antet de grup (bara lungă) cu rândurile lui trase la
-    ''' dreapta dedesubt, în accent ca pâlnia plină. Desenat, ca să nu ceară nicio imagine.
+    ''' dreapta dedesubt, în accent. Desenat, ca să nu ceară nicio imagine.
     ''' </summary>
-    Private Sub DrawGroupGlyph(g As Graphics, r As Rectangle)
+    Private Sub DrawGroupGlyph(g As Graphics, r As Rectangle, k_opacity As Single)
         Dim latura As Integer = Math.Max(8, Math.Min(r.Width, r.Height))
         Dim x As Single = r.Left + (r.Width - latura) / 2.0F
         Dim y As Single = r.Top + (r.Height - latura) / 2.0F
@@ -241,54 +282,11 @@ Partial Class KBotDataView
         Dim vechiu As SmoothingMode = g.SmoothingMode
         g.SmoothingMode = SmoothingMode.AntiAlias
         Try
-            Using b As New SolidBrush(_cHeaderBaseline)
+            Using b As New SolidBrush(Color.FromArgb(CInt(_cHeaderBaseline.A * k_opacity), _cHeaderBaseline))
                 For Each bara As RectangleF In bare
                     g.FillRectangle(b, bara)
                 Next
             End Using
-        Finally
-            g.SmoothingMode = vechiu
-        End Try
-    End Sub
-
-    ''' <summary>
-    ''' Pâlnia desenată — semnul implicit. PLINĂ, în accent, când coloana chiar e filtrată; doar
-    ''' conturată, în culoarea antetului, altfel. Diferența e citită dintr-o privire pe un antet cu
-    ''' zece coloane, ceea ce o listă de proprietăți nu e.
-    ''' </summary>
-    Private Sub DrawFunnel(g As Graphics, r As Rectangle, filtrat As Boolean)
-        ' Se desenează într-un pătrat centrat, ca pâlnia să nu se deformeze pe o mărime ne-pătrată.
-        Dim latura As Integer = Math.Max(6, Math.Min(r.Width, r.Height))
-        Dim x As Integer = r.Left + (r.Width - latura) \ 2
-        Dim y As Integer = r.Top + (r.Height - latura) \ 2
-
-        ' Punctele pâlniei, în fracțiuni de latură: gura sus, gâtul la mijloc, tija în jos.
-        Dim gura As Single = latura * 0.1F
-        Dim gat As Single = latura * 0.45F
-        Dim baza As Single = latura * 0.9F
-        Dim mijloc As Single = x + latura / 2.0F
-        Dim tija As Single = latura * 0.11F
-
-        Dim puncte As PointF() = {
-            New PointF(x + gura, y + gura),
-            New PointF(x + latura - gura, y + gura),
-            New PointF(mijloc + tija, y + gat),
-            New PointF(mijloc + tija, y + baza),
-            New PointF(mijloc - tija, y + baza - latura * 0.12F),
-            New PointF(mijloc - tija, y + gat)}
-
-        Dim vechiu As SmoothingMode = g.SmoothingMode
-        g.SmoothingMode = SmoothingMode.AntiAlias
-        Try
-            If filtrat Then
-                Using b As New SolidBrush(_cHeaderBaseline)
-                    g.FillPolygon(b, puncte)
-                End Using
-            Else
-                Using p As New Pen(HeaderForeResolved(), 1.2F)
-                    g.DrawPolygon(p, puncte)
-                End Using
-            End If
         Finally
             g.SmoothingMode = vechiu
         End Try

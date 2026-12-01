@@ -17,9 +17,14 @@ Public Class CertificateSelectionForm
 
     Private _manualPin As Boolean
 
-    Public Sub New(manualPin As Boolean)
+    Private ReadOnly _remember As Boolean
+
+    ''' <param name="k_remember">Slice 0097-13: False = the choice is not saved as the last used certificate
+    ''' here; the caller saves it once the certificate has proved good (sign-in, enrolment).</param>
+    Public Sub New(manualPin As Boolean, Optional k_remember As Boolean = True)
         InitializeComponent()
         _manualPin = manualPin
+        _remember = k_remember
         'grpPin.Visible = False
         ' No ApplyTheme call: the form now inherits KBotThemedForm, which applies and re-applies
         ' the scheme from OnLoad. This is the migration KBotThemedForm's own summary describes --
@@ -299,7 +304,7 @@ Public Class CertificateSelectionForm
 
             ' Remembered for next time, so the next opening offers it without any token probe.
             Try
-                CertificateService.SaveLastUsedCertificate(SelectedCertificate)
+                If _remember Then CertificateService.SaveLastUsedCertificate(SelectedCertificate)
             Catch ex As Exception
                 ' Already logged by the service; a failed save must not block the selection.
             End Try

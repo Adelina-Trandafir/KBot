@@ -486,6 +486,9 @@ Friend Module Program
         ' Client de login (felia login). Fără stare — refolosește HttpClient + ApiOptions.
         services.AddSingleton(Of IAuthApi, AuthApi)()
 
+        ' Slice 0097-13: sign-in with the ANAF token and its enrolment (the certificate host).
+        services.AddSingleton(Of ICertificateAuthApi, CertificateAuthApi)()
+
         ' Update channel (slice 0067): two public GETs on the same HttpClient, and the service
         ' that holds the conversation with the operator. Startup calls it on Release only; the
         ' «Caută actualizări» buttons call it from anywhere.

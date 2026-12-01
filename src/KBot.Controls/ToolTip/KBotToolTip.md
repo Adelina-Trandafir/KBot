@@ -1,6 +1,6 @@
 # KBotToolTip
 
-The K-BOT floating label: an `IExtenderProvider` component with a header band (left icon + title), a rich-text body and a footer band. Themed, rounded, per-control styles. Never use `System.Windows.Forms.ToolTip` — it cannot be themed or given bands (C8).
+The K-BOT floating label is an `IExtenderProvider` with a header, a body and a footer. It renders rich text, images and XML tables with themed chrome and per-control styles (C8). Tree nodes, grid cells and painted buttons use the same component.
 
 `ToolTip/` — `KBotToolTip.vb` (+ `KBotToolTipContent`), `KBotToolTipStyle.vb` (+ `KBotToolTipBand`, `KBotToolTipSeparator`), `KBotToolTipWindow.vb`, `KBotRichText.vb` `Component` · `IExtenderProvider` Conventions: [C1..C9](../CONTROLS.md). Status: code-green (slice 0035), never seen on screen.
 
@@ -21,7 +21,21 @@ The K-BOT floating label: an `IExtenderProvider` component with a header band (l
 **Different looks on one form**: `SetStyleFor(ctrl, Style.Clone())` — the style is a VALUE, not a component. Do not widen a control's internal tooltip object.
 
 ## KBotToolTipContent
-`Text` (body), `HeaderText`, `FooterText`, `HeaderIcon`, `FooterIcon`, `Style`. `Nothing` on any field = "take it from the style", so one caller can change only the title and another only the icon.
+`Text`, `BodyImage` and `TableXml` supply the body. `HeaderText`, `FooterText`, `HeaderIcon`, `FooterIcon` and `Style` can override the style. When present, `TableXml` takes precedence over `Text` and the table supplies its own optional header and footer rows.
+
+## Table tooltips — SLICE-0035-02
+
+Set `TableXml` to the existing `<table>` format with `<header>`, `<row>` and `<footer>` elements containing `<cell>` elements. Widths, padding and row heights are logical pixels at 96 DPI. The parser accepts an optional XML declaration. Invalid XML produces an explanation in the tooltip.
+
+```vb
+Dim content As New KBotToolTipContent With {
+    .HeaderText = "Disponibil",
+    .TableXml = "<table><header><cell>Cont</cell><cell>Valoare</cell></header>" &
+                "<row><cell>401</cell><cell>125,00</cell></row></table>"}
+tips.ShowAt(grid, content, Cursor.Position)
+```
+
+Long tables keep their table header and footer visible when the host forwards wheel input via `ScrollTable(rows)`. A `True` return means the table consumed the wheel movement. The tooltip window itself stays transparent to mouse hit testing.
 
 ## KBotToolTipStyle
 `BackColor`, `ForeColor`, `BorderColor` (Empty = theme, C1), `BorderWidth = 1`, `CornerRadius = 6`, `Font` (unset = the requesting control's font), `Padding`, `MaxWidth = 420` (wraps beyond it), `Header` / `Footer` (`KBotToolTipBand`), `Separator` (`KBotToolTipSeparator`), `Clone()`. All px are logical (C2).

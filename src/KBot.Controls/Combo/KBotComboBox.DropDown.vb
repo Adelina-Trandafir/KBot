@@ -201,7 +201,9 @@ Partial Public Class KBotComboBox
         For Each k_i As Integer In k_plain
             If k_i = k_highlightItem Then k_highlightRow = k_rows.Count
             If k_firstItemRow < 0 Then k_firstItemRow = k_rows.Count
-            k_rows.Add(New KBotComboListRow(k_i, CaptionOf(_items(k_i))))
+            ' Slice AV04-03: an ungrouped item may also have a row text of its own.
+            Dim k_plainText As String = TryCast(_items(k_i), IKBotComboGroupedItem)?.RowCaption
+            k_rows.Add(New KBotComboListRow(k_i, If(String.IsNullOrEmpty(k_plainText), CaptionOf(_items(k_i)), k_plainText)))
         Next
         For Each k_group As String In k_order
             k_rows.Add(KBotComboListRow.Header(k_group))
@@ -283,7 +285,7 @@ Partial Public Class KBotComboBox
             If Not _editable Then Return
             Dim typed As String = Text
             If SignificantLength() >= _findAfterNChars AndAlso (_findAsYouType OrElse OffersNewItem) Then
-                Dim captions As List(Of String) = AllCaptions()
+                Dim captions As List(Of String) = SearchCaptions()
                 Dim hits As List(Of Integer) = FindMatches(captions, typed, _findFirstGroupCount)
                 If hits.Count = 0 Then
                     If OffersNewItem Then ShowNewItemRow() Else CloseDropDown()

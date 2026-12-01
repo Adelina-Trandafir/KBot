@@ -187,8 +187,32 @@ Partial Public Class ApiClient
         Public Property clsf As String
         Public Property denumire_clsf As String
         Public Property cont_bancar As String
+        Public Property id_cont As Integer?
         Public Property cod_ang As String
         Public Property cod_ind As String
+    End Class
+
+    ' Slice AV19-01: one account of a partner.
+    Private NotInheritable Class PartnerAccountWire
+        Public Property id_cont As Integer?
+        Public Property iban As String
+        Public Property banca As String
+        Public Property implicit As Boolean
+    End Class
+
+    ' Slice AV19-05: the supplier of a partner and a beneficiary of its invoices.
+    Private NotInheritable Class PartnerSupplierWire
+        Public Property id_furnizor As Integer
+        Public Property cod_fiscal As String
+        Public Property denumire As String
+        Public Property adresa As String
+        Public Property sincronizat As String
+    End Class
+
+    Private NotInheritable Class PartnerBeneficiaryWire
+        Public Property id_furnizor As Integer
+        Public Property cod_fiscal As String
+        Public Property denumire As String
     End Class
 
     Private NotInheritable Class PartnerWire
@@ -198,14 +222,30 @@ Partial Public Class ApiClient
         Public Property cod_partener As String
         Public Property denumire As String
         Public Property cod_fiscal As String
-        Public Property cont_iban As String
-        Public Property banca As String
         Public Property adresa As String
         Public Property tip As String
+        Public Property grup As String
         Public Property ascuns As Boolean
         Public Property activ As Boolean
         Public Property anaf_sincronizat As String
+        Public Property conturi As List(Of PartnerAccountWire)
         Public Property coduri As List(Of PartnerCodeWire)
+        Public Property id_furnizor As Integer?
+        Public Property furnizor As PartnerSupplierWire
+        Public Property beneficiari As List(Of PartnerBeneficiaryWire)
+    End Class
+
+    ' What a save sends about the partner: no account fields (a server reads "cont_iban" only from the K-BOT versions
+    ' from before the accounts list).
+    Private NotInheritable Class PartnerSaveDataWire
+        Public Property id_partener As Integer?
+        Public Property id_unitate As Integer
+        Public Property ss As String
+        Public Property cod_partener As String
+        Public Property denumire As String
+        Public Property cod_fiscal As String
+        Public Property adresa As String
+        Public Property ascuns As Boolean
     End Class
 
     Private NotInheritable Class ClsfOptionWire
@@ -229,32 +269,6 @@ Partial Public Class ApiClient
         Public Property cf_unitate As String
     End Class
 
-    ' Slice 0093-01: «Preia date din Access».
-    Private NotInheritable Class AccessPartnerWire
-        Public Property cod_partener As String
-        Public Property denumire As String
-        Public Property cod_fiscal As String
-        Public Property cont_iban As String
-        Public Property banca As String
-        Public Property adresa As String
-        Public Property tip As String
-        Public Property ascuns As Boolean
-    End Class
-
-    Private NotInheritable Class AccessPartnersBatchWire
-        Public Property id_unitate As Integer
-        Public Property partners As List(Of AccessPartnerWire)
-    End Class
-
-    Private NotInheritable Class AccessPartnersAnswerWire
-        Public Property primite As Integer
-        Public Property adaugate As Integer
-        Public Property existente As Integer
-        Public Property sarite As Integer
-        Public Property ids As List(Of Integer)
-        Public Property probleme As List(Of String)
-    End Class
-
     Private NotInheritable Class PartnerAnafWire
         Public Property cui As String
         Public Property denumire As String
@@ -268,13 +282,17 @@ Partial Public Class ApiClient
         Public Property adresa As String
         Public Property modificat As Boolean
         Public Property sincronizat As String
+        Public Property id_furnizor As Integer?
     End Class
 
     Private NotInheritable Class PartnerSaveWire
-        Public Property partner As PartnerWire
+        Public Property partner As PartnerSaveDataWire
+        Public Property conturi As List(Of PartnerAccountWire)
+        Public Property conturi_sterse As List(Of Integer)
         Public Property coduri As List(Of PartnerCodeWire)
         Public Property coduri_sterse As List(Of Integer)
         Public Property legaturi_sterse As List(Of Integer)
+        Public Property beneficiari As List(Of Integer)
     End Class
 
     Private NotInheritable Class PartnerSaveResponse
@@ -605,7 +623,8 @@ Partial Public Class ApiClient
     Public Async Function GetParteneriAsync(ct As CancellationToken) As Task(Of ParteneriCatalog) _
         Implements INomenclatoareApi.GetParteneriAsync
         Try
-            Dim respText As String = Await SendNomenclatoareAsync(HttpMethod.Get, $"{NomenclatoareRoot}/parteneri",
+            ' «grupuri=toate»: the internal partners and the scholarship beneficiaries too (slice AV19-01).
+            Dim respText As String = Await SendNomenclatoareAsync(HttpMethod.Get, $"{NomenclatoareRoot}/parteneri?grupuri=toate",
                                                                   Nothing, "citirea partenerilor", ct).ConfigureAwait(False)
             Dim payload As PartnersResponse = JsonSerializer.Deserialize(Of PartnersResponse)(respText, _json)
             Dim result As New ParteneriCatalog()
@@ -614,14 +633,29 @@ Partial Public Class ApiClient
                 Dim p As New Partener() With {
                     .IdPartener = w.id_partener, .IdUnitate = w.id_unitate, .Ss = If(w.ss, String.Empty),
                     .CodPartener = If(w.cod_partener, String.Empty), .Denumire = If(w.denumire, String.Empty),
-                    .CodFiscal = If(w.cod_fiscal, String.Empty), .ContIban = If(w.cont_iban, String.Empty),
-                    .Banca = If(w.banca, String.Empty), .Adresa = If(w.adresa, String.Empty),
-                    .Tip = If(w.tip, String.Empty), .Ascuns = w.ascuns, .Activ = w.activ, .AnafSyncedAt = ParseStamp(w.anaf_sincronizat)}
+                    .CodFiscal = If(w.cod_fiscal, String.Empty), .Adresa = If(w.adresa, String.Empty),
+                    .Tip = If(w.tip, String.Empty), .Grup = ParseGroup(w.grup), .Ascuns = w.ascuns, .Activ = w.activ,
+                    .AnafSyncedAt = ParseStamp(w.anaf_sincronizat), .IdFurnizor = w.id_furnizor}
+                If w.furnizor IsNot Nothing Then
+                    p.Furnizor = New PartenerFurnizor() With {
+                        .IdFurnizor = w.furnizor.id_furnizor, .CodFiscal = If(w.furnizor.cod_fiscal, String.Empty),
+                        .Denumire = If(w.furnizor.denumire, String.Empty), .Adresa = If(w.furnizor.adresa, String.Empty),
+                        .SyncedAt = ParseStamp(w.furnizor.sincronizat)}
+                End If
+                For Each k_b As PartnerBeneficiaryWire In If(w.beneficiari, New List(Of PartnerBeneficiaryWire)())
+                    p.Beneficiari.Add(New PartenerBeneficiar() With {
+                        .IdFurnizor = k_b.id_furnizor, .CodFiscal = If(k_b.cod_fiscal, String.Empty), .Denumire = If(k_b.denumire, String.Empty)})
+                Next
+                For Each k_a As PartnerAccountWire In If(w.conturi, New List(Of PartnerAccountWire)())
+                    p.Conturi.Add(New PartenerCont() With {
+                        .IdCont = k_a.id_cont, .Iban = If(k_a.iban, String.Empty), .Banca = If(k_a.banca, String.Empty),
+                        .Implicit = k_a.implicit})
+                Next
                 For Each c As PartnerCodeWire In If(w.coduri, New List(Of PartnerCodeWire)())
                     p.Coduri.Add(New PartenerCod() With {
                         .Id = c.id, .IdLeg = c.id_leg, .IdClsf = c.id_clsf, .Clsf = If(c.clsf, String.Empty),
                         .DenumireClsf = If(c.denumire_clsf, String.Empty),
-                        .ContBancar = If(c.cont_bancar, String.Empty), .CodAng = If(c.cod_ang, String.Empty),
+                        .ContBancar = If(c.cont_bancar, String.Empty), .IdCont = c.id_cont, .CodAng = If(c.cod_ang, String.Empty),
                         .CodInd = If(c.cod_ind, String.Empty)})
                 Next
                 result.Partners.Add(p)
@@ -654,16 +688,19 @@ Partial Public Class ApiClient
             ArgumentNullException.ThrowIfNull(request.Partner)
             Dim p As Partener = request.Partner
             Dim wire As New PartnerSaveWire() With {
-                .partner = New PartnerWire() With {
+                .partner = New PartnerSaveDataWire() With {
                     .id_partener = p.IdPartener, .id_unitate = p.IdUnitate, .ss = p.Ss,
                     .cod_partener = p.CodPartener, .denumire = p.Denumire, .cod_fiscal = p.CodFiscal,
-                    .cont_iban = p.ContIban, .banca = p.Banca, .adresa = p.Adresa, .tip = p.Tip,
-                    .ascuns = p.Ascuns},
+                    .adresa = p.Adresa, .ascuns = p.Ascuns},
+                .conturi = p.Conturi.Select(Function(k_a) New PartnerAccountWire() With {
+                    .id_cont = k_a.IdCont, .iban = k_a.Iban, .banca = k_a.Banca, .implicit = k_a.Implicit}).ToList(),
+                .conturi_sterse = request.ConturiSterse.ToList(),
                 .coduri = request.Coduri.Select(Function(c) New PartnerCodeWire() With {
-                    .id = c.Id, .id_leg = c.IdLeg, .cont_bancar = c.ContBancar,
+                    .id = c.Id, .id_leg = c.IdLeg, .cont_bancar = c.ContBancar, .id_cont = c.IdCont,
                     .cod_ang = c.CodAng, .cod_ind = c.CodInd}).ToList(),
                 .coduri_sterse = request.CoduriSterse.ToList(),
-                .legaturi_sterse = request.LegaturiSterse.ToList()
+                .legaturi_sterse = request.LegaturiSterse.ToList(),
+                .beneficiari = request.Beneficiari.ToList()
             }
             Dim respText As String = Await SendNomenclatoareAsync(HttpMethod.Post, $"{NomenclatoareRoot}/parteneri",
                                                                   wire, "salvarea partenerului", ct).ConfigureAwait(False)
@@ -674,34 +711,6 @@ Partial Public Class ApiClient
             Throw
         Catch ex As Exception
             GlobalErrorLog.Write("ApiClient.SavePartenerAsync", ex)
-            Throw
-        End Try
-    End Function
-
-    Public Async Function PreiaParteneriAccessAsync(k_idUnitate As Integer, k_partners As IReadOnlyList(Of AccessPartner),
-                                                    ct As CancellationToken) As Task(Of PartenerPreluare) _
-        Implements INomenclatoareApi.PreiaParteneriAccessAsync
-        Try
-            ArgumentNullException.ThrowIfNull(k_partners)
-            Dim k_wire As New AccessPartnersBatchWire() With {
-                .id_unitate = k_idUnitate,
-                .partners = k_partners.Select(Function(k_p) New AccessPartnerWire() With {
-                    .cod_partener = k_p.CodPartener, .denumire = k_p.Denumire, .cod_fiscal = k_p.CodFiscal,
-                    .cont_iban = k_p.ContIban, .banca = k_p.Banca, .adresa = k_p.Adresa, .tip = k_p.Tip,
-                    .ascuns = k_p.Ascuns}).ToList()}
-            Dim k_text As String = Await SendNomenclatoareAsync(HttpMethod.Post, $"{NomenclatoareRoot}/parteneri/preia-access",
-                                                                k_wire, "preluarea partenerilor din Access", ct).ConfigureAwait(False)
-            Dim k_answer As AccessPartnersAnswerWire = JsonSerializer.Deserialize(Of AccessPartnersAnswerWire)(k_text, _json)
-            If k_answer Is Nothing Then Throw New ApiException("Serverul nu a întors rezultatul preluării.")
-            Dim k_result As New PartenerPreluare() With {
-                .Primite = k_answer.primite, .Adaugate = k_answer.adaugate, .Existente = k_answer.existente, .Sarite = k_answer.sarite}
-            If k_answer.ids IsNot Nothing Then k_result.Ids.AddRange(k_answer.ids)
-            If k_answer.probleme IsNot Nothing Then k_result.Probleme.AddRange(k_answer.probleme)
-            Return k_result
-        Catch ex As ApiException
-            Throw
-        Catch ex As Exception
-            GlobalErrorLog.Write("ApiClient.PreiaParteneriAccessAsync", ex)
             Throw
         End Try
     End Function
@@ -760,7 +769,7 @@ Partial Public Class ApiClient
             End Select
             Return New PartenerAnafSync() With {
                 .Result = k_result, .Denumire = If(k_wire.denumire, String.Empty), .Adresa = If(k_wire.adresa, String.Empty),
-                .Changed = k_wire.modificat, .SyncedAt = ParseStamp(k_wire.sincronizat)}
+                .Changed = k_wire.modificat, .SyncedAt = ParseStamp(k_wire.sincronizat), .IdFurnizor = k_wire.id_furnizor}
         Catch ex As ApiException
             Throw
         Catch ex As Exception
@@ -770,6 +779,20 @@ Partial Public Class ApiClient
     End Function
 
     ' ── Helpers (reached only through the wrapped methods above) ────────────────
+
+    ' The server's "grup" of a partner. An unknown value is a fault of the exchange, not a supplier.
+    Private Shared Function ParseGroup(k_text As String) As PartenerGrup
+        Select Case If(k_text, String.Empty)
+            Case "furnizor"
+                Return PartenerGrup.Furnizor
+            Case "intern"
+                Return PartenerGrup.Intern
+            Case "burse"
+                Return PartenerGrup.Burse
+            Case Else
+                Throw New ApiException($"Serverul a întors un fel de partener necunoscut: «{k_text}».")
+        End Select
+    End Function
 
     ' «yyyy-MM-dd HH:mm:ss» written by the server; Nothing for empty or unreadable text.
     Private Shared Function ParseStamp(k_text As String) As Date?

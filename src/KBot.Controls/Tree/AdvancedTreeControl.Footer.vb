@@ -887,8 +887,8 @@ Partial Public Class AdvancedTreeControl
         AdvanceFlyout()
     End Sub
 
-    Protected Overrides Sub Dispose(disposing As Boolean)
-        If disposing Then
+    Protected Overrides Sub Dispose(p_disposing As Boolean)
+        If p_disposing Then
             CancelCollapsedFlyout()
             _flyoutDelayTimer?.Dispose()
             _flyoutDelayTimer = Nothing
@@ -898,7 +898,10 @@ Partial Public Class AdvancedTreeControl
             _flyout = Nothing
             _butonTooltip?.Dispose()
             _butonTooltip = Nothing
+            TooltipTimer.Dispose()
+            _nodeTooltip?.Dispose()
+            _nodeTooltip = Nothing
         End If
-        MyBase.Dispose(disposing)
+        MyBase.Dispose(p_disposing)
     End Sub
 End Class

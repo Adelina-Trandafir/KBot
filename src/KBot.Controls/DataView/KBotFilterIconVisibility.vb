@@ -7,7 +7,7 @@ Option Strict On
 ''' </summary>
 Public Enum KBotFilterIconVisibility
 
-    ''' <summary>The funnel is always drawn (default; the behaviour before DGV0-02).</summary>
+    ''' <summary>The funnel is always drawn (the behaviour before DGV0-02).</summary>
     Always = 0
 
     ''' <summary>The funnel is drawn only on the column whose header is under the mouse (or whose filter menu is open).</summary>
@@ -15,7 +15,7 @@ Public Enum KBotFilterIconVisibility
 
     ''' <summary>
     ''' Like <see cref="OnHover"/>, and the funnel also stays drawn on every column that has a filter set,
-    ''' so the operator still sees at a glance what is filtered.
+    ''' so the operator still sees at a glance what is filtered. Default since DGV0-03.
     ''' </summary>
     OnHoverOrFiltered = 2
 

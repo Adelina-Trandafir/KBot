@@ -20,8 +20,8 @@ Imports KBot.Common
 ''' <para><b>The rule</b>, in <see cref="Fit"/>: Max(base, demand) then Max(.., MinimumSize)
 ''' then Min(.., working area). A scheme switch changes the base font, so autoscale rewrites the
 ''' client size; a smaller font would shrink the window below its base, and Max(base, demand)
-''' brings it back. The clamp to the working area is a CLAMP, not a throw -- but it is written
-''' down (error log + operator log) with the form name and both sizes, so it is not silent.</para>
+''' brings it back. The clamp to the working area is a CLAMP, not a throw -- it is written down
+''' in the operator log (not the error log, slice 0113-06) with the form and both sizes.</para>
 '''
 ''' <para><b>The snapshot is never rewritten.</b> Without that, the second scheme switch would
 ''' measure over the result of the first and the window would grow forever -- the bug that
@@ -450,15 +450,13 @@ Public NotInheritable Class ThemeFormFit
             Dim result As Size = Fit(floor, demand, minimum, work)
 
             If wanted <> result Then
-                ' Clamped, and said out loud: the operator log carries the sentence, the error
-                ' log the detail. Neither stops the window from opening.
+                ' A window in less room than it asks for is normal (a small screen or main window), not an error: one line
+                ' in the operator log, nothing in the error log, so it is not listed among the errors of the session
+                ' (slice 0113-06).
                 Dim text As String = "Fereastra «" & target.Text & "» ar avea nevoie de " &
                     wanted.Width & "×" & wanted.Height & " px, dar ecranul oferă doar " &
                     result.Width & "×" & result.Height & " px; a fost tăiată la ecran."
                 OperatorLog.Write("ThemeFormFit.Apply", target.Name, text, KBotLogLevel.Warn)
-                GlobalErrorLog.Write("ThemeFormFit.Apply",
-                    New InvalidOperationException("Form «" & target.Name & "» clamped to the working area: wanted " &
-                                                  wanted.ToString() & ", got " & result.ToString() & "."))
             End If
 
             If result = target.ClientSize Then Return False

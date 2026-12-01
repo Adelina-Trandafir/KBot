@@ -22,7 +22,7 @@ Friend NotInheritable Class AvcKinds
     Public Const PLAN_CONT_INVALID As String = "PLAN_CONT_INVALID"
     ''' <summary>Balances per partner the target would refuse, or that need a look.</summary>
     Public Const SOLD_PARTENER_INVALID As String = "SOLD_PARTENER_INVALID"
-    ''' <summary>The partner of a balance is not in <c>Parteneri</c> (KBot.Migrator has not moved it).</summary>
+    ''' <summary>The partner of a balance is not in <c>Parteneri</c>.</summary>
     Public Const PARTENER_LIPSA As String = "PARTENER_LIPSA"
     ''' <summary>The account of a balance is not in <c>TZ_PlanCont</c>.</summary>
     Public Const CONT_LIPSA As String = "CONT_LIPSA"
@@ -30,8 +30,8 @@ Friend NotInheritable Class AvcKinds
     Public Const JURNAL_INVALID As String = "JURNAL_INVALID"
     ''' <summary>Operation templates the target would refuse, or that need a look (they are left out, never half written).</summary>
     Public Const SABLON_INVALID As String = "SABLON_INVALID"
-    ''' <summary>The client codes of <c>Parteneri</c> (step «Cod client pe parteneri»): joined codes, kept codes, codes too long, units without the Access column.</summary>
-    Public Const COD_CLIENT As String = "COD_CLIENT"
+    ''' <summary>Pay rolls the target would refuse, or that need a look (slice AV03-10).</summary>
+    Public Const STAT_INVALID As String = "STAT_INVALID"
     ''' <summary>A finding of the E-Factura import (its own severities, mapped to the grid's).</summary>
     Public Const EFACTURA As String = "EFACTURA"
 End Class
@@ -77,6 +77,20 @@ Friend MustInherit Class AvcStep
     Public Overridable ReadOnly Property DependsOn As IReadOnlyList(Of String)
         Get
             Return Array.Empty(Of String)()
+        End Get
+    End Property
+
+    ''' <summary>False when the files read have nothing for the step at all: the grid then does not show it (slice AV19-04).</summary>
+    Public Overridable ReadOnly Property Applies As Boolean
+        Get
+            Return True
+        End Get
+    End Property
+
+    ''' <summary>True for a step that writes <c>Parteneri</c>: it needs the supplier structure of the target (slice AV19-04).</summary>
+    Public Overridable ReadOnly Property WritesPartners As Boolean
+        Get
+            Return False
         End Get
     End Property
 

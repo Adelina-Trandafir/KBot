@@ -5,16 +5,16 @@ part: contabil
 order: 20
 parent: contabil
 screens: AvacontMain, KbotForm.tree, KbotForm.capBar, KbotForm.navViews, KbotForm.btnInfo, InternalInfoForm, GrupeForm
-keywords: grupe, grupa, alias, culoare grupa, arbore, lista angajamente, lista angajamentelor, vederi, bara de jos, cautare, unitate, schimba unitatea, alta unitate, fereastra marita, tot ecranul, maximizat, la pornire, macheta, machete, pagina, pagini, ferestre, inchide macheta
+keywords: grupe, grupa, alias, culoare grupa, arbore, lista angajamente, lista angajamentelor, vederi, bara de jos, cautare, unitate, schimba unitatea, alta unitate, fereastra marita, tot ecranul, maximizat, la pornire, macheta, machete, pagina, pagini, ferestre, inchide macheta, restaureaza, fereastra popup marita, maximizare fereastra
 ---
-<!-- slice: 0006, 0086, 0097-03, 0113, 0114, 0115, AV01-13 -->
+<!-- slice: 0006, 0086, 0097-03, 0113, 0114, 0115, AV01-13, AV10-01 -->
 K-BOT lucrează într-o singură **fereastră principală**:
 
 | Zona | Ce este |
 |------|---------|
 | **Sus** | bara de titlu cu **unitatea** (sau alegerea ei), **anul** și **sursa/sectorul**; sub ea **ribbonul**, cu toate comenzile — [Ribbonul](topic:contabil.ribbon) |
 | **Stânga** | **panoul lateral**: machetele deschise, acțiunile recente, informații, erorile — [Panoul lateral](topic:contabil.panou) |
-| **Restul** | **pagina** pe care lucrezi: «Acasă» la pornire ([Pagina «Acasă»](topic:contabil.acasa)), **lista angajamentelor** sau o altă machetă (Extrase de cont, Clasificații cheltuieli, un editor, Setări…) |
+| **Restul** | **pagina** pe care lucrezi: «Acasă» la pornire ([Pagina «Acasă»](topic:contabil.acasa)), **lista angajamentelor** sau o altă machetă (Extrase de cont, un editor, Setări…) |
 
 **Lista angajamentelor** (Angajamente › Navigare › «Lista angajamentelor» în ribbon) are, la rândul ei, patru zone:
 
@@ -67,11 +67,11 @@ Scurtătura funcționează și când ambele butoane de istoric sunt ascunse. Est
 ferestrele modale care cer un răspuns își păstrează tratarea tastelor.
 
 ## Pagini și ferestre
-<!-- slice: 0113, 0114, 0113-01, 0114-20, 0000-92, AV01-13 -->
+<!-- slice: 0113, 0114, 0113-01, 0114-20, 0000-92, AV01-13, 0113-02, 0000-187, 0093-06, 0000-192, 0113-04, 0000-193, 0113-05, 0000-198, AV10-01, AV10-02 -->
 
 K-BOT are două feluri de machete.
 
-**Pagini** — Extrase de cont, Clasificații cheltuieli, Parteneri, Setări, Jurnal activitate, Istoric versiuni, Ajutor,
+**Pagini** — Extrase de cont, Setări, Jurnal activitate, Istoric versiuni, Ajutor,
 E-Factura Vânzare și Cumpărare. Se deschid **în fereastra principală**, în locul paginii de pe ecran, cu titlul în bara de
 titlu a ferestrei, și **rămân deschise** cât timp nu le închizi: dacă deschizi alta, prima se ascunde, cu tot ce ai
 scris în ea, și revine când o ceri din nou (din ribbon sau din **Machete deschise** din panoul lateral).
@@ -85,11 +85,37 @@ scris în ea, și revine când o ceri din nou (din ribbon sau din **Machete desc
 - La închiderea K-BOT, fiecare pagină rămasă deschisă este adusă pe ecran și te întreabă dacă are ceva nesalvat.
 
 **Ferestre** — editoarele DDF și de ordonanțare, legăturile recepțiilor, operațiunile necorelate, graficul
-rezervărilor și fereastra «Grupe de angajamente». Se deschid ca **ferestre ale lor**, cu bara lor de titlu, **mai mici
-decât spațiul de lucru**, în mijlocul ferestrei principale. Cu butonul de maximizare (unde îl au), o fereastră ocupă tot **spațiul paginilor**: sub
-ribbon și lângă panoul lateral, nu tot ecranul. Cât sunt deschise, nu poți
-lucra în fereastra principală; se închid cu butoanele lor («Renunță», «Închide» sau «Ieșire», după fereastră). Paginile
+rezervărilor, «Parteneri», «Clasificații cheltuieli», «Plan de conturi» și fereastra «Grupe de angajamente». Se deschid ca **ferestre ale lor**, cu bara lor de titlu, **mai mici
+decât spațiul de lucru**, în mijlocul ferestrei principale. Cât sunt deschise la mărimea aceasta, din fereastra principală merge
+**doar capătul din dreapta al ribbonului**: **«Închide»** (și butoanele ferestrei, dacă are). Filele, celelalte butoane,
+**«Istoric»**, panoul lateral, pagina de dedesubt și butoanele din bara de titlu nu răspund. Ce nu răspunde în ribbon se
+vede **șters**, cu **iconițele fără culoare**; capătul din dreapta rămâne colorat. Fereastra principală nu
+se închide, nu se mută și nu își schimbă mărimea; **Ctrl+Tab** nu trece la altă machetă, iar **F1** deschide ajutorul
+ferestrei de deasupra. O fereastră se închide cu butoanele ei («Renunță», «Închide» sau «Ieșire», după fereastră) ori cu
+**«Închide»** din ribbon. Cât fereastra are deschis un mesaj sau alegerea unui fișier, răspunde-i întâi lui. Paginile
 rămân cum erau când fereastra se închide; documentul PDF din pagina de dedesubt se închide când se deschide fereastra.
+
+«Parteneri», «Clasificații cheltuieli», «Plan de conturi», «Operații contabile» și «Șabloane» se deschid la **aceeași
+mărime**, care este și **cea mai mică** pe lățime: dacă fereastra principală e mai îngustă, ele **nu se îngustează**, ci
+trec de marginile ei, și mărite la fel. În înălțime se opresc tot sub ribbon.
+
+**Fereastra mărită.** Cu butonul de maximizare (unde îl are) sau cu dublu clic pe bara ei de titlu, o fereastră ocupă
+tot **spațiul paginilor**: sub ribbon și lângă panoul lateral, nu tot ecranul. Cât e mărită:
+
+- **bara de titlu a ferestrei dispare**, iar titlul ei apare, **îngroșat**, în bara de titlu a K-BOT, după tot ce era
+  deja scris acolo;
+- **bara de titlu a K-BOT răspunde**: poți minimiza K-BOT, îl poți mări, micșora sau muta (fereastra mărită îl
+  urmează), poți deschide temele și ajutorul de la **?** (al ferestrei mărite). **X** și butonul de istoric din bară
+  stau stinse: K-BOT nu se închide cât fereastra e deschisă;
+- listele din bară (unitatea, anul, subunitatea, sursa) **se văd, dar sunt stinse** și nu se deschid. Dacă fereastra
+  lucrează pe alt an, altă subunitate sau altă sursă decât cele din bară, bara le arată pe ale ferestrei;
+- se poate alege doar din listele pe care fereastra le avea pe bara ei: **«Sursă/Sector»** la «Operații contabile», «Clasificații
+  cheltuieli» și «Plan de conturi», plus **«Subunitate»** la «Plan de conturi»;
+- în dreapta ribbonului, lângă **«Închide»**, apare **«Restaurează»**: fereastra revine la mărimea ei, cu bara ei de
+  titlu.
+
+Când restaurezi sau închizi fereastra, bara de titlu a K-BOT arată din nou unitatea, anul, subunitatea și sursa de
+dinainte.
 
 Ferestrele mici (o alegere, o confirmare, alegerea unui fișier), consola FOREXE, coada robotului, «Informații
 interne» și fereastra de ajutor deschisă cu F1 sunt tot ferestre separate.
@@ -194,7 +220,7 @@ angajamente cuprinde atunci toate sursele anului. O sursă anume se ține minte 
 «Toate» nu. La schimbarea sortării listei, alegerea trece singură pe «Toate».
 
 ## Unitatea de lucru
-<!-- slice: 0097, 0113, AV01-13 -->
+<!-- slice: 0097, 0113, AV01-13, AV10-01 -->
 
 Bara de titlu arată unitatea pe care lucrezi: «K-BOT — Numele unității».
 
@@ -219,7 +245,7 @@ Schimbarea **nu se poate face**:
 - spre o unitate pe care ai rolul **«Director»** — ea se deschide în fereastra de semnare, după o
   conectare nouă.
 
-> O machetă deschisă (Extrase de cont, Clasificații cheltuieli…) nu se schimbă singură: închide-o
+> O machetă deschisă (Extrase de cont, E-Factura…) nu se schimbă singură: închide-o
 > și deschide-o din nou după ce ai trecut pe altă unitate.
 
 ## Comenzile: ribbonul

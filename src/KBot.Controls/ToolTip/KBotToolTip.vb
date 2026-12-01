@@ -17,8 +17,16 @@ Imports KBot.Theming
 ''' </summary>
 Public NotInheritable Class KBotToolTipContent
 
-    ''' <summary>Textul CORPULUI (acceptă marcaje). Fără el, eticheta nu are corp.</summary>
+    ''' <summary>Textul corpului (acceptă marcaje). Un tabel XML are prioritate.</summary>
     Public Property Text As String = String.Empty
+
+    ''' <summary>Tabelul XML afișat în corpul etichetei, între benzile componentei.</summary>
+    Public Property TableXml As String
+
+    Friend Shared Function FromLegacyText(p_text As String) As KBotToolTipContent
+        If TooltipTableParser.IsTableXml(p_text) Then Return New KBotToolTipContent With {.TableXml = p_text}
+        Return New KBotToolTipContent With {.Text = p_text}
+    End Function
 
     ''' <summary>Titlul din antet; <c>Nothing</c> = cel din stil.</summary>
     Public Property HeaderText As String = Nothing
@@ -58,13 +66,14 @@ Public NotInheritable Class KBotToolTipContent
     End Function
 
     ''' <summary>Are ceva de arătat? O etichetă complet goală nu se deschide.</summary>
-    Friend Function IsEmpty(st As KBotToolTipStyle) As Boolean
+    Friend Function IsEmpty(p_st As KBotToolTipStyle) As Boolean
         Return String.IsNullOrEmpty(Text) AndAlso
+               String.IsNullOrEmpty(TableXml) AndAlso
                BodyImage Is Nothing AndAlso
-               String.IsNullOrEmpty(EffectiveHeaderText(st)) AndAlso
-               String.IsNullOrEmpty(EffectiveFooterText(st)) AndAlso
-               EffectiveHeaderIcon(st) Is Nothing AndAlso
-               EffectiveFooterIcon(st) Is Nothing
+               String.IsNullOrEmpty(EffectiveHeaderText(p_st)) AndAlso
+               String.IsNullOrEmpty(EffectiveFooterText(p_st)) AndAlso
+               EffectiveHeaderIcon(p_st) Is Nothing AndAlso
+               EffectiveFooterIcon(p_st) Is Nothing
     End Function
 
 End Class
@@ -106,6 +115,7 @@ Public Class KBotToolTip
 
     Private ReadOnly _style As New KBotToolTipStyle()
     Private _fereastra As KBotToolTipWindow
+    Private _ownerForm As Form
     Private ReadOnly _intarziere As New Timer()
     Private _tintaAsteptata As Control
     Private _continutAsteptat As KBotToolTipContent
@@ -430,6 +440,37 @@ Public Class KBotToolTip
         End Try
     End Sub
 
+    Friend ReadOnly Property VisibleHandle As IntPtr
+        Get
+            If _fereastra Is Nothing OrElse Not _fereastra.IsTipVisible Then Return IntPtr.Zero
+            Return _fereastra.Handle
+        End Get
+    End Property
+
+    ' Arborele și grila au propriul timer și validează ținta înainte să ajungă aici.
+    Friend Sub ShowLegacyTip(p_owner As Control, p_content As KBotToolTipContent, p_screenPos As Point,
+                             p_scrollable As Boolean)
+        If Not _active Then Return
+        Dim style As KBotToolTipStyle = If(p_content.Style, _style)
+        If p_content.IsEmpty(style) Then
+            HideNow()
+            Return
+        End If
+        TrackOwner(p_owner)
+        EnsureWindow().ShowLegacyTip(p_content, style, p_owner.Font, p_screenPos, _autoPopDelay, p_scrollable)
+    End Sub
+
+    Friend Sub ShowCellTip(p_owner As Control, p_text As String, p_bounds As Rectangle, p_textBounds As Rectangle)
+        If Not _active Then Return
+        TrackOwner(p_owner)
+        EnsureWindow().ShowCellTip(p_text, _style, p_bounds, p_textBounds)
+    End Sub
+
+    ''' <summary>Derulează tabelul vizibil cu numărul dat de rânduri. True dacă derularea îi aparține tabelului.</summary>
+    Public Function ScrollTable(p_rows As Integer) As Boolean
+        Return _fereastra IsNot Nothing AndAlso _fereastra.ScrollTable(p_rows)
+    End Function
+
     ''' <summary>Stinge eticheta acum și anulează o apariție programată.</summary>
     Public Sub HideNow()
         Try
@@ -439,6 +480,7 @@ Public Class KBotToolTip
             _fontAsteptat = Nothing
             _shownFingerprint = Nothing
             _pendingFingerprint = Nothing
+            TrackOwner(Nothing)
             _fereastra?.HideTip()
         Catch ex As Exception
             GlobalErrorLog.Write("KBotToolTip.HideNow", ex)
@@ -447,38 +489,51 @@ Public Class KBotToolTip
 
     ' ── Programarea apariției ─────────────────────────────────────────────────
 
-    Private Sub Schedule(owner As Control, content As KBotToolTipContent, screenPos As Point, f As Font)
+    Private Sub Schedule(p_owner As Control, p_content As KBotToolTipContent, p_screenPos As Point, p_f As Font)
         If Not _active Then Return
-        Dim st As KBotToolTipStyle = If(content.Style, _style)
-        If content.IsEmpty(st) Then Return
+        Dim st As KBotToolTipStyle = If(p_content.Style, _style)
+        If p_content.IsEmpty(st) Then Return
+        TrackOwner(p_owner)
 
-        Dim fingerprint As String = FingerprintOf(content)
+        Dim fingerprint As String = FingerprintOf(p_content)
 
         ' Same target, SAME TEXT, already on screen: do not blink it. The text is part of the
         ' condition and not just the object, because the controls we draw ourselves rewrite one
         ' content object before every request — a guard on the reference alone would stick the
         ' label on the first thing that control ever showed.
-        If ReferenceEquals(_continutAsteptat, content) AndAlso
+        If ReferenceEquals(_continutAsteptat, p_content) AndAlso
            String.Equals(fingerprint, _shownFingerprint, StringComparison.Ordinal) AndAlso
-           _fereastra IsNot Nothing AndAlso _fereastra.Visible Then Return
+           _fereastra IsNot Nothing AndAlso _fereastra.IsTipVisible Then Return
 
-        _tintaAsteptata = owner
-        _continutAsteptat = content
-        _pozitieAsteptata = screenPos
-        _fontAsteptat = f
+        _tintaAsteptata = p_owner
+        _continutAsteptat = p_content
+        _pozitieAsteptata = p_screenPos
+        _fontAsteptat = p_f
         _pendingFingerprint = fingerprint
         _intarziere.Stop()
 
         ' The label is ALREADY open and something else has come under the pointer: it changes now.
         ' A second delay would leave the name of one thing standing over another for half a second,
         ' which is the one thing a label must never do.
-        If _fereastra IsNot Nothing AndAlso Not _fereastra.IsDisposed AndAlso _fereastra.Visible Then
+        If _fereastra IsNot Nothing AndAlso _fereastra.IsTipVisible Then
             ShowScheduled()
             Return
         End If
 
         _intarziere.Interval = _initialDelay
         _intarziere.Start()
+    End Sub
+
+    Private Sub TrackOwner(p_owner As Control)
+        Dim form As Form = p_owner?.FindForm()
+        If ReferenceEquals(form, _ownerForm) Then Return
+        If _ownerForm IsNot Nothing Then RemoveHandler _ownerForm.Deactivate, AddressOf OwnerDeactivated
+        _ownerForm = form
+        If _ownerForm IsNot Nothing Then AddHandler _ownerForm.Deactivate, AddressOf OwnerDeactivated
+    End Sub
+
+    Private Sub OwnerDeactivated(p_sender As Object, p_e As EventArgs)
+        HideNow()
     End Sub
 
     Private Sub IntarziereTick(sender As Object, e As EventArgs)
@@ -511,10 +566,10 @@ Public Class KBotToolTip
     End Sub
 
     ''' <summary>What the label SAYS, as one string — the key that tells it has changed.</summary>
-    Private Shared Function FingerprintOf(content As KBotToolTipContent) As String
-        If content Is Nothing Then Return Nothing
-        Return String.Concat(content.HeaderText, ChrW(1), content.Text, ChrW(1), content.FooterText, ChrW(1),
-                             If(content.BodyImage Is Nothing, 0, System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(content.BodyImage)))
+    Private Shared Function FingerprintOf(p_content As KBotToolTipContent) As String
+        If p_content Is Nothing Then Return Nothing
+        Return String.Concat(p_content.HeaderText, ChrW(1), p_content.Text, ChrW(1), p_content.TableXml, ChrW(1), p_content.FooterText, ChrW(1),
+                             If(p_content.BodyImage Is Nothing, 0, System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(p_content.BodyImage)))
     End Function
 
     ' O singură fereastră per componentă, creată la prima afișare și moartă odată cu ea: la
@@ -530,7 +585,7 @@ Public Class KBotToolTip
     ' cu noile valori, nu lăsată să mintă până la următoarea survolare.
     Friend Sub OnStyleChanged()
         Try
-            If _fereastra IsNot Nothing AndAlso Not _fereastra.IsDisposed AndAlso _fereastra.Visible Then
+            If _fereastra IsNot Nothing AndAlso _fereastra.IsTipVisible Then
                 _fereastra.HideTip()
             End If
         Catch ex As Exception
@@ -538,9 +593,10 @@ Public Class KBotToolTip
         End Try
     End Sub
 
-    Protected Overrides Sub Dispose(disposing As Boolean)
+    Protected Overrides Sub Dispose(p_disposing As Boolean)
         Try
-            If disposing Then
+            If p_disposing Then
+                TrackOwner(Nothing)
                 _intarziere.Stop()
                 _intarziere.Dispose()
                 For Each ctrl As Control In New List(Of Control)(_texte.Keys)
@@ -553,7 +609,7 @@ Public Class KBotToolTip
         Catch ex As Exception
             GlobalErrorLog.Write("KBotToolTip.Dispose", ex)
         Finally
-            MyBase.Dispose(disposing)
+            MyBase.Dispose(p_disposing)
         End Try
     End Sub
 

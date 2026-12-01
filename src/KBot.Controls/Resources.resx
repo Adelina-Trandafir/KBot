@@ -157,4 +157,22 @@
   <data name="sort_clear" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>Resources\sort_clear.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>
+  <data name="filter_funnel" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Resources\filter_funnel.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="filter_applied" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Resources\filter_applied.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="filter_advanced" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Resources\filter_advanced.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="filter_sorted" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Resources\filter_sorted.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="filter_advanced_24" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Resources\filter_advanced_24.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="filter_clear_24" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>Resources\filter_clear_24.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
 </root>

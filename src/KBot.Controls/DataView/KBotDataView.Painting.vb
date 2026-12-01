@@ -25,13 +25,17 @@ Partial Class KBotDataView
             ' Strâns pe verticală, corpul nu se mai desenează deloc: rămân doar cele două benzi
             ' (vezi partiala .Collapse). Rândurile nu sunt „ascunse prin decupare”, ci sărite —
             ' altfel virtualizarea ar continua să măsoare și să picteze sub bandă.
+            ' Slice DGV0-08: a repaint of the header alone (the animation) leaves the rows and the footer alone.
+            Dim k_headerOnly As Boolean = _showHeader AndAlso e.ClipRectangle.Bottom <= HeaderBandHeight()
             If BodyIsCollapsed() Then
                 DebugLastPaintedDataRows = 0
-            Else
+            ElseIf Not k_headerOnly Then
                 DrawRows(g)
             End If
-            If _showFooter AndAlso FooterBandHeight() > 0 Then DrawFooterBand(g)
+            If _showFooter AndAlso FooterBandHeight() > 0 AndAlso Not k_headerOnly Then DrawFooterBand(g)
             If _showHeader Then DrawHeader(g)
+            ' Slice DGV0-07: the designer also says what the 100 % of a percent grid is.
+            If KBotDesignTime.IsDesignTime(Me) AndAlso UsesPercentWidths() Then DrawPercentFigures(g)
 
             ' Chenarul, ultimul. `Nothing` = grosime 0 sau culoare transparentă, adică «fără chenar».
             ' Conturul se RETRAGE cu jumătate din grosime: GDI+ centrează trasa pe dreptunghi, deci
@@ -100,7 +104,7 @@ Partial Class KBotDataView
         Dim cellRect As New Rectangle(x, 0, col.WidthPx, headerH)
         If cellRect.Right < 0 OrElse cellRect.Left > ClientSize.Width Then Return
 
-        Dim textRect As Rectangle = DrawHeaderIcons(g, col, cellRect)
+        Dim textRect As Rectangle = HeaderTitleRect(col, cellRect, DrawHeaderIcons(g, col, cellRect))
         If textRect.Width > 0 Then
             TextRenderer.DrawText(g, col.HeaderText, HeaderFontFor(col), HeaderTextRect(col, textRect),
                                   HeaderForeResolved(), HeaderTextFlags(col))

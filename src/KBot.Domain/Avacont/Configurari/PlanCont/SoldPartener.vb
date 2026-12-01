@@ -1,6 +1,6 @@
 Option Strict On
 
-' Slice AV01-08 - the opening balances of a PARTNER (TZ_SoldInitial with IdPartener set; the Access ParteneriSI).
+' Slice AV01-08 - the opening balances of a PARTNER (TZ_Solduri_Parteneri; the Access ParteneriSI).
 
 ''' <summary>An account a partner's balance can sit on: any active account of any subunit of the unit.</summary>
 Public NotInheritable Class ContDisponibil

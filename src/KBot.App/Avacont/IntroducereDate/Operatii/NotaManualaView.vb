@@ -40,7 +40,6 @@ Public Class NotaManualaView
     Private _parteneri As Dictionary(Of Integer, NotaManualaAlegere)
     Private _optiuniCont As List(Of Object)
     Private _optiuniPartener As List(Of Object)
-    Private _alegereTooltip As NotaManualaAlegere
     Private _loading As Boolean = True
     Private _saving As Boolean
     Private _incerta As Boolean
@@ -68,15 +67,16 @@ Public Class NotaManualaView
         InitializeComponent()
     End Sub
 
-    Friend Sub Configureaza(api As INotaManualaApi, gate As ReauthGate, sid As Integer, an As Integer, idOper As Integer?)
-        _api = api
-        _gate = gate
-        _sid = sid
-        _an = an
-        _idOper = idOper
+    Friend Sub Configureaza(p_api As INotaManualaApi, p_gate As ReauthGate, p_sid As Integer, p_an As Integer, p_idOper As Integer?)
+        _api = p_api
+        _gate = p_gate
+        _sid = p_sid
+        _an = p_an
+        _idOper = p_idOper
         Text = If(_idOper.HasValue, "Modifică operație", "Notă manuală")
         For Each k_grid As KBotDataView In {gridDebit, gridCredit}
-            k_grid.Column("suma").ValueFormatter = Function(k_value) CDec(k_value).ToString("F2", Ro)
+            k_grid.Column("suma").ValueFormatter = Function(p_k_value) CDec(p_k_value).ToString("F2", Ro)
+            k_grid.CellTooltipTextProvider = AddressOf TooltipAlegere
         Next
         RaiseEvent StareActiuniSchimbata(Me, EventArgs.Empty)
     End Sub
@@ -288,38 +288,14 @@ Public Class NotaManualaView
         e.Items = If(e.ColumnKey = "cont", OptiuniCont(DirectCast(sender, KBotDataView).Rows(e.RowIndex)("cont")), _optiuniPartener)
     End Sub
 
-    ' SLICE-AV08-11: contul și partenerul folosesc tooltipul tematic al view-ului.
-    Private Sub Grid_MouseMove(sender As Object, e As MouseEventArgs) Handles gridDebit.MouseMove, gridCredit.MouseMove
-        Try
-            Dim grid As KBotDataView = DirectCast(sender, KBotDataView)
-            Dim coloana As String = grid.ColumnKeyAt(e.Location)
-            Dim rand As Integer = grid.RowIndexAt(e.Location)
-            Dim esteAlegere As Boolean = rand >= 0 AndAlso (coloana = "cont" OrElse coloana = "partener")
-            grid.CellTooltip.Enabled = Not esteAlegere
-
-            Dim alegere As NotaManualaAlegere = If(esteAlegere, DinGrup(grid(coloana, rand)), Nothing)
-            If e.Button <> MouseButtons.None OrElse alegere Is Nothing OrElse ReferenceEquals(alegere, FaraPartener) OrElse
-                String.IsNullOrWhiteSpace(alegere.Denumire) Then
-                AscundeTooltipAlegere()
-                Return
-            End If
-            If ReferenceEquals(_alegereTooltip, alegere) Then Return
-
-            _alegereTooltip = alegere
-            Dim continut As New KBotToolTipContent With {.Text = alegere.Denumire.Replace("<", "<" & ChrW(&H200B))}
-            KBotToolTip1.ShowAt(grid, continut, grid.PointToScreen(e.Location))
-        Catch ex As Exception
-            GlobalErrorLog.Write("NotaManualaView.Grid_MouseMove", ex)
-        End Try
-    End Sub
-
-    Private Sub AscundeTooltipAlegere() Handles gridDebit.MouseLeave, gridCredit.MouseLeave,
-        gridDebit.MouseDown, gridCredit.MouseDown, gridDebit.MouseWheel, gridCredit.MouseWheel,
-        gridDebit.KeyDown, gridCredit.KeyDown, gridDebit.VisibleChanged, gridCredit.VisibleChanged
-        If _alegereTooltip Is Nothing Then Return
-        _alegereTooltip = Nothing
-        KBotToolTip1.HideNow()
-    End Sub
+    ' SLICE-0035-02: grila urmărește celula și afișează denumirea prin KBotToolTip.
+    Private Shared Function TooltipAlegere(p_coloana As String, p_rand As KBotDataRow) As String
+        If p_coloana <> "cont" AndAlso p_coloana <> "partener" Then Return Nothing
+        Dim alegere As NotaManualaAlegere = DinGrup(p_rand(p_coloana))
+        If alegere Is Nothing OrElse ReferenceEquals(alegere, FaraPartener) OrElse
+            String.IsNullOrWhiteSpace(alegere.Denumire) Then Return Nothing
+        Return alegere.Denumire
+    End Function
 
     Private Sub Grid_Validating(sender As Object, e As KBotCellValidatingEventArgs) Handles gridDebit.CellValidating, gridCredit.CellValidating
         Dim mesaj As String

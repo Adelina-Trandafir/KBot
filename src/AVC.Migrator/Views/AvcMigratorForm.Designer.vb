@@ -26,6 +26,8 @@ Partial Class AvcMigratorForm
     Friend WithEvents btnStop As System.Windows.Forms.Button
     Friend WithEvents btnCiteste As System.Windows.Forms.Button
     Friend WithEvents btnVerifica As System.Windows.Forms.Button
+    Friend WithEvents btnFurnizori As System.Windows.Forms.Button
+    Friend WithEvents btnCurata As System.Windows.Forms.Button
     Friend WithEvents btnMigreaza As System.Windows.Forms.Button
 
     ' --- steps and findings ---
@@ -81,6 +83,8 @@ Partial Class AvcMigratorForm
         txtCodFiscal = New KBot.Controls.KBotTextField()
         tlpActiune = New KBot.Controls.KBotTableLayoutPanel()
         btnVerifica = New Button()
+        btnFurnizori = New Button()
+        btnCurata = New Button()
         btnMigreaza = New Button()
         btnStop = New Button()
         tlpJos = New KBot.Controls.KBotTableLayoutPanel()
@@ -94,6 +98,9 @@ Partial Class AvcMigratorForm
         lblStare = New Label()
         tipAvc = New KBot.Controls.KBotToolTip(components)
         BtnRaportHTML = New Button()
+        btnRanduri = New Button()
+        btnTabele = New Button()
+        btnDetaliiEf = New Button()
         lblEfPrimite = New Label()
         txtEfPrimite = New KBot.Controls.KBotTextField()
         btnRasfoireEf = New Button()
@@ -287,6 +294,7 @@ Partial Class AvcMigratorForm
         tlpUnitateSus.Controls.Add(BtnCitesteRegistru, 3, 0)
         tlpUnitateSus.Controls.Add(lblRegistru, 0, 0)
         tlpUnitateSus.Controls.Add(btnCiteste, 8, 0)
+        tlpUnitateSus.Controls.Add(btnCurata, 8, 1)
         tlpUnitateSus.Controls.Add(txtRegistru, 1, 0)
         tlpUnitateSus.Controls.Add(btnRasfoireRegistru, 2, 0)
         tlpUnitateSus.Controls.Add(lblDc, 4, 0)
@@ -458,18 +466,25 @@ Partial Class AvcMigratorForm
         txtCodFiscal.TabIndex = 9
         txtCodFiscal.TextPadding = New Padding(12, 0, 12, 0)
         tipAvc.SetToolTipHeader(txtCodFiscal, "Cod fiscal")
-        tipAvc.SetToolTipText(txtCodFiscal, "Propus din registrul Windows al aplicației vechi, pentru DC-ul ales; îl puteți corecta. Se scrie în antetul jurnalului SQL. Nu se memorează între porniri.")
+        tipAvc.SetToolTipText(txtCodFiscal, "Codul unității în care se scrie, propus din registrul Windows al aplicației vechi pentru DC-ul ales. Datele se recunosc după codul din fișierele unităților; unde îl poartă ca al unității, se scrie codul de aici. Nu se memorează între porniri.")
         ' 
         ' tlpActiune
         ' 
-        tlpActiune.ColumnCount = 6
+        tlpActiune.ColumnCount = 9
         tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 150F))
         tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 310F))
         tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 150F))
         tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 150F))
         tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
+        tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 180F))
+        tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 210F))
+        tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 230F))
         tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 150F))
-        tlpActiune.Controls.Add(BtnRaportHTML, 5, 0)
+        tlpActiune.Controls.Add(btnTabele, 5, 0)
+        tlpActiune.Controls.Add(btnDetaliiEf, 6, 0)
+        tlpActiune.Controls.Add(btnRanduri, 7, 0)
+        tlpActiune.Controls.Add(BtnRaportHTML, 8, 0)
+        tlpActiune.Controls.Add(btnFurnizori, 1, 0)
         tlpActiune.Controls.Add(btnVerifica, 2, 0)
         tlpActiune.Controls.Add(btnMigreaza, 3, 0)
         tlpActiune.Controls.Add(btnStop, 0, 0)
@@ -482,8 +497,34 @@ Partial Class AvcMigratorForm
         tlpActiune.Size = New Size(1593, 42)
         tlpActiune.TabIndex = 2
         ' 
-        ' btnVerifica
+        ' btnFurnizori
         ' 
+        btnFurnizori.Dock = DockStyle.Fill
+        btnFurnizori.Location = New Point(180, 0)
+        btnFurnizori.Margin = New Padding(30, 0, 40, 0)
+        btnFurnizori.Name = "btnFurnizori"
+        btnFurnizori.Size = New Size(240, 42)
+        btnFurnizori.TabIndex = 2
+        btnFurnizori.Text = "Pregătire furnizori"
+        tipAvc.SetToolTipHeader(btnFurnizori, "Pregătire furnizori")
+        tipAvc.SetToolTipText(btnFurnizori, "Se rulează înaintea migrării, pe baza aleasă și pe unitățile bifate: completează «Furnizori» din baza comună (din sincronizările de pe server, apoi de la ANAF) și leagă partenerii de furnizorul lor. Arată întâi ce va face și cere confirmarea.")
+        btnFurnizori.UseVisualStyleBackColor = True
+        '
+        ' btnCurata
+        '
+        btnCurata.Dock = DockStyle.Right
+        btnCurata.Location = New Point(1378, 40)
+        btnCurata.Margin = New Padding(0)
+        btnCurata.Name = "btnCurata"
+        btnCurata.Size = New Size(195, 40)
+        btnCurata.TabIndex = 14
+        btnCurata.Text = "Curățare parteneri"
+        tipAvc.SetToolTipHeader(btnCurata, "Curățare parteneri")
+        tipAvc.SetToolTipText(btnCurata, "Listează codurile de partener pe care fișierele Access ale unităților bifate nu le folosesc și nu au rânduri în MariaDB, precum și legăturile de angajament fără furnizor. Șterge numai după ce ați văzut lista și ați confirmat.")
+        btnCurata.UseVisualStyleBackColor = True
+        '
+        ' btnVerifica
+        '
         btnVerifica.Dock = DockStyle.Fill
         btnVerifica.Location = New Point(460, 0)
         btnVerifica.Margin = New Padding(0)
@@ -708,11 +749,53 @@ Partial Class AvcMigratorForm
         BtnRaportHTML.Margin = New Padding(0)
         BtnRaportHTML.Name = "BtnRaportHTML"
         BtnRaportHTML.Size = New Size(150, 42)
-        BtnRaportHTML.TabIndex = 5
+        BtnRaportHTML.TabIndex = 8
         BtnRaportHTML.Text = "Raport HTML"
         tipAvc.SetToolTipHeader(BtnRaportHTML, "Raport HTML")
         tipAvc.SetToolTipText(BtnRaportHTML, "Arată, lizibil și colorat, blocajele, atenționările și informațiile verificării și, după migrare, ce s-a scris. Se poate salva ca fișier HTML. Folosește doar ce s-a citit deja.")
         BtnRaportHTML.UseVisualStyleBackColor = True
+        ' 
+        ' btnTabele
+        ' 
+        btnTabele.Dock = DockStyle.Fill
+        btnTabele.Enabled = False
+        btnTabele.Location = New Point(823, 0)
+        btnTabele.Margin = New Padding(0)
+        btnTabele.Name = "btnTabele"
+        btnTabele.Size = New Size(180, 42)
+        btnTabele.TabIndex = 5
+        btnTabele.Text = "Tabele citite"
+        tipAvc.SetToolTipHeader(btnTabele, "Tabele citite")
+        tipAvc.SetToolTipText(btnTabele, "Arată toate tabelele citite din fișierele Access și rândurile fiecăruia, exact cum au fost citite.")
+        btnTabele.UseVisualStyleBackColor = True
+        ' 
+        ' btnDetaliiEf
+        ' 
+        btnDetaliiEf.Dock = DockStyle.Fill
+        btnDetaliiEf.Enabled = False
+        btnDetaliiEf.Location = New Point(1003, 0)
+        btnDetaliiEf.Margin = New Padding(0)
+        btnDetaliiEf.Name = "btnDetaliiEf"
+        btnDetaliiEf.Size = New Size(210, 42)
+        btnDetaliiEf.TabIndex = 6
+        btnDetaliiEf.Text = "Detalii E-Factura"
+        tipAvc.SetToolTipHeader(btnDetaliiEf, "Detalii E-Factura")
+        tipAvc.SetToolTipText(btnDetaliiEf, "Arată, pe fiecare tabel E-Factura, ce a găsit verificarea: ce se aduce, ce există deja, ce se lasă deoparte, ce e blocat, cu rândurile și motivul.")
+        btnDetaliiEf.UseVisualStyleBackColor = True
+        ' 
+        ' btnRanduri
+        ' 
+        btnRanduri.Dock = DockStyle.Fill
+        btnRanduri.Enabled = False
+        btnRanduri.Location = New Point(1213, 0)
+        btnRanduri.Margin = New Padding(0)
+        btnRanduri.Name = "btnRanduri"
+        btnRanduri.Size = New Size(230, 42)
+        btnRanduri.TabIndex = 7
+        btnRanduri.Text = "Rânduri cu probleme"
+        tipAvc.SetToolTipHeader(btnRanduri, "Rânduri cu probleme")
+        tipAvc.SetToolTipText(btnRanduri, "Arată erorile și atenționările verificării și, sub cea aleasă, rândurile din Access care au produs-o, cu toate coloanele lor.")
+        btnRanduri.UseVisualStyleBackColor = True
         ' 
         ' AvcMigratorForm
         ' 
@@ -743,6 +826,9 @@ Partial Class AvcMigratorForm
     Friend WithEvents KBotTableLayoutPanel1 As KBot.Controls.KBotTableLayoutPanel
     Friend WithEvents BtnCitesteRegistru As Button
     Friend WithEvents BtnRaportHTML As Button
+    Friend WithEvents btnRanduri As Button
+    Friend WithEvents btnTabele As Button
+    Friend WithEvents btnDetaliiEf As Button
     Friend WithEvents lblEfPrimite As Label
     Friend WithEvents txtEfPrimite As KBot.Controls.KBotTextField
     Friend WithEvents btnRasfoireEf As Button

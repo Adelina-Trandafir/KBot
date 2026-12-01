@@ -28,6 +28,12 @@ Public Class FacturiCumparareContarePage
     ''' <summary>The operator chose a template: <paramref name="k_fel"/> «E» (evidence) or «P» (payment); <paramref name="k_idSablon"/> 0 = the payment template was taken off.</summary>
     Public Event SablonAles(k_fel As String, k_idSablon As Integer)
 
+    ''' <summary>Slice AV19-01: the operator chose the angajament code of the payment.</summary>
+    Public Event CodAles(k_idLegInd As Integer)
+
+    ''' <summary>Slice AV19-01: the operator chose the supplier's account of the payment.</summary>
+    Public Event ContAles(k_idCont As Integer)
+
     ''' <summary>The operator changed the value to pay of an invoice.</summary>
     Public Event PlatitSchimbat(k_idPrimita As Integer, k_valoare As Decimal)
 
@@ -93,7 +99,7 @@ Public Class FacturiCumparareContarePage
             cmbClsf.Text = String.Empty
             cmbClsf.PlaceholderText = ClsfIdle
             cmbClsf.Enabled = False
-            txtIban.Text = String.Empty
+            ClearPaymentChoices()
             txtCodClient.Text = String.Empty
             txtFelOp.Text = String.Empty
             txtCodClient.Enabled = False
@@ -129,7 +135,7 @@ Public Class FacturiCumparareContarePage
             FillList(lstPlata, k_r.SabloanePlata, k_r.IdSablonP, k_r.Clasificatie IsNot Nothing)
             _noteList = k_r.Note.Select(Function(k_n) CType(k_n.NumarNC.ToString(CultureInfo.InvariantCulture), Object)).ToList()
             FillInvoices(k_r)
-            txtIban.Text = k_r.ContIban
+            FillPaymentChoices(k_r)
             txtCodClient.Enabled = True
             txtFelOp.Enabled = k_r.IdSablonP.HasValue
             If Not Nullable.Equals(k_r.IdSablonP, _felOpFor) Then

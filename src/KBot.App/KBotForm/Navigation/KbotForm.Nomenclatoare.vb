@@ -5,8 +5,8 @@ Imports KBot.Controls
 Imports KBot.Theming
 
 ' Slice 0087 -- the header menu (menuNou, opened by btnMeniu) and the two windows it opens besides
-' «Angajament nou»: «Clasificatii bugetare» and «Parteneri». Both are standalone (modeless) windows,
-' one of each at a time; asking again brings the open one to the front.
+' «Angajament nou»: «Clasificatii bugetare» and «Parteneri», one of each at a time. Both are modal windows of the
+' main window («Parteneri» since slice 0093-06, «Clasificatii» since AV10-01).
 ' Slice 0097-02 -- «Angajament nou» moved into the folder «Adaugare angajamente...», next to
 ' «Creeaza angajament in FOREXE» (KbotForm.Browser.vb).
 Partial Public Class KbotForm
@@ -124,43 +124,27 @@ Partial Public Class KbotForm
         Return True
     End Function
 
-    Private Sub DeschideClasificatiile()
+    ' Slice AV10-01: a modal window over the main window, like «Parteneri». UI boundary (async Sub): logs and tells the operator.
+    Private Async Sub DeschideClasificatiile()
         Try
-            If _clasificatiiForm IsNot Nothing AndAlso Not _clasificatiiForm.IsDisposed Then
-                ' Open already (maybe put away behind another page): back to the front.
-                ShowMachetaPage(_clasificatiiForm, MachetaRef.Create(MachetaClasificatii, "an", _session.An.ToString(Globalization.CultureInfo.InvariantCulture)))
-                Return
-            End If
+            If _clasificatiiForm IsNot Nothing AndAlso Not _clasificatiiForm.IsDisposed Then Return   ' modal: it is on screen already
             Dim api As INomenclatoareApi = Nothing
             Dim gate As ReauthGate = Nothing
             If Not NomenclatoareContext("Clasificații cheltuieli", api, gate) Then Return
-            ' Slice AV01-11: the window has a «Buget» page and a «Venituri» page; the second needs the revenue API and the session (year + source of the title bar).
-            _clasificatiiForm = New ClasificatiiForm(api, TryCast(_apiClient, IClasificatiiVenituriApi), gate, _session)
-            AddHandler _clasificatiiForm.FormClosed, Sub() _clasificatiiForm = Nothing
-            If Not ShowMachetaPage(_clasificatiiForm, MachetaRef.Create(MachetaClasificatii, "an", _session.An.ToString(Globalization.CultureInfo.InvariantCulture))) Then
-                _clasificatiiForm.Dispose()   ' another page refused to close: stay where we are
-                _clasificatiiForm = Nothing
-            End If
+            ' Slice AV01-11: the window has a «Buget» page and a «Venituri» page; the second needs the revenue API and the session (year + source).
+            Using k_form As New ClasificatiiForm(api, TryCast(_apiClient, IClasificatiiVenituriApi), gate, _session,
+                                                 capBar.GetSelectorItems(KBotCaptionBar.SelectorSector))
+                _clasificatiiForm = k_form
+                Try
+                    Await ShowModalAsync(k_form, MachetaRef.Create(MachetaClasificatii)).ConfigureAwait(True)
+                Finally
+                    _clasificatiiForm = Nothing
+                End Try
+            End Using
         Catch ex As Exception
             GlobalErrorLog.Write("MainForm.DeschideClasificatiile", ex)
             KBotMessage.Show(Me, "Fereastra clasificațiilor nu a putut fi deschisă. Detalii în jurnalul de erori.",
                              "Clasificații cheltuieli", MessageBoxButtons.OK, MessageBoxIcon.Error)
-        End Try
-    End Sub
-
-    ''' <summary>
-    ''' Slice 0093-01: «Preia date din Access» (<c>parteneri_access_preia</c>) of the ribbon's form group, shown only for a client that also runs the Access
-    ''' application while the «Parteneri» window is on screen. The work and what the end tells are the window's. UI boundary (async Sub): logs and tells
-    ''' the operator.
-    ''' </summary>
-    Friend Async Sub RunParteneriAccess()
-        Try
-            If _parteneriForm Is Nothing OrElse _parteneriForm.IsDisposed Then Return
-            Await _parteneriForm.PreiaDinAccessAsync().ConfigureAwait(True)
-        Catch ex As Exception
-            GlobalErrorLog.Write("MainForm.RunParteneriAccess", ex)
-            KBotMessage.Show(Me, "Preluarea din Access nu a putut fi dusă la capăt. Detalii în jurnalul de erori.",
-                             "Preia date din Access", MessageBoxButtons.OK, MessageBoxIcon.Error)
         End Try
     End Sub
 
@@ -184,22 +168,22 @@ Partial Public Class KbotForm
         End Try
     End Sub
 
-    Private Sub DeschidePartenerii()
+    ' Slice 0093-06: a modal window over the main window; its buttons are in the ribbon while it is open (AvacontMain).
+    ' UI boundary (async Sub): logs and tells the operator.
+    Private Async Sub DeschidePartenerii()
         Try
-            If _parteneriForm IsNot Nothing AndAlso Not _parteneriForm.IsDisposed Then
-                ' Open already (maybe put away behind another page): back to the front.
-                ShowMachetaPage(_parteneriForm, MachetaRef.Create(MachetaParteneri))
-                Return
-            End If
+            If _parteneriForm IsNot Nothing AndAlso Not _parteneriForm.IsDisposed Then Return   ' modal: it is on screen already
             Dim api As INomenclatoareApi = Nothing
             Dim gate As ReauthGate = Nothing
             If Not NomenclatoareContext("Parteneri", api, gate) Then Return
-            _parteneriForm = New ParteneriForm(api, gate, _session.SectorSursa, TryCast(_apiClient, IConturiApi), _session)
-            AddHandler _parteneriForm.FormClosed, Sub() _parteneriForm = Nothing
-            If Not ShowMachetaPage(_parteneriForm, MachetaRef.Create(MachetaParteneri)) Then
-                _parteneriForm.Dispose()
-                _parteneriForm = Nothing
-            End If
+            Using k_form As New ParteneriForm(api, gate, _session.SectorSursa, TryCast(_apiClient, IConturiApi), _session)
+                _parteneriForm = k_form   ' the Access / ANAF buttons of the ribbon work on it
+                Try
+                    Await ShowModalAsync(k_form, MachetaRef.Create(MachetaParteneri)).ConfigureAwait(True)
+                Finally
+                    _parteneriForm = Nothing
+                End Try
+            End Using
         Catch ex As Exception
             GlobalErrorLog.Write("MainForm.DeschidePartenerii", ex)
             KBotMessage.Show(Me, "Fereastra partenerilor nu a putut fi deschisă. Detalii în jurnalul de erori.",

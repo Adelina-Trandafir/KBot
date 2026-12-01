@@ -98,6 +98,12 @@ Public NotInheritable Class TableMap
     ''' <summary>The second table a <see cref="WritesPartnerLinks"/> map writes (the indicators of the links).</summary>
     Public Property CompanionTable As String
 
+    ''' <summary>
+    ''' Slice AV19-01: after the generic writer, the accounts of the same Access rows are written to <c>Parteneri_Conturi</c>
+    ''' (<c>TransferRunner.WritePartnerAccounts</c>).
+    ''' </summary>
+    Public Property WritesPartnerAccounts As Boolean
+
     ''' <summary>Free-text note shown in the log, explaining anything unusual.</summary>
     Public Property Note As String
 
@@ -199,6 +205,12 @@ Public NotInheritable Class TableMap
     Public Function AsPartnerLinks(k_companionTable As String) As TableMap
         WritesPartnerLinks = True
         CompanionTable = k_companionTable
+        Return Me
+    End Function
+
+    ''' <summary>See <see cref="WritesPartnerAccounts"/>.</summary>
+    Public Function WithPartnerAccounts() As TableMap
+        WritesPartnerAccounts = True
         Return Me
     End Function
 

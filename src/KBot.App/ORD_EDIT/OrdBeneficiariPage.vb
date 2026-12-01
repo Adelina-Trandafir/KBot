@@ -279,8 +279,16 @@ Public Class OrdBeneficiariPage
         Try
             txtDenBene.Text = If(p Is Nothing, String.Empty, p.DenBene)
             txtCodFiscal.Text = If(p Is Nothing, String.Empty, p.CodFiscal)
-            txtContIban.Text = If(p Is Nothing, String.Empty, p.ContIban)
+            ' Slice AV19-01: the partner's accounts in the list; any other text may still be typed.
+            cboContIban.Items.Clear()
+            If p IsNot Nothing Then
+                For Each k_cont As OrdDraftCont In p.Conturi
+                    cboContIban.Items.Add(k_cont.Iban)
+                Next
+            End If
+            cboContIban.Text = If(p Is Nothing, String.Empty, p.ContIban)
             txtBanca.Text = If(p Is Nothing, String.Empty, p.Banca)
+            FillPayeeChoices(p)
 
             ' Alegatorul de partener: intrarile sunt partenerii DEJA prezenti pe liniile
             ' beneficiarului. Nomenclatorul intreg (Access: RowSource peste `Parteneri` cu
@@ -302,11 +310,70 @@ Public Class OrdBeneficiariPage
             Dim activ As Boolean = p IsNot Nothing
             txtDenBene.Enabled = activ
             txtCodFiscal.Enabled = activ
-            txtContIban.Enabled = activ
+            cboContIban.Enabled = activ
             txtBanca.Enabled = activ
+            cboBenePlata.Enabled = activ AndAlso cboBenePlata.Items.Count > 1
             cboCodPartener.Enabled = activ AndAlso cboCodPartener.Items.Count > 0
         Finally
             _suspenda = False
+        End Try
+    End Sub
+
+    ' Slice AV19-05 (H31): «Plătit către» -- the issuer of the invoice (first entry) and its beneficiaries (the garnishment case). Nothing is
+    ' chosen by itself; the entry shown is the one whose fiscal code the beneficiary now carries.
+    Private Sub FillPayeeChoices(k_p As OrdDraftPart)
+        cboBenePlata.Items.Clear()
+        If k_p Is Nothing OrElse k_p.BeneficiariPlata.Count = 0 Then Return
+        Dim k_issuer As OrdDraftBenePlata = If(k_p.Emitent, New OrdDraftBenePlata() With {
+            .CodFiscal = k_p.CodFiscal, .Denumire = k_p.DenBene, .Conturi = k_p.Conturi})
+        cboBenePlata.Items.Add($"{k_issuer.Denumire} (emitentul facturii)")
+        Dim k_index As Integer = 0
+        For Each k_b As OrdDraftBenePlata In k_p.BeneficiariPlata
+            cboBenePlata.Items.Add(k_b.Denumire)
+            If String.Equals(k_b.CodFiscal, k_p.CodFiscal, StringComparison.Ordinal) AndAlso k_p.Emitent IsNot Nothing Then
+                k_index = cboBenePlata.Items.Count - 1
+            End If
+        Next
+        cboBenePlata.SelectedIndex = k_index
+    End Sub
+
+    Private Sub CboBenePlata_ItemPicked(sender As Object, e As EventArgs) Handles cboBenePlata.ItemPicked
+        Try
+            If _suspenda Then Return
+            Dim k_p As OrdDraftPart = PartenerulCurent()
+            If k_p Is Nothing OrElse k_p.BeneficiariPlata.Count = 0 Then Return
+            Dim k_i As Integer = cboBenePlata.SelectedIndex
+            If k_i < 0 Then Return
+            If k_p.Emitent Is Nothing Then
+                k_p.Emitent = New OrdDraftBenePlata() With {
+                    .CodFiscal = k_p.CodFiscal, .Denumire = k_p.DenBene, .Conturi = New List(Of OrdDraftCont)(k_p.Conturi)}
+            End If
+            Dim k_chosen As OrdDraftBenePlata = If(k_i = 0, k_p.Emitent, k_p.BeneficiariPlata(k_i - 1))
+            ' The payee brings its name, its fiscal code and ITS accounts; the account and the bank are chosen again.
+            k_p.DenBene = k_chosen.Denumire
+            k_p.CodFiscal = k_chosen.CodFiscal
+            k_p.Conturi = New List(Of OrdDraftCont)(k_chosen.Conturi)
+            k_p.ContIban = String.Empty
+            k_p.Banca = String.Empty
+            ActualizeazaAntetBeneficiar()
+            _suspenda = True
+            Try
+                If k_i < cboBenePlata.Items.Count Then cboBenePlata.SelectedIndex = k_i
+            Finally
+                _suspenda = False
+            End Try
+            If Not chkClsf.Checked Then
+                For k_r As Integer = 0 To grdStanga.Rows.Count - 1
+                    Dim k_gr As KBotDataRow = grdStanga.Rows(k_r)
+                    If Not (TypeOf k_gr.Tag Is Integer) OrElse CInt(k_gr.Tag) <> k_p.Cheie Then Continue For
+                    k_gr(COL_ETICHETA) = k_p.DenBene
+                    grdStanga.InvalidateRow(k_r)
+                    Exit For
+                Next
+            End If
+            RaiseEvent DraftModificat(Me, EventArgs.Empty)
+        Catch ex As Exception
+            GlobalErrorLog.Write("OrdBeneficiariPage.CboBenePlata_ItemPicked", ex)
         End Try
     End Sub
 
@@ -342,7 +409,7 @@ Public Class OrdBeneficiariPage
 
     Private Sub CampBeneficiar_TextChanged(sender As Object, e As EventArgs) _
         Handles txtDenBene.TextChanged, txtCodFiscal.TextChanged,
-                txtContIban.TextChanged, txtBanca.TextChanged
+                cboContIban.TextChanged, txtBanca.TextChanged
         Try
             If _suspenda Then Return
             Dim p As OrdDraftPart = PartenerulCurent()
@@ -350,7 +417,21 @@ Public Class OrdBeneficiariPage
 
             p.DenBene = txtDenBene.Text
             p.CodFiscal = txtCodFiscal.Text
-            p.ContIban = txtContIban.Text
+            p.ContIban = cboContIban.Text
+            ' An account of the list brings its bank.
+            If sender Is cboContIban Then
+                Dim k_cont As OrdDraftCont = p.Conturi.FirstOrDefault(
+                    Function(k_c) String.Equals(k_c.Iban, cboContIban.Text, StringComparison.OrdinalIgnoreCase))
+                If k_cont IsNot Nothing AndAlso k_cont.Banca.Length > 0 AndAlso
+                   Not String.Equals(txtBanca.Text, k_cont.Banca, StringComparison.Ordinal) Then
+                    _suspenda = True
+                    Try
+                        txtBanca.Text = k_cont.Banca
+                    Finally
+                        _suspenda = False
+                    End Try
+                End If
+            End If
             p.Banca = txtBanca.Text
 
             ' Numele se vede si in lista din stanga: se rescrie pe loc, fara repopulare (care

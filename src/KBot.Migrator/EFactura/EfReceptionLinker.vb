@@ -74,6 +74,9 @@ Friend NotInheritable Class EfReceptionLinker
                          End Sub)
     End Sub
 
+    ''' <summary>Slice ME01-41: IdPrimita ▸ why <see cref="Propose"/> did not link that invoice.</summary>
+    Public ReadOnly Property Reasons As New Dictionary(Of Integer, String)()
+
     ' ---- one reception, as the matching sees it ---------------------------------------------------------------------
 
     Private NotInheritable Class ReceptionInfo
@@ -108,6 +111,9 @@ Friend NotInheritable Class EfReceptionLinker
                     $"Asocierea automată cu recepțiile este omisă: în baza «{CurrentDatabase()}» lipsesc {String.Join(", ", k_missing)}. " &
                     "Aplicați sql/KE_01_primite_receptii.sql pe sursă și transferați recepțiile, apoi legați facturile din K-BOT.")
                 _say("EF_PrimiteReceptii: asocierea automată omisă (lipsesc tabele sau coloane).")
+                For Each k_invoice In k_invoices
+                    Reasons(k_invoice.IdPrimita) = $"asocierea automată este omisă: lipsesc {String.Join(", ", k_missing)}"
+                Next
                 Return k_proposals
             End If
 
@@ -124,6 +130,7 @@ Friend NotInheritable Class EfReceptionLinker
                 Dim k_cods As HashSet(Of String) = Nothing
                 If k_invoice.Total = 0D OrElse Not k_suppliers.TryGetValue(k_invoice.Cui, k_cods) Then
                     k_noSupplier += 1
+                    Reasons(k_invoice.IdPrimita) = "furnizorul nu are un angajament (din DDF) sau totalul facturii este 0"
                     Continue For
                 End If
 
@@ -140,6 +147,7 @@ Friend NotInheritable Class EfReceptionLinker
                 Next
                 If k_candidates.Count = 0 Then
                     k_noMatch += 1
+                    Reasons(k_invoice.IdPrimita) = "nicio recepție neacoperită cu aceeași valoare"
                     Continue For
                 End If
 
@@ -156,6 +164,7 @@ Friend NotInheritable Class EfReceptionLinker
                 End If
                 If k_pick Is Nothing Then
                     k_ambiguous += 1
+                    Reasons(k_invoice.IdPrimita) = $"{k_candidates.Count} recepții cu aceeași valoare, fără una singură în luna facturii"
                     k_report.AddLimited(EfSeverity.Warning, Area, "recepție nesigură",
                         $"factura {Describe(k_invoice)}: {k_candidates.Count} recepții cu aceeași valoare ({Money(k_invoice.Total)}), " &
                         "fără una singură în luna facturii. Nu s-a legat; legați din K-BOT.")
@@ -163,6 +172,7 @@ Friend NotInheritable Class EfReceptionLinker
                 End If
                 If k_pick.Rest.Count <> 1 Then
                     k_multiClass += 1
+                    Reasons(k_invoice.IdPrimita) = $"recepția {k_pick.IdReceptie} are valoarea potrivită, dar pe mai multe clasificații"
                     k_report.AddLimited(EfSeverity.Warning, Area, "recepție cu mai multe clasificații",
                         $"factura {Describe(k_invoice)}: recepția {k_pick.IdReceptie} (angajamentul {k_pick.Cod}) are valoarea potrivită, dar pe " &
                         $"{k_pick.Rest.Count} clasificații. Nu s-a legat; legați din K-BOT.")
@@ -176,6 +186,9 @@ Friend NotInheritable Class EfReceptionLinker
             For Each k_group In k_chosen.GroupBy(Function(k_c) k_c.Reception.IdReceptie)
                 If k_group.Count() > 1 Then
                     k_conflicts += k_group.Count()
+                    For Each k_wanting In k_group
+                        Reasons(k_wanting.Invoice.IdPrimita) = $"recepția {k_group.Key} este dorită de mai multe facturi"
+                    Next
                     k_report.AddLimited(EfSeverity.Warning, Area, "recepție dorită de mai multe facturi",
                         $"recepția {k_group.Key}: o vor {k_group.Count()} facturi ({String.Join(", ", k_group.Select(Function(k_c) Describe(k_c.Invoice)))}). " &
                         "Nu s-a legat niciuna; legați din K-BOT.")

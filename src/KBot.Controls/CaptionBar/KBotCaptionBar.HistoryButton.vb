@@ -56,7 +56,7 @@ Partial Public NotInheritable Class KBotCaptionBar
         Dim k_radius As Integer = Math.Max(3, Math.Min(ThemeShapes.ScaleDpi(Me, 8), Height \ 3))
         Dim k_x As Integer = k_bounds.Left + k_bounds.Width \ 2
         Dim k_y As Integer = k_bounds.Height \ 2
-        Using k_pen As New Pen(_glyphColor, ThemeShapes.ScaleDpi(Me, 1))
+        Using k_pen As New Pen(If(_historyButtonEnabled, _glyphColor, _disabledColor), ThemeShapes.ScaleDpi(Me, 1))
             g.DrawArc(k_pen, k_x - k_radius, k_y - k_radius, 2 * k_radius, 2 * k_radius, 210, 310)
             Dim k_tip As New Point(k_x - k_radius, k_y - k_radius \ 2)
             g.DrawLines(k_pen, {New Point(k_tip.X, k_tip.Y - k_radius \ 2), k_tip,

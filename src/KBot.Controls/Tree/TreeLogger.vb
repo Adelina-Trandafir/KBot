@@ -13,7 +13,7 @@ Imports System.IO
 '''
 ''' <para><b>Sink TERMINAL, ca <c>GlobalErrorLog</c> și <c>AdobeHostLog</c>.</b> Scrierile de aici
 ''' NU pot rearunca: <c>AdvancedTreeControl</c> le cheamă din căi de desenare și de așezare
-''' (<c>TooltipPopup.OnPaint</c>, <c>DrawContent</c>), iar o excepție ieșită dintr-o scriere de
+''' (de exemplu <c>DrawContent</c>), iar o excepție ieșită dintr-o scriere de
 ''' jurnal în <c>OnPaint</c> omoară procesul. Eșecurile pleacă deci pe <see cref="Trace"/> — ceea
 ''' ce e altceva decât înghițirea tăcută dinainte, care nu lăsa NICIO urmă.</para>
 ''' </summary>

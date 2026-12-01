@@ -477,3 +477,82 @@ Public Class DemoClonePlan
     Public Property CopiedTotal As Long
     Public Property FurnizorCf As String = String.Empty
 End Class
+
+' ---------------------------------------------------------------------------
+' The «Triggere» page (slice ME07-01): routes/admin_cli/journal_page.py
+' ---------------------------------------------------------------------------
+
+''' <summary>One state of the trigger schema of AVACONT_SURSA, with the slices that brought it and the databases still behind it.</summary>
+Public Class TriggerRevision
+    Public Property Id As Integer
+    Public Property CreatedAt As String = String.Empty
+    Public Property Generator As String = String.Empty
+    Public Property Slices As New List(Of String)()
+    Public Property Tables As New List(Of String)()
+    Public Property Added As Integer
+    Public Property Changed As Integer
+    Public Property Removed As Integer
+    Public Property Done As Integer
+    Public Property Total As Integer
+    Public Property Missing As New List(Of String)()
+    Public Property Latest As Boolean
+End Class
+
+''' <summary>The live state of the trg_jrn_ triggers of one database, and the revision its last clean «Aplică» brought it to.</summary>
+Public Class TriggerDbState
+    Public Property Db As String = String.Empty
+    Public Property Ok As Integer
+    Public Property Missing As Integer
+    Public Property Stale As Integer
+    Public Property Extra As Integer
+    Public Property Excluded As Integer
+    Public Property [Error] As String = String.Empty
+    Public Property Revision As Integer?
+    Public Property AppliedAt As String = String.Empty
+
+    ''' <summary>True when every generated trigger is there and current, and nothing is left over.</summary>
+    Public ReadOnly Property UpToDate As Boolean
+        Get
+            Return [Error] = String.Empty AndAlso Missing = 0 AndAlso Stale = 0 AndAlso Extra = 0 AndAlso Ok > 0
+        End Get
+    End Property
+End Class
+
+Public Class TriggersStateResult
+    Public Property Revisions As New List(Of TriggerRevision)()
+    Public Property Dbs As New List(Of TriggerDbState)()
+    Public Property Latest As Integer
+End Class
+
+Public Class TriggerApplyDb
+    Public Property Db As String = String.Empty
+    Public Property Created As Integer
+    Public Property Rebuilt As Integer
+    Public Property Removed As Integer
+    Public Property Errors As Integer
+    Public Property [Error] As String = String.Empty
+End Class
+
+Public Class TriggerApplyResult
+    Public Property Results As New List(Of TriggerApplyDb)()
+    Public Property Revision As Integer?
+End Class
+
+''' <summary>One row the triggers wrote in AVACONT_JURNAL.JRN_Rows (values cut at 2000 characters).</summary>
+Public Class TriggerJournalRow
+    Public Property Id As Long
+    Public Property ChangedAt As String = String.Empty
+    Public Property User As String = String.Empty
+    Public Property Db As String = String.Empty
+    Public Property Table As String = String.Empty
+    Public Property Action As String = String.Empty
+    Public Property Cascade As Boolean
+    Public Property RowKey As String = String.Empty
+    Public Property OpKey As String = String.Empty
+    Public Property Before As String = String.Empty
+    Public Property After As String = String.Empty
+End Class
+
+Public Class TriggerRowsResult
+    Public Property Rows As New List(Of TriggerJournalRow)()
+End Class

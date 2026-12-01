@@ -1,0 +1,128 @@
+Option Strict On
+Imports System.Windows.Forms
+Imports KBot.Common
+Imports KBot.Controls
+Imports KBot.Domain
+Imports KBot.Theming
+
+' Slice AV01-20: the buttons of the page in the ribbon. «Adauga» on a node of the tree, «Modifica» on an operation, «Salveaza» and «Renunta»
+' while something is open for typing or waits to be saved.
+Partial Public Class SablonOperatiiView
+
+    Public Event RibbonStateChanged As EventHandler Implements ISablonRibbonPage.RibbonStateChanged
+
+    Public Function RibbonState(k_key As String) As ViewButtonState Implements ISablonRibbonPage.RibbonState
+        Dim k_leaf As SablonOperatieInfo = SelectedTemplate()
+        Return SablonRibbon.StateOf(k_key, _loaded, _busy, CanAddHere(), k_leaf IsNot Nothing,
+                                    _editing AndAlso k_leaf Is _current,
+                                    _editing OrElse _changed.Count > 0 OrElse _deleted.Count > 0)
+    End Function
+
+    ' The operation the tree has selected; Nothing on any other node.
+    Private Function SelectedTemplate() As SablonOperatieInfo
+        Dim k_node As AdvancedTreeControl.TreeItem = tree.SelectedNode
+        Dim k_template As SablonOperatieInfo = TryCast(k_node?.Tag, SablonOperatieInfo)
+        If k_template Is Nothing Then Return Nothing
+        Dim k_own As AdvancedTreeControl.TreeItem = Nothing
+        Return If(_nodeOf.TryGetValue(k_template, k_own) AndAlso k_own Is k_node, k_template, Nothing)
+    End Function
+
+    ' Type M: the selected node is one that carries the «+». Type A: its only node is the first row (which adds on a click, so it does not stay
+    ' selected): «Adauga» stands whenever no operation is selected.
+    Private Function CanAddHere() As Boolean
+        If Not IsTypeM() Then Return SelectedTemplate() Is Nothing
+        Dim k_node As AdvancedTreeControl.TreeItem = tree.SelectedNode
+        Return k_node IsNot Nothing AndAlso _addTargets.ContainsKey(k_node)
+    End Function
+
+    ' UI boundary (ribbon click, passed by the window): log and swallow.
+    Public Sub RunRibbon(k_key As String) Implements ISablonRibbonPage.RunRibbon
+        Try
+            If RibbonState(k_key) <> ViewButtonState.Enabled Then Return
+            Select Case k_key
+                Case SablonRibbon.KeyAdd
+                    If IsTypeM() Then AddUnderNode(tree.SelectedNode) Else AddTemplate(String.Empty)
+                Case SablonRibbon.KeyModify
+                    OperationMenu_ItemClicked(SelectedTemplate(), MenuModify)
+                Case SablonRibbon.KeySave
+                    SaveFromRibbon()
+                Case SablonRibbon.KeyDiscard
+                    DiscardFromRibbon()
+            End Select
+        Catch ex As Exception
+            GlobalErrorLog.Write("SablonOperatiiView.RunRibbon", ex)
+        End Try
+    End Sub
+
+    ' The «+» of a classification node: the new operation goes under its key; a node that stands for several chapters asks which one.
+    Private Sub AddUnderNode(k_node As AdvancedTreeControl.TreeItem)
+        Dim k_keys As List(Of String) = Nothing
+        If k_node Is Nothing OrElse Not _addTargets.TryGetValue(k_node, k_keys) OrElse k_keys.Count = 0 Then Return
+        If k_keys.Count = 1 Then
+            AddTemplate(k_keys(0))
+            Return
+        End If
+        ' One node stands for several chapters: the operator says which classification gets the operation.
+        Dim k_rows As New List(Of CustomPopupItem)()
+        For Each k_key As String In k_keys
+            k_rows.Add(New CustomPopupItem(MenuPickPrefix & k_key, Escape(k_key).Replace("&", "&&")))
+        Next
+        Dim k_menu As New CustomPopup(k_rows)
+        AddHandler k_menu.ItemClicked, AddressOf PickMenu_ItemClicked
+        k_menu.ShowAtCursor(tree)
+    End Sub
+
+    Public Sub FlushTyped() Implements ISablonRibbonPage.FlushTyped
+        Try
+            If Not _loaded OrElse _busy OrElse Not _editing Then Return   ' locked: nothing can be half typed
+            gridLinii.CommitPendingEdit()
+            ' The combos keep typed text until they are left.
+            CmbCompartiment_Leave(cmbCompartiment, EventArgs.Empty)
+            CmbFelOp_Leave(cmbFelOp, EventArgs.Empty)
+        Catch ex As Exception
+            GlobalErrorLog.Write("SablonOperatiiView.FlushTyped", ex)
+            Throw
+        End Try
+    End Sub
+
+    ' UI boundary: started without await.
+    Private Async Sub SaveFromRibbon()
+        Try
+            FlushTyped()
+            Await SaveAsync().ConfigureAwait(True)
+        Catch ex As Exception
+            GlobalErrorLog.Write("SablonOperatiiView.SaveFromRibbon", ex)
+        End Try
+    End Sub
+
+    ' «Renunta»: everything not saved on this page is dropped, after a question when there is something to lose; with nothing typed, the right-hand
+    ' side just locks again.
+    ' UI boundary: started without await.
+    Private Async Sub DiscardFromRibbon()
+        Try
+            ' A cell that refuses what was typed in it is something to lose too.
+            Dim k_accepted As Boolean = gridLinii.CommitPendingEdit()
+            FlushTyped()
+            If k_accepted AndAlso Not HasPending Then
+                ShowTemplate(_current)
+                Return
+            End If
+            If KBotMessage.Show(Me, "Operațiile au modificări nesalvate." & vbLf & "Renunțați la toate?", "Șabloane de operații",
+                                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then Return
+            Await LoadAsync(_current).ConfigureAwait(True)
+        Catch ex As Exception
+            GlobalErrorLog.Write("SablonOperatiiView.DiscardFromRibbon", ex)
+        End Try
+    End Sub
+
+    ' UI boundary (events of the tree): the buttons follow the selection. «SelectedNodesChanged» is not used: a tree with single selection does
+    ' not raise it on a click. The press of a row, its release (the expander) and a released key (the arrows) cover every way of moving.
+    Private Sub Tree_SelectionMoved() Handles tree.NodeMouseDown, tree.NodeMouseUp, tree.KeyUp
+        Try
+            RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)
+        Catch ex As Exception
+            GlobalErrorLog.Write("SablonOperatiiView.Tree_SelectionMoved", ex)
+        End Try
+    End Sub
+
+End Class

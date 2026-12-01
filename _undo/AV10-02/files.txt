@@ -1,0 +1,15 @@
+src/KBot.App/Avacont/AvacontMain.Modal.vb
+src/KBot.App/Avacont/AvacontMain.Maximized.vb
+src/KBot.App/Avacont/Configurari/PlanCont/Views/PlanContForm.vb
+src/KBot.App/Avacont/Configurari/PlanCont/Views/PlanContForm.Designer.vb
+src/KBot.App/Avacont/Nomenclatoare/ClasificatiiForm.vb
+src/KBot.App/Avacont/Nomenclatoare/ClasificatiiForm.Designer.vb
+src/KBot.App/Avacont/Configurari/Sabloane/Views/SabloaneForm.vb
+src/KBot.App/Avacont/Configurari/Sabloane/Views/SabloaneForm.Designer.vb
+src/KBot.App/Avacont/IntroducereDate/Operatii/OperatiiSabloaneForm.vb
+src/KBot.App/Avacont/IntroducereDate/Operatii/OperatiiSabloaneForm.Designer.vb
+src/KBot.App/Views/Comune/Nomenclatoare/ParteneriForm.vb
+src/KBot.App/Views/Comune/Nomenclatoare/ParteneriForm.Designer.vb
+src/KBot.App/HelpContent/contabil/fereastra.md
+docs/worklog/state/KBOT_STATUS_AV.md
+docs/worklog/KBOT_STATUS.md

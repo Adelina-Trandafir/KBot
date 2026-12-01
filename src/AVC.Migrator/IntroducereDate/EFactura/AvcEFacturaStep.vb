@@ -31,6 +31,10 @@ Friend NotInheritable Class AvcEFacturaStep
     Private Shared ReadOnly Tables As String() = {"EF_Clienti", "EF_Facturi", "EF_FacturiLinii", "EF_Mesaje", "EF_Primite", "EF_PrimiteLinii", "EF_PrimiteOperatii", "EF_PrimiteNote", "EF_PrimiteMesaje"}
 
     Private _issuedFile As String = String.Empty
+    ' Slice ME01-42: the Access operations, to tell an evidence operation from a payment one
+    Private _operations As AvcOperatiiSet
+    ' Slice ME01-44: the Access links invoice - operation, to see that none is lost
+    Private _eftLinks As List(Of AvcEftLinkRow)
 
     Public Overrides ReadOnly Property Key As String
         Get
@@ -65,6 +69,8 @@ Friend NotInheritable Class AvcEFacturaStep
     Public Overrides Sub Reset()
         MyBase.Reset()
         _issuedFile = String.Empty
+        _operations = Nothing
+        _eftLinks = Nothing
     End Sub
 
     ' ── the options ─────────────────────────────────────────────────────────────
@@ -79,7 +85,8 @@ Friend NotInheritable Class AvcEFacturaStep
             .AccessPassword = k_context.AccessPassword,
             .IssuedFile = _issuedFile,
             .ReceivedFile = k_context.EfReceivedFile,
-            .UnitCui = k_context.CodFiscal,
+            .UnitCui = k_context.SourceCui,
+            .TargetUnitCui = If(k_context.Codes.Differ, k_context.CodFiscal, String.Empty),
             .DoFurnizor = True, .DoClienti = True, .DoEmise = True, .DoPrimite = True
         }
         ' every ticked unit with a file: the Access ids of the classifications belong to the unit file they are read from (slice ME01-34)
@@ -107,14 +114,14 @@ Friend NotInheritable Class AvcEFacturaStep
             _issuedFile = FirstUnitFile(k_context)
             If _issuedFile.Length = 0 Then Throw New FileNotFoundException("Nicio unitate bifată nu are fișier de unitate (baza<an>.accdb).")
             If k_context.EfReceivedFile.Length = 0 OrElse Not File.Exists(k_context.EfReceivedFile) Then
-                Throw New FileNotFoundException("Magazinul de facturi primite (ef_" & k_context.Year.ToString(CultureInfo.InvariantCulture) & ".accdb) nu a fost găsit la «" &
+                Throw New FileNotFoundException("Fișierul de facturi primite (ef_" & k_context.Year.ToString(CultureInfo.InvariantCulture) & ".accdb) nu a fost găsit la «" &
                                                 k_context.EfReceivedFile & "». Puneți fișierul acolo sau scrieți calea în avc-migrator-settings.json (EfReceivedFile).")
             End If
             Using k_cn = AccessProvider.Open(k_context.EfReceivedFile, k_context.AccessPassword)
                 Dim k_table As String = AccessSchema.ResolveTableName(k_cn, "EFT")
                 Dim k_rows As Integer = 0
                 If k_table IsNot Nothing Then
-                    Using k_reader = AccessSchema.OpenReader(k_cn, k_table)
+                    Using k_reader = AvcAccessReader.Open(k_context.ReadLog, k_cn, 0, k_table)
                         While k_reader.Read()
                             k_rows += 1
                         End While
@@ -122,7 +129,9 @@ Friend NotInheritable Class AvcEFacturaStep
                 End If
                 AccessRows = k_rows
                 RowsToWrite = k_rows
+                _eftLinks = AvcEftLinks.Read(k_context.ReadLog, k_cn)
             End Using
+            _operations = AvcOperatiiReader.Read(k_context)
         Catch ex As Exception
             GlobalErrorLog.Write("AvcEFacturaStep.ReadAccess", ex)
             Throw
@@ -131,9 +140,12 @@ Friend NotInheritable Class AvcEFacturaStep
 
     ' ── verify ──────────────────────────────────────────────────────────────────
 
-    Private Shared Function ToFinding(k_finding As EfFinding) As Finding
+    ' Slice ME01-41: a finding about a table starts with its names, «Access ▸ MariaDB» (the importer's text often names neither).
+    Private Shared Function ToFinding(k_finding As EfFinding, k_tables As IEnumerable(Of EfTablePlan)) As Finding
         Dim k_severity As FindingClass = If(k_finding.Severity = EfSeverity.Blocking, FindingClass.Blocant, If(k_finding.Severity = EfSeverity.Warning, FindingClass.Atentie, FindingClass.Informativ))
-        Return New Finding(AvcKinds.EFACTURA, k_severity, k_finding.Area, String.Empty, k_finding.Text)
+        Dim k_table = k_tables.FirstOrDefault(Function(k_t) String.Equals(k_t.TargetTable, k_finding.Area, StringComparison.OrdinalIgnoreCase))
+        Dim k_text As String = If(k_table Is Nothing, k_finding.Text, $"{k_table.Label}: {k_finding.Text}")
+        Return New Finding(AvcKinds.EFACTURA, k_severity, k_finding.Area, String.Empty, k_text)
     End Function
 
     ' The verification reports through the findings, not through the console.
@@ -146,20 +158,32 @@ Friend NotInheritable Class AvcEFacturaStep
     Public Overrides Function Verify(k_context As AvcContext, k_cn As MySqlConnection) As List(Of Finding)
         Try
             Dim k_findings As New List(Of Finding)()
-            If _issuedFile.Length = 0 Then
+            If _issuedFile.Length = 0 OrElse _operations Is Nothing OrElse _eftLinks Is Nothing Then
                 k_findings.Add(New Finding(AvcKinds.SURSA_LIPSA, FindingClass.Blocant, AccessTable, String.Empty, "«E-Factura» nu a fost citit din Access."))
                 Return k_findings
             End If
-            If k_context.CodFiscal.Trim().Length = 0 Then
-                k_findings.Add(New Finding(AvcKinds.EFACTURA, FindingClass.Blocant, "EF_Mesaje", String.Empty,
-                                           "Codul fiscal al unității lipsește: fără el nu se știe care mesaje primite sunt ale unității. Completați «Cod fiscal»."))
+            Dim k_codeProblem As String = AvcUnitCodes.Problem(k_context)
+            If k_codeProblem.Length > 0 Then
+                k_findings.Add(New Finding(AvcKinds.EFACTURA, FindingClass.Blocant, "EF_Mesaje", String.Empty, k_codeProblem))
                 Return k_findings
             End If
-            Dim k_importer As New EfImporter(BuildOptions(k_context), AddressOf IgnoreText, AddressOf IgnoreStep)
+            Dim k_verifyOptions As EfImportOptions = BuildOptions(k_context)
+            k_verifyOptions.KeepRows = True   ' slice ME01-41: «Detalii E-Factura» shows every row and what was decided about it
+            Dim k_importer As New EfImporter(k_verifyOptions, AddressOf IgnoreText, AddressOf IgnoreStep)
             Dim k_report As EfImportReport = k_importer.Verify(CancellationToken.None)
+            k_context.EfTables.AddRange(k_report.Tables)
+            k_context.EfTables.AddRange(k_report.DetailTables)
             For Each k_item In k_report.Findings
-                k_findings.Add(ToFinding(k_item))
+                k_findings.Add(ToFinding(k_item, k_report.Tables))
             Next
+            If k_context.Codes.Differ Then
+                ' slice ME01-45: how many new messages are written with the target unit's code
+                Dim k_messages As Long = k_report.Tables.Where(Function(k_t) k_t.TargetTable = "EF_Mesaje").Sum(Function(k_t) k_t.RowsSelected)
+                k_findings.Add(New Finding(AvcKinds.EFACTURA, FindingClass.Informativ, "EF_Mesaje", "CuiUnitate",
+                                           k_context.Codes.RewrittenText(k_messages, "mesaje noi"), CInt(Math.Min(k_messages, Integer.MaxValue))))
+            End If
+            k_findings.AddRange(AvcFacturaPrimita.CheckAccess(k_context, k_report.Links, _operations))
+            k_findings.AddRange(AvcEftLinks.Check(k_context, _eftLinks, k_report.Links, _operations, k_verifyOptions.UnitBySursa))
             Dim k_toWrite As Long = k_report.Tables.Sum(Function(k_t) k_t.RowsSelected)
             RowsToWrite = CInt(Math.Min(k_toWrite, Integer.MaxValue))
             For Each k_plan In k_report.Tables
@@ -186,7 +210,9 @@ Friend NotInheritable Class AvcEFacturaStep
             k_options.ExternalTransaction = k_transaction
             Dim k_importer As New EfImporter(k_options, Sub(k_text) k_progress.Report(k_text), Sub(k_done, k_total, k_label) k_context.Tick(k_done, k_total, "«" & k_label & "»"))
             Dim k_result As EfImportResult = k_importer.Run(k_cancel)
-            Return k_result.Tables.Select(Function(k_t) New AvcWritten(k_t.TargetTable, CInt(Math.Min(k_t.RowsAdded, Integer.MaxValue)))).ToList()
+            ' slice ME01-42: the links are written now, so the payments get their e-invoice through the evidence operation
+            AvcFacturaPrimita.Complete(k_cn, k_transaction, k_dump, k_progress)
+            Return k_result.Tables.Select(Function(k_t) New AvcWritten(k_t.Label, CInt(Math.Min(k_t.RowsAdded, Integer.MaxValue)))).ToList()
         Catch ex As OperationCanceledException
             Throw
         Catch ex As Exception

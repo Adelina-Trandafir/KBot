@@ -1,7 +1,7 @@
 Imports KBot.Controls
 
 ' «Salarii» page of the «Sabloane» window (slice AV01-15, redone in AV01-16): the salary templates, laid out like the Access form OCS -- on the left the tree of
-' chapters (the subunits) with the articles under them (40 % of the width); on the right a bar with the four tables of the article (the commitment, the retentions,
+' chapters (the subunits) with the articles under them (32 % of the width); on the right a bar with the four tables of the article (the commitment, the retentions,
 ' the viraments, the cash payments), each one a view of its own that takes the whole height. The classification of the article is the first column of the
 ' commitment table. The only button of the page is «Salveaza».
 ' All controls are declared HERE (docs/kbot-forms-ui-convention.md). Coordinates are written at 96 dpi.
@@ -23,7 +23,6 @@ Partial Class SablonSalariiView
     <System.Diagnostics.DebuggerStepThrough()>
     Private Sub InitializeComponent()
         components = New ComponentModel.Container()
-        Dim KBotDataColumn1 As KBotDataColumn = New KBotDataColumn()
         Dim KBotDataColumn2 As KBotDataColumn = New KBotDataColumn()
         Dim KBotDataColumn3 As KBotDataColumn = New KBotDataColumn()
         Dim KBotDataColumn4 As KBotDataColumn = New KBotDataColumn()
@@ -56,6 +55,8 @@ Partial Class SablonSalariiView
         Dim KBotDataColumn31 As KBotDataColumn = New KBotDataColumn()
         Dim KBotDataColumn32 As KBotDataColumn = New KBotDataColumn()
         Dim KBotDataColumn33 As KBotDataColumn = New KBotDataColumn()
+        Dim KBotDataColumn34 As KBotDataColumn = New KBotDataColumn()
+        Dim KBotDataColumn35 As KBotDataColumn = New KBotDataColumn()
         Dim KBotNavItem1 As KBotNavItem = New KBotNavItem()
         Dim KBotNavItem2 As KBotNavItem = New KBotNavItem()
         Dim KBotNavItem3 As KBotNavItem = New KBotNavItem()
@@ -74,7 +75,6 @@ Partial Class SablonSalariiView
         gridNum = New KBotDataView()
         tlySubsol = New KBotTableLayoutPanel()
         lblStare = New Label()
-        btnSalveaza = New Button()
         CType(navTabele, ComponentModel.ISupportInitialize).BeginInit()
         CType(gridAng, ComponentModel.ISupportInitialize).BeginInit()
         CType(gridRet, ComponentModel.ISupportInitialize).BeginInit()
@@ -101,7 +101,7 @@ Partial Class SablonSalariiView
         tlyMain.Name = "tlyMain"
         tlyMain.RowCount = 2
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 62F))
+        tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 30F))
         tlyMain.TabIndex = 0
         '
         ' pnlCard
@@ -118,8 +118,8 @@ Partial Class SablonSalariiView
         '
         tlyBody.AutoFitToTheme = False
         tlyBody.ColumnCount = 2
-        tlyBody.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 40F))
-        tlyBody.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 60F))
+        tlyBody.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 32F))
+        tlyBody.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 68F))
         tlyBody.Controls.Add(tree, 0, 0)
         tlyBody.Controls.Add(tlyRight, 1, 0)
         tlyBody.Dock = DockStyle.Fill
@@ -211,14 +211,6 @@ Partial Class SablonSalariiView
         '
         gridAng.AutoSizeColumnsMode = KBotAutoSizeMode.None
         gridAng.ColumnFillMode = KBotFillMode.SpecificColumn
-        KBotDataColumn1.AggregateFormatString = Nothing
-        KBotDataColumn1.FormatString = Nothing
-        KBotDataColumn1.HeaderText = "Clasificația"
-        KBotDataColumn1.HeaderTextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn1.Key = "clsf"
-        KBotDataColumn1.MinWidth = 90
-        KBotDataColumn1.OptionGroup = Nothing
-        KBotDataColumn1.Width = 120
         KBotDataColumn2.AggregateFormatString = Nothing
         KBotDataColumn2.FormatString = Nothing
         KBotDataColumn2.HeaderText = "Explicație"
@@ -226,43 +218,51 @@ Partial Class SablonSalariiView
         KBotDataColumn2.Key = "expl"
         KBotDataColumn2.MinWidth = 120
         KBotDataColumn2.OptionGroup = Nothing
-        KBotDataColumn2.Width = 260
+        KBotDataColumn2.Width = 120
         KBotDataColumn3.AggregateFormatString = Nothing
         KBotDataColumn3.ColumnType = KBotColumnType.Combo
+        KBotDataColumn3.ComboDropDownWidth = 480
         KBotDataColumn3.FormatString = Nothing
         KBotDataColumn3.HeaderText = "C. Debit"
         KBotDataColumn3.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn3.Key = "contd"
         KBotDataColumn3.OptionGroup = Nothing
         KBotDataColumn3.TextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn3.Width = 96
+        KBotDataColumn3.MinWidth = 80
+        KBotDataColumn3.WidthPercent = New Decimal(New Integer() {15, 0, 0, 0})
         KBotDataColumn4.AggregateFormatString = Nothing
         KBotDataColumn4.ColumnType = KBotColumnType.Combo
+        KBotDataColumn4.ComboDropDownWidth = 400
         KBotDataColumn4.FormatString = Nothing
         KBotDataColumn4.HeaderText = "P. Debit"
         KBotDataColumn4.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn4.Key = "partd"
         KBotDataColumn4.OptionGroup = Nothing
         KBotDataColumn4.TextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn4.Width = 80
+        KBotDataColumn4.MinWidth = 56
+        KBotDataColumn4.WidthPercent = New Decimal(New Integer() {11, 0, 0, 0})
         KBotDataColumn5.AggregateFormatString = Nothing
         KBotDataColumn5.ColumnType = KBotColumnType.Combo
+        KBotDataColumn5.ComboDropDownWidth = 480
         KBotDataColumn5.FormatString = Nothing
         KBotDataColumn5.HeaderText = "C. Credit"
         KBotDataColumn5.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn5.Key = "contc"
         KBotDataColumn5.OptionGroup = Nothing
         KBotDataColumn5.TextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn5.Width = 96
+        KBotDataColumn5.MinWidth = 80
+        KBotDataColumn5.WidthPercent = New Decimal(New Integer() {15, 0, 0, 0})
         KBotDataColumn6.AggregateFormatString = Nothing
         KBotDataColumn6.ColumnType = KBotColumnType.Combo
+        KBotDataColumn6.ComboDropDownWidth = 400
         KBotDataColumn6.FormatString = Nothing
         KBotDataColumn6.HeaderText = "P. Credit"
         KBotDataColumn6.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn6.Key = "partc"
         KBotDataColumn6.OptionGroup = Nothing
         KBotDataColumn6.TextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn6.Width = 80
+        KBotDataColumn6.MinWidth = 56
+        KBotDataColumn6.WidthPercent = New Decimal(New Integer() {11, 0, 0, 0})
         KBotDataColumn7.AggregateFormatString = Nothing
         KBotDataColumn7.FormatString = Nothing
         KBotDataColumn7.HeaderText = "Ref"
@@ -272,7 +272,6 @@ Partial Class SablonSalariiView
         KBotDataColumn7.ReadOnly = True
         KBotDataColumn7.Visible = KBotColumnVisibility.Hidden
         KBotDataColumn7.Width = 40
-        gridAng.Columns.Add(KBotDataColumn1)
         gridAng.Columns.Add(KBotDataColumn2)
         gridAng.Columns.Add(KBotDataColumn3)
         gridAng.Columns.Add(KBotDataColumn4)
@@ -298,9 +297,10 @@ Partial Class SablonSalariiView
         KBotDataColumn8.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn8.Key = "cm"
         KBotDataColumn8.MinWidth = 44
+        KBotDataColumn8.MaxWidth = 56
+        KBotDataColumn8.WidthPercent = New Decimal(New Integer() {7, 0, 0, 0})
         KBotDataColumn8.OptionGroup = Nothing
         KBotDataColumn8.Resizable = False
-        KBotDataColumn8.Width = 44
         KBotDataColumn9.AggregateFormatString = Nothing
         KBotDataColumn9.FormatString = Nothing
         KBotDataColumn9.HeaderText = "Explicație"
@@ -308,43 +308,63 @@ Partial Class SablonSalariiView
         KBotDataColumn9.Key = "expl"
         KBotDataColumn9.MinWidth = 120
         KBotDataColumn9.OptionGroup = Nothing
-        KBotDataColumn9.Width = 260
+        KBotDataColumn9.Width = 120
         KBotDataColumn10.AggregateFormatString = Nothing
         KBotDataColumn10.ColumnType = KBotColumnType.Combo
+        KBotDataColumn10.ComboDropDownWidth = 480
         KBotDataColumn10.FormatString = Nothing
         KBotDataColumn10.HeaderText = "C. Debit"
         KBotDataColumn10.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn10.Key = "contd"
         KBotDataColumn10.OptionGroup = Nothing
         KBotDataColumn10.TextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn10.Width = 96
+        KBotDataColumn10.MinWidth = 80
+        KBotDataColumn10.WidthPercent = New Decimal(New Integer() {15, 0, 0, 0})
         KBotDataColumn11.AggregateFormatString = Nothing
         KBotDataColumn11.ColumnType = KBotColumnType.Combo
+        KBotDataColumn11.ComboDropDownWidth = 400
         KBotDataColumn11.FormatString = Nothing
         KBotDataColumn11.HeaderText = "P. Debit"
         KBotDataColumn11.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn11.Key = "partd"
         KBotDataColumn11.OptionGroup = Nothing
         KBotDataColumn11.TextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn11.Width = 80
+        KBotDataColumn11.MinWidth = 56
+        KBotDataColumn11.WidthPercent = New Decimal(New Integer() {11, 0, 0, 0})
         KBotDataColumn12.AggregateFormatString = Nothing
         KBotDataColumn12.ColumnType = KBotColumnType.Combo
+        KBotDataColumn12.ComboDropDownWidth = 480
         KBotDataColumn12.FormatString = Nothing
         KBotDataColumn12.HeaderText = "C. Credit"
         KBotDataColumn12.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn12.Key = "contc"
         KBotDataColumn12.OptionGroup = Nothing
         KBotDataColumn12.TextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn12.Width = 96
+        KBotDataColumn12.MinWidth = 80
+        KBotDataColumn12.WidthPercent = New Decimal(New Integer() {15, 0, 0, 0})
         KBotDataColumn13.AggregateFormatString = Nothing
         KBotDataColumn13.ColumnType = KBotColumnType.Combo
+        KBotDataColumn13.ComboDropDownWidth = 400
         KBotDataColumn13.FormatString = Nothing
         KBotDataColumn13.HeaderText = "P. Credit"
         KBotDataColumn13.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn13.Key = "partc"
         KBotDataColumn13.OptionGroup = Nothing
         KBotDataColumn13.TextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn13.Width = 80
+        KBotDataColumn13.MinWidth = 56
+        KBotDataColumn13.WidthPercent = New Decimal(New Integer() {11, 0, 0, 0})
+        KBotDataColumn34.AggregateFormatString = Nothing
+        KBotDataColumn34.ColumnType = KBotColumnType.Combo
+        KBotDataColumn34.ComboDropDownWidth = 480
+        KBotDataColumn34.ComboSelectOnly = True
+        KBotDataColumn34.CommitOnSelect = True
+        KBotDataColumn34.FormatString = Nothing
+        KBotDataColumn34.HeaderText = "Virament"
+        KBotDataColumn34.HeaderTextAlign = ContentAlignment.MiddleCenter
+        KBotDataColumn34.Key = "leg"
+        KBotDataColumn34.MinWidth = 90
+        KBotDataColumn34.OptionGroup = Nothing
+        KBotDataColumn34.WidthPercent = New Decimal(New Integer() {24, 0, 0, 0})
         KBotDataColumn14.AggregateFormatString = Nothing
         KBotDataColumn14.ColumnType = KBotColumnType.Button
         KBotDataColumn14.ButtonKind = KBotButtonKind.Delete
@@ -353,9 +373,10 @@ Partial Class SablonSalariiView
         KBotDataColumn14.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn14.Key = "sterge"
         KBotDataColumn14.MinWidth = 34
+        KBotDataColumn14.MaxWidth = 40
+        KBotDataColumn14.WidthPercent = New Decimal(New Integer() {5, 0, 0, 0})
         KBotDataColumn14.OptionGroup = Nothing
         KBotDataColumn14.Resizable = False
-        KBotDataColumn14.Width = 34
         KBotDataColumn15.AggregateFormatString = Nothing
         KBotDataColumn15.FormatString = Nothing
         KBotDataColumn15.HeaderText = "Ref"
@@ -380,6 +401,7 @@ Partial Class SablonSalariiView
         gridRet.Columns.Add(KBotDataColumn11)
         gridRet.Columns.Add(KBotDataColumn12)
         gridRet.Columns.Add(KBotDataColumn13)
+        gridRet.Columns.Add(KBotDataColumn34)
         gridRet.Columns.Add(KBotDataColumn14)
         gridRet.Columns.Add(KBotDataColumn15)
         gridRet.Columns.Add(KBotDataColumn16)
@@ -403,9 +425,10 @@ Partial Class SablonSalariiView
         KBotDataColumn17.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn17.Key = "cm"
         KBotDataColumn17.MinWidth = 44
+        KBotDataColumn17.MaxWidth = 56
+        KBotDataColumn17.WidthPercent = New Decimal(New Integer() {7, 0, 0, 0})
         KBotDataColumn17.OptionGroup = Nothing
         KBotDataColumn17.Resizable = False
-        KBotDataColumn17.Width = 44
         KBotDataColumn18.AggregateFormatString = Nothing
         KBotDataColumn18.FormatString = Nothing
         KBotDataColumn18.HeaderText = "Explicație"
@@ -413,43 +436,63 @@ Partial Class SablonSalariiView
         KBotDataColumn18.Key = "expl"
         KBotDataColumn18.MinWidth = 120
         KBotDataColumn18.OptionGroup = Nothing
-        KBotDataColumn18.Width = 260
+        KBotDataColumn18.Width = 120
         KBotDataColumn19.AggregateFormatString = Nothing
         KBotDataColumn19.ColumnType = KBotColumnType.Combo
+        KBotDataColumn19.ComboDropDownWidth = 480
         KBotDataColumn19.FormatString = Nothing
         KBotDataColumn19.HeaderText = "C. Debit"
         KBotDataColumn19.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn19.Key = "contd"
         KBotDataColumn19.OptionGroup = Nothing
         KBotDataColumn19.TextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn19.Width = 96
+        KBotDataColumn19.MinWidth = 80
+        KBotDataColumn19.WidthPercent = New Decimal(New Integer() {15, 0, 0, 0})
         KBotDataColumn20.AggregateFormatString = Nothing
         KBotDataColumn20.ColumnType = KBotColumnType.Combo
+        KBotDataColumn20.ComboDropDownWidth = 400
         KBotDataColumn20.FormatString = Nothing
         KBotDataColumn20.HeaderText = "P. Debit"
         KBotDataColumn20.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn20.Key = "partd"
         KBotDataColumn20.OptionGroup = Nothing
         KBotDataColumn20.TextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn20.Width = 80
+        KBotDataColumn20.MinWidth = 56
+        KBotDataColumn20.WidthPercent = New Decimal(New Integer() {11, 0, 0, 0})
         KBotDataColumn21.AggregateFormatString = Nothing
         KBotDataColumn21.ColumnType = KBotColumnType.Combo
+        KBotDataColumn21.ComboDropDownWidth = 480
         KBotDataColumn21.FormatString = Nothing
         KBotDataColumn21.HeaderText = "C. Credit"
         KBotDataColumn21.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn21.Key = "contc"
         KBotDataColumn21.OptionGroup = Nothing
         KBotDataColumn21.TextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn21.Width = 96
+        KBotDataColumn21.MinWidth = 80
+        KBotDataColumn21.WidthPercent = New Decimal(New Integer() {15, 0, 0, 0})
         KBotDataColumn22.AggregateFormatString = Nothing
         KBotDataColumn22.ColumnType = KBotColumnType.Combo
+        KBotDataColumn22.ComboDropDownWidth = 400
         KBotDataColumn22.FormatString = Nothing
         KBotDataColumn22.HeaderText = "P. Credit"
         KBotDataColumn22.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn22.Key = "partc"
         KBotDataColumn22.OptionGroup = Nothing
         KBotDataColumn22.TextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn22.Width = 80
+        KBotDataColumn22.MinWidth = 56
+        KBotDataColumn22.WidthPercent = New Decimal(New Integer() {11, 0, 0, 0})
+        KBotDataColumn35.AggregateFormatString = Nothing
+        KBotDataColumn35.ColumnType = KBotColumnType.Combo
+        KBotDataColumn35.ComboDropDownWidth = 480
+        KBotDataColumn35.ComboSelectOnly = True
+        KBotDataColumn35.CommitOnSelect = True
+        KBotDataColumn35.FormatString = Nothing
+        KBotDataColumn35.HeaderText = "Reținere"
+        KBotDataColumn35.HeaderTextAlign = ContentAlignment.MiddleCenter
+        KBotDataColumn35.Key = "leg"
+        KBotDataColumn35.MinWidth = 90
+        KBotDataColumn35.OptionGroup = Nothing
+        KBotDataColumn35.WidthPercent = New Decimal(New Integer() {24, 0, 0, 0})
         KBotDataColumn23.AggregateFormatString = Nothing
         KBotDataColumn23.ColumnType = KBotColumnType.Button
         KBotDataColumn23.ButtonKind = KBotButtonKind.Delete
@@ -458,9 +501,10 @@ Partial Class SablonSalariiView
         KBotDataColumn23.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn23.Key = "sterge"
         KBotDataColumn23.MinWidth = 34
+        KBotDataColumn23.MaxWidth = 40
+        KBotDataColumn23.WidthPercent = New Decimal(New Integer() {5, 0, 0, 0})
         KBotDataColumn23.OptionGroup = Nothing
         KBotDataColumn23.Resizable = False
-        KBotDataColumn23.Width = 34
         KBotDataColumn24.AggregateFormatString = Nothing
         KBotDataColumn24.FormatString = Nothing
         KBotDataColumn24.HeaderText = "Ref"
@@ -485,6 +529,7 @@ Partial Class SablonSalariiView
         gridVir.Columns.Add(KBotDataColumn20)
         gridVir.Columns.Add(KBotDataColumn21)
         gridVir.Columns.Add(KBotDataColumn22)
+        gridVir.Columns.Add(KBotDataColumn35)
         gridVir.Columns.Add(KBotDataColumn23)
         gridVir.Columns.Add(KBotDataColumn24)
         gridVir.Columns.Add(KBotDataColumn25)
@@ -508,43 +553,51 @@ Partial Class SablonSalariiView
         KBotDataColumn26.Key = "expl"
         KBotDataColumn26.MinWidth = 120
         KBotDataColumn26.OptionGroup = Nothing
-        KBotDataColumn26.Width = 260
+        KBotDataColumn26.Width = 120
         KBotDataColumn27.AggregateFormatString = Nothing
         KBotDataColumn27.ColumnType = KBotColumnType.Combo
+        KBotDataColumn27.ComboDropDownWidth = 480
         KBotDataColumn27.FormatString = Nothing
         KBotDataColumn27.HeaderText = "C. Debit"
         KBotDataColumn27.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn27.Key = "contd"
         KBotDataColumn27.OptionGroup = Nothing
         KBotDataColumn27.TextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn27.Width = 96
+        KBotDataColumn27.MinWidth = 80
+        KBotDataColumn27.WidthPercent = New Decimal(New Integer() {15, 0, 0, 0})
         KBotDataColumn28.AggregateFormatString = Nothing
         KBotDataColumn28.ColumnType = KBotColumnType.Combo
+        KBotDataColumn28.ComboDropDownWidth = 400
         KBotDataColumn28.FormatString = Nothing
         KBotDataColumn28.HeaderText = "P. Debit"
         KBotDataColumn28.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn28.Key = "partd"
         KBotDataColumn28.OptionGroup = Nothing
         KBotDataColumn28.TextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn28.Width = 80
+        KBotDataColumn28.MinWidth = 56
+        KBotDataColumn28.WidthPercent = New Decimal(New Integer() {11, 0, 0, 0})
         KBotDataColumn29.AggregateFormatString = Nothing
         KBotDataColumn29.ColumnType = KBotColumnType.Combo
+        KBotDataColumn29.ComboDropDownWidth = 480
         KBotDataColumn29.FormatString = Nothing
         KBotDataColumn29.HeaderText = "C. Credit"
         KBotDataColumn29.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn29.Key = "contc"
         KBotDataColumn29.OptionGroup = Nothing
         KBotDataColumn29.TextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn29.Width = 96
+        KBotDataColumn29.MinWidth = 80
+        KBotDataColumn29.WidthPercent = New Decimal(New Integer() {15, 0, 0, 0})
         KBotDataColumn30.AggregateFormatString = Nothing
         KBotDataColumn30.ColumnType = KBotColumnType.Combo
+        KBotDataColumn30.ComboDropDownWidth = 400
         KBotDataColumn30.FormatString = Nothing
         KBotDataColumn30.HeaderText = "P. Credit"
         KBotDataColumn30.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn30.Key = "partc"
         KBotDataColumn30.OptionGroup = Nothing
         KBotDataColumn30.TextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn30.Width = 80
+        KBotDataColumn30.MinWidth = 56
+        KBotDataColumn30.WidthPercent = New Decimal(New Integer() {11, 0, 0, 0})
         KBotDataColumn31.AggregateFormatString = Nothing
         KBotDataColumn31.ColumnType = KBotColumnType.Button
         KBotDataColumn31.ButtonKind = KBotButtonKind.Delete
@@ -553,9 +606,10 @@ Partial Class SablonSalariiView
         KBotDataColumn31.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn31.Key = "sterge"
         KBotDataColumn31.MinWidth = 34
+        KBotDataColumn31.MaxWidth = 40
+        KBotDataColumn31.WidthPercent = New Decimal(New Integer() {5, 0, 0, 0})
         KBotDataColumn31.OptionGroup = Nothing
         KBotDataColumn31.Resizable = False
-        KBotDataColumn31.Width = 34
         KBotDataColumn32.AggregateFormatString = Nothing
         KBotDataColumn32.FormatString = Nothing
         KBotDataColumn32.HeaderText = "Ref"
@@ -594,11 +648,9 @@ Partial Class SablonSalariiView
         ' tlySubsol
         '
         tlySubsol.AutoFitToTheme = False
-        tlySubsol.ColumnCount = 2
+        tlySubsol.ColumnCount = 1
         tlySubsol.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlySubsol.ColumnStyles.Add(New ColumnStyle())
         tlySubsol.Controls.Add(lblStare, 0, 0)
-        tlySubsol.Controls.Add(btnSalveaza, 1, 0)
         tlySubsol.Dock = DockStyle.Fill
         tlySubsol.Margin = New Padding(0)
         tlySubsol.Name = "tlySubsol"
@@ -615,18 +667,6 @@ Partial Class SablonSalariiView
         lblStare.Name = "lblStare"
         lblStare.TabIndex = 0
         lblStare.TextAlign = ContentAlignment.MiddleLeft
-        '
-        ' btnSalveaza
-        '
-        btnSalveaza.Anchor = AnchorStyles.Right
-        btnSalveaza.AutoSize = True
-        btnSalveaza.FlatStyle = FlatStyle.Flat
-        btnSalveaza.Margin = New Padding(0)
-        btnSalveaza.Name = "btnSalveaza"
-        btnSalveaza.Padding = New Padding(18, 6, 18, 6)
-        btnSalveaza.TabIndex = 1
-        btnSalveaza.Text = "Salvează"
-        btnSalveaza.UseVisualStyleBackColor = True
         '
         ' SablonSalariiView
         '
@@ -665,5 +705,4 @@ Partial Class SablonSalariiView
     Friend WithEvents gridNum As KBotDataView
     Friend WithEvents tlySubsol As KBotTableLayoutPanel
     Friend WithEvents lblStare As Label
-    Friend WithEvents btnSalveaza As Button
 End Class

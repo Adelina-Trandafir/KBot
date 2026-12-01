@@ -219,9 +219,29 @@ Public NotInheritable Class PartenerCod
     Public Property IdClsf As Integer?
     Public Property Clsf As String = String.Empty
     Public Property DenumireClsf As String = String.Empty
+    ''' <summary>The account of the indicator, as text (the IBAN).</summary>
     Public Property ContBancar As String = String.Empty
+    ''' <summary>The key of that account (slice AV19-01); Nothing = none, or an account not saved yet.</summary>
+    Public Property IdCont As Integer?
     Public Property CodAng As String = String.Empty
     Public Property CodInd As String = String.Empty
+End Class
+
+''' <summary>The supplier of a partner (slice AV19-05): the fiscal code ANAF knows, kept once for all the institutions (<c>AVACONT_COMUN.Furnizori</c>).</summary>
+Public NotInheritable Class PartenerFurnizor
+    Public Property IdFurnizor As Integer
+    Public Property CodFiscal As String = String.Empty
+    Public Property Denumire As String = String.Empty
+    Public Property Adresa As String = String.Empty
+    ''' <summary>When ANAF's data were last read; Nothing = never.</summary>
+    Public Property SyncedAt As Date?
+End Class
+
+''' <summary>A supplier that receives the payment of the invoices of another (slice AV19-05, the garnishment case; <c>Parteneri_Beneficiari</c>).</summary>
+Public NotInheritable Class PartenerBeneficiar
+    Public Property IdFurnizor As Integer
+    Public Property CodFiscal As String = String.Empty
+    Public Property Denumire As String = String.Empty
 End Class
 
 ''' <summary>One row of <c>Parteneri</c>.</summary>
@@ -233,17 +253,45 @@ Public NotInheritable Class Partener
     Public Property CodPartener As String = String.Empty
     Public Property Denumire As String = String.Empty
     Public Property CodFiscal As String = String.Empty
-    Public Property ContIban As String = String.Empty
-    Public Property Banca As String = String.Empty
+    ''' <summary>The bank accounts of the partner (slice AV19-01, table <c>Parteneri_Conturi</c>).</summary>
+    Public Property Conturi As New List(Of PartenerCont)()
     Public Property Adresa As String = String.Empty
-    ''' <summary>Always "1" since slice 0093 (the server writes it; the window does not show it).</summary>
+    ''' <summary>The server keeps the type of a saved partner and writes "1" on a new one; the window does not show it.</summary>
     Public Property Tip As String = String.Empty
+    ''' <summary>Slice AV19-01: which kind of the list the partner belongs to (see <see cref="PartenerGrup"/>).</summary>
+    Public Property Grup As PartenerGrup = PartenerGrup.Furnizor
     Public Property Ascuns As Boolean
     ''' <summary>True when a DDF / ORD document uses the partner (it cannot be deleted then).</summary>
     Public Property Activ As Boolean
     ''' <summary>When the partner was last synchronised with ANAF (slice 0093-02); Nothing = never («nesincronizat»).</summary>
     Public Property AnafSyncedAt As Date?
     Public Property Coduri As New List(Of PartenerCod)()
+    ''' <summary>Slice AV19-05: the key of the supplier of the partner; Nothing = no supplier (internal, scholarship, a code ANAF does not know).</summary>
+    Public Property IdFurnizor As Integer?
+    ''' <summary>The supplier itself; Nothing when <see cref="IdFurnizor"/> is.</summary>
+    Public Property Furnizor As PartenerFurnizor
+    ''' <summary>The suppliers that receive the payment of this supplier's invoices.</summary>
+    Public Property Beneficiari As New List(Of PartenerBeneficiar)()
+End Class
+
+''' <summary>The kinds of partners the «Parteneri» window lists (slice AV19-01).</summary>
+Public Enum PartenerGrup
+    ''' <summary>Tip 1 with a fiscal code of its own, one per fiscal code.</summary>
+    Furnizor
+    ''' <summary>Tip 2, or the unit's own code: its code links nothing; shown by the «Parteneri interni» choice.</summary>
+    Intern
+    ''' <summary>Tip 3, a scholarship beneficiary, one per CNP; shown by the «Beneficiari burse» choice.</summary>
+    Burse
+End Enum
+
+''' <summary>One bank account of a partner (slice AV19-01).</summary>
+Public NotInheritable Class PartenerCont
+    ''' <summary>Nothing = added in the window, not saved yet.</summary>
+    Public Property IdCont As Integer?
+    Public Property Iban As String = String.Empty
+    Public Property Banca As String = String.Empty
+    ''' <summary>The account proposed on documents; at most one per partner.</summary>
+    Public Property Implicit As Boolean
 End Class
 
 ''' <summary>A classification offered in the «Coduri angajament» combo.</summary>
@@ -256,8 +304,9 @@ Public NotInheritable Class ClasificatieOption
 End Class
 
 ''' <summary>
-''' Everything the «Parteneri» window shows. Since slice 0093 the server sends only partners with
-''' Tip "1", a fiscal code other than the unit's own, not hidden, one per fiscal code.
+''' Everything the «Parteneri» window shows: the suppliers (Tip "1", a fiscal code other than the unit's own, one per
+''' fiscal code) and, since slice AV19-01, the internal partners and the scholarship beneficiaries
+''' (<see cref="Partener.Grup"/>).
 ''' </summary>
 Public NotInheritable Class ParteneriCatalog
     Public Property Partners As New List(Of Partener)()
@@ -266,7 +315,7 @@ Public NotInheritable Class ParteneriCatalog
     Public Property Bic As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase)
     ''' <summary>The unit's own fiscal code, digits only (it cannot be a partner).</summary>
     Public Property CfUnitate As String = String.Empty
-    ''' <summary>Every unit (<c>Unitati</c>) of the session's database (slice 0093-01: «Preia date din Access» reads one Access file per unit).</summary>
+    ''' <summary>Every unit (<c>Unitati</c>) of the session's database.</summary>
     Public Property Units As New List(Of ParteneriUnit)()
 End Class
 
@@ -286,13 +335,13 @@ End Class
 
 ''' <summary>How the synchronisation of one partner with ANAF ended (slice 0093-02).</summary>
 Public Enum PartenerAnafSyncResult
-    ''' <summary>ANAF knew the code: name and address were written, the partner is marked synchronised.</summary>
+    ''' <summary>ANAF knew the code (or its answer of less than a month was used): the partner is bound to its supplier, whose data were refreshed.</summary>
     Synced
     ''' <summary>ANAF does not know the fiscal code.</summary>
     NotFound
     ''' <summary>ANAF knows the code but gives no name.</summary>
     Incomplete
-    ''' <summary>The fiscal code is not a plain number of 6 to 12 digits: nothing was asked.</summary>
+    ''' <summary>The fiscal code is not a plain number of 2 to 10 digits (a firm's): nothing was asked.</summary>
     InvalidCode
 End Enum
 
@@ -304,6 +353,8 @@ Public NotInheritable Class PartenerAnafSync
     ''' <summary>True when the name or the address stored before differed from ANAF's.</summary>
     Public Property Changed As Boolean
     Public Property SyncedAt As Date?
+    ''' <summary>Slice AV19-05: the supplier the partner is bound to; Nothing when ANAF did not give a firm.</summary>
+    Public Property IdFurnizor As Integer?
 End Class
 
 ''' <summary>One partner to save, with the codes changed in the window.</summary>
@@ -311,6 +362,10 @@ Public NotInheritable Class PartenerSaveRequest
     Public Property Partner As Partener
     ''' <summary>The codes as the grid shows them (new rows have no id).</summary>
     Public Property Coduri As New List(Of PartenerCod)()
+    ''' <summary>Slice AV19-05: the whole list of beneficiaries of the partner's supplier (<see cref="PartenerBeneficiar.IdFurnizor"/>).</summary>
+    Public Property Beneficiari As New List(Of Integer)()
+    ''' <summary>Ids (<see cref="PartenerCont.IdCont"/>) of saved accounts removed in the window.</summary>
+    Public Property ConturiSterse As New List(Of Integer)()
     ''' <summary>Ids (<see cref="PartenerCod.Id"/>) of saved indicators removed in the window.</summary>
     Public Property CoduriSterse As New List(Of Integer)()
     ''' <summary>Ids (<see cref="PartenerCod.IdLeg"/>) of saved angajamente without indicator removed in the window.</summary>

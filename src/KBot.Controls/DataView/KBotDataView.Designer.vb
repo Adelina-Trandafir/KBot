@@ -30,7 +30,12 @@ Partial Class KBotDataView
     ''' <summary>The horizontal scroll bar.</summary>
     Friend WithEvents hScroll As KBotScrollBar
 
+    ''' <summary>The clock of the header slide and funnel fade (slice DGV0-08); stopped except during a change.</summary>
+    Friend WithEvents revealTimer As Timer
+
     Private Sub InitializeComponent()
+        Me.components = New System.ComponentModel.Container()
+        Me.revealTimer = New Timer(Me.components)
         Me.editText = New TextBox()
         Me.editCombo = New KBotComboBox()
         Me.groupCombo = New KBotComboBox()
@@ -38,6 +43,10 @@ Partial Class KBotDataView
         Me.vScroll = New KBotScrollBar()
         Me.hScroll = New KBotScrollBar()
         Me.SuspendLayout()
+        '
+        ' revealTimer -- header slide / funnel fade (slice DGV0-08)
+        '
+        Me.revealTimer.Interval = 15
         '
         ' editText -- floating text editor
         '

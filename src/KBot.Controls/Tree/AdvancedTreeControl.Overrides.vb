@@ -124,17 +124,18 @@ Partial Public Class AdvancedTreeControl
     ' ======================================================
     ' 7. LOGICA MOUSE & INTERACȚIUNE
     ' ======================================================
-    Protected Overrides Sub OnMouseDown(e As MouseEventArgs)
+    Protected Overrides Sub OnMouseDown(p_e As MouseEventArgs)
       Try
-        MyBase.OnMouseDown(e)
+        MyBase.OnMouseDown(p_e)
+        HideAllTooltips()
         Me.Focus()
 
         ' ── Footer area clicks (butonul de strângere / iconița din dreapta) ──
-        If HandleFooterMouseDown(e.Location, e) Then Return
+        If HandleFooterMouseDown(p_e.Location, p_e) Then Return
 
         ' ── Header area clicks ───────────────────────────────────────────────
-        If _headerVisible AndAlso e.Y < _headerHeight Then
-            If HeaderSearchButtonRect.Contains(e.Location) AndAlso _headerSearchIcon IsNot Nothing Then
+        If _headerVisible AndAlso p_e.Y < _headerHeight Then
+            If HeaderSearchButtonRect.Contains(p_e.Location) AndAlso _headerSearchIcon IsNot Nothing Then
                 If _isSearchMode Then
                     CloseSearchMode()
                 Else
@@ -142,8 +143,8 @@ Partial Public Class AdvancedTreeControl
                     OpenSearchMode(focusTree:=False)
                     FocusSearchBox()
                 End If
-            ElseIf HeaderRightButtonRect.Contains(e.Location) AndAlso _headerRightIcon IsNot Nothing Then
-                RaiseEvent HeaderRightIconClicked(e)
+            ElseIf HeaderRightButtonRect.Contains(p_e.Location) AndAlso _headerRightIcon IsNot Nothing Then
+                RaiseEvent HeaderRightIconClicked(p_e)
             End If
             Return
         End If
@@ -151,12 +152,12 @@ Partial Public Class AdvancedTreeControl
         ' ── Column header area clicks (TreeListView) ─────────────────────────────
         If _treeListViewEnabled AndAlso _treeListView AndAlso _columns.Count > 0 Then
             Dim colHdrTop As Integer = TotalHeaderOffset - ColumnHeaderHeightPx
-            If e.Y >= colHdrTop AndAlso e.Y < TotalHeaderOffset Then
-                Dim colIdx As Integer = GetColumnAtX(e.X)
+            If p_e.Y >= colHdrTop AndAlso p_e.Y < TotalHeaderOffset Then
+                Dim colIdx As Integer = GetColumnAtX(p_e.X)
                 If colIdx >= 0 Then
                     ' Verifică dacă click-ul e pe indicatorul de filtru activ (●)
                     Dim indRect As Rectangle = GetColFilterIndicatorRect(colIdx)
-                    If Not indRect.IsEmpty AndAlso indRect.Contains(e.Location) Then
+                    If Not indRect.IsEmpty AndAlso indRect.Contains(p_e.Location) Then
                         ' Click pe indicator → șterge filtrul acelei coloane
                         _activeColFilters.Remove(_columns(colIdx).Name)
                         ApplyColumnFilters()
@@ -175,12 +176,12 @@ Partial Public Class AdvancedTreeControl
         _pressWhileLocked = _selectionLocked
         If _pressWhileLocked Then Return
 
-        Dim it = HitTestItem(e.Location)
+        Dim it = HitTestItem(p_e.Location)
 
         ' Slice 0107: with RightClickSelects off, a right press that would change the selection
         ' (a row outside it, or empty space) is refused whole; its release is swallowed too.
         _rightPressIgnored = False
-        If e.Button = MouseButtons.Right AndAlso Not RightClickSelects AndAlso Not IsRowSelected(it) Then
+        If p_e.Button = MouseButtons.Right AndAlso Not RightClickSelects AndAlso Not IsRowSelected(it) Then
             _rightPressIgnored = True
             Return
         End If
@@ -188,7 +189,7 @@ Partial Public Class AdvancedTreeControl
         ' Se reține DE UNDE s-ar putea porni o tragere (felia 0048-04). Nu pornește nimic:
         ' pragul sistemului se măsoară abia în OnMouseMove, altfel orice clic cu un pixel de
         ' tremur ar deveni o tragere.
-        ArmDrag(it, e.Location, e.Button)
+        ArmDrag(it, p_e.Location, p_e.Button)
 
         If it Is Nothing Then
             ResetSelectionTo(Nothing)
@@ -208,9 +209,9 @@ Partial Public Class AdvancedTreeControl
         If _treeListViewEnabled AndAlso _dynamicColumns Then ApplyDynamicColumns(it)
 
         ' ── NODE INSPECTOR ──────────────────────────────────────────────
-        If e.Button = MouseButtons.Right Then
+        If p_e.Button = MouseButtons.Right Then
             Dim _expR As Rectangle = GetExpanderRect(it)
-            If _expR <> Rectangle.Empty AndAlso _expR.Contains(e.Location) Then
+            If _expR <> Rectangle.Empty AndAlso _expR.Contains(p_e.Location) Then
                 ShowNodeInspector(it) : Return
             End If
         End If
@@ -223,7 +224,7 @@ Partial Public Class AdvancedTreeControl
 
             ' Considerăm zona activă începând de la linia expanderului/indentării
             ' Tot ce e în stânga alinierii nivelului → Toggle Expand dacă are copii/LazyNode
-            If e.X < gridLeft Then
+            If p_e.X < gridLeft Then
                 If it.Children.Count > 0 OrElse it.LazyNode Then
                     ' A. Protecție Root
                     If it.Level = 0 AndAlso Not _RootExpander Then
@@ -267,7 +268,7 @@ Partial Public Class AdvancedTreeControl
         Dim expRect = GetExpanderRect(it)
 
         ' Verificăm dacă click-ul e în zona expanderului (și dacă are copii)
-        If expRect.Contains(e.Location) AndAlso (it.Children.Count > 0 OrElse it.LazyNode) Then
+        If expRect.Contains(p_e.Location) AndAlso (it.Children.Count > 0 OrElse it.LazyNode) Then
 
             ' A. Verificare Protecție Root (dacă e activă)
             If it.Level = 0 AndAlso Not _RootExpander Then
@@ -276,7 +277,7 @@ Partial Public Class AdvancedTreeControl
 
             If pSelectedItem IsNot it Then
                 SelectSingle(it)
-                RaiseEvent NodeMouseUp(it, e)
+                RaiseEvent NodeMouseUp(it, p_e)
             End If
 
             ' B. LOGICĂ LAZY LOAD (Interception)
@@ -320,7 +321,7 @@ Partial Public Class AdvancedTreeControl
         ' =================================================================
         If NodeHasCheckControl(it) Then
             Dim chkRect = GetCheckBoxRect(it)
-            If chkRect.Contains(e.Location) AndAlso Not it.CheckLocked Then
+            If chkRect.Contains(p_e.Location) AndAlso Not it.CheckLocked Then
 
                 If _radioButtonLevel >= 0 AndAlso it.Level = _radioButtonLevel Then
                     ' --- RADIO: deselectăm frații, ștergem checkboxurile copiilor nodeOff ---
@@ -365,7 +366,7 @@ Partial Public Class AdvancedTreeControl
                 End If
 
                 SelectSingle(it)
-                If pSelectedItem IsNot pOldSelectedItem Then RaiseEvent NodeMouseDown(it, e)
+                If pSelectedItem IsNot pOldSelectedItem Then RaiseEvent NodeMouseDown(it, p_e)
                 Return
             End If
         End If
@@ -375,8 +376,8 @@ Partial Public Class AdvancedTreeControl
         ' =================================================================
         ' Ctrl/Shift, grupul si amanarea strangerii lui stau in partiala .MultiSelect; aici
         ' ramane doar gestul. Cu MultiSelect stins face exact ce facea inainte.
-        ApplyMouseSelection(it, e)
-        RaiseEvent NodeMouseDown(it, e)
+        ApplyMouseSelection(it, p_e)
+        RaiseEvent NodeMouseDown(it, p_e)
 
         ' =================================================================
         ' 5. PRIORITATE: RIGHT ICON CLICK
@@ -396,9 +397,9 @@ Partial Public Class AdvancedTreeControl
             ' cineva schimba proprietatea.
             Dim minX As Integer = Me.Width - _rightIconSize.Width - RightIconRightPaddingPx - scrollW
 
-            If e.X >= minX AndAlso e.X <= (minX + _rightIconSize.Width) Then
+            If p_e.X >= minX AndAlso p_e.X <= (minX + _rightIconSize.Width) Then
                 ' Aici ridici un eveniment special
-                RaiseEvent RightIconClicked(it, e)
+                RaiseEvent RightIconClicked(it, p_e)
                 'Return ' Oprim selecția rândului
             End If
         End If
@@ -541,19 +542,19 @@ Partial Public Class AdvancedTreeControl
       End Try
     End Sub
 
-    Protected Overrides Sub OnMouseMove(e As MouseEventArgs)
+    Protected Overrides Sub OnMouseMove(p_e As MouseEventArgs)
       Try
-        MyBase.OnMouseMove(e)
+        MyBase.OnMouseMove(p_e)
 
         ' Tragerea, dacă butonul stâng s-a depărtat destul de locul apăsării (felia 0048-04).
         ' MaybeBeginDrag intră în bucla MODALĂ a sistemului și se întoarce abia la aruncare
         ' sau la anulare — de-asta se iese aici: survolarea și eticheta de sub cursor descriu
         ' o stare de dinaintea buclei și nu mai au ce spune despre cea de acum.
-        If MaybeBeginDrag(e.Location, e.Button) Then Return
+        If MaybeBeginDrag(p_e.Location, p_e.Button) Then Return
 
         ' Subsolul își ia întâi partea (hover pe buton + eticheta plutitoare a arborelui strâns);
         ' cursorul în bandă înseamnă că niciun nod nu e survolat.
-        If HandleFooterMouseMove(e.Location) Then
+        If HandleFooterMouseMove(p_e.Location) Then
             If pHoveredItem IsNot Nothing Then
                 pHoveredItem = Nothing
                 HideAllTooltips()
@@ -562,13 +563,13 @@ Partial Public Class AdvancedTreeControl
             End If
             ' Cursorul e în subsol: niciun buton de antet și nicio iconiță de nod nu mai e
             ' survolată. Ambele răspund False aici, deci steagurile se sting singure.
-            UpdateHeaderButtonHover(e.Location)
-            UpdateNodeRightIconHover(e.Location)
-            _lastMouseX = e.X
+            UpdateHeaderButtonHover(p_e.Location)
+            UpdateNodeRightIconHover(p_e.Location)
+            _lastMouseX = p_e.X
             Return
         End If
 
-        Dim it = HitTestItem(e.Location)
+        Dim it = HitTestItem(p_e.Location)
 
         ' --- Logică Zonă Moartă ---
         If it IsNot Nothing Then
@@ -578,7 +579,7 @@ Partial Public Class AdvancedTreeControl
             ' Opțional: Dacă vrei să ignori mouse-over chiar și pe indentare:
             ' Dim activeAreaStart As Integer = gridLeft ' Sau gridLeft + m_Indent
 
-            If e.X < gridLeft Then
+            If p_e.X < gridLeft Then
                 it = Nothing
             End If
         End If
@@ -586,24 +587,24 @@ Partial Public Class AdvancedTreeControl
 
         If it IsNot pHoveredItem Then
             pHoveredItem = it
-            ResetTooltip(it, e.X)
+            ResetTooltip(it, p_e.X)
             Me.Invalidate()
         ElseIf (_tooltipShowOnlyOnLeftIcon OrElse _tooltipShowOnlyOnRightIcon) AndAlso it IsNot Nothing _
                AndAlso Not TooltipTimer.Enabled _
-               AndAlso (pTooltipPopup Is Nothing OrElse Not pTooltipPopup.Visible) Then
+               AndAlso TooltipPopupHandle = IntPtr.Zero Then
             ' Tooltip nu rulează și nu e vizibil — re-evaluăm zona iconului
             ' fără să oprim ceva activ (HideAllTooltips/Stop sunt în ResetTooltip,
             ' dar sunt inofensive dacă nu e nimic activ)
-            ResetTooltip(it, e.X)
+            ResetTooltip(it, p_e.X)
         End If
 
         ' Butoanele desenate de noi (antet + iconița din dreapta nodului) se aprind la survolare —
         ' vezi .ButtonHover. DUPĂ stabilirea lui pHoveredItem: plaja nodului depinde de el.
-        UpdateHeaderButtonHover(e.Location)
-        UpdateNodeRightIconHover(e.Location)
+        UpdateHeaderButtonHover(p_e.Location)
+        UpdateNodeRightIconHover(p_e.Location)
 
         ' Și stocăm întotdeauna X-ul curent (indiferent de hover change):
-        _lastMouseX = e.X
+        _lastMouseX = p_e.X
       Catch ex As Exception
         GlobalErrorLog.Write("AdvancedTreeControl.OnMouseMove", ex)
       End Try
@@ -645,8 +646,12 @@ Partial Public Class AdvancedTreeControl
         End Try
     End Sub
 
-    Protected Overrides Sub OnMouseWheel(e As MouseEventArgs)
+    Protected Overrides Sub OnMouseWheel(p_e As MouseEventArgs)
         Try
+            Dim notches As Integer = p_e.Delta \ 120
+            If notches = 0 Then Return
+            If _nodeTooltip IsNot Nothing AndAlso _nodeTooltip.ScrollTable(-notches) Then Return
+            HideAllTooltips()
             Dim headerOff As Integer = If(_headerVisible, _headerHeight, 0) +
                                    If(_isSearchMode, _searchBarHeight, 0)
             Dim viewport As Integer = Math.Max(1, Me.Height - headerOff - FooterOffset)
@@ -654,7 +659,7 @@ Partial Public Class AdvancedTreeControl
             If contentH <= viewport Then Return
 
             Dim lines As Integer = SystemInformation.MouseWheelScrollLines
-            Dim delta As Integer = -(e.Delta \ 120) * lines * _itemHeight
+            Dim delta As Integer = -notches * lines * _itemHeight
             Dim maxVal As Integer = Math.Max(0, contentH - viewport)
             _vScroll.Value = Math.Max(0, Math.Min(_vScroll.Value + delta, maxVal))
             CancelCollapsedFlyout()   ' rândul de sub etichetă s-a mutat — eticheta n-o urmează

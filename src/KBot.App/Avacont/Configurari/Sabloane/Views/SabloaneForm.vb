@@ -13,6 +13,7 @@ Imports KBot.Theming
 ''' the window closes, the page in front settles what it has pending (the question of unsaved changes); Cancel keeps the operator where they are.
 ''' </summary>
 Public Class SabloaneForm
+    Implements IKeepsMinimumWidth
 
     Private Const KeyOperatiiM As String = "op_m"
     Private Const KeyOperatiiA As String = "op_a"
@@ -66,7 +67,7 @@ Public Class SabloaneForm
         End Try
     End Sub
 
-    Private ReadOnly Property ActivePage As ISablonPagina
+    Private ReadOnly Property ActivePage As ISablonRibbonPage
         Get
             Select Case _activeKey
                 Case KeyOperatiiA
@@ -137,6 +138,7 @@ Public Class SabloaneForm
         viewOperatiiA.Visible = k_isA
         viewSalarii.Visible = k_isSalarii
         SetCaption()
+        RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)   ' slice AV01-20: the ribbon follows the page in front
     End Sub
 
     ' ── Closing ─────────────────────────────────────────────────────────────────
@@ -144,6 +146,8 @@ Public Class SabloaneForm
     ' The save cannot be awaited inside FormClosing: the window cancels the closing, settles the page in front, and closes after it.
     Protected Overrides Sub OnFormClosing(e As FormClosingEventArgs)
         Try
+            ' Slice AV01-20: «Inchide» of the ribbon does not take the focus, so what is still being typed is read first.
+            If _session IsNot Nothing AndAlso Not _closeAfterCommit AndAlso e.CloseReason = CloseReason.UserClosing Then ActivePage.FlushTyped()
             If _session IsNot Nothing AndAlso Not _closeAfterCommit AndAlso e.CloseReason = CloseReason.UserClosing AndAlso ActivePage.HasPending Then
                 e.Cancel = True
                 CommitThenClose()

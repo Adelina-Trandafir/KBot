@@ -15,7 +15,7 @@ Public Interface ISablonSalariiApi
     Function GetSabloaneSalariiAsync(ct As CancellationToken) As Task(Of SabloaneSalariiCatalog)
 
     ''' <summary>
-    ''' Writes the changed articles in one step: <paramref name="k_sterse"/> are deleted, an article with <see cref="SablonSalariiArticolInfo.IdArticol"/> 0 is added,
+    ''' Writes the changed articles in one step: <paramref name="k_sterse"/> are deleted, an article with <see cref="SablonSalariiArticolInfo.IDS"/> 0 is added,
     ''' the others are updated with ALL their lines. An article without a virament, or any other invalid one, is refused with the server's message.
     ''' </summary>
     Function SaveSabloaneSalariiAsync(k_articole As IReadOnlyList(Of SablonSalariiArticolInfo), k_sterse As IReadOnlyList(Of Integer), ct As CancellationToken) As Task

@@ -43,7 +43,7 @@ Public NotInheritable Class VrcPartnerStore
         End Try
     End Function
 
-    Private Shared Function ReadSectorSources(k_cn As MySqlConnection, k_tx As MySqlTransaction) As List(Of VrcSectorSource)
+    Friend Shared Function ReadSectorSources(k_cn As MySqlConnection, k_tx As MySqlTransaction) As List(Of VrcSectorSource)
         Dim k_list As New List(Of VrcSectorSource)()
         Using k_cmd As New MySqlCommand("SELECT SursaSector, MIN(IdUnitate) FROM Unitati GROUP BY SursaSector ORDER BY SursaSector", k_cn, k_tx)
             Using k_reader = k_cmd.ExecuteReader()

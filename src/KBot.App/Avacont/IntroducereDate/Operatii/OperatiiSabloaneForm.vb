@@ -9,21 +9,25 @@ Imports KBot.Theming
 
 ''' <summary>
 ''' «OperatiiSabloane» window (slices AV02-03 / AV02-04): the shell. A vertical bar like the one of «Sabloane» chooses the page, one at a time: «Operatii diverse»
-''' (<see cref="OperatiiDiversePage"/>, the Access form OP9) and «Facturi si plati» (<see cref="FacturiPlatiPage"/>, OPuri2017; read the first time it is shown).
+''' (<see cref="OperatiiDiversePage"/>, the Access form OP9), «Facturi si plati» (<see cref="FacturiPlatiPage"/>, OPuri2017) and, slice AV03-04, «Salarii»
+''' (<see cref="SalariiPage"/>, Salarii2015); the last two are read the first time they are shown.
 ''' Before the other page takes over, and before the window closes, the page in front settles what it has pending (the question of unsaved work); Cancel keeps the
 ''' operator where they are. The window follows the year of the title bar as it was when it opened (it is modal). Slice AV02-06: its own title bar carries the
 ''' «Sursa/Sector» selector (no «Toate»: a partner is kept once per sector+source, so the pages work on ONE). It opens on the source of the main window, or on 02A when
-''' the main window says «Toate»; the subunit of the pages is the one of that source (the main window's subunit when it belongs to it). «Salarii» comes as a third page.
+''' the main window says «Toate»; the subunit of the pages is the one of that source (the main window's subunit when it belongs to it).
 ''' </summary>
 Public Class OperatiiSabloaneForm
+    Implements IPopupCaptionContext, IKeepsMinimumWidth
 
     Private Const KeyDiverse As String = "diverse"
     Private Const KeyFacturi As String = "facturi"
+    Private Const KeySalarii As String = "salarii"
     ' What the window opens on when the main window says «Toate» (the operator's rule, AV02-06).
     Private Const DefaultSs As String = "02A"
 
     Private _api As IOperatiiApi
     Private _sablonApi As ISablonOperatiiApi
+    Private _salariiApi As ISalariiApi
     Private _gate As ReauthGate
     Private _session As SessionContext
     Private _idSubunitate As Integer?
@@ -37,6 +41,7 @@ Public Class OperatiiSabloaneForm
     Private _activeKey As String = KeyDiverse
     Private _boundDiverse As Boolean
     Private _boundFacturi As Boolean
+    Private _boundSalarii As Boolean
     Private _switching As Boolean
     Private _closeAfterCommit As Boolean
 
@@ -46,23 +51,29 @@ Public Class OperatiiSabloaneForm
         _gate = ReauthGate.Direct
     End Sub
 
-    ''' <param name="k_api">The posting API of the two pages.</param>
+    ''' <param name="k_api">The posting API of the two pages of operations.</param>
     ''' <param name="k_sablonApi">The operation templates (the page «Operatii diverse» lists the ones of type A).</param>
+    ''' <param name="k_salariiApi">The API of the page «Salarii».</param>
     ''' <param name="k_session">The session: the year of the title bar.</param>
     ''' <param name="k_idSubunitate">The subunit in force in the main window; Nothing = none.</param>
     ''' <param name="k_subunitSs">The sector+source of that subunit (used when the list of subunits is not known).</param>
     ''' <param name="k_subunits">Every subunit of the unit (the pages follow the one of the chosen source); Nothing = not read yet.</param>
     ''' <param name="k_sources">The sectors+sources the window offers (no «Toate»); empty = only the one of the subunit.</param>
-    Public Sub New(k_api As IOperatiiApi, k_sablonApi As ISablonOperatiiApi, k_gate As ReauthGate, k_session As SessionContext,
+    ''' <param name="k_openOperation">Opens the editor of an operation (operation, subunit, year); True = saved. The page «Salarii» uses it.</param>
+    Public Sub New(k_api As IOperatiiApi, k_sablonApi As ISablonOperatiiApi, k_salariiApi As ISalariiApi, k_gate As ReauthGate, k_session As SessionContext,
                    Optional k_idSubunitate As Integer? = Nothing, Optional k_subunitSs As String = Nothing,
-                   Optional k_subunits As IReadOnlyList(Of SubunitateInfo) = Nothing, Optional k_sources As IEnumerable(Of String) = Nothing)
+                   Optional k_subunits As IReadOnlyList(Of SubunitateInfo) = Nothing, Optional k_sources As IEnumerable(Of String) = Nothing,
+                   Optional k_openOperation As Func(Of Integer, Integer, Integer, Threading.Tasks.Task(Of Boolean)) = Nothing)
         ArgumentNullException.ThrowIfNull(k_api)
         ArgumentNullException.ThrowIfNull(k_sablonApi)
+        ArgumentNullException.ThrowIfNull(k_salariiApi)
         ArgumentNullException.ThrowIfNull(k_gate)
         ArgumentNullException.ThrowIfNull(k_session)
         InitializeComponent()
+        pageSalarii.OpenOperationEditor = k_openOperation   ' slice AV03-06: «Modifica operatie» of the salary operations
         _api = k_api
         _sablonApi = k_sablonApi
+        _salariiApi = k_salariiApi
         _gate = k_gate
         _session = k_session
         _idSubunitate = k_idSubunitate
@@ -89,6 +100,26 @@ Public Class OperatiiSabloaneForm
         capBar.SetSelectorItems(KBotCaptionBar.SelectorSector, _sources.Select(Function(k_s) New KeyValuePair(Of String, String)(k_s, k_s)), _currentSs)
         ResolveSubunit()
     End Sub
+
+    ' Slice 0113-05: what the window works on, shown on the application's caption bar while the window is maximised (the
+    ' source selector itself is taken from the window's own bar, where it can be picked).
+    Private ReadOnly Property CaptionYear As Integer? Implements IPopupCaptionContext.CaptionYear
+        Get
+            Return If(_session Is Nothing, Nothing, CType(_session.An, Integer?))
+        End Get
+    End Property
+
+    Private ReadOnly Property CaptionSs As String Implements IPopupCaptionContext.CaptionSs
+        Get
+            Return _currentSs
+        End Get
+    End Property
+
+    Private ReadOnly Property CaptionSubunitId As Integer? Implements IPopupCaptionContext.CaptionSubunitId
+        Get
+            Return _idSubunitate
+        End Get
+    End Property
 
     ' The main window's selected subunit or the single configured destination of the source.
     Private Sub ResolveSubunit()
@@ -121,14 +152,18 @@ Public Class OperatiiSabloaneForm
 
     ' A page reads its data the first time it is shown, and again after the source changed.
     Private Sub EnsureBound(k_key As String)
-        If String.Equals(k_key, KeyFacturi, StringComparison.Ordinal) Then
+        If String.Equals(k_key, KeySalarii, StringComparison.Ordinal) Then
+            If _boundSalarii Then Return
+            _boundSalarii = True
+            pageSalarii.Bind(_salariiApi, _gate, _session, _idSubunitate)
+        ElseIf String.Equals(k_key, KeyFacturi, StringComparison.Ordinal) Then
             If _boundFacturi Then Return
             _boundFacturi = True
             pageFacturi.Bind(_api, _gate, _session, _idSubunitate)
         Else
             If _boundDiverse Then Return
             _boundDiverse = True
-            pageDiverse.Bind(_api, _sablonApi, _gate, _session, _idSubunitate, _subunitSs)
+            pageDiverse.Bind(_api, _sablonApi, _gate, _session, _idSubunitate)
         End If
     End Sub
 
@@ -142,11 +177,12 @@ Public Class OperatiiSabloaneForm
                 If Not Await ActivePage.CommitAsync().ConfigureAwait(True) Then Return
                 If IsDisposed Then Return
                 _currentSs = e.Key
+                ResolveSubunit()   ' before the selector moves: whoever listens to the bar reads the new subunit (slice 0113-05)
                 capBar.SetSelectorKey(KBotCaptionBar.SelectorSector, e.Key)
-                ResolveSubunit()
-                ' Both pages read again for the new source: the one in front now, the other when it is shown.
+                ' Every page reads again for the new source: the one in front now, the others when they are shown.
                 _boundDiverse = False
                 _boundFacturi = False
+                _boundSalarii = False
                 EnsureBound(_activeKey)
             Finally
                 _switching = False
@@ -156,15 +192,23 @@ Public Class OperatiiSabloaneForm
         End Try
     End Sub
 
-    Private ReadOnly Property ActivePage As ISablonPagina
+    Private ReadOnly Property ActivePage As ISablonRibbonPage
         Get
-            Return If(String.Equals(_activeKey, KeyFacturi, StringComparison.Ordinal), DirectCast(pageFacturi, ISablonPagina), DirectCast(pageDiverse, ISablonPagina))
+            Select Case _activeKey
+                Case KeyFacturi
+                    Return pageFacturi
+                Case KeySalarii
+                    Return pageSalarii
+                Case Else
+                    Return pageDiverse
+            End Select
         End Get
     End Property
 
     Private Sub SetCaption()
         Dim k_year As String = If(_session Is Nothing, String.Empty, " · " & _session.An.ToString(CultureInfo.InvariantCulture))
-        Dim k_page As String = If(String.Equals(_activeKey, KeyFacturi, StringComparison.Ordinal), "facturi și plăți", "operații diverse")
+        Dim k_page As String = If(String.Equals(_activeKey, KeyFacturi, StringComparison.Ordinal), "facturi și plăți",
+                                  If(String.Equals(_activeKey, KeySalarii, StringComparison.Ordinal), "salarii", "operații diverse"))
         capBar.Text = "K-BOT — Operații contabile · " & k_page & k_year
         Text = capBar.Text
     End Sub
@@ -193,11 +237,12 @@ Public Class OperatiiSabloaneForm
 
     Private Sub ShowPage(k_key As String)
         _activeKey = k_key
-        Dim k_isFacturi As Boolean = String.Equals(k_key, KeyFacturi, StringComparison.Ordinal)
         EnsureBound(k_key)
-        pageDiverse.Visible = Not k_isFacturi
-        pageFacturi.Visible = k_isFacturi
+        pageDiverse.Visible = String.Equals(k_key, KeyDiverse, StringComparison.Ordinal)
+        pageFacturi.Visible = String.Equals(k_key, KeyFacturi, StringComparison.Ordinal)
+        pageSalarii.Visible = String.Equals(k_key, KeySalarii, StringComparison.Ordinal)
         SetCaption()
+        RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)   ' slice AV02-09: the ribbon follows the page in front
     End Sub
 
     ' ── Closing ─────────────────────────────────────────────────────────────────
@@ -205,6 +250,8 @@ Public Class OperatiiSabloaneForm
     ' The save cannot be awaited inside FormClosing: the window cancels the closing, settles the page in front, and closes after it.
     Protected Overrides Sub OnFormClosing(e As FormClosingEventArgs)
         Try
+            ' Slice AV02-09: «Inchide» of the ribbon does not take the focus, so what is still being typed is read first.
+            If _session IsNot Nothing AndAlso Not _closeAfterCommit AndAlso e.CloseReason = CloseReason.UserClosing Then ActivePage.FlushTyped()
             If _session IsNot Nothing AndAlso Not _closeAfterCommit AndAlso e.CloseReason = CloseReason.UserClosing AndAlso ActivePage.HasPending Then
                 e.Cancel = True
                 CommitThenClose()

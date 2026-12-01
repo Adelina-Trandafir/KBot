@@ -352,6 +352,16 @@ Partial Public Class KBotComboBox
         Return list
     End Function
 
+    ' What the typed search matches, in list order: the captions, except for the items that ask to be found by their row text (slice AV04-03).
+    Private Function SearchCaptions() As List(Of String)
+        Dim k_list As List(Of String) = AllCaptions()
+        For k_i As Integer = 0 To _items.Count - 1
+            Dim k_item As KBotComboGroupedItem = TryCast(_items(k_i), KBotComboGroupedItem)
+            If k_item IsNot Nothing AndAlso k_item.SearchRow AndAlso k_item.RowCaption.Length > 0 Then k_list(k_i) = k_item.RowCaption
+        Next
+        Return k_list
+    End Function
+
     ' Writes the face text without it counting as an operator edit.
     Private Sub WriteDisplayText(value As String)
         Dim v As String = If(value, String.Empty)

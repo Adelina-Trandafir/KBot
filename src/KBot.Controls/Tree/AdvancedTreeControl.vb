@@ -18,7 +18,7 @@ Partial Public Class AdvancedTreeControl
     Private pOldSelectedItem As TreeItem = Nothing
 
     Private pTooltipItem As TreeItem = Nothing
-    Private pTooltipPopup As TooltipPopup = Nothing
+    Private _nodeTooltip As KBotToolTip
     Private _lastMouseX As Integer = -1
 
     ' Timer pentru a diferenția Click de DoubleClick
@@ -52,10 +52,7 @@ Partial Public Class AdvancedTreeControl
     <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
     Public ReadOnly Property TooltipPopupHandle As IntPtr
         Get
-            If pTooltipPopup IsNot Nothing AndAlso Not pTooltipPopup.IsDisposed AndAlso pTooltipPopup.Visible Then
-                Return pTooltipPopup.Handle
-            End If
-            Return IntPtr.Zero
+            Return If(_nodeTooltip?.VisibleHandle, IntPtr.Zero)
         End Get
     End Property
 
@@ -188,16 +185,6 @@ Partial Public Class AdvancedTreeControl
         RecalculateItemHeight()
 
         ClickDelayTimer.Interval = 50
-
-        ' La design-time NU creăm popup-ul de tooltip: e un Form real și forțarea handle-ului
-        ' ar deschide/scurge ferestre în designerul Visual Studio. Se creează leneș la runtime
-        ' (prima afișare din TooltipTimerTick face fallback dacă e Nothing/Disposed). Toate
-        ' căile care-l ating verifică deja `IsNot Nothing`, iar timerul de tooltip nu pornește
-        ' niciodată în designer (fără hover real).
-        If LicenseManager.UsageMode <> LicenseUsageMode.Designtime Then
-            pTooltipPopup = New TooltipPopup()
-            Dim _forceHandle = pTooltipPopup.Handle
-        End If
 
     End Sub
 
@@ -543,32 +530,35 @@ Partial Public Class AdvancedTreeControl
     ' TOOLTIP LOGIC
     ' ======================================================
     Private Sub HideAllTooltips()
-        If pTooltipPopup IsNot Nothing AndAlso Not pTooltipPopup.IsDisposed Then
-            pTooltipPopup.Hide()
-        End If
+        TooltipTimer?.Stop()
+        pTooltipItem = Nothing
+        _nodeTooltip?.HideNow()
     End Sub
 
-    Private Sub ResetTooltip(it As TreeItem, Optional mouseX As Integer = -1)
+    Protected Overrides Sub OnVisibleChanged(p_e As EventArgs)
+        MyBase.OnVisibleChanged(p_e)
+        If Not Visible AndAlso Not Disposing AndAlso Not IsDisposed Then HideAllTooltips()
+    End Sub
+
+    Private Sub ResetTooltip(p_it As TreeItem, Optional p_mouseX As Integer = -1)
         HideAllTooltips()
-        TooltipTimer.Stop()
-        pTooltipItem = Nothing
 
         If Not TooltipShow Then Return
-        If it Is Nothing Then Return
+        If p_it Is Nothing Then Return
 
         ' The right icon's strip normally swallows the row tooltip — the icon has its own job
         ' there. TooltipShowOnlyOnRightIcon asks for the tooltip in exactly that strip, so the
         ' veto stands down for it; otherwise the two settings would cancel each other out and the
         ' tooltip would never appear at all.
-        If Not _tooltipShowOnlyOnRightIcon AndAlso it.RightIcon IsNot Nothing AndAlso mouseX >= 0 Then
+        If Not _tooltipShowOnlyOnRightIcon AndAlso p_it.RightIcon IsNot Nothing AndAlso p_mouseX >= 0 Then
             Dim scrollW As Integer = ScrollBarWidth 'If(Me.VerticalScroll.Visible, SystemInformation.VerticalScrollBarWidth, 0)
             Dim rightIconMinX As Integer = Me.Width - _rightIconSize.Width - RightIconRightPaddingPx - scrollW
-            If mouseX >= rightIconMinX Then Return
+            If p_mouseX >= rightIconMinX Then Return
         End If
 
         ' TooltipShowOnlyOnLeftIcon: verificare zonă icon stânga
-        If _tooltipShowOnlyOnLeftIcon AndAlso mouseX >= 0 Then
-            Dim iconRect As Rectangle = GetLeftIconRect(it)
+        If _tooltipShowOnlyOnLeftIcon AndAlso p_mouseX >= 0 Then
+            Dim iconRect As Rectangle = GetLeftIconRect(p_it)
             If iconRect = Rectangle.Empty Then
                 ' Nodul nu are icon stânga → fallback la comportament normal, continuăm
             Else
@@ -579,13 +569,13 @@ Partial Public Class AdvancedTreeControl
                     iconRect.Width + PaddingTooltipIconHitPx * 2,
                     iconRect.Height + PaddingTooltipIconHitPx * 2)
                 ' Verificăm doar X (Y-ul îl garantează HitTest că suntem pe rândul corect)
-                If mouseX < hitRect.Left OrElse mouseX > hitRect.Right Then Return
+                If p_mouseX < hitRect.Left OrElse p_mouseX > hitRect.Right Then Return
             End If
         End If
 
         ' TooltipShowOnlyOnRightIcon: verificare zonă icon dreapta
-        If _tooltipShowOnlyOnRightIcon AndAlso mouseX >= 0 Then
-            Dim iconRect As Rectangle = GetRightIconRect(it)
+        If _tooltipShowOnlyOnRightIcon AndAlso p_mouseX >= 0 Then
+            Dim iconRect As Rectangle = GetRightIconRect(p_it)
             If iconRect = Rectangle.Empty Then
                 ' Nodul nu are icon dreapta → fallback la comportament normal, continuăm
             Else
@@ -596,24 +586,24 @@ Partial Public Class AdvancedTreeControl
                     iconRect.Width + PaddingTooltipIconHitPx * 2,
                     iconRect.Height + PaddingTooltipIconHitPx * 2)
                 ' Verificăm doar X (Y-ul îl garantează HitTest că suntem pe rândul corect)
-                If mouseX < hitRect.Left OrElse mouseX > hitRect.Right Then Return
+                If p_mouseX < hitRect.Left OrElse p_mouseX > hitRect.Right Then Return
             End If
         End If
 
 
         ' Dacă are Tooltip custom → afișăm ÎNTOTDEAUNA (ignorăm TextFits)
         ' Dacă NU are Tooltip → afișăm doar dacă textul nu încape (comportamentul vechi)
-        If String.IsNullOrEmpty(it.Tooltip) Then
-            If TextFits(it) Then Return
+        If String.IsNullOrEmpty(p_it.Tooltip) Then
+            If TextFits(p_it) Then Return
         End If
 
-        pTooltipItem = it
+        pTooltipItem = p_it
         TooltipTimer.Start()
     End Sub
 
-    Private Sub TooltipTimerTick(sender As Object, e As EventArgs)
+    Private Sub TooltipTimerTick(p_sender As Object, p_e As EventArgs)
         TooltipTimer.Stop()
-        If pTooltipItem Is Nothing OrElse pTooltipItem IsNot pHoveredItem Then Return
+        If Not Visible OrElse pTooltipItem Is Nothing OrElse pTooltipItem IsNot pHoveredItem Then Return
 
         ' Verificare suplimentară: dacă cursorul s-a mutat pe RightIcon între timp.
         ' Same stand-down as in ResetTooltip: when the tooltip was asked FOR that strip, landing
@@ -653,16 +643,17 @@ Partial Public Class AdvancedTreeControl
         End If
 
         Try
-            Dim screenPt As Point = Cursor.Position
-
-            If pTooltipPopup.IsDisposed Then
-                pTooltipPopup = New TooltipPopup()
-                Dim _forceHandle = pTooltipPopup.Handle
+            Dim content As KBotToolTipContent
+            If String.IsNullOrEmpty(pTooltipItem.Tooltip) Then
+                content = New KBotToolTipContent With {.Text = If(pTooltipItem.Caption, String.Empty).Replace("~~~", "  ")}
+            Else
+                content = KBotToolTipContent.FromLegacyText(pTooltipItem.Tooltip)
             End If
-
-            pTooltipPopup.TT_BackColor = TooltipBackColor
-            pTooltipPopup.TT_ForeColor = TooltipForeColor
-            pTooltipPopup.ShowTooltip(pTooltipItem.Tooltip, Me.Font, screenPt, AutoHideTooltipMs)
+            If _nodeTooltip Is Nothing Then _nodeTooltip = New KBotToolTip()
+            _nodeTooltip.AutoPopDelay = AutoHideTooltipMs
+            _nodeTooltip.Style.BackColor = TooltipBackColor
+            _nodeTooltip.Style.ForeColor = TooltipForeColor
+            _nodeTooltip.ShowLegacyTip(Me, content, Cursor.Position, False)
 
         Catch ex As Exception
             TreeLogger.Ex(ex, "TooltipTimerTick")
@@ -997,8 +988,9 @@ Partial Public Class AdvancedTreeControl
 
         Me.Invalidate()                           ' ← garantează repaint curat după orice schimbare
     End Sub
-    Private Sub OnVScrollScroll(sender As Object, e As ScrollEventArgs)
+    Private Sub OnVScrollScroll(p_sender As Object, p_e As ScrollEventArgs)
         Try
+            HideAllTooltips()
             CancelCollapsedFlyout()   ' rândul de sub etichetă s-a mutat — eticheta n-o urmează
             Me.Invalidate()
         Catch ex As Exception

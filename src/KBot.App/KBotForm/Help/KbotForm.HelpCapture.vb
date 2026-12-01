@@ -88,9 +88,17 @@ Partial Public Class KbotForm
                     navViews.SelectedKey = item.Key
                     Return Nothing
                 Case "menu"
-                    MenuNou_ItemClicked(menuNou, New KBotMenuItemClickedEventArgs(
+                    Dim k_args As New KBotMenuItemClickedEventArgs(
                         menuNou.Items.Concat(menuNou.Items.SelectMany(Function(i) i.Items)) _
-                                     .First(Function(i) String.Equals(i.Key, key, StringComparison.OrdinalIgnoreCase))))
+                                     .First(Function(i) String.Equals(i.Key, key, StringComparison.OrdinalIgnoreCase)))
+                    ' Slices 0093-06 / AV10-01: «Parteneri» and «Clasificatii» are modal windows: opened from here one would hold
+                    ' this method until it closes, and the tour could not go on. It opens right after.
+                    If String.Equals(k_args.Key, MachetaParteneri, StringComparison.Ordinal) OrElse
+                       String.Equals(k_args.Key, MachetaClasificatii, StringComparison.Ordinal) Then
+                        BeginInvoke(New Action(Sub() MenuNou_ItemClicked(menuNou, k_args)))
+                    Else
+                        MenuNou_ItemClicked(menuNou, k_args)
+                    End If
                     Return Nothing
                 Case "setari"
                     SetariForm.ShowFor(Me, _setariFactory)?.ShowPage(key)

@@ -63,6 +63,16 @@ Partial Public NotInheritable Class VrcWriter
                         End Using
                     End Using
                 Next
+                If k_plan.Sources.Any(AddressOf VrcManualePartnerImport.IsSource) Then
+                    k_found.AddRange(VrcManualePartnerImport.TargetProblems(k_cn, k_schema))
+                    If k_found.Count = 0 Then
+                        Try
+                            VrcManualePartnerImport.Prepare(k_cn, Nothing, k_plan)
+                        Catch ex As InvalidOperationException
+                            k_found.Add(ex.Message)
+                        End Try
+                    End If
+                End If
 
                 For Each k_unit In k_plan.SubunitNames()
                     Using k_cmd As New MySqlCommand("SELECT s.SubunitId, (SELECT COUNT(*) FROM VC_Imports i WHERE i.SubunitId=s.SubunitId), (SELECT COUNT(*) FROM VC_Gestiuni g WHERE g.SubunitId=s.SubunitId) FROM VC_Subunitati s WHERE s.Name=@n", k_cn)
@@ -109,6 +119,7 @@ Partial Public NotInheritable Class VrcWriter
             Dim k_missing As New SortedSet(Of String)(StringComparer.Ordinal)
             For Each k_source In k_plan.Sources
                 If k_source.Profile.Tables.All(Function(k_t) Not String.Equals(k_t.Name, "Furnizori", StringComparison.OrdinalIgnoreCase)) Then Continue For
+                Dim k_manuale = VrcManualePartnerImport.IsSource(k_source)
                 Dim k_provider As String = String.Empty
                 Using k_cn = VrcAccess.OpenReadOnly(k_source.Source.Path, k_provider)
                     Using k_cmd As New OleDbCommand("SELECT DISTINCT f.CF, n.NrFact FROM NIR n LEFT JOIN Furnizori f ON n.IDF = f.IDF", k_cn)
@@ -116,6 +127,7 @@ Partial Public NotInheritable Class VrcWriter
                             While k_reader.Read()
                                 If VrcConvert.IsOpeningStock(If(k_reader.IsDBNull(1), String.Empty, Convert.ToString(k_reader.GetValue(1), CultureInfo.InvariantCulture))) Then Continue While
                                 Dim k_code As String = If(k_reader.IsDBNull(0), String.Empty, VrcConvert.NormalizeTaxCode(Convert.ToString(k_reader.GetValue(0), CultureInfo.InvariantCulture)))
+                                If k_manuale AndAlso VrcManualeSource.IsPublisherCode(k_code) Then Continue While
                                 If k_code.Length = 0 OrElse Not k_partners.Contains(k_code) Then k_missing.Add(If(k_code.Length = 0, "(fără cod fiscal)", k_code))
                             End While
                         End Using

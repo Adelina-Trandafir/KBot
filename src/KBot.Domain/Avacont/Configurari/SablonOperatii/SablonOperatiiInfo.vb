@@ -3,8 +3,10 @@ Imports System.Collections.Generic
 
 ''' <summary>One line of an operation template (slice AV01-14, <c>TZ_SablonOperatiiLinie</c>): the BASE accounts and who the partner is on each side.</summary>
 Public NotInheritable Class SablonLinieInfo
-    ''' <summary>0 = a line not saved yet (the server replaces every line of a template on save anyway).</summary>
+    ''' <summary>The key of the line; 0 = a line not saved yet. It stays the same through every save (slice AV04-01): operations point at it.</summary>
     Public Property IdLinie As Integer
+    ''' <summary>Operations were made from this line (read from the server): it can be changed, never deleted.</summary>
+    Public Property HasOperations As Boolean
     ''' <summary>Subchapter of the classification (04.02); empty = valid for every form.</summary>
     Public Property Forma As String = String.Empty
     ''' <summary>Base account, debit (<c>DefaCont.Simbol</c>); 0 = not chosen yet.</summary>
@@ -15,11 +17,12 @@ Public NotInheritable Class SablonLinieInfo
     Public Property AnaliticCredit As String = String.Empty
     ''' <summary>The classification of the line (<c>Clasificatii.IDClsf</c>); 0 = none. Type A: chosen per line. Type M: the server fills it from the template key + <see cref="Forma"/>.</summary>
     Public Property IdClsf As Integer
-    ''' <summary>The partner on the debit side: <see cref="SablonOperatiiModuri.Nimic"/>, <see cref="SablonOperatiiModuri.Operatie"/> or <see cref="SablonOperatiiModuri.Fix"/>.</summary>
-    Public Property PartDebitMod As String = SablonOperatiiModuri.Nimic
+    ''' <summary>The partner on the debit side: <see cref="SablonOperatiiModuri.Operatie"/>, <see cref="SablonOperatiiModuri.Fix"/>, or Nothing = no partner.</summary>
+    Public Property PartDebitMod As String
     ''' <summary>The fixed partner; 0 unless <see cref="PartDebitMod"/> is <see cref="SablonOperatiiModuri.Fix"/>.</summary>
     Public Property IdPartDebit As Integer
-    Public Property PartCreditMod As String = SablonOperatiiModuri.Nimic
+    ''' <summary>As <see cref="PartDebitMod"/>, on the credit side.</summary>
+    Public Property PartCreditMod As String
     Public Property IdPartCredit As Integer
     ''' <summary>Proposal + commitment (evidence only).</summary>
     Public Property PA As Boolean
@@ -29,13 +32,11 @@ Public NotInheritable Class SablonLinieInfo
     Public Property Chelt As Boolean
 End Class
 
-''' <summary>The values of the partner mode of a template line (the wire values of <c>PartDebitMod</c> / <c>PartCreditMod</c>).</summary>
+''' <summary>The values of the partner mode of a template line (the wire values of <c>PartDebitMod</c> / <c>PartCreditMod</c>; no partner = null).</summary>
 Public NotInheritable Class SablonOperatiiModuri
     Private Sub New()
     End Sub
 
-    ''' <summary>No partner on that side.</summary>
-    Public Const Nimic As String = "NIMIC"
     ''' <summary>The partner of the operation, chosen when the template is used (the Access <c>XXX</c> mark).</summary>
     Public Const Operatie As String = "OPERATIE"
     ''' <summary>A fixed partner, kept on the line.</summary>
@@ -105,6 +106,10 @@ Public NotInheritable Class SablonPartenerInfo
     Public Property IdPartener As Integer
     Public Property Cod As String = String.Empty
     Public Property Denumire As String = String.Empty
+    ''' <summary>The unit the partner belongs to (a code is unique only inside its unit); 0 = not sent. Slice AV04-02: sent for the salary templates only.</summary>
+    Public Property IdUnitate As Integer
+    ''' <summary>Sector + source of that unit; empty = not sent. Slice AV04-02: sent for the salary templates only.</summary>
+    Public Property SursaSector As String = String.Empty
 End Class
 
 ''' <summary>A classification key the tree of type M hangs templates on (<c>Clasificatii.ClsfX</c>: capitol.XX.XX.articol.alineat) with its forms (subchapters).</summary>

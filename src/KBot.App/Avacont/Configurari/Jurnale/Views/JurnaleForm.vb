@@ -13,12 +13,11 @@ Imports KBot.Theming
 ''' <summary>
 ''' «Jurnale» (slice AV01-09): the modal window with the accounting journals of the unit, a code (capitals) and a name each, typed straight in
 ''' the grid («+» in the footer adds a row, «✕» removes one). Everything is written together at «Salvare». A journal that is used cannot be
-''' deleted: the server refuses and says so in the box above the grid.
+''' deleted: the server refuses and says so in the box above the grid. A journal has no sector and source (slice AV04-01): every journal shows.
 ''' </summary>
 Public Class JurnaleForm
 
     Private Const ColCod As String = "cod"
-    Private Const ColSs As String = "ss"
     Private Const ColDenumire As String = "denumire"
     Private Const ColDelete As String = "sterge"
     Private Const ColId As String = "id"
@@ -33,11 +32,6 @@ Public Class JurnaleForm
     Private _busy As Boolean
     ' True once the list was read: a failed read keeps «Salvare» off, so a grid that is empty by accident is never written over the journals.
     Private _loaded As Boolean
-    ' Slice AV01-09: the journals follow the sector+source of the title bar, like the accounts. On «Toate» (or a source the list does not know) the
-    ' column «Sursa» shows and the sector+source is picked on each journal.
-    Private ReadOnly _session As SessionContext
-    Private _ssEditable As Boolean
-    Private ReadOnly _surse As New HashSet(Of String)(StringComparer.Ordinal)
     Private _saved As Boolean
 
     ''' <summary>True once the journals were written (the caller may need to read them again).</summary>
@@ -53,15 +47,12 @@ Public Class JurnaleForm
         _gate = ReauthGate.Direct
     End Sub
 
-    ''' <param name="k_session">Its sector+source (title bar) and the «Toate» flag decide which journals show and the sector+source of a new one.</param>
-    Public Sub New(k_api As IJurnaleApi, k_gate As ReauthGate, k_session As SessionContext)
+    Public Sub New(k_api As IJurnaleApi, k_gate As ReauthGate)
         ArgumentNullException.ThrowIfNull(k_api)
         ArgumentNullException.ThrowIfNull(k_gate)
-        ArgumentNullException.ThrowIfNull(k_session)
         InitializeComponent()
         _api = k_api
         _gate = k_gate
-        _session = k_session
         RefreshButtons()
     End Sub
 
@@ -81,27 +72,14 @@ Public Class JurnaleForm
             Dim k_catalog As JurnaleCatalog = Await _gate.RunAsync(
                 Function() _api.GetJurnaleAsync(CancellationToken.None)).ConfigureAwait(True)
             If IsDisposed Then Return
-            _surse.Clear()
-            Dim k_items As New List(Of Object)()
-            For Each k_s As ClsfCont In k_catalog.Surse
-                _surse.Add(k_s.Cod)
-                k_items.Add(k_s.Cod)
-            Next
-            gridJurnale.Column(ColSs).ComboItems = k_items
-            Dim k_ss As String = _session.SectorSursa
-            _ssEditable = _session.ToateSursele OrElse String.IsNullOrEmpty(k_ss) OrElse Not _surse.Contains(k_ss)
-            gridJurnale.Column(ColSs).Visible = If(_ssEditable, KBotColumnVisibility.Visible, KBotColumnVisibility.Hidden)
-            capBar.Text = If(_ssEditable, "K-BOT — Jurnale · toate sursele", "K-BOT — Jurnale · " & k_ss)
+            capBar.Text = "K-BOT — Jurnale"
             Text = capBar.Text
-            Dim k_list As IEnumerable(Of JurnalInfo) = If(_ssEditable, k_catalog.Jurnale,
-                k_catalog.Jurnale.Where(Function(k_j) String.Equals(k_j.SursaSector, k_ss, StringComparison.Ordinal)))
             gridJurnale.BeginUpdate()
             Try
                 gridJurnale.ClearRows()
-                For Each k_j As JurnalInfo In k_list
+                For Each k_j As JurnalInfo In k_catalog.Jurnale
                     Dim k_row As KBotDataRow = gridJurnale.AddRow()
                     k_row(ColId) = k_j.IdJurnal
-                    k_row(ColSs) = k_j.SursaSector
                     k_row(ColCod) = k_j.Cod
                     k_row(ColDenumire) = k_j.Denumire
                     k_row(ColDelete) = DeleteCaption
@@ -127,14 +105,6 @@ Public Class JurnaleForm
     Private Sub GridJurnale_CellValidating(sender As Object, e As KBotCellValidatingEventArgs) Handles gridJurnale.CellValidating
         Try
             Dim k_text As String = Convert.ToString(e.ProposedValue, CultureInfo.CurrentCulture).Trim()
-            If String.Equals(e.ColumnKey, ColSs, StringComparison.Ordinal) Then
-                k_text = k_text.ToUpperInvariant()
-                If Not _surse.Contains(k_text) Then
-                    e.Cancel = True
-                    ntfMesaj.Show("Alegeți un sector și o sursă din listă.", NoticeKind.Warning)
-                    Return
-                End If
-            End If
             If String.Equals(e.ColumnKey, ColCod, StringComparison.Ordinal) Then
                 k_text = k_text.ToUpperInvariant()
                 If k_text.Length > 0 AndAlso Not CodRegex.IsMatch(k_text) Then
@@ -164,12 +134,11 @@ Public Class JurnaleForm
             If Not gridJurnale.CommitPendingEdit() Then Return
             Dim k_row As KBotDataRow = gridJurnale.AddRow()
             k_row(ColDelete) = DeleteCaption
-            If Not _ssEditable Then k_row(ColSs) = _session.SectorSursa
             k_row.IsDirty = True
             SetDirty(True)
             Dim k_index As Integer = gridJurnale.RowCount - 1
             gridJurnale.EnsureVisible(k_index)
-            gridJurnale.EditCell(If(_ssEditable, ColSs, ColCod), k_index)
+            gridJurnale.EditCell(ColCod, k_index)
         Catch ex As Exception
             GlobalErrorLog.Write("JurnaleForm.GridJurnale_FooterRightIconClicked", ex)
         End Try
@@ -245,17 +214,13 @@ Public Class JurnaleForm
         Dim k_seen As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
         For k_i As Integer = 0 To gridJurnale.RowCount - 1
             Dim k_row As KBotDataRow = gridJurnale.Rows(k_i)
-            Dim k_ss As String = If(_ssEditable, Convert.ToString(k_row(ColSs), CultureInfo.CurrentCulture).Trim().ToUpperInvariant(), _session.SectorSursa)
             Dim k_cod As String = Convert.ToString(k_row(ColCod), CultureInfo.CurrentCulture).Trim().ToUpperInvariant()
             Dim k_den As String = Convert.ToString(k_row(ColDenumire), CultureInfo.CurrentCulture).Trim()
             Dim k_column As String = ColCod
-            If k_ss.Length = 0 OrElse Not _surse.Contains(k_ss) Then
-                k_problem = $"Jurnalele, rândul {k_i + 1}: alegeți sectorul și sursa."
-                k_column = ColSs
-            ElseIf k_cod.Length = 0 Then
+            If k_cod.Length = 0 Then
                 k_problem = $"Jurnalele, rândul {k_i + 1}: completați codul."
-            ElseIf Not k_seen.Add(k_ss & "|" & k_cod) Then
-                k_problem = $"Jurnalele, rândul {k_i + 1}: codul {k_cod} apare de două ori la {k_ss}."
+            ElseIf Not k_seen.Add(k_cod) Then
+                k_problem = $"Jurnalele, rândul {k_i + 1}: codul {k_cod} apare de două ori."
             ElseIf k_den.Length = 0 Then
                 k_problem = $"Jurnalul {k_cod}: completați denumirea."
                 k_column = ColDenumire
@@ -268,7 +233,7 @@ Public Class JurnaleForm
             Dim k_id As Object = k_row(ColId)
             k_list.Add(New JurnalInfo() With {
                 .IdJurnal = If(k_id Is Nothing, 0, Convert.ToInt32(k_id, CultureInfo.InvariantCulture)),
-                .SursaSector = k_ss, .Cod = k_cod, .Denumire = k_den})
+                .Cod = k_cod, .Denumire = k_den})
         Next
         Return k_list
     End Function

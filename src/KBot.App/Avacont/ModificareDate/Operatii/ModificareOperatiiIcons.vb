@@ -38,24 +38,40 @@ Public NotInheritable Class ModificareOperatiiIcons
     End Function
 
     ''' <summary>
-    ''' The kind of the document (the Access row picture by Documente.Fel): a rounded square with the first letter of the kind
-    ''' (E, P, A, I...; «M» for a manual note).
+    ''' The kind of the document (the Access row picture by Documente.Fel): a frame with the letters of the kind -- the first letter
+    ''' (E, P, A, I...; «M» for a manual note), two letters in a wider frame for the salary kinds (<see cref="TipLetters"/>).
     ''' </summary>
     Public Shared Function TipIcon(k_fel As String, k_color As Color, k_size As Integer) As Image
-        Dim k_letter As String = If(String.IsNullOrWhiteSpace(k_fel), "M", k_fel.Trim().Substring(0, 1).ToUpperInvariant())
-        Return GetOrDraw($"tip:{k_letter}:{k_color.ToArgb()}:{k_size}", k_size,
-                         Sub(g) DrawTip(g, k_letter, k_color, k_size))
+        Dim k_letters As String = TipLetters(k_fel)
+        Dim k_width As Integer = If(k_letters.Length > 1, CInt(Math.Round(k_size * 1.5)), k_size)
+        Return GetOrDraw($"tip:{k_letters}:{k_color.ToArgb()}:{k_size}", k_size,
+                         Sub(g) DrawTip(g, k_letters, k_color, k_width, k_size), k_width)
     End Function
 
-    Private Shared Sub DrawTip(g As Graphics, k_letter As String, k_color As Color, k_size As Integer)
+    ' Slice AV02-08: what the icon shows, in the list only (the filter and the Excel file keep their own words). The salary kinds:
+    ' ANG = «AN», VA = «RE», PC = «VI», PN = «PN».
+    Private Shared Function TipLetters(k_fel As String) As String
+        Dim k_kind As String = If(k_fel, String.Empty).Trim().ToUpperInvariant()
+        Select Case k_kind
+            Case "" : Return "M"
+            Case "ANG" : Return "AN"
+            Case "VA" : Return "RE"
+            Case "PC" : Return "VI"
+            Case "PN" : Return "PN"
+            Case Else : Return k_kind.Substring(0, 1)
+        End Select
+    End Function
+
+    Private Shared Sub DrawTip(g As Graphics, k_letters As String, k_color As Color, k_width As Integer, k_size As Integer)
         Dim penW As Single = Math.Max(1.0F, k_size * 0.07F)
-        Dim k_box As New RectangleF(penW, penW, k_size - 2 * penW - 1, k_size - 2 * penW - 1)
+        Dim k_box As New RectangleF(penW, penW, k_width - 2 * penW - 1, k_size - 2 * penW - 1)
         Using k_pen As New Pen(k_color, penW), k_brush As New SolidBrush(k_color),
               k_font As New Font("Calibri", Math.Max(6.0F, k_size * 0.6F), FontStyle.Bold, GraphicsUnit.Pixel),
-              k_format As New StringFormat() With {.Alignment = StringAlignment.Center, .LineAlignment = StringAlignment.Center}
+              k_format As New StringFormat() With {.Alignment = StringAlignment.Center, .LineAlignment = StringAlignment.Center,
+                                                   .FormatFlags = StringFormatFlags.NoWrap}
             g.DrawRectangle(k_pen, k_box.X, k_box.Y, k_box.Width, k_box.Height)
             g.TextRenderingHint = Drawing.Text.TextRenderingHint.AntiAliasGridFit
-            g.DrawString(k_letter, k_font, k_brush, k_box, k_format)
+            g.DrawString(k_letters, k_font, k_brush, k_box, k_format)
         End Using
     End Sub
 
@@ -112,11 +128,12 @@ Public NotInheritable Class ModificareOperatiiIcons
         End Using
     End Sub
 
-    Private Shared Function GetOrDraw(k_key As String, k_size As Integer, k_paint As Action(Of Graphics)) As Image
+    ' k_width: 0 = a square icon.
+    Private Shared Function GetOrDraw(k_key As String, k_size As Integer, k_paint As Action(Of Graphics), Optional k_width As Integer = 0) As Image
         SyncLock _sync
             Dim k_cached As Image = Nothing
             If _cache.TryGetValue(k_key, k_cached) Then Return k_cached
-            Dim k_bmp As New Bitmap(k_size, k_size)
+            Dim k_bmp As New Bitmap(If(k_width > 0, k_width, k_size), k_size)
             Using g As Graphics = Graphics.FromImage(k_bmp)
                 g.SmoothingMode = SmoothingMode.AntiAlias
                 k_paint(g)

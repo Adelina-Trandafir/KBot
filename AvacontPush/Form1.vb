@@ -5,6 +5,7 @@ Imports System.IO
 Imports System.Linq
 Imports System.Threading.Tasks
 Imports System.Windows.Forms
+Imports KBot.Controls
 
 ' RootNamespace = AvacontPush, so no Namespace block here.
 Partial Public Class Form1
@@ -13,6 +14,7 @@ Partial Public Class Form1
     Private Const MtimeToleranceSeconds As Integer = 2
 
     Private _settings As PushSettings
+    Private _tooltipNode As TreeNode
 
     ' Guards tvFiles.AfterCheck while we cascade a tick down to child nodes,
     ' so the programmatic child changes do not re-enter the handler.
@@ -20,6 +22,25 @@ Partial Public Class Form1
 
     Public Sub New()
         InitializeComponent()
+    End Sub
+
+    Private Sub FileTree_MouseMove(p_sender As Object, p_e As MouseEventArgs) Handles tvFiles.MouseMove
+        Dim node As TreeNode = tvFiles.HitTest(p_e.Location).Node
+        If p_e.Button <> MouseButtons.None OrElse node Is Nothing OrElse String.IsNullOrWhiteSpace(node.ToolTipText) Then
+            HideFileTooltip()
+            Return
+        End If
+        If ReferenceEquals(node, _tooltipNode) Then Return
+        _tooltipNode = node
+        Dim content As New KBotToolTipContent With {.Text = node.ToolTipText.Replace("<", "<" & ChrW(&H200B))}
+        fileTooltip.ShowAt(tvFiles, content, tvFiles.PointToScreen(p_e.Location))
+    End Sub
+
+    Private Sub HideFileTooltip() Handles tvFiles.MouseLeave, tvFiles.MouseDown, tvFiles.MouseWheel,
+        tvFiles.KeyDown, tvFiles.AfterCollapse, tvFiles.AfterExpand, MyBase.Deactivate
+        If _tooltipNode Is Nothing Then Return
+        _tooltipNode = Nothing
+        fileTooltip.HideNow()
     End Sub
 
     Private Sub Form1_Load(sender As Object, e As EventArgs) Handles MyBase.Load
@@ -236,13 +257,14 @@ Partial Public Class Form1
 
     ' Builds the folder/file tree from the flat scan results. Leaf nodes carry the
     ' FileCompareResult in .Tag; folder nodes have no tag.
-    Private Sub PopulateTree(results As List(Of FileCompareResult))
+    Private Sub PopulateTree(p_results As List(Of FileCompareResult))
         _suppressAfterCheck = True
+        HideFileTooltip()
         tvFiles.BeginUpdate()
         Try
             tvFiles.Nodes.Clear()
             ' Only what a push would send: identical files stay out of the tree.
-            For Each r In results
+            For Each r In p_results
                 If r.State = FileState.Identical Then Continue For
                 AddResultNode(r)
             Next

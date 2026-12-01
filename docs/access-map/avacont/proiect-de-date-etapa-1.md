@@ -5,7 +5,7 @@ deciziile operatorului din `README.md`. Marcaj: VERIFICAT = citit intr-un fisier
 confirmat; DE VERIFICAT = nu am citit inca.
 Conventii (CLAUDE.md): MariaDB `utf8mb3_general_ci`, nume ASCII, DDL doar in `sql/` (il aplica operatorul), tabelele noi merg in `AVACONT_SURSA` si le creeaza sincronizarea de schema
 (nu se inregistreaza nicaieri: verificat in `schema_diff._tables`, AV01-04), stergere = `RESTRICT`, fara cascada pe date contabile.
-Etapa 1 are acum cod pentru `TZ_Subunitati`, `TZ_PlanCont`, `TZ_SoldInitial`: vezi `sql/AVACONT/Configurari/PlanCont/AV01_04_conturi_sursa.sql`.
+Etapa 1 are acum cod pentru `TZ_Subunitati`, `TZ_PlanCont` (`sql/AVACONT/Configurari/PlanCont/AV01_04_conturi_sursa.sql`) si pentru soldurile initiale `TZ_Solduri_Conturi`, `TZ_Solduri_Parteneri` (`ME01_46_solduri_conturi_parteneri.sql`).
 
 ## 1. Unde stau datele (VERIFICAT)
 
@@ -40,9 +40,11 @@ comuna, fara sincronizare). `VC_Subunitati` ramane neatins.
 Fara `An`: planul nu depinde de exercitiu; un cont iesit din uz se marcheaza `Activ = 0`. Stergere BLOCATA daca e folosit in
 linii de nota, sabloane sau solduri initiale (FK `RESTRICT` + mesaj cu locul de folosire).
 
-**TZ_SoldInitial** - `IdSold` PK, `An` int, `IdCont` FK, `IdPartener` FK `Parteneri` NULL, `SoldDebitor`, `SoldCreditor`
-decimal(18,2). Inlocuieste `PlanCont.SID/SIC` si `ParteneriSI`. Unic pe (An, IdCont, IdPartener). Migrare doar `An = 2026`.
-`RPC/RPD` NU se aduc (zerouri in toate exemplele; PRESUPUS rulaje precedente) - de confirmat daca vreun raport le cere.
+**TZ_Solduri_Conturi** - `IdSold` PK, `An` int, `IdCont` FK, `SoldDebitor`, `SoldCreditor`, `RulajDebitor`, `RulajCreditor`
+decimal(18,2), `CreatedAt`, `UpdatedAt`. Inlocuieste `PlanCont.SID/SIC`. Unic pe (An, IdCont).
+**TZ_Solduri_Parteneri** - aceleasi coloane plus `IdPartener` FK `Parteneri` NOT NULL. Inlocuieste `ParteneriSI`. Unic pe
+(An, IdCont, IdPartener).
+Migrare doar `An = 2026`; valorile `RPC/RPD` NU se aduc (zerouri in toate exemplele; PRESUPUS rulaje precedente).
 
 **TZ_Jurnale** - `IdJurnal` PK, `Cod` varchar(10) unic pe unitate, `Denumire`. Pe unitate (decis). Stergere BLOCATA daca are operatii
 sau e in sabloane; schimbarea `Cod` blocata daca are operatii (propunere, lipseste decizia explicita).
@@ -92,7 +94,7 @@ Se aduc la modelul clasificatiilor normale doar partile care lipsesc:
 ## 6. Migrare din `baza2026.accdb` (Migrator) - PROPUNERE
 
 `DefaClase` (CSV), `DefaCont` -> COMUN; `PlanCont` -> `TZ_PlanCont` (subunitatea implicita); `PlanCont.SID/SIC` + `ParteneriSI` ->
-`TZ_SoldInitial` (An 2026); `Jurnale` -> `TZ_Jurnale`; `DefaNoteA/DefaNote` -> `TZ_Sablon*` (contul complet din Access se TAIE la contul
+`TZ_Solduri_Conturi` + `TZ_Solduri_Parteneri` (An 2026); `Jurnale` -> `TZ_Jurnale`; `DefaNoteA/DefaNote` -> `TZ_Sablon*` (contul complet din Access se TAIE la contul
 de baza; liniile cu `XXX` devin mod `OPERATIE`); `DefaSalarii*` -> `TZ_SablonSalarii*`; `Parteneri` fara cod fiscal -> `Parteneri` (analitice).
 Extinderea `src\KBot.Migrator\Transfer\TableMaps.vb`. Numaratori de control (randuri sursa vs tinta) la fiecare tabel.
 Atentie: 54 din 92 de linii de sablon au `XXX`, deci mod `OPERATIE` va fi cel mai frecvent.

@@ -62,8 +62,10 @@ Partial Class OrdBeneficiariPage
         lblCodFiscal = New Label()
         txtCodFiscal = New KBotTextField()
         lblContIban = New Label()
-        txtContIban = New KBotTextField()
+        cboContIban = New KBotComboBox()
         lblBanca = New Label()
+        lblBenePlata = New Label()
+        cboBenePlata = New KBotComboBox()
         txtBanca = New KBotTextField()
         CType(grdLinii, ComponentModel.ISupportInitialize).BeginInit()
         CType(split, ComponentModel.ISupportInitialize).BeginInit()
@@ -318,9 +320,11 @@ Partial Class OrdBeneficiariPage
         tlyAntetBene.Controls.Add(lblCodFiscal, 0, 1)
         tlyAntetBene.Controls.Add(txtCodFiscal, 1, 1)
         tlyAntetBene.Controls.Add(lblContIban, 2, 1)
-        tlyAntetBene.Controls.Add(txtContIban, 3, 1)
+        tlyAntetBene.Controls.Add(cboContIban, 3, 1)
         tlyAntetBene.Controls.Add(lblBanca, 0, 2)
         tlyAntetBene.Controls.Add(txtBanca, 1, 2)
+        tlyAntetBene.Controls.Add(lblBenePlata, 2, 2)
+        tlyAntetBene.Controls.Add(cboBenePlata, 3, 2)
         tlyAntetBene.Dock = DockStyle.Fill
         tlyAntetBene.Location = New Point(4, 6)
         tlyAntetBene.Margin = New Padding(4, 6, 4, 6)
@@ -402,16 +406,18 @@ Partial Class OrdBeneficiariPage
         lblContIban.Text = "Cont IBAN"
         lblContIban.TextAlign = ContentAlignment.MiddleLeft
         ' 
-        ' txtContIban
+        ' cboContIban
         ' 
-        txtContIban.BackColor = Color.Transparent
-        txtContIban.Dock = DockStyle.Fill
-        txtContIban.Location = New Point(694, 54)
-        txtContIban.Margin = New Padding(4, 6, 4, 6)
-        txtContIban.Name = "txtContIban"
-        txtContIban.Size = New Size(324, 36)
-        txtContIban.TabIndex = 7
-        txtContIban.TextPadding = New Padding(12, 0, 12, 0)
+        cboContIban.Dock = DockStyle.Fill
+        cboContIban.Editable = True
+        cboContIban.LimitToList = False
+        cboContIban.Location = New Point(694, 54)
+        cboContIban.Margin = New Padding(4, 6, 4, 6)
+        cboContIban.Name = "cboContIban"
+        cboContIban.Size = New Size(324, 36)
+        cboContIban.TabIndex = 7
+        tips.SetToolTipHeader(cboContIban, "Cont IBAN")
+        tips.SetToolTipText(cboContIban, "Alegeți un cont al partenerului din listă sau scrieți contul.")
         ' 
         ' lblBanca
         ' 
@@ -428,14 +434,36 @@ Partial Class OrdBeneficiariPage
         ' txtBanca
         ' 
         txtBanca.BackColor = Color.Transparent
-        tlyAntetBene.SetColumnSpan(txtBanca, 3)
         txtBanca.Dock = DockStyle.Fill
         txtBanca.Location = New Point(163, 102)
         txtBanca.Margin = New Padding(4, 6, 4, 6)
         txtBanca.Name = "txtBanca"
-        txtBanca.Size = New Size(855, 39)
+        txtBanca.Size = New Size(396, 39)
         txtBanca.TabIndex = 9
         txtBanca.TextPadding = New Padding(12, 0, 12, 0)
+        ' 
+        ' lblBenePlata
+        ' 
+        lblBenePlata.AutoSize = True
+        lblBenePlata.Dock = DockStyle.Fill
+        lblBenePlata.Location = New Point(567, 96)
+        lblBenePlata.Margin = New Padding(4, 0, 4, 0)
+        lblBenePlata.Name = "lblBenePlata"
+        lblBenePlata.Size = New Size(119, 51)
+        lblBenePlata.TabIndex = 10
+        lblBenePlata.Text = "Plătit către"
+        lblBenePlata.TextAlign = ContentAlignment.MiddleLeft
+        ' 
+        ' cboBenePlata
+        ' 
+        cboBenePlata.Dock = DockStyle.Fill
+        cboBenePlata.Location = New Point(694, 102)
+        cboBenePlata.Margin = New Padding(4, 6, 4, 6)
+        cboBenePlata.Name = "cboBenePlata"
+        cboBenePlata.Size = New Size(324, 39)
+        cboBenePlata.TabIndex = 11
+        tips.SetToolTipHeader(cboBenePlata, "Plătit către")
+        tips.SetToolTipText(cboBenePlata, "Furnizorul care primește plata: cel de pe factură sau unul dintre beneficiarii lui (de exemplu o poprire)." & vbLf & "Se alege din listă; nimic nu se alege singur.")
         ' 
         ' OrdBeneficiariPage
         ' 
@@ -473,8 +501,10 @@ Partial Class OrdBeneficiariPage
     Friend WithEvents lblCodFiscal As Label
     Friend WithEvents txtCodFiscal As Global.KBot.Controls.KBotTextField
     Friend WithEvents lblContIban As Label
-    Friend WithEvents txtContIban As Global.KBot.Controls.KBotTextField
+    Friend WithEvents cboContIban As Global.KBot.Controls.KBotComboBox
     Friend WithEvents lblBanca As Label
+    Friend WithEvents lblBenePlata As Label
+    Friend WithEvents cboBenePlata As Global.KBot.Controls.KBotComboBox
     Friend WithEvents txtBanca As Global.KBot.Controls.KBotTextField
     Friend WithEvents grdLinii As Global.KBot.Controls.KBotDataView
 End Class

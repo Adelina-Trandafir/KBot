@@ -171,7 +171,8 @@ Partial Public Class AvacontMain
         Dim k_down As Boolean = k_message.Msg = WM_KEYDOWN OrElse k_message.Msg = WM_SYSKEYDOWN
         Dim k_up As Boolean = k_message.Msg = WM_KEYUP OrElse k_message.Msg = WM_SYSKEYUP
         If Not k_down AndAlso Not k_up Then Return False
-        If IsDisposed OrElse Disposing OrElse _closing OrElse Not Visible OrElse Not Enabled OrElse Not OwnsNavigationKey(k_message.HWnd) Then Return False
+        If IsDisposed OrElse Disposing OrElse _closing OrElse Not Visible OrElse Not Enabled OrElse TopModal IsNot Nothing OrElse
+           Not OwnsNavigationKey(k_message.HWnd) Then Return False
         Dim k_key As Keys = CType(k_message.WParam.ToInt32() And &HFFFF, Keys)
         If k_up AndAlso k_key = Keys.Tab AndAlso _navigationTabDown Then
             _navigationTabDown = False

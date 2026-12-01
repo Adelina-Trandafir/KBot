@@ -219,7 +219,7 @@ Partial Class SetariAplicatieView
         chkSidebarInSpate.TabIndex = 15
         chkSidebarInSpate.Text = "Meniul lateral stă în spatele machetelor"
         tips.SetToolTipHeader(chkSidebarInSpate, "Meniul lateral")
-        tips.SetToolTipText(chkSidebarInSpate, "Bifat: meniul lateral (machete deschise, acțiuni recente, informații, erori) se vede doar când nu e nicio machetă pe ecran (pagina «Acasă»); cât o machetă e deschisă, el stă în spatele ei și macheta ocupă toată lățimea ferestrei." & vbLf & "Debifat: meniul lateral se vede tot timpul, în stânga ferestrei." & vbLf & "Se aplică imediat.")
+        tips.SetToolTipText(chkSidebarInSpate, "Bifat: meniul lateral (machete deschise, acțiuni recente, informații, erori) se vede doar când nu e nicio machetă pe ecran (pagina «Acasă»); cât o machetă e deschisă, el stă în spatele ei și macheta ocupă toată lățimea ferestrei. Excepție: lângă «Modificare operații» meniul rămâne mereu la vedere." & vbLf & "Debifat: meniul lateral se vede tot timpul, în stânga ferestrei." & vbLf & "Se aplică imediat.")
         chkSidebarInSpate.UseVisualStyleBackColor = True
         '
         ' chkStartMaximized

@@ -44,10 +44,24 @@ Partial Class SetariAutentificareView
         lblTimeoutCaption = New Label()
         lblTimeout = New Label()
         lblServerHint = New Label()
+        tlyToken = New KBotTableLayoutPanel()
+        txtTokenParola = New KBotTextField()
+        txtTokenCod = New KBotTextField()
+        btnTokenCod = New Button()
+        btnTokenConfirma = New Button()
+        btnTokenInroleaza = New Button()
+        btnTokenDezactiveaza = New Button()
+        lblTitluToken = New Label()
+        lblTokenHint = New Label()
+        lblTokenParolaCaption = New Label()
+        lblTokenCodCaption = New Label()
+        lblTokenStareCaption = New Label()
+        lblTokenStare = New Label()
         tlyBody.SuspendLayout()
         tlyMemorie.SuspendLayout()
         tlyLucru.SuspendLayout()
         tlyServer.SuspendLayout()
+        tlyToken.SuspendLayout()
         SuspendLayout()
         '
         ' tlyBody
@@ -59,14 +73,18 @@ Partial Class SetariAutentificareView
         tlyBody.Controls.Add(tlyMemorie, 0, 1)
         tlyBody.Controls.Add(lblTitluLucru, 0, 2)
         tlyBody.Controls.Add(tlyLucru, 0, 3)
-        tlyBody.Controls.Add(lblTitluServer, 0, 4)
-        tlyBody.Controls.Add(tlyServer, 0, 5)
+        tlyBody.Controls.Add(lblTitluToken, 0, 4)
+        tlyBody.Controls.Add(tlyToken, 0, 5)
+        tlyBody.Controls.Add(lblTitluServer, 0, 6)
+        tlyBody.Controls.Add(tlyServer, 0, 7)
         tlyBody.Dock = DockStyle.Fill
         tlyBody.Location = New Point(0, 0)
         tlyBody.Margin = New Padding(0)
         tlyBody.Name = "tlyBody"
         tlyBody.Padding = New Padding(24, 18, 24, 18)
-        tlyBody.RowCount = 7
+        tlyBody.RowCount = 9
+        tlyBody.RowStyles.Add(New RowStyle())
+        tlyBody.RowStyles.Add(New RowStyle())
         tlyBody.RowStyles.Add(New RowStyle())
         tlyBody.RowStyles.Add(New RowStyle())
         tlyBody.RowStyles.Add(New RowStyle())
@@ -262,7 +280,7 @@ Partial Class SetariAutentificareView
         chkRelogin.TabIndex = 0
         chkRelogin.Text = "Reafișează fereastra de autentificare când expiră sesiunea"
         tips.SetToolTipHeader(chkRelogin, "Fereastra de autentificare")
-        tips.SetToolTipText(chkRelogin, "Debifată, K-BOT se reautentifică singur, cu parola introdusă la intrare." & vbLf & "Se poate schimba doar cu opțiunile avansate activate.")
+        tips.SetToolTipText(chkRelogin, "Debifată, K-BOT se reautentifică singur, cu parola sau tokenul folosit la intrare." & vbLf & "Se poate schimba doar cu opțiunile avansate activate.")
         chkRelogin.UseVisualStyleBackColor = True
         '
         ' lblIntervalCaption
@@ -332,15 +350,210 @@ Partial Class SetariAutentificareView
         tips.SetToolTipText(btnUitaParola, "Șterge parola ținută minte pentru această sesiune Windows." & vbLf & "La următoarea pornire, parola se tastează din nou.")
         btnUitaParola.UseVisualStyleBackColor = True
         '
+        ' lblTitluToken
+        '
+        lblTitluToken.AutoSize = True
+        lblTitluToken.Font = New Font("Segoe UI Semibold", 12F)
+        lblTitluToken.Location = New Point(28, 556)
+        lblTitluToken.Margin = New Padding(4, 0, 4, 8)
+        lblTitluToken.Name = "lblTitluToken"
+        lblTitluToken.Size = New Size(140, 32)
+        lblTitluToken.TabIndex = 4
+        lblTitluToken.Text = "Tokenul meu"
+        '
+        ' tlyToken
+        '
+        tlyToken.AutoFitToTheme = False
+        tlyToken.AutoSize = True
+        tlyToken.ColumnCount = 3
+        tlyToken.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 260F))
+        tlyToken.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
+        tlyToken.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 240F))
+        tlyToken.Controls.Add(lblTokenHint, 0, 0)
+        tlyToken.Controls.Add(lblTokenParolaCaption, 0, 1)
+        tlyToken.Controls.Add(txtTokenParola, 1, 1)
+        tlyToken.Controls.Add(btnTokenCod, 2, 1)
+        tlyToken.Controls.Add(lblTokenCodCaption, 0, 2)
+        tlyToken.Controls.Add(txtTokenCod, 1, 2)
+        tlyToken.Controls.Add(btnTokenConfirma, 2, 2)
+        tlyToken.Controls.Add(lblTokenStareCaption, 0, 3)
+        tlyToken.Controls.Add(lblTokenStare, 1, 3)
+        tlyToken.Controls.Add(btnTokenInroleaza, 2, 3)
+        tlyToken.Controls.Add(btnTokenDezactiveaza, 2, 4)
+        tlyToken.Dock = DockStyle.Top
+        tlyToken.Location = New Point(28, 596)
+        tlyToken.Margin = New Padding(4, 0, 4, 24)
+        tlyToken.Name = "tlyToken"
+        tlyToken.RowCount = 5
+        tlyToken.RowStyles.Add(New RowStyle())
+        tlyToken.RowStyles.Add(New RowStyle())
+        tlyToken.RowStyles.Add(New RowStyle())
+        tlyToken.RowStyles.Add(New RowStyle())
+        tlyToken.RowStyles.Add(New RowStyle())
+        tlyToken.Size = New Size(904, 268)
+        tlyToken.TabIndex = 5
+        '
+        ' lblTokenHint
+        '
+        lblTokenHint.AutoSize = True
+        tlyToken.SetColumnSpan(lblTokenHint, 3)
+        lblTokenHint.Dock = DockStyle.Fill
+        lblTokenHint.Location = New Point(4, 0)
+        lblTokenHint.Margin = New Padding(4, 0, 4, 12)
+        lblTokenHint.Name = "lblTokenHint"
+        lblTokenHint.Size = New Size(896, 52)
+        lblTokenHint.TabIndex = 0
+        lblTokenHint.Text = "Cu tokenul înrolat intri în K-BOT prin «Intră cu token», fără parolă. Ca să-l vezi sau să-l schimbi, confirmă parola și codul primit pe e-mail."
+        '
+        ' lblTokenParolaCaption
+        '
+        lblTokenParolaCaption.AutoSize = True
+        lblTokenParolaCaption.Dock = DockStyle.Fill
+        lblTokenParolaCaption.Location = New Point(4, 64)
+        lblTokenParolaCaption.Margin = New Padding(4, 0, 4, 8)
+        lblTokenParolaCaption.Name = "lblTokenParolaCaption"
+        lblTokenParolaCaption.Size = New Size(252, 44)
+        lblTokenParolaCaption.TabIndex = 1
+        lblTokenParolaCaption.Text = "Parola contului"
+        lblTokenParolaCaption.TextAlign = ContentAlignment.MiddleLeft
+        '
+        ' txtTokenParola
+        '
+        txtTokenParola.BackColor = Color.Transparent
+        txtTokenParola.Dock = DockStyle.Fill
+        txtTokenParola.Enabled = False
+        txtTokenParola.Location = New Point(264, 64)
+        txtTokenParola.Margin = New Padding(4, 0, 4, 8)
+        txtTokenParola.Name = "txtTokenParola"
+        txtTokenParola.Size = New Size(388, 44)
+        txtTokenParola.TabIndex = 2
+        tips.SetToolTipHeader(txtTokenParola, "Parola contului")
+        tips.SetToolTipText(txtTokenParola, "Parola cu care intri în K-BOT." & vbLf & "Se trimite criptat și nu se păstrează.")
+        txtTokenParola.UseSystemPasswordChar = True
+        '
+        ' btnTokenCod
+        '
+        btnTokenCod.Dock = DockStyle.Fill
+        btnTokenCod.Enabled = False
+        btnTokenCod.FlatStyle = FlatStyle.Flat
+        btnTokenCod.Font = New Font("Segoe UI Semibold", 9F)
+        btnTokenCod.Location = New Point(664, 64)
+        btnTokenCod.Margin = New Padding(4, 0, 4, 8)
+        btnTokenCod.Name = "btnTokenCod"
+        btnTokenCod.Size = New Size(236, 44)
+        btnTokenCod.TabIndex = 3
+        btnTokenCod.Text = "Trimite codul"
+        tips.SetToolTipHeader(btnTokenCod, "Trimite codul")
+        tips.SetToolTipText(btnTokenCod, "Verifică parola și trimite un cod pe e-mailul contului.")
+        btnTokenCod.UseVisualStyleBackColor = True
+        '
+        ' lblTokenCodCaption
+        '
+        lblTokenCodCaption.AutoSize = True
+        lblTokenCodCaption.Dock = DockStyle.Fill
+        lblTokenCodCaption.Location = New Point(4, 116)
+        lblTokenCodCaption.Margin = New Padding(4, 0, 4, 8)
+        lblTokenCodCaption.Name = "lblTokenCodCaption"
+        lblTokenCodCaption.Size = New Size(252, 44)
+        lblTokenCodCaption.TabIndex = 4
+        lblTokenCodCaption.Text = "Codul din e-mail"
+        lblTokenCodCaption.TextAlign = ContentAlignment.MiddleLeft
+        '
+        ' txtTokenCod
+        '
+        txtTokenCod.BackColor = Color.Transparent
+        txtTokenCod.Dock = DockStyle.Fill
+        txtTokenCod.Enabled = False
+        txtTokenCod.Location = New Point(264, 116)
+        txtTokenCod.Margin = New Padding(4, 0, 4, 8)
+        txtTokenCod.Name = "txtTokenCod"
+        txtTokenCod.Size = New Size(388, 44)
+        txtTokenCod.TabIndex = 5
+        tips.SetToolTipHeader(txtTokenCod, "Codul din e-mail")
+        tips.SetToolTipText(txtTokenCod, "Codul de 6 cifre primit pe e-mail. Este valabil 10 minute.")
+        '
+        ' btnTokenConfirma
+        '
+        btnTokenConfirma.Dock = DockStyle.Fill
+        btnTokenConfirma.Enabled = False
+        btnTokenConfirma.FlatStyle = FlatStyle.Flat
+        btnTokenConfirma.Font = New Font("Segoe UI Semibold", 9F)
+        btnTokenConfirma.Location = New Point(664, 116)
+        btnTokenConfirma.Margin = New Padding(4, 0, 4, 8)
+        btnTokenConfirma.Name = "btnTokenConfirma"
+        btnTokenConfirma.Size = New Size(236, 44)
+        btnTokenConfirma.TabIndex = 6
+        btnTokenConfirma.Text = "Confirmă"
+        tips.SetToolTipHeader(btnTokenConfirma, "Confirmă")
+        tips.SetToolTipText(btnTokenConfirma, "Verifică codul și arată tokenul înrolat.")
+        btnTokenConfirma.UseVisualStyleBackColor = True
+        '
+        ' lblTokenStareCaption
+        '
+        lblTokenStareCaption.AutoSize = True
+        lblTokenStareCaption.Dock = DockStyle.Fill
+        lblTokenStareCaption.Location = New Point(4, 168)
+        lblTokenStareCaption.Margin = New Padding(4, 0, 4, 8)
+        lblTokenStareCaption.Name = "lblTokenStareCaption"
+        lblTokenStareCaption.Size = New Size(252, 44)
+        lblTokenStareCaption.TabIndex = 7
+        lblTokenStareCaption.Text = "Token înrolat"
+        lblTokenStareCaption.TextAlign = ContentAlignment.MiddleLeft
+        '
+        ' lblTokenStare
+        '
+        lblTokenStare.AutoSize = True
+        lblTokenStare.Dock = DockStyle.Fill
+        lblTokenStare.Font = New Font("Segoe UI Semibold", 9F)
+        lblTokenStare.Location = New Point(264, 168)
+        lblTokenStare.Margin = New Padding(4, 0, 4, 8)
+        lblTokenStare.Name = "lblTokenStare"
+        lblTokenStare.Size = New Size(388, 44)
+        lblTokenStare.TabIndex = 8
+        lblTokenStare.Text = "—"
+        lblTokenStare.TextAlign = ContentAlignment.MiddleLeft
+        '
+        ' btnTokenInroleaza
+        '
+        btnTokenInroleaza.Dock = DockStyle.Fill
+        btnTokenInroleaza.Enabled = False
+        btnTokenInroleaza.FlatStyle = FlatStyle.Flat
+        btnTokenInroleaza.Font = New Font("Segoe UI Semibold", 9F)
+        btnTokenInroleaza.Location = New Point(664, 168)
+        btnTokenInroleaza.Margin = New Padding(4, 0, 4, 8)
+        btnTokenInroleaza.Name = "btnTokenInroleaza"
+        btnTokenInroleaza.Size = New Size(236, 44)
+        btnTokenInroleaza.TabIndex = 9
+        btnTokenInroleaza.Text = "Înrolează tokenul"
+        tips.SetToolTipHeader(btnTokenInroleaza, "Înrolează tokenul")
+        tips.SetToolTipText(btnTokenInroleaza, "Alegi certificatul de pe token și dai PIN-ul." & vbLf & "Un singur token este activ: cel vechi se dezactivează.")
+        btnTokenInroleaza.UseVisualStyleBackColor = True
+        '
+        ' btnTokenDezactiveaza
+        '
+        btnTokenDezactiveaza.Dock = DockStyle.Fill
+        btnTokenDezactiveaza.Enabled = False
+        btnTokenDezactiveaza.FlatStyle = FlatStyle.Flat
+        btnTokenDezactiveaza.Font = New Font("Segoe UI Semibold", 9F)
+        btnTokenDezactiveaza.Location = New Point(664, 220)
+        btnTokenDezactiveaza.Margin = New Padding(4, 0, 4, 8)
+        btnTokenDezactiveaza.Name = "btnTokenDezactiveaza"
+        btnTokenDezactiveaza.Size = New Size(236, 44)
+        btnTokenDezactiveaza.TabIndex = 10
+        btnTokenDezactiveaza.Text = "Dezactivează"
+        tips.SetToolTipHeader(btnTokenDezactiveaza, "Dezactivează")
+        tips.SetToolTipText(btnTokenDezactiveaza, "Tokenul înrolat nu mai poate fi folosit la intrare.")
+        btnTokenDezactiveaza.UseVisualStyleBackColor = True
+        '
         ' lblTitluServer
         '
         lblTitluServer.AutoSize = True
         lblTitluServer.Font = New Font("Segoe UI Semibold", 12F)
-        lblTitluServer.Location = New Point(28, 556)
+        lblTitluServer.Location = New Point(28, 888)
         lblTitluServer.Margin = New Padding(4, 0, 4, 8)
         lblTitluServer.Name = "lblTitluServer"
         lblTitluServer.Size = New Size(84, 32)
-        lblTitluServer.TabIndex = 4
+        lblTitluServer.TabIndex = 6
         lblTitluServer.Text = "Serverul"
         '
         ' tlyServer
@@ -356,7 +569,7 @@ Partial Class SetariAutentificareView
         tlyServer.Controls.Add(lblTimeout, 1, 1)
         tlyServer.Controls.Add(lblServerHint, 0, 2)
         tlyServer.Dock = DockStyle.Top
-        tlyServer.Location = New Point(28, 596)
+        tlyServer.Location = New Point(28, 928)
         tlyServer.Margin = New Padding(4, 0, 4, 0)
         tlyServer.Name = "tlyServer"
         tlyServer.RowCount = 3
@@ -364,7 +577,7 @@ Partial Class SetariAutentificareView
         tlyServer.RowStyles.Add(New RowStyle())
         tlyServer.RowStyles.Add(New RowStyle())
         tlyServer.Size = New Size(904, 100)
-        tlyServer.TabIndex = 5
+        tlyServer.TabIndex = 7
         '
         ' lblServerCaption
         '
@@ -439,6 +652,8 @@ Partial Class SetariAutentificareView
         tlyLucru.PerformLayout()
         tlyServer.ResumeLayout(False)
         tlyServer.PerformLayout()
+        tlyToken.ResumeLayout(False)
+        tlyToken.PerformLayout()
         ResumeLayout(False)
     End Sub
 
@@ -461,6 +676,19 @@ Partial Class SetariAutentificareView
     Friend WithEvents lblReloginHint As Label
     Friend WithEvents chkRememberPasswordOption As CheckBox
     Friend WithEvents btnUitaParola As Button
+    Friend WithEvents tlyToken As KBotTableLayoutPanel
+    Friend WithEvents txtTokenParola As KBotTextField
+    Friend WithEvents txtTokenCod As KBotTextField
+    Friend WithEvents btnTokenCod As Button
+    Friend WithEvents btnTokenConfirma As Button
+    Friend WithEvents btnTokenInroleaza As Button
+    Friend WithEvents btnTokenDezactiveaza As Button
+    Friend WithEvents lblTitluToken As Label
+    Friend WithEvents lblTokenHint As Label
+    Friend WithEvents lblTokenParolaCaption As Label
+    Friend WithEvents lblTokenCodCaption As Label
+    Friend WithEvents lblTokenStareCaption As Label
+    Friend WithEvents lblTokenStare As Label
     Friend WithEvents lblTitluServer As Label
     Friend WithEvents tlyServer As KBotTableLayoutPanel
     Friend WithEvents lblServerCaption As Label

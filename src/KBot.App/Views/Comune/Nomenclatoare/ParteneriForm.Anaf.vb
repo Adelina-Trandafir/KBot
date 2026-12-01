@@ -15,7 +15,7 @@ Imports KBot.Theming
 ' header offers three quick choices instead of its usual three, and the ribbon swaps the button for «Sincronizeaza ANAF». That one reads, one partner at
 ' a time, the name and the address of every ticked partner from ANAF (POST .../parteneri/{id}/anaf-sync) and stores them; when it is done (and the
 ' partners stopped for a reason are reported) the list is read again and goes back to normal. Nothing ticked = nothing happens.
-' Only a fiscal code that is a plain number of 6 to 12 digits can be synchronised (the field also holds CNPs and other junk): the other partners show a
+' Only a fiscal code that is a plain number of 2 to 10 digits can be synchronised (the field also holds CNPs and other junk): the other partners show a
 ' locked tick box and no quick choice ticks them. The server applies the same rule.
 Partial Public Class ParteneriForm
 
@@ -23,8 +23,8 @@ Partial Public Class ParteneriForm
     Private Const MenuPickUsed As String = "anaf_folositi"
     Private Const MenuPickAll As String = "anaf_toti"
     Private Const MenuPickUnsynced As String = "anaf_nesincronizati"
-    Private Const AnafMinDigits As Integer = 6
-    Private Const AnafMaxDigits As Integer = 12
+    Private Const AnafMinDigits As Integer = 2
+    Private Const AnafMaxDigits As Integer = 10
     Private Const AnafShownProblems As Integer = 8
 
     ' True from «Selecteaza ...» until the synchronisation ends; the ticked partners (by IdPartener) survive a rebuild of the tree.
@@ -46,7 +46,7 @@ Partial Public Class ParteneriForm
     End Property
 
     ''' <summary>
-    ''' The digits of a fiscal code that may be synchronised with ANAF: a plain number (a leading «RO» and spaces are ignored) of 6 to 12 digits; ""
+    ''' The digits of a fiscal code that may be synchronised with ANAF: a plain number (a leading «RO» and spaces are ignored) of 2 to 10 digits; ""
     ''' otherwise. Same rule as <c>sync_cf</c> in parteneri_anaf_sync.py.
     ''' </summary>
     Friend Shared Function AnafCode(k_raw As String) As String
@@ -57,8 +57,13 @@ Partial Public Class ParteneriForm
         Return k_text
     End Function
 
+    Private Shared Function Num(k_value As Integer) As String
+        Return k_value.ToString("N0", CultureInfo.CurrentCulture)
+    End Function
+
     Private Shared Function CanSyncAnaf(k_p As Partener) As Boolean
-        Return k_p.IdPartener.HasValue AndAlso AnafCode(k_p.CodFiscal).Length > 0
+        ' Slice AV19-01: internal partners and scholarship beneficiaries are never synchronised.
+        Return k_p.IdPartener.HasValue AndAlso k_p.Grup = PartenerGrup.Furnizor AndAlso AnafCode(k_p.CodFiscal).Length > 0
     End Function
 
     ' ---- Start ---------------------------------------------------------------------------------------------------
@@ -103,7 +108,7 @@ Partial Public Class ParteneriForm
                 $"Sincronizat cu ANAF: {k_p.AnafSyncedAt.Value.ToString("dd.MM.yyyy HH:mm", CultureInfo.CurrentCulture)}", "Nesincronizat cu ANAF")
         Else
             k_node.CheckLocked = True
-            k_node.Tooltip &= vbLf & "Codul fiscal nu este un număr de 6-12 cifre: nu se poate sincroniza cu ANAF."
+            k_node.Tooltip &= vbLf & "Codul fiscal nu este un număr de 2-10 cifre: nu se poate sincroniza cu ANAF."
         End If
     End Sub
 
@@ -188,8 +193,8 @@ Partial Public Class ParteneriForm
             Next
             If k_partners.Count = 0 Then Return
             If KBotMessage.Show(Me,
-                    $"Se citesc de la ANAF denumirea și adresa a {k_partners.Count.ToString(CultureInfo.CurrentCulture)} parteneri și se scriu în K-BOT, " &
-                    "în locul celor de acum. Durează cam o secundă pe partener." & vbLf & vbLf & "Continuați?",
+                    $"Se citesc de la ANAF denumirea și adresa a {k_partners.Count.ToString(CultureInfo.CurrentCulture)} parteneri și se scriu în lista furnizorilor, " &
+                    "în locul celor de acum (furnizorul este comun tuturor unităților). Durează cam o secundă pe partener." & vbLf & vbLf & "Continuați?",
                     AnafCaption, MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
 
             Dim k_synced As Integer, k_changed As Integer

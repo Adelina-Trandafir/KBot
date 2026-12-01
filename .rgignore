@@ -1,0 +1,5 @@
+# Search exclusions (ripgrep only; git and the build are not affected).
+# KBot.Migrator is deprecated (operator, 01.12.2026): see CLAUDE.md.
+/src/KBot.Migrator/
+/tests/KBot.Migrator.Tests/
+/tools/MigratorSmoke/

@@ -61,6 +61,7 @@ Moved verbatim out of `../KBOT_STATUS.md` (28.09.2026). The index there says wha
 | Slice | Name | Status | Worklog(s) | Notes |
 |------:|------|--------|-----------|-------|
 | 0035 | `KBotToolTip` (control nou) + scalarea la DPI a arborelui și a grilei + etichete în română | DONE (code) / **nicio suprafață văzută pe ecran** | [0035](../SLICE-0035-tooltip-control-dpi.md) | Contractele, raționamentul, probele și limitele sunt în jurnal; starea este a etapei istorice. |
+| 0035-02 | Tabele XML și unificarea tooltipurilor desktop în `KBotToolTip` | Închis în documentație. Probe locale finalizate | [0035-02](../../PLANS/PLAN_SLICE-0035-02_KBOTTOOLTIP_TABELE_UNIFICARE.md) | Dimensiuni și capturi identice cu referința pentru cele cinci cazuri probate la scările aplicației de 100% și 150%. |
 
 ---
 

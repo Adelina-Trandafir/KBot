@@ -258,6 +258,17 @@ Partial Class KBotDataView
         If _inAutoLayout Then Return
         If _updateDepth > 0 Then Return                 ' deferred until EndUpdate
 
+        For Each c In _columns
+            c.PreviewWidthPx = 0                          ' slice DGV0-05: only the pass below sets it again
+        Next
+
+        ' Slice AV02-05: a grid with percent columns has its own pass; that one also runs during a drag, and (slice DGV0-05)
+        ' in the designer, where it only previews and leaves the authored widths alone.
+        If UsesPercentWidths() Then
+            PerformPercentLayout()
+            Return
+        End If
+
         ' English (slice 0028-05): the pass NEVER runs inside the Visual Studio designer. It
         ' writes `Width`, and the designer serializes whatever it finds afterwards — so a measured
         ' or stretched width lands in `.Designer.vb` as if the operator had typed it, and then
@@ -268,6 +279,12 @@ Partial Class KBotDataView
         ' output of a layout pass, and a layout pass has no business authoring the form.
         ' The designer therefore shows the widths as AUTHORED; fill and measuring happen live.
         If KBotDesignTime.IsDesignTime(Me) Then Return
+
+        ' Slice DGV0-04: with shrinking on, the whole pass is suspended while a column edge is being dragged. Run on every mouse
+        ' move it shrank the dragged column together with the others, so the edge did not follow the mouse. Skipping only the
+        ' shrink step would not do: the pass starts by putting the authored widths back, and the other columns would jump.
+        ' EndColumnResize runs the pass again once the drag is over.
+        If _shrinkColumnsToFit AndAlso _resizingColumn IsNot Nothing Then Return
 
         Dim anyAutoHide As Boolean = AnyColumnCanAutoHide()
         Dim anyWhenRoom As Boolean = AnyColumnShowsWhenRoom()
@@ -298,7 +315,7 @@ Partial Class KBotDataView
             For Each c In vis
                 If c.UserSized Then Continue For
                 If EffectiveAutoSizeMode(c) <> KBotAutoSizeMode.ToContent Then Continue For
-                c.SetLayoutWidth(MeasureColumnToContent(c))   ' clamps to [Min, Max]
+                c.SetLayoutWidthAtLeast(MeasureColumnToContent(c))   ' clamps to [Min, Max]
             Next
 
             ' Step 1b — reveal the WhenRoom columns the leftover can pay for. They are served BEFORE
@@ -383,7 +400,7 @@ Partial Class KBotDataView
 
             ' Baseline first (RestoreAuthoredWidths already ran), then measure if asked.
             If Not c.UserSized AndAlso EffectiveAutoSizeMode(c) = KBotAutoSizeMode.ToContent Then
-                c.SetLayoutWidth(MeasureColumnToContent(c))
+                c.SetLayoutWidthAtLeast(MeasureColumnToContent(c))
             End If
 
             Dim floor As Integer = c.EffectiveMinWidthPx
@@ -408,12 +425,11 @@ Partial Class KBotDataView
         Return False
     End Function
 
-    ' Baseline of the pass: every column back to the width the caller authored. A column the
-    ' operator has drag-resized is skipped — that drag IS the caller's width now, and it stands
-    ' until ResetColumnSizing().
+    ' Baseline of the pass: every column back to the width the caller authored. That includes a column the operator has
+    ' drag-resized (slice DGV0-04): the drag is written through Width, so it IS its authored width. Skipping such a column
+    ' left it at the width the previous pass had shrunk it to, and every further pass shrank it again.
     Private Sub RestoreAuthoredWidths()
         For Each c In _columns
-            If c.UserSized Then Continue For
             c.RestoreAuthoredWidth()
         Next
     End Sub

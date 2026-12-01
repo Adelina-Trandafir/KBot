@@ -104,4 +104,147 @@ Second round (operator: «nu pare ca s-a schimbat NIMIC», DDF editor): the edit
 ### Third round: one type for every modal window (operator: «TOATE machetele popup modal TREBUIE sa fie acelasi TIP»)
 New `KBot.Theming/KBotModalForm` (inherits `KBotShellForm`): the base of every window opened through `AvacontMain.ShowModalAsync`. Moved onto it: `DdfEditForm`, `OrdEditForm`, `GrupeForm`, `GraficRezervariForm` (were `KBotShellForm`) and `AsociereForm`, `CabNoteForm`, `DevHarness.MessageCatalogForm` (were `KBotThemedForm`, so they had no resize band and no maximise handler). `ShowModalAsync` / `ShowModal` / `FitModal` now take a `KBotModalForm`, so a modal window of another type no longer compiles. Whole solution builds: 0 warnings, 0 errors. Not seen on screen: the resize band now present on «Legaturile receptiilor» and the CAB notes window.
 
-Trasabilitate ajutor: 0113 → 0000-69; 0113-01 → 0000-86; 0114-20 → 0000-92.
+Trasabilitate ajutor: 0113 → 0000-69; 0113-01 → 0000-86; 0114-20 → 0000-92; 0113-02 → 0000-187; 0113-05 → 0000-198.
+
+## SLICE-0113-02 - The right end of the ribbon works while a modal window is open (27.11.2026) <a id="slice-0113-02"></a>
+
+### What changed and why
+Operator request: the custom popup windows get the right end of the ribbon, and only that. Active: the window's own buttons and «Inchide». Alt+F4, Ctrl+Tab and F1 must not close the main window or change the page under the popup.
+
+1. **`ShowDialog` stays** (callers still wait for the window and read it afterwards). The modal code moved from `AvacontMain.vb` to the new partial `AvacontMain.Modal.vb`.
+2. **Lock.** Once the window is up (`Shown`, and again on `Activated` after a dialog of its own), every direct child of the main window except the ribbon is disabled with the Windows flag and the main window is enabled. Undone when the last modal window closes.
+3. **Ribbon.** New run-time property `KBotRibbon.RightEndOnly`: tabs, their groups and the fold chevron are inert. `AvacontMain` empties the form group, shows in the view group only the buttons of a modal window that implements `IViewRibbon`, keeps «Inchide» (closes the modal window) and dims «Istoric». A click is ignored while the modal window has a dialog of its own on top. A folded ribbon is unfolded only for a window with buttons of its own, and that is not saved in the settings.
+4. **Main window under a modal one.** `WndProc`: a click does not activate it, no resize band, `SC_CLOSE` / `SC_MOVE` / `SC_SIZE` / `SC_MAXIMIZE` ignored. A message filter drops every key aimed at it. The Ctrl+Tab switcher stands aside. F1 aimed at it asks help for the modal window (`AvacontMain.HelpOrigin`, used by `HelpKeyFilter`).
+5. **No popup has ribbon buttons yet.** To give one: the button in the designer of `AvacontMain` (view group), its key in `ViewGroupKeys`, and `IViewRibbon` on the window. Today every popup shows only «Inchide».
+
+### Files touched
+NEW: `src/KBot.App/Avacont/AvacontMain.Modal.vb`. Changed: `AvacontMain.vb`, `AvacontMain.Switcher.vb`, `KBot.App.vbproj`, `Help/HelpService.vb`, `Views/Comune/IViewRibbon.vb` (comment), `KBot.Controls/Ribbon/KBotRibbon.vb`. Help: [0000-187](SLICE-0000-187-ajutor-ribbon-sub-ferestre.md).
+
+### Test results
+`dotnet build src/KBot.App/KBot.App.vbproj`: 0 warnings, 0 errors. No tests written or run (project rule). **Nothing run, nothing seen on screen.**
+
+### Unverified / deferred
+- Everything on screen: clicking the ribbon with the popup keeping the keyboard, «Inchide», the blocked areas, a popup opened over another popup (the robot queue opens `AsociereForm`), a message box or file picker over a popup, the docked FOREXE browser under a popup, the application brought back from the background.
+- «Inchide» closes as the X of the popup does; an editor busy saving with its own buttons disabled is not guarded beyond what its `FormClosing` already does.
+- `KBot.Controls` / `KBot.App` FileVersion not bumped by this slice.
+
+## SLICE-0113-03 - A modal window opens centred under the ribbon (28.11.2026) <a id="slice-0113-03"></a>
+
+### What changed and why
+Operator request: on a short main window a popup centred on it covered the ribbon. Every popup is now centred in the space under the ribbon (full width of the main window), also when there would be room to centre it on the whole window; taller than that space, it starts right under the ribbon. A popup taller than the space is cut down with half the former margin above and below.
+
+- The ribbon is measured as it stands while the popup is open: `FitModal` runs after `BeginModal`, which unfolds a folded ribbon for a window with ribbon buttons. Decision (operator, 28.11.2026): unfolding stays only for those windows; all popups are expected to get buttons.
+- `FitModal` calls `KBotModalForm.SetOpeningPlace` (was `StartPosition = CenterParent`); the window places itself at the end of `OnLoad`, when its size is final.
+
+### Files touched
+`src/KBot.Theming/KBotModalForm.vb`, `src/KBot.App/Avacont/AvacontMain.Modal.vb`.
+
+### Test results
+`dotnet build src/KBot.App/KBot.App.vbproj`: 0 warnings, 0 errors. No tests written or run (project rule). **Nothing run, nothing seen on screen.**
+
+### Unverified / deferred
+- On screen: a short window, a folded ribbon, a second monitor, a popup over a popup.
+- A popup that the text-size zoom or the theme fit makes taller than the space under the ribbon runs past the bottom (size not changed by this slice).
+- Help not updated: `HelpContent/contabil/fereastra.md`, «Pagini și ferestre» still says the popup opens in the middle of the main window (needs a 0000 sub-slice from the operator).
+
+## SLICE-0113-04 - The blocked part of the ribbon is drawn faded under a modal window (28.11.2026) <a id="slice-0113-04"></a>
+
+### What changed and why
+Operator request: while a popup is open, the ribbon's elements should look disabled (icons without colour), except the ones at the right end, which belong to the open window. Slice 0113-02 made them inert but drew them as usual.
+
+- While `KBotRibbon.RightEndOnly` is set: tab names, the accent line of the active tab, the fold chevron, and the buttons and captions of the tab's groups are drawn in the disabled colour taken 35% into the background; their icons are grey and see-through.
+- The group of the view, the group of the form and the large pinned «Inchide» are drawn as before. A button of the right groups that the window itself dims keeps the ordinary disabled look (coloured, see-through).
+- A pinned button switched off at that time («Istoric») is drawn like the blocked part.
+- The fields (combo, text box) of the tab's groups were already disabled by 0113-02; they keep their own disabled look.
+- The operator's name at the right of the tab strip is not a control and is unchanged.
+
+### Files touched
+`src/KBot.Controls/Ribbon/KBotRibbon.vb`; help [0000-193](SLICE-0000-193-ajutor-ribbon-estompat-sub-ferestre.md).
+
+### Test results
+`dotnet build src/KBot.Controls/KBot.Controls.vbproj -o <temp folder>`: 0 warnings, 0 errors. The `KBot.App` build could not finish: its output files were locked by a running `KBot.App` and by Visual Studio (copy errors). No tests written or run (project rule). **Nothing run, nothing seen on screen.**
+
+### Unverified / deferred
+- On screen: how faded it looks in each theme, the grey icons, the compact ribbon, a popup over a popup, the return to normal when the last popup closes.
+- `KBot.Controls` FileVersion not bumped by this slice.
+
+## SLICE-0113-05 - A maximised popup window hands its caption bar to the application's (30.11.2026) <a id="slice-0113-05"></a>
+
+### What changed and why
+Operator request. When a popup (`KBotModalForm`) is maximised: its caption bar goes, the application's caption bar works,
+and a «Restaureaza» button appears in the ribbon left of «Inchide» (icon `Restore_64.png`) that brings the bar back and
+restores the window. Operator decisions (30.11.2026):
+
+- the whole application bar becomes usable; a combo the window needs is updated from the window and goes back to its first
+  value on restore; **only the combos of the window can be changed** (today the source of «Operatii contabile»);
+- the X of the application bar does nothing;
+- the popup's title is written on the application bar in its own place (`PopupWindowTitle`), after everything else, bold.
+
+1. **`KBotCaptionBar`** (new partial `KBotCaptionBar.PopupWindow.vb`, run-time only): `PopupWindowTitle`,
+   `CloseButtonEnabled`, `HistoryButtonEnabled`, `SelectorsLocked`, `BorrowSelector` / `ClearBorrowedSelectors`,
+   `BorrowedSelectorChanged`, `SelectorsStateChanged`, `IsSelectorOffered`, `GetSelectorItems`, `PickSelector`. Borrowed
+   choices are drawn over the bar's own state and never written into it: `GetSelectorKey` and the session are untouched,
+   so «back to the first values» needs no saved copy.
+2. **`AvacontMain.Maximized.vb`** (new): follows the maximised state of the modal window on top; hides its own caption bar
+   (a fixed table row is collapsed with `SetRowCollapsed`); enables the application's bar; mirrors title and selectors;
+   shows the ribbon button; moves the maximised window with the main window; centres a restored window again if the main
+   window moved meanwhile.
+3. **`IPopupCaptionContext`** (new): year / source / subunit a window works on, shown only. Implemented by
+   `OperatiiSabloaneForm` (year, subunit of the chosen source) and `NotaManualaForm` (year, subunit, its source).
+4. **While maximised** the main window accepts move and maximise (`SC_MOVE`, `SC_MAXIMIZE`); close and resize stay refused.
+   The popup is not activated again during the drag. The history button of the bar is off (it changes the page under the
+   window, like the ribbon's «Istoric»). The «?» of the bar asks help for the popup (`HelpService.ShowHelpMenu`).
+5. Pinned ribbon button `popup_restore`; added to `DirectorMode.RibbonKeys`.
+
+### Files touched
+NEW: `src/KBot.Controls/CaptionBar/KBotCaptionBar.PopupWindow.vb`, `src/KBot.App/Avacont/AvacontMain.Maximized.vb`,
+`src/KBot.App/Views/Comune/IPopupCaptionContext.vb`, `src/KBot.App/Resources/Restore_64.png`.
+Changed: `KBotCaptionBar.vb`, `.Selectors.vb`, `.HistoryButton.vb`, `KBotCaptionBar.md`, `KBot.Controls.vbproj`,
+`AvacontMain.Modal.vb`, `AvacontMain.Designer.vb`, `KBot.App.vbproj`, `My Project/Resources.resx` + `.Designer.vb`,
+`KBotForm/KbotForm.Subunit.vb`, `Help/HelpService.vb`, `OperatiiSabloaneForm.vb`, `NotaManualaForm.vb`,
+`Director/DirectorMode.vb`, `KBot.Theming/KBotModalForm.vb` (`CentreIn`). Help:
+[0000-198](SLICE-0000-198-ajutor-fereastra-popup-marita.md).
+
+### Test results
+`dotnet build src/KBot.App/KBot.App.vbproj -o <temp folder>` (the running K-BOT and Visual Studio held the output files):
+0 warnings, 0 errors. No tests written or run (project rule).
+**Tried by the operator on screen (30.11.2026): «merge corect». Closed.**
+
+### Unverified / deferred
+- Not confirmed one by one: a popup over a maximised popup, a theme or text size change while maximised, a second
+  monitor, the director's window.
+- A long title with all selectors on a narrow window is cut with «...».
+- `KBot.Controls` / `KBot.Theming` / `KBot.App` FileVersion not bumped by this slice.
+
+## SLICE-0113-06 - A maximised popup stays inside the main window; a window that does not fit is not an error (01.12.2026) <a id="slice-0113-06"></a>
+
+### What changed and why
+- **Report:** with the main window not maximised (or made smaller afterwards), a maximised popup reached past it.
+  **Cause** (`harness_errors.log`: wanted 1910x934, got 1900x750, in an area 1616 wide):
+  [AV10-02](SLICE-AV10-02-marime-ferestre-popup.md) keeps «Parteneri», «Plan de conturi», «Clasificatii», «Operatii» and
+  «Sabloane» at their minimum width (1900 at 144 dpi), and applied that to the maximised window too. This section
+  replaces what that worklog says about maximised windows.
+- **Maximised** (any popup): the window stays inside the main window. It fills the area of the pages; when that is narrower
+  than the width the window came with, it goes **over the side panel** too; what is still missing is cut off at the right.
+  Not maximised, it keeps the AV10-02 minimum (`MaximizedArea`, `FillMaximizedArea` in `AvacontMain.Maximized.vb`;
+  `FitModal` notes the width the window came with).
+- **A window that does not fit is not an error:** `ThemeFormFit` writes the clamp only as one `Warn` line in
+  `mesaje_operator.log`, for any window, so it is not listed under «Erori din sesiune».
+- Trap: a limit that resizes a maximised form through WinForms (`MinimumSize` / `MaximumSize` / `Size`) changes the size
+  it is restored to. The limits are therefore emptied, the window is placed with `SetWindowPos`, then the limits go back.
+
+### Files touched
+`src/KBot.App/Avacont/AvacontMain.Maximized.vb`, `AvacontMain.Modal.vb`, `src/KBot.Theming/ThemeFormFit.vb`.
+Undo: `_undo/0113-06/undo.ps1` (needed before `_undo/AV10-02/undo.ps1` can run).
+
+### Test results
+`dotnet build src/KBot.App/KBot.App.vbproj -o <temp folder>`: 0 warnings, 0 errors. No tests written or run (project rule).
+**Tried by the operator on screen (01.12.2026): «merge corect». Closed.**
+
+### Unverified / deferred
+- Not confirmed one by one: side panel folded or hidden, the narrower popups (DDF, ORD, reception links, Nota manuala),
+  a second monitor.
+- In a low main window the five wide windows are still shorter than their content asks for (750 against 934 here).
+- **Help to update:** `contabil/fereastra.md`, «Pagini și ferestre»: the paragraph on the five windows still says they
+  reach past the main window «și mărite la fel», and «Fereastra mărită» does not say the side panel may be covered
+  (waits for its 0000 sub-slice from the operator).

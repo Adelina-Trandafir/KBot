@@ -7,7 +7,7 @@ parent: contabil
 screens: AvacontMain.sidebar
 keywords: panou lateral, panoul din stanga, machete deschise, machete recente, ultimele machete, redeschide, actiuni recente, ce am salvat, salvari, informatii, token e-factura, versiunea, rol, baza, perioada, erori, erori din sesiune, strange panoul
 ---
-<!-- slice: 0115, 0115-01, 0115-02, 0000-106 -->
+<!-- slice: 0115, 0115-01, 0115-02, 0000-106, AV02-08 -->
 Panoul lateral are patru secțiuni: **Machete deschise**, **Acțiuni recente**, **Informații** și **Erori din sesiune**.
 
 Implicit panoul stă **în spatele machetelor**: se vede în stânga ferestrei cât **nu e nicio machetă pe ecran** (pagina
@@ -17,6 +17,9 @@ Fereastra principală** căsuța **«Meniul lateral stă în spatele machetelor�
 spatele machetelor, butonul **«Ascunde meniul lateral»** nu se mai afișează și panoul e mereu desfăcut (nu are rost să-l
 strângi, când se vede doar cât nu e nicio machetă pe ecran); cu căsuța debifată, butonul și felul în care ai lăsat panoul
 revin.
+
+O singură excepție: lângă pagina [«Modificare operații»](topic:contabil.nomenclatoare.modificare-operatii) panoul rămâne
+**mereu la vedere**, chiar cu căsuța bifată, iar lista operațiilor ocupă lățimea rămasă.
 
 <!-- capture: panou-lateral | caption: Panoul lateral, cu cele patru secțiuni desfăcute | prepare: Deschideți două-trei machete și o vedere a unui angajament, ca «Machete deschise» să aibă rânduri; apoi reveniți la «Acasă». Prindeți panoul pe toată înălțimea lui. | redo: 2026-10-17 12:00 | why: 0115-01: butonul de strângere a coborât sub «Erori din sesiune»; 0113-01: «Machete deschise» e o stivă -->
 
@@ -31,7 +34,7 @@ revin.
 <!-- capture: panou-lateral-strans | caption: Panoul lateral strâns la banda cu pictograme | prepare: Strângeți panoul lateral cu butonul din partea lui de jos. După captură, desfaceți-l la loc. | redo: 2026-10-17 12:00 | why: 0115-01: butonul a coborât jos -->
 
 ## Machete deschise
-<!-- slice: 0116, 0113-01, 0115-01, AV01-13, 0097-09 -->
+<!-- slice: 0116, 0113-01, 0115-01, AV01-13, 0097-09, AV10-01 -->
 
 Lista machetelor folosite de la pornirea K-BOT este comună cu [istoricul navigării](topic:contabil.fereastra),
 deschis din **«Istoric»** în ribbon sau din butonul opțional al barei de titlu:
@@ -44,9 +47,9 @@ deschis din **«Istoric»** în ribbon sau din butonul opțional al barei de tit
 
 Istoricul păstrează până la **10** rânduri; dacă sunt mai mult de 10 machete deschise, le păstrează pe toate.
 
-În listă apar paginile din ribbon (Extrase de cont, Clasificații cheltuieli, Setări…) și **lista angajamentelor**.
+În listă apar paginile din ribbon (Extrase de cont, Setări…) și **lista angajamentelor**.
 **Vederile unui angajament** (Sumar, Rezervări…) **nu apar**, și nici **ferestrele care cer un răspuns** (editoarele DDF și
-de ordonanțare, Asocieri, Operațiuni necorelate, graficul rezervărilor, Grupele).
+de ordonanțare, Asocieri, Operațiuni necorelate, graficul rezervărilor, Grupele, «Parteneri», «Clasificații cheltuieli», «Plan de conturi»).
 
 Ținând mouse-ul pe o machetă **deschisă**, apare o **poză** a ei, așa cum a rămas când ai deschis altceva (e o poză,
 nu o fereastră vie). Pe o machetă **închisă** nu apare nimic.

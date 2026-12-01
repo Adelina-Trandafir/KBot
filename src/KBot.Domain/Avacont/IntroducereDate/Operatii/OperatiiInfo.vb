@@ -127,7 +127,36 @@ Public NotInheritable Class FacturiPartener
     Public Property Plati As IReadOnlyList(Of PlataOrdin) = New List(Of PlataOrdin)()
     ''' <summary>The number the next order would get (PROVISIONAL: the real one comes back from the save).</summary>
     Public Property NumarOP As Integer
-    Public Property ContIban As String = String.Empty
+    ''' <summary>Slice AV19-01: the partner's accounts, and the one the server proposes (Nothing = the operator chooses).</summary>
+    Public Property Conturi As IReadOnlyList(Of PlataCont) = New List(Of PlataCont)()
+    Public Property IdCont As Integer?
+    ''' <summary>The angajament codes of the classification, and the one in force (Nothing = none, or the operator chooses).</summary>
+    Public Property Coduri As IReadOnlyList(Of PlataCodAngajament) = New List(Of PlataCodAngajament)()
+    Public Property IdLegInd As Integer?
+End Class
+
+''' <summary>One account of the partner, offered for a payment (slice AV19-01).</summary>
+Public NotInheritable Class PlataCont
+    Public Property IdCont As Integer
+    Public Property Iban As String = String.Empty
+    Public Property Banca As String = String.Empty
+
+    Public Overrides Function ToString() As String
+        Return Iban
+    End Function
+End Class
+
+''' <summary>One angajament code of the partner on the classification, offered for a payment (slice AV19-01).</summary>
+Public NotInheritable Class PlataCodAngajament
+    Public Property IdLegInd As Integer
+    Public Property CodAng As String = String.Empty
+    Public Property CodInd As String = String.Empty
+    ''' <summary>The account of that code, "" when it has none.</summary>
+    Public Property Iban As String = String.Empty
+
+    Public Overrides Function ToString() As String
+        Return $"{CodAng}-{CodInd}"
+    End Function
 End Class
 
 ''' <summary>An invoice typed by hand.</summary>
@@ -166,6 +195,9 @@ Public NotInheritable Class FacturiPlatiCerere
     Public Property IdNota As Integer?
     Public Property NotaNoua As Boolean?
     Public Property Protectie As Boolean
+    ''' <summary>Slice AV19-01: the angajament code and the partner's account of the payment (Nothing = the server's proposal).</summary>
+    Public Property IdLegInd As Integer?
+    Public Property IdCont As Integer?
     Public Property ConfirmariReceptie As New List(Of Integer)()
     ''' <summary>SLICE-AV08-07: the codes of the server warnings the operator answered «Da» (LUNA_NOUA).</summary>
     Public Property Confirmari As New List(Of String)()

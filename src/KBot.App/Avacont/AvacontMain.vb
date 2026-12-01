@@ -173,6 +173,7 @@ Public Class AvacontMain
 
     Private Async Sub Ribbon_ItemClicked(sender As Object, e As KBotRibbonItemClickedEventArgs) Handles ribbon.ItemClicked
         Try
+            If HandleModalRibbonClick(e.Key) Then Return   ' slice 0113-02: with a modal window open the ribbon works for it
             Select Case e.Key
                 Case "sumar_parteneri"
                     _kbot.OpenSumarPartners()
@@ -186,8 +187,6 @@ Public Class AvacontMain
                      ModificareOperatiiForm.KeyExcel, ModificareOperatiiForm.KeyExcelTot, ModificareOperatiiForm.KeyEditeaza, ModificareOperatiiForm.KeyStergeOperatie, ModificareOperatiiForm.KeyStergeDocument
                     ' Slice AV02-05: the buttons of the «Modificare operatii» page.
                     TryCast(CurrentPage, IViewRibbon)?.RunRibbonButton(e.Key)
-                Case ParteneriForm.RibbonSterge, ParteneriForm.RibbonRenunta, ParteneriForm.RibbonAdauga, ParteneriForm.RibbonSalveaza
-                    TryCast(CurrentPage, ParteneriForm)?.RunRibbonButton(e.Key)
                 Case KeyReceptieActiune
                     ' The work of the view «Recepții» of the received invoices window (link / create / modify a reception).
                     If CurrentPage Is Nothing Then _kbot.RunViewRibbonButton(e.Key) Else TryCast(CurrentPage, FacturiCumparareForm)?.RunReceptiiAction()
@@ -248,10 +247,6 @@ Public Class AvacontMain
                         If(k_contareBounds.IsEmpty, Rectangle.Empty, ribbon.RectangleToClient(k_contareBounds)))
                 Case KeyAccessTrimite, KeyAccessPreia
                     _kbot.RunPrimiteAccess(e.Key)
-                Case KeyParteneriAccessPreia
-                    _kbot.RunParteneriAccess()
-                Case KeyParteneriAnafSelecteaza, KeyParteneriAnafSincronizeaza
-                    _kbot.RunParteneriAnaf(e.Key = KeyParteneriAnafSincronizeaza)
                 Case KeyExtraseDescarca
                     _kbot.DescarcaExtraseDinRibbon()
                 Case KeyGrupeEditeaza
@@ -284,8 +279,6 @@ Public Class AvacontMain
     ' Slice 00EF-43: the two buttons of the received invoices window that talk to the Access e-invoice store (Access clients only).
     Private Const KeyAccessTrimite As String = "ef_access_trimite"
     Private Const KeyAccessPreia As String = "ef_access_preia"
-    ' Slice 0093-01: the button of the «Parteneri» window that brings the new partners of the Access unit files.
-    Private Const KeyParteneriAccessPreia As String = "parteneri_access_preia"
     ' Slice 0093-02: the two buttons of the «Parteneri» window for the synchronisation with ANAF: the first starts the choosing of the partners (ticks in
     ' the list), and while the choosing lasts it gives its place to the second, which synchronises the ticked ones.
     Private Const KeyParteneriAnafSelecteaza As String = "parteneri_anaf_selecteaza"
@@ -300,41 +293,40 @@ Public Class AvacontMain
     '     application (slice 00EF-43) -- «Trimite in Access» and «Preia din Access»;
     '   - the «Parteneri» window: -- only for a client that also runs the Access application (slice 0093-01) -- «Preia date din Access»;
     '     and (slice 0093-02) «Selecteaza Parteneri Sincronizare Anaf», which is replaced by «Sincronizeaza ANAF» while the partners are being chosen.
+    '     It is a modal window (slice 0093-06): the one modal window that has a group of the form.
     ' The group goes when none of them applies (the ribbon skips a group with nothing visible).
 
     Private Const KeyExtraseDescarca As String = "extrase_descarca"
     Private Const KeyGrupeEditeaza As String = "grupe_editeaza"
 
     Private Sub UpdateFormGroup()
-        Dim k_page As Form = CurrentPage
-        Dim k_shell As Boolean = k_page Is Nothing AndAlso _baseIsShell
+        Dim k_covered As Boolean = TopModal IsNot Nothing   ' slice 0113-02: no group of the page under a modal window
+        Dim k_partners As ParteneriForm = TryCast(TopModal, ParteneriForm)   ' slice 0093-06: the modal window with a group of its own
+        Dim k_page As Form = If(k_covered, Nothing, CurrentPage)
+        Dim k_shell As Boolean = Not k_covered AndAlso k_page Is Nothing AndAlso _baseIsShell
         Dim k_extrase As Boolean = TypeOf k_page Is ExtraseForm
         Dim k_primite As Boolean = TypeOf k_page Is FacturiCumparareForm
-        Dim k_parteneri As Boolean = TypeOf k_page Is ParteneriForm
+        Dim k_parteneri As Boolean = k_partners IsNot Nothing
         Dim k_groups As KBotRibbonButton = ribbon.FindButton(KeyGrupeEditeaza)
         Dim k_download As KBotRibbonButton = ribbon.FindButton(KeyExtraseDescarca)
         Dim k_sync As KBotRibbonButton = ribbon.FindButton(KeyPrimiteSync)
         Dim k_toAccess As KBotRibbonButton = ribbon.FindButton(KeyAccessTrimite)
         Dim k_fromAccess As KBotRibbonButton = ribbon.FindButton(KeyAccessPreia)
-        Dim k_partnersFromAccess As KBotRibbonButton = ribbon.FindButton(KeyParteneriAccessPreia)
         Dim k_anafSelect As KBotRibbonButton = ribbon.FindButton(KeyParteneriAnafSelecteaza)
         Dim k_anafSync As KBotRibbonButton = ribbon.FindButton(KeyParteneriAnafSincronizeaza)
         If k_groups Is Nothing OrElse k_download Is Nothing OrElse k_sync Is Nothing OrElse
-           k_toAccess Is Nothing OrElse k_fromAccess Is Nothing OrElse k_partnersFromAccess Is Nothing OrElse
+           k_toAccess Is Nothing OrElse k_fromAccess Is Nothing OrElse
            k_anafSelect Is Nothing OrElse k_anafSync Is Nothing Then Return
         ' Slice 0093-02: while the partners are being chosen the second button stands where the first one was.
-        Dim k_choosing As Boolean = k_parteneri AndAlso DirectCast(k_page, ParteneriForm).AnafSelecting
+        Dim k_choosing As Boolean = k_parteneri AndAlso k_partners.AnafSelecting
         Dim k_showAnafSelect As Boolean = k_parteneri AndAlso Not k_choosing
         Dim k_showAnafSync As Boolean = k_choosing
         Dim k_access As Boolean = k_primite AndAlso AccessFeature.Enabled
-        ' Slice 0093-01: «Preia date din Access» of the partners window, again only for a client that also runs the Access application.
-        Dim k_partnersAccess As Boolean = k_parteneri AndAlso AccessFeature.Enabled
         Dim k_caption As String = If(k_shell, "Lista angajamentelor", If(k_extrase, "Extrase de cont", If(k_primite, "Facturi primite", If(k_parteneri, "Parteneri", String.Empty))))
         Dim k_showGroups As Boolean = k_shell
         Dim k_showDownload As Boolean = k_shell OrElse k_extrase
         If k_groups.Visible = k_showGroups AndAlso k_download.Visible = k_showDownload AndAlso k_sync.Visible = k_primite AndAlso
            k_toAccess.Visible = k_access AndAlso k_fromAccess.Visible = k_access AndAlso
-           k_partnersFromAccess.Visible = k_partnersAccess AndAlso
            k_anafSelect.Visible = k_showAnafSelect AndAlso k_anafSync.Visible = k_showAnafSync AndAlso
            String.Equals(ribbon.FormGroup.Text, k_caption, StringComparison.Ordinal) Then Return
         k_groups.Visible = k_showGroups
@@ -342,7 +334,6 @@ Public Class AvacontMain
         k_sync.Visible = k_primite
         k_toAccess.Visible = k_access
         k_fromAccess.Visible = k_access
-        k_partnersFromAccess.Visible = k_partnersAccess
         k_anafSelect.Visible = k_showAnafSelect
         k_anafSync.Visible = k_showAnafSync
         ribbon.FormGroup.Text = k_caption
@@ -363,6 +354,7 @@ Public Class AvacontMain
 
     Private Sub Ribbon_CollapsedChanged(sender As Object, e As EventArgs)
         Try
+            If _foldingForModal Then Return   ' slice 0113-02: not the operator's choice
             AppSettings.Current.RibbonCollapsed = ribbon.Collapsed
             AppSettings.Current.Save()
         Catch ex As Exception
@@ -532,7 +524,7 @@ Public Class AvacontMain
         UpdateViewGroup()
         Dim k_button As KBotRibbonButton = ribbon.FindButton("pagina_inchide")
         If k_button Is Nothing Then Return
-        Dim k_visible As Boolean = (_page IsNot Nothing AndAlso Not _page.IsDisposed) OrElse _baseIsShell
+        Dim k_visible As Boolean = TopModal IsNot Nothing OrElse (_page IsNot Nothing AndAlso Not _page.IsDisposed) OrElse _baseIsShell
         If k_button.Visible = k_visible Then Return
         k_button.Visible = k_visible
         ribbon.InvalidateLayout()
@@ -560,7 +552,10 @@ Public Class AvacontMain
         "plati_leaga_ord", ClasificatiiBugetView.KeyAdd, "clasificatii_salveaza", "clasificatii_verifica", "clasificatii_access", "clasificatii_sterge",
         ParteneriForm.RibbonSterge, ParteneriForm.RibbonRenunta, ParteneriForm.RibbonAdauga, ParteneriForm.RibbonSalveaza,
         ModificareOperatiiForm.KeyReincarca, ModificareOperatiiForm.KeyOrdonare, ModificareOperatiiForm.KeyCurata,
-        ModificareOperatiiForm.KeyExcel, ModificareOperatiiForm.KeyExcelTot, ModificareOperatiiForm.KeyEditeaza, ModificareOperatiiForm.KeyStergeOperatie, ModificareOperatiiForm.KeyStergeDocument}
+        ModificareOperatiiForm.KeyExcel, ModificareOperatiiForm.KeyExcelTot, ModificareOperatiiForm.KeyEditeaza, ModificareOperatiiForm.KeyStergeOperatie, ModificareOperatiiForm.KeyStergeDocument,
+        SablonRibbon.KeyAdd, SablonRibbon.KeyModify, SablonRibbon.KeySave, SablonRibbon.KeyDiscard,
+        OperatiiRibbon.KeySave, OperatiiRibbon.KeyDiscard, OperatiiRibbon.KeyNewStat, OperatiiRibbon.KeyRenameStat, OperatiiRibbon.KeyDeleteStat,
+        OperatiiRibbon.KeyAddDocument, OperatiiRibbon.KeyEditOperation, OperatiiRibbon.KeyDeleteOperation, OperatiiRibbon.KeyDeleteDocument}
 
     Private Shared Function IsContareKey(k_key As String) As Boolean
         Return String.Equals(k_key, KeyContareAdauga, StringComparison.Ordinal) OrElse String.Equals(k_key, KeyContareSalveaza, StringComparison.Ordinal) OrElse
@@ -569,12 +564,19 @@ Public Class AvacontMain
     End Function
 
     Private Sub UpdateViewGroup()
-        Dim k_onShell As Boolean = CurrentPage Is Nothing AndAlso _baseIsShell
+        ' Slice 0113-02: with a modal window open the group is its own (once it is up), never that of the page under it.
+        Dim k_modal As KBotModalForm = TopModal
+        Dim k_onShell As Boolean = k_modal Is Nothing AndAlso CurrentPage Is Nothing AndAlso _baseIsShell
         Dim k_sumar As Boolean = k_onShell AndAlso String.Equals(_kbot.ActiveViewKey, "sumar", StringComparison.Ordinal)
         ' A page that offers buttons (slice AV01-06: «Plan de conturi») speaks for itself; on the shell it is the view in front.
-        Dim k_view As IViewRibbon = If(k_onShell, _kbot.ActiveViewRibbon, TryCast(CurrentPage, IViewRibbon))
+        Dim k_view As IViewRibbon = Nothing
+        If k_modal Is Nothing Then
+            k_view = If(k_onShell, _kbot.ActiveViewRibbon, TryCast(CurrentPage, IViewRibbon))
+        ElseIf k_modal.Visible Then
+            k_view = TryCast(k_modal, IViewRibbon)
+        End If
         ' The received invoices window, while its view «Recepții» is on screen, has the one button of the reception work.
-        Dim k_primite As FacturiCumparareForm = TryCast(CurrentPage, FacturiCumparareForm)
+        Dim k_primite As FacturiCumparareForm = If(k_modal Is Nothing, TryCast(CurrentPage, FacturiCumparareForm), Nothing)
         Dim k_receptii As Boolean = k_primite IsNot Nothing AndAlso k_primite.ReceptiiActionVisible
         Dim k_changed As Boolean
         For Each k_key As String In ViewGroupKeys
@@ -624,17 +626,6 @@ Public Class AvacontMain
         End If
         ApplyDirectorRibbon()
         If k_changed Then ribbon.InvalidateLayout()
-    End Sub
-
-    ' Slice 0093-02: the «Parteneri» window started or ended the choosing of the partners to synchronise with ANAF: the form group follows.
-    ' UI boundary (event): log and swallow.
-    Private Sub Page_AnafModeChanged(sender As Object, e As EventArgs)
-        Try
-            If IsDisposed OrElse Not ReferenceEquals(sender, CurrentPage) Then Return
-            UpdateFormGroup()
-        Catch ex As Exception
-            GlobalErrorLog.Write("AvacontMain.Page_AnafModeChanged", ex)
-        End Try
     End Sub
 
     ' UI boundary (event of a page that has ribbon buttons): log and swallow. Only the page on screen owns the group.
@@ -741,8 +732,6 @@ Public Class AvacontMain
         AddHandler k_page.TextChanged, AddressOf PageTitleChanged
         Dim k_ribbonPage As IViewRibbon = TryCast(k_page, IViewRibbon)
         If k_ribbonPage IsNot Nothing Then AddHandler k_ribbonPage.RibbonStateChanged, AddressOf Page_RibbonStateChanged
-        Dim k_partnersPage As ParteneriForm = TryCast(k_page, ParteneriForm)
-        If k_partnersPage IsNot Nothing Then AddHandler k_partnersPage.AnafModeChanged, AddressOf Page_AnafModeChanged
         Dim k_primitePage As FacturiCumparareForm = TryCast(k_page, FacturiCumparareForm)
         If k_primitePage IsNot Nothing Then AddHandler k_primitePage.ReceptiiActionChanged, AddressOf Page_RibbonStateChanged
         If k_bar IsNot Nothing Then AddHandler k_bar.TextChanged, AddressOf PageTitleChanged
@@ -798,59 +787,6 @@ Public Class AvacontMain
             ' UI boundary: closing Adobe is a courtesy to the next window; a failure here must not stop the navigation.
             GlobalErrorLog.Write("AvacontMain.PutAwayFront", ex)
         End Try
-    End Sub
-
-    ' ---- Modal windows ---------------------------------------------------------------------------------
-
-    ''' <summary>
-    ''' For code that opens a window the operator must answer before going on (the DDF / ORD editors, the reception links, the
-    ''' uncorrelated operations, the reservations chart, the groups, the message catalog): a window of its own, with its own
-    ''' caption bar, smaller than the work area, centred on the main window (it may cover the side panel), and returns when
-    ''' it closed. With no main window (the Debug bench) it is the dialog it always was.
-    ''' </summary>
-    Friend Shared Function ShowModalAsync(k_owner As Control, k_form As KBotModalForm, k_ref As MachetaRef) As Task(Of Boolean)
-        Dim k_main As AvacontMain = Current
-        If k_main Is Nothing OrElse k_main.IsDisposed Then
-            k_form.ShowDialog(If(k_owner Is Nothing, Nothing, k_owner.FindForm()))
-            Return Task.FromResult(True)
-        End If
-        Return Task.FromResult(k_main.ShowModal(k_form, k_ref))
-    End Function
-
-    ' The page or shell on screen is put away first (its Adobe closed: the editors bring their own, and all the viewers
-    ' share one Acrobat broker); the window then does not touch the pages, so they are as they were when it closes.
-    Private Function ShowModal(k_form As KBotModalForm, k_ref As MachetaRef) As Boolean
-        Try
-            ArgumentNullException.ThrowIfNull(k_form)
-            PutAwayFront()
-            FitModal(k_form)
-            k_form.ShowDialog(Me)   ' not recorded: a modal window is answered and gone, it is not a macheta to come back to
-            Return True
-        Catch ex As Exception
-            GlobalErrorLog.Write("AvacontMain.ShowModal", ex)
-            Throw
-        End Try
-    End Function
-
-    ' Smaller than the work area (a margin all round), centred on this window; a window the designer made bigger is cut down.
-    ' Maximised, the window fills the area of the pages (under the ribbon, beside the side panel), not the whole screen:
-    ' MaximizedBounds (relative to the monitor, as WM_GETMINMAXINFO wants it) says where, and MaximumSize is that area so
-    ' Windows does not cut the maximised size back down to the opening size.
-    Private Sub FitModal(k_form As KBotModalForm)
-        Dim k_margin As Integer = LogicalToDeviceUnits(16)
-        Dim k_host As Rectangle = pnlHost.RectangleToScreen(pnlHost.ClientRectangle)
-        Dim k_cap As New Size(Math.Max(k_margin, k_host.Width - 2 * k_margin),
-                              Math.Max(k_margin, k_host.Height - 2 * k_margin))
-        k_form.StartPosition = FormStartPosition.CenterParent
-        Dim k_max As Size = k_form.MaximumSize   ' 0 = no limit on that axis
-        k_cap = New Size(If(k_max.Width > 0, Math.Min(k_max.Width, k_cap.Width), k_cap.Width),
-                         If(k_max.Height > 0, Math.Min(k_max.Height, k_cap.Height), k_cap.Height))
-        k_form.MinimumSize = New Size(Math.Min(k_form.MinimumSize.Width, k_cap.Width), Math.Min(k_form.MinimumSize.Height, k_cap.Height))
-        k_form.MaximumSize = New Size(If(k_max.Width > 0, Math.Min(k_max.Width, k_host.Width), k_host.Width),
-                                      If(k_max.Height > 0, Math.Min(k_max.Height, k_host.Height), k_host.Height))
-        Dim k_origin As Point = Screen.FromControl(Me).Bounds.Location
-        k_form.SetMaximizedBounds(New Rectangle(k_host.X - k_origin.X, k_host.Y - k_origin.Y, k_host.Width, k_host.Height))
-        k_form.Size = New Size(Math.Min(k_form.Width, k_cap.Width), Math.Min(k_form.Height, k_cap.Height))
     End Sub
 
     ' A stand-alone form becomes a docked page: no frame, no size rules of its own, no own placement.
@@ -1035,8 +971,6 @@ Public Class AvacontMain
             RemoveHandler k_closed.TextChanged, AddressOf PageTitleChanged
             Dim k_ribbonPage As IViewRibbon = TryCast(k_closed, IViewRibbon)
             If k_ribbonPage IsNot Nothing Then RemoveHandler k_ribbonPage.RibbonStateChanged, AddressOf Page_RibbonStateChanged
-            Dim k_partnersPage As ParteneriForm = TryCast(k_closed, ParteneriForm)
-            If k_partnersPage IsNot Nothing Then RemoveHandler k_partnersPage.AnafModeChanged, AddressOf Page_AnafModeChanged
             Dim k_primitePage As FacturiCumparareForm = TryCast(k_closed, FacturiCumparareForm)
             If k_primitePage IsNot Nothing Then RemoveHandler k_primitePage.ReceptiiActionChanged, AddressOf Page_RibbonStateChanged
             Dim k_bar As KBotCaptionBar = Nothing

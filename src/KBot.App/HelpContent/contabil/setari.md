@@ -5,7 +5,7 @@ part: contabil
 order: 80
 parent: contabil
 screens: SetariForm, SetariInfoView, SetariAplicatieView, SetariForexeView, SetariMultithreadView, SetariExtraseView, SetariAutentificareView, SetariSemnareDdfView
-keywords: setari, configurare, configurare k-bot, tema, marime text, parola, informatii, autentificare, sesiune expirata, reafiseaza fereastra, tine minte parola, uita datele memorate, certificat memorat, uita certificatul, schimbare unitate, fereastra marita, tot ecranul, full screen, maximizat, la pornire, tur initial, nu mai arata turul, tutorial initial, tutorialul de inceput, nu mai arata tutorialul, mini-meniu, meniul din pagina
+keywords: token, certificat, inrolare token, intra cu token, setari, configurare, configurare k-bot, tema, marime text, parola, informatii, autentificare, sesiune expirata, reafiseaza fereastra, tine minte parola, uita datele memorate, certificat memorat, uita certificatul, schimbare unitate, fereastra marita, tot ecranul, full screen, maximizat, la pornire, tur initial, nu mai arata turul, tutorial initial, tutorialul de inceput, nu mai arata tutorialul, mini-meniu, meniul din pagina
 open: setari:aplicatie
 ---
 <!-- slice: 0072, 0072-01, 0100-02, 0113, 0114, 0118, 0124-08 -->
@@ -43,13 +43,13 @@ la următoarea pornire. Nu schimbă afișarea panoului lateral. **Ctrl+Tab** ră
 debifate: selectorul cu miniaturi comută între machetele deschise, în ordinea ultimei utilizări.
 
 ## Pagina «Aplicație»: cum e grupată fila «Generale»
-<!-- slice: 0100, 0100-02, 0114, 0114-24, 0000-100, 0115-02, 0000-106, 04EF-01, 0000-175 -->
+<!-- slice: 0100, 0100-02, 0114, 0114-24, 0000-100, 0115-02, 0000-106, 04EF-01, 0000-175, AV02-08 -->
 
 Comutatoarele filei **Generale** sunt grupate după rostul lor; ce face fiecare nu s-a schimbat:
 
 | Grupul | Ce conține |
 |--------|-----------|
-| **Fereastra principală** | pornirea mărită, tutorialul de început, avertismentul despre Adobe, comutatorul **«Panglica din fereastra principală e compactă»** (iconițe și text mai mici în ribbon, pentru ecrane mici; se aplică imediat — [Ribbonul](topic:contabil.ribbon)), comutatorul **«Meniul lateral stă în spatele machetelor»** (bifat, implicit, panoul lateral se vede doar cât nu e nicio machetă pe ecran, iar o machetă deschisă ocupă toată lățimea; debifat, panoul se vede tot timpul; se aplică imediat — [Panoul lateral](topic:contabil.panou)) și comutatorul **«Rândul «Jurnal activitate» în meniul MENIU al ferestrei principale»** — acum el arată sau ascunde butonul **«Jurnal activitate»** din ribbon (Configurări › Configurare) |
+| **Fereastra principală** | pornirea mărită, tutorialul de început, avertismentul despre Adobe, comutatorul **«Panglica din fereastra principală e compactă»** (iconițe și text mai mici în ribbon, pentru ecrane mici; se aplică imediat — [Ribbonul](topic:contabil.ribbon)), comutatorul **«Meniul lateral stă în spatele machetelor»** (bifat, implicit, panoul lateral se vede doar cât nu e nicio machetă pe ecran, iar o machetă deschisă ocupă toată lățimea; debifat, panoul se vede tot timpul; excepție: lângă **«Modificare operații»** panoul rămâne mereu la vedere; se aplică imediat — [Panoul lateral](topic:contabil.panou)) și comutatorul **«Rândul «Jurnal activitate» în meniul MENIU al ferestrei principale»** — acum el arată sau ascunde butonul **«Jurnal activitate»** din ribbon (Configurări › Configurare) |
 | **FOREXE** | consola detaliată, butonul «Arată browserul», selectorul de recepții, plus bifa **«Protectie contari Plati/Receptii»** (la **Contări**: cu bifa pusă, o plată pentru o factură fără recepție activă nu se poate salva; fără ea doar avertizează — [Contări](topic:contabil.efactura)) |
 | **Avansat** | «Activează opțiuni avansate» și, sub ea, modul de capturi |
 
@@ -127,7 +127,7 @@ conexiunea FOREXE se închide oricum:
   Bifeaz-o dacă unitățile tale au certificate diferite.
 
 ## Pagina «Autentificare»
-<!-- slice: 0063, 0072, 0097, 0097-04, 0097-05 -->
+<!-- slice: 0063, 0072, 0097, 0097-04, 0097-05, 0097-13, 0000-200 -->
 
 **«Fereastra de autentificare»** — ce ține minte fereastra de conectare pe acest calculator:
 
@@ -139,7 +139,7 @@ conexiunea FOREXE se închide oricum:
 [Conectarea](topic:contabil.autentificare)):
 
 - **«Reafișează fereastra de autentificare când expiră sesiunea»** — bifată, K-BOT îți arată
-  fereastra de conectare; debifată, se reconectează singur, cu parola scrisă la intrare. **Se poate
+  fereastra de conectare; debifată, se reconectează singur, cu parola sau tokenul folosit la intrare. **Se poate
   schimba doar cu opțiunile avansate**; dacă le oprești după aceea, bifa rămâne așa cum ai lăsat-o.
 - **«Reafișează cel mult o dată la»** — dacă sesiunea expiră mai devreme de atât după ultima
   conectare în fereastră, K-BOT se reconectează singur, fără fereastră. Poți alege între 10 minute
@@ -154,10 +154,23 @@ Cu opțiunile avansate mai apare:
 
 - **«Uită parola memorată»** — șterge parola ținută minte pentru sesiunea Windows curentă.
 
+**«Tokenul meu»** — certificatul cu care poți intra prin **«Intră cu token»**
+([Conectarea](topic:contabil.autentificare)). Ca să-l vezi sau să-l schimbi:
+
+1. Scrie **parola contului** și apasă **Trimite codul**.
+2. Scrie **codul primit pe e-mail** și apasă **Confirmă**. Apare tokenul înrolat, cu numele de pe
+   certificat și data până la care e valabil.
+3. **«Înrolează tokenul»** — alegi certificatul de pe token și dai PIN-ul. Un singur token este
+   activ pentru un utilizator: cel vechi se dezactivează.
+4. **«Dezactivează»** — tokenul nu mai poate fi folosit la intrare.
+
+Este aceeași înrolare ca în portalul web: un certificat înrolat acolo merge și în program, și
+invers. Un certificat poate fi înrolat pe un singur cont.
+
 **«Serverul»** — adresa serverului K-BOT și timpul maxim de așteptare. Adresa e fixată în program
 și nu se schimbă de aici.
 
-<!-- capture: setari-autentificare | caption: Pagina «Autentificare» din Setări | goto: setari:autentificare -->
+<!-- capture: setari-autentificare | caption: Pagina «Autentificare» din Setări | goto: setari:autentificare | redo: 2026-12-01 12:00 | why: 0097-13: sectiunea «Tokenul meu» intre «In timpul lucrului» si «Serverul» -->
 
 ## Pagina «Semnare DDF»
 <!-- slice: 0124-05, 0124-08 -->

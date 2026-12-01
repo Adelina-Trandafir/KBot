@@ -13,59 +13,51 @@ Partial Public Class ApiClient
     Implements ISablonSalariiApi
 
     Private NotInheritable Class SalLinieWire
-        Public Property idlinie As Integer?
+        Public Property idl As Integer?
         Public Property ref As Integer
-        Public Property parinte As Integer?
+        Public Property refva As Integer?
         Public Property tip As String
         Public Property explicatie As String
         Public Property contdebit As Integer
         Public Property contcredit As Integer
-        Public Property partdebitmod As String
         Public Property idpartdebit As Integer?
-        Public Property partcreditmod As String
         Public Property idpartcredit As Integer?
         Public Property estecm As Boolean
     End Class
 
-    ' The server's GET names the parent of a line "idparinte" (a database id); the window's POST names it "parinte" (a ref).
+    ' The server's GET names the VA line a line pays "idlva" (a database id); the window's POST names it "refva" (a ref).
     Private NotInheritable Class SalLinieReadWire
-        Public Property idlinie As Integer?
-        Public Property idparinte As Integer?
+        Public Property idl As Integer?
+        Public Property idlva As Integer?
         Public Property tip As String
         Public Property explicatie As String
         Public Property contdebit As Integer
         Public Property contcredit As Integer
-        Public Property partdebitmod As String
         Public Property idpartdebit As Integer?
-        Public Property partcreditmod As String
         Public Property idpartcredit As Integer?
         Public Property estecm As Boolean
     End Class
 
     Private NotInheritable Class SalArticolReadWire
-        Public Property idarticol As Integer?
+        Public Property ids As Integer?
         Public Property idsubunitate As Integer
         Public Property clasificatie As String
         Public Property explicatie As String
         Public Property contdebit As Integer
         Public Property contcredit As Integer
-        Public Property partdebitmod As String
         Public Property idpartdebit As Integer?
-        Public Property partcreditmod As String
         Public Property idpartcredit As Integer?
         Public Property linii As List(Of SalLinieReadWire)
     End Class
 
     Private NotInheritable Class SalArticolWire
-        Public Property idarticol As Integer?
+        Public Property ids As Integer?
         Public Property idsubunitate As Integer
         Public Property clasificatie As String
         Public Property explicatie As String
         Public Property contdebit As Integer
         Public Property contcredit As Integer
-        Public Property partdebitmod As String
         Public Property idpartdebit As Integer?
-        Public Property partcreditmod As String
         Public Property idpartcredit As Integer?
         Public Property linii As List(Of SalLinieWire)
     End Class
@@ -75,6 +67,13 @@ Partial Public Class ApiClient
         Public Property capitol As String
         Public Property sursasector As String
         Public Property denumire As String
+        Public Property idunitate As Integer?
+    End Class
+
+    Private NotInheritable Class SalClsfWire
+        Public Property ss As String
+        Public Property articol As String
+        Public Property alineat As String
     End Class
 
     Private NotInheritable Class SabloaneSalariiResponse
@@ -82,6 +81,9 @@ Partial Public Class ApiClient
         Public Property subunitati As List(Of SalSubunitWire)
         Public Property conturi As List(Of SablonContWire)
         Public Property parteneri As List(Of SablonPartenerWire)
+        Public Property clase As List(Of ClasaContWire)
+        Public Property clasificatii As List(Of SalClsfWire)
+        Public Property nume_clsfe As List(Of SablonNumeWire)
     End Class
 
     Private NotInheritable Class SabloaneSalariiSaveRequest
@@ -101,12 +103,23 @@ Partial Public Class ApiClient
                 .Subunitati = If(k_payload.subunitati, New List(Of SalSubunitWire)()).Select(
                     Function(k_s) New SablonSubunitInfo() With {
                         .IdSubunitate = k_s.idsubunitate, .Capitol = If(k_s.capitol, String.Empty),
-                        .SursaSector = If(k_s.sursasector, String.Empty), .Denumire = If(k_s.denumire, String.Empty)}).ToList(),
+                        .SursaSector = If(k_s.sursasector, String.Empty), .Denumire = If(k_s.denumire, String.Empty),
+                        .IdUnitate = If(k_s.idunitate, 0)}).ToList(),
                 .Conturi = If(k_payload.conturi, New List(Of SablonContWire)()).Select(
                     Function(k_c) New SablonContInfo() With {.Simbol = k_c.simbol, .Denumire = If(k_c.denumire, String.Empty)}).ToList(),
                 .Parteneri = If(k_payload.parteneri, New List(Of SablonPartenerWire)()).Select(
                     Function(k_p) New SablonPartenerInfo() With {
-                        .IdPartener = k_p.idpartener, .Cod = If(k_p.cod, String.Empty), .Denumire = If(k_p.denumire, String.Empty)}).ToList()}
+                        .IdPartener = k_p.idpartener, .Cod = If(k_p.cod, String.Empty), .Denumire = If(k_p.denumire, String.Empty),
+                        .IdUnitate = If(k_p.idunitate, 0), .SursaSector = If(k_p.sursasector, String.Empty)}).ToList(),
+                .Clase = If(k_payload.clase, New List(Of ClasaContWire)()).Select(
+                    Function(k_c) New ClasaCont() With {.Clasa = k_c.clasa, .Denumire = If(k_c.denumire, String.Empty)}).ToList(),
+                .Clasificatii = If(k_payload.clasificatii, New List(Of SalClsfWire)()).Select(
+                    Function(k_c) New SablonSalariiClsfInfo() With {
+                        .SursaSector = If(k_c.ss, String.Empty), .Articol = If(k_c.articol, String.Empty), .Alineat = If(k_c.alineat, String.Empty)}).ToList(),
+                .NumeClsfE = If(k_payload.nume_clsfe, New List(Of SablonNumeWire)()).
+                    Where(Function(k_n) Not String.IsNullOrEmpty(k_n.cod)).
+                    GroupBy(Function(k_n) k_n.cod, StringComparer.Ordinal).
+                    ToDictionary(Function(k_g) k_g.Key, Function(k_g) If(k_g.First().denumire, String.Empty), StringComparer.Ordinal)}
         Catch ex As ApiException
             Throw
         Catch ex As Exception
@@ -134,37 +147,33 @@ Partial Public Class ApiClient
         End Try
     End Function
 
-    ' Pure mapping, reached only through the two wrapped methods above. The server names the parent of a line by database id; the Ref of a
-    ' saved line IS its id, so the parent of a line read from the server is the Ref of the line it names.
+    ' Pure mapping, reached only through the two wrapped methods above. The server names the VA line a line pays by database id; the Ref of a
+    ' saved line IS its id, so the VA of a line read from the server is the Ref of the line it names.
     Private Shared Function ToArticol(k_w As SalArticolReadWire) As SablonSalariiArticolInfo
         Return New SablonSalariiArticolInfo() With {
-            .IdArticol = If(k_w.idarticol, 0), .IdSubunitate = k_w.idsubunitate, .Clasificatie = If(k_w.clasificatie, String.Empty),
+            .IDS = If(k_w.ids, 0), .IdSubunitate = k_w.idsubunitate, .Clasificatie = If(k_w.clasificatie, String.Empty),
             .Explicatie = If(k_w.explicatie, String.Empty), .ContDebit = k_w.contdebit, .ContCredit = k_w.contcredit,
-            .PartDebitMod = If(k_w.partdebitmod, SablonOperatiiModuri.Nimic), .IdPartDebit = If(k_w.idpartdebit, 0),
-            .PartCreditMod = If(k_w.partcreditmod, SablonOperatiiModuri.Nimic), .IdPartCredit = If(k_w.idpartcredit, 0),
+            .IdPartDebit = k_w.idpartdebit, .IdPartCredit = k_w.idpartcredit,
             .Linii = If(k_w.linii, New List(Of SalLinieReadWire)()).Select(
                 Function(k_l) New SablonSalariiLinieInfo() With {
-                    .IdLinie = If(k_l.idlinie, 0), .Ref = If(k_l.idlinie, 0), .Parinte = If(k_l.idparinte, 0),
+                    .IDL = If(k_l.idl, 0), .Ref = If(k_l.idl, 0), .RefVA = If(k_l.idlva, 0),
                     .Tip = If(k_l.tip, SablonSalariiTipuri.Retinere), .Explicatie = If(k_l.explicatie, String.Empty),
                     .ContDebit = k_l.contdebit, .ContCredit = k_l.contcredit,
-                    .PartDebitMod = If(k_l.partdebitmod, SablonOperatiiModuri.Nimic), .IdPartDebit = If(k_l.idpartdebit, 0),
-                    .PartCreditMod = If(k_l.partcreditmod, SablonOperatiiModuri.Nimic), .IdPartCredit = If(k_l.idpartcredit, 0),
+                    .IdPartDebit = k_l.idpartdebit, .IdPartCredit = k_l.idpartcredit,
                     .EsteCM = k_l.estecm}).ToList()}
     End Function
 
     Private Shared Function ToArticolWire(k_a As SablonSalariiArticolInfo) As SalArticolWire
         Return New SalArticolWire() With {
-            .idarticol = If(k_a.IdArticol > 0, CType(k_a.IdArticol, Integer?), Nothing), .idsubunitate = k_a.IdSubunitate,
+            .ids = If(k_a.IDS > 0, CType(k_a.IDS, Integer?), Nothing), .idsubunitate = k_a.IdSubunitate,
             .clasificatie = k_a.Clasificatie, .explicatie = k_a.Explicatie, .contdebit = k_a.ContDebit, .contcredit = k_a.ContCredit,
-            .partdebitmod = k_a.PartDebitMod, .idpartdebit = If(k_a.IdPartDebit > 0, CType(k_a.IdPartDebit, Integer?), Nothing),
-            .partcreditmod = k_a.PartCreditMod, .idpartcredit = If(k_a.IdPartCredit > 0, CType(k_a.IdPartCredit, Integer?), Nothing),
+            .idpartdebit = k_a.IdPartDebit, .idpartcredit = k_a.IdPartCredit,
             .linii = k_a.Linii.Select(
                 Function(k_l) New SalLinieWire() With {
-                    .idlinie = If(k_l.IdLinie > 0, CType(k_l.IdLinie, Integer?), Nothing), .ref = k_l.Ref,
-                    .parinte = If(k_l.Parinte <> 0, CType(k_l.Parinte, Integer?), Nothing),
+                    .idl = If(k_l.IDL > 0, CType(k_l.IDL, Integer?), Nothing), .ref = k_l.Ref,
+                    .refva = If(k_l.RefVA <> 0, CType(k_l.RefVA, Integer?), Nothing),
                     .tip = k_l.Tip, .explicatie = k_l.Explicatie, .contdebit = k_l.ContDebit, .contcredit = k_l.ContCredit,
-                    .partdebitmod = k_l.PartDebitMod, .idpartdebit = If(k_l.IdPartDebit > 0, CType(k_l.IdPartDebit, Integer?), Nothing),
-                    .partcreditmod = k_l.PartCreditMod, .idpartcredit = If(k_l.IdPartCredit > 0, CType(k_l.IdPartCredit, Integer?), Nothing),
+                    .idpartdebit = k_l.IdPartDebit, .idpartcredit = k_l.IdPartCredit,
                     .estecm = k_l.EsteCM}).ToList()}
     End Function
 

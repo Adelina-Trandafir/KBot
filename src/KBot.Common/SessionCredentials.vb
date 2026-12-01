@@ -2,6 +2,7 @@ Option Strict On
 Imports System.ComponentModel
 Imports System.Runtime.InteropServices
 Imports System.Runtime.Versioning
+Imports System.Security.Cryptography.X509Certificates
 Imports System.Text
 Imports Microsoft.Win32
 
@@ -40,6 +41,8 @@ Public NotInheritable Class SessionCredentials
     Private Shared ReadOnly _gate As New Object()
     Private Shared _user As String
     Private Shared _secret As Byte()
+    ' Slice 0097-13: the certificate of a sign-in made with the token, in place of the password.
+    Private Shared _certificate As X509Certificate2
     Private Shared _lastInteractiveUtc As DateTime = DateTime.MinValue
 
     ' ── In-process memory (silent re-login) ─────────────────────────────────
@@ -56,6 +59,7 @@ Public NotInheritable Class SessionCredentials
             SyncLock _gate
                 _user = user
                 _secret = blob
+                _certificate = Nothing
                 If interactive Then _lastInteractiveUtc = DateTime.UtcNow
             End SyncLock
         Catch ex As Exception
@@ -94,11 +98,35 @@ Public NotInheritable Class SessionCredentials
         End Get
     End Property
 
-    ''' <summary>Drops the in-process copy (a password that the server refused).</summary>
+    ''' <summary>
+    ''' Slice 0097-13: keeps the certificate of a sign-in made with the token that just SUCCEEDED, for the
+    ''' silent re-login; a password kept earlier is dropped. Only the object that points at the certificate:
+    ''' the private key never leaves the token.
+    ''' </summary>
+    Public Shared Sub RememberCertificate(certificate As X509Certificate2, interactive As Boolean)
+        If certificate Is Nothing Then Return
+        SyncLock _gate
+            _user = Nothing
+            _secret = Nothing
+            _certificate = certificate
+            If interactive Then _lastInteractiveUtc = DateTime.UtcNow
+        End SyncLock
+    End Sub
+
+    ''' <summary>The certificate of this process's last login, when it was made with the token.</summary>
+    Public Shared Function TryRecallCertificate(ByRef certificate As X509Certificate2) As Boolean
+        SyncLock _gate
+            certificate = _certificate
+        End SyncLock
+        Return certificate IsNot Nothing
+    End Function
+
+    ''' <summary>Drops the in-process copy (a password or a certificate that the server refused).</summary>
     Public Shared Sub ForgetInProcess()
         SyncLock _gate
             _user = Nothing
             _secret = Nothing
+            _certificate = Nothing
         End SyncLock
     End Sub
 

@@ -32,6 +32,14 @@ Painted drop-downs after the title, addressed by name: `SelectorUnit` (drawn wit
 - `GetSelectorKey`, `SetSelectorKey` (does not raise the event), `SetSelectorShown` (host hides one)
 - `SelectorChanged` — `Selector` + `Key`; the selector moves only when the host sets the key.
 
+## API — maximised popup window (`KBotCaptionBar.PopupWindow.vb`, slice 0113-05)
+Run-time only. The application's bar uses it while a popup window is maximised and has no caption bar of its own.
+- `PopupWindowTitle` — bold, after the title and the selectors.
+- `CloseButtonEnabled`, `HistoryButtonEnabled` — False draws the button dimmed and inert.
+- `SelectorsLocked` — True: only a borrowed selector that may be picked opens; the others are drawn dimmed.
+- `BorrowSelector(selector, items, key, canPick)`, `ClearBorrowedSelectors()` — other choices drawn in place of the bar's own, which stay as the host holds them. A pick raises `BorrowedSelectorChanged`, not `SelectorChanged`.
+- `IsSelectorOffered`, `GetSelectorItems`, `PickSelector`, `SelectorsStateChanged` — what a host needs to mirror another bar.
+
 ## Behaviour
 - The host does NOT re-apply the theme after a choice — `ThemeManager.SetScheme` broadcasts to every open form. `ThemeSchemeChanged` is for EXTRA work only (a scheme-dependent icon).
 - The slider row uses an `@`-prefixed key (`@TextScale`) so a user scheme cannot collide with it.

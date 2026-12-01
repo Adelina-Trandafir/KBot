@@ -26,7 +26,6 @@ asociere_log.set_enabled(ASOCIERE_LOG_ENABLED)
 from routes.admin import admin_bp
 # from routes.docfund import doc_bp
 from routes.tools import tools_bp
-from routes.parteneri import parteneri_bp
 from routes.clasificatii import clasificatii_bp
 from routes.mfp import mfp_bp  
 from routes.forexe import forexe_bp  # Importam Blueprint-ul FOREXE (ListaAngajamente)
@@ -106,7 +105,6 @@ def _payload_prea_mare(_e):
 app.register_blueprint(admin_bp)
 # app.register_blueprint(doc_bp)
 app.register_blueprint(tools_bp)
-app.register_blueprint(parteneri_bp)
 app.register_blueprint(clasificatii_bp)
 app.register_blueprint(mfp_bp)
 app.register_blueprint(forexe_bp)  # Inregistram Blueprint-ul FOREXE
@@ -135,6 +133,9 @@ app.register_blueprint(chat_bp)
 app.register_blueprint(avacont_bp)  # slice AV01-04: /api/avacont/subunitati, /api/avacont/conturi
 
 actiuni.init_app(app)  # recent actions: Jurnal rows for data writes + GET /api/actiuni
+
+from utils import journal_ops
+journal_ops.init_app(app)  # SLICE-JRN1-02: one JRN_Operations row per request that writes (AVACONT_JURNAL)
 
 logger.info("=== RUTE ÎNREGISTRATE ===")
 for rule in app.url_map.iter_rules():

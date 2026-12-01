@@ -55,6 +55,8 @@ Partial Public NotInheritable Class KBotCaptionBar
         Public Rect As Rectangle = Rectangle.Empty
         ' Where the chosen text was written last (inside Rect); Empty = not drawn.
         Public TextRect As Rectangle = Rectangle.Empty
+        ' Slice 0113-05: choices shown instead of the own ones (KBotCaptionBar.PopupWindow.vb); Nothing = none.
+        Public Borrowed As BorrowedChoices
 
         Public Sub New(name As String, caption As String, minChoices As Integer)
             Me.Name = name
@@ -62,16 +64,30 @@ Partial Public NotInheritable Class KBotCaptionBar
             Me.MinChoices = minChoices
         End Sub
 
+        ' What is drawn and listed: the borrowed choices when there are some, else the own ones.
+        Public ReadOnly Property DrawnItems As List(Of KeyValuePair(Of String, String))
+            Get
+                Return If(Borrowed Is Nothing, Items, Borrowed.Items)
+            End Get
+        End Property
+
+        Public ReadOnly Property DrawnKey As String
+            Get
+                Return If(Borrowed Is Nothing, Key, Borrowed.Key)
+            End Get
+        End Property
+
         Public ReadOnly Property Visible As Boolean
             Get
+                If Borrowed IsNot Nothing Then Return Borrowed.Items.Count >= MinChoices
                 Return Shown AndAlso Items.Count >= MinChoices
             End Get
         End Property
 
         ' The text of the selected choice (empty when none is selected).
         Public Function ChosenText() As String
-            For Each p As KeyValuePair(Of String, String) In Items
-                If String.Equals(p.Key, Key, StringComparison.Ordinal) Then Return If(p.Value, String.Empty)
+            For Each p As KeyValuePair(Of String, String) In DrawnItems
+                If String.Equals(p.Key, DrawnKey, StringComparison.Ordinal) Then Return If(p.Value, String.Empty)
             Next
             Return String.Empty
         End Function
@@ -142,6 +158,7 @@ Partial Public NotInheritable Class KBotCaptionBar
         End If
         s.Key = selectedKey
         Invalidate()
+        RaiseEvent SelectorsStateChanged(Me, EventArgs.Empty)
     End Sub
 
     ''' <summary>Removes every choice of the unit selector: the bar goes back to its plain title.</summary>
@@ -157,6 +174,7 @@ Partial Public NotInheritable Class KBotCaptionBar
         s.Rect = Rectangle.Empty
         s.TextRect = Rectangle.Empty
         Invalidate()
+        RaiseEvent SelectorsStateChanged(Me, EventArgs.Empty)
     End Sub
 
     ''' <summary>The key of the choice shown by <paramref name="selector"/> (Nothing = none).</summary>
@@ -171,6 +189,7 @@ Partial Public NotInheritable Class KBotCaptionBar
     Public Sub SetSelectorKey(selector As String, key As String)
         Sel(selector).Key = key
         Invalidate()
+        RaiseEvent SelectorsStateChanged(Me, EventArgs.Empty)
     End Sub
 
     ''' <summary>Hides or shows <paramref name="selector"/> without touching its choices.</summary>
@@ -184,6 +203,7 @@ Partial Public NotInheritable Class KBotCaptionBar
             s.Hover = False
         End If
         Invalidate()
+        RaiseEvent SelectorsStateChanged(Me, EventArgs.Empty)
     End Sub
 
     ' At least one selector is drawn: the title is then painted by DrawTitleWithSelectors.
@@ -195,9 +215,9 @@ Partial Public NotInheritable Class KBotCaptionBar
     ''' Draws «title — [unit ▾]  An Date [year ▾]  Sursă/Sector [ss ▾]» from <paramref name="x"/>, up
     ''' to <paramref name="rightLimit"/>. The title keeps its natural width; the selectors take what is
     ''' left (the one that does not fit is not drawn, the one that half fits is cut with «…»).
-    ''' Called only from OnPaint, which is already wrapped (transitive coverage).
+    ''' Returns where the drawing ended. Called only from OnPaint, which is already wrapped (transitive coverage).
     ''' </summary>
-    Private Sub DrawTitleWithSelectors(g As Graphics, x As Integer, rightLimit As Integer)
+    Private Function DrawTitleWithSelectors(g As Graphics, x As Integer, rightLimit As Integer) As Integer
         Dim pad As Integer = ThemeShapes.ScaleDpi(Me, 12)
         Const flags As TextFormatFlags = TextFormatFlags.Left Or TextFormatFlags.VerticalCenter Or
                                          TextFormatFlags.SingleLine Or TextFormatFlags.NoPrefix
@@ -217,7 +237,8 @@ Partial Public NotInheritable Class KBotCaptionBar
         For Each s As TitleSelector In _selectors
             If s.Visible Then sx = DrawOneSelector(g, s, sx, rightLimit - pad, flags)
         Next
-    End Sub
+        Return sx
+    End Function
 
     ' One selector: its label (when it has one), then the box. Returns where the next one starts
     ' (unchanged when this one did not fit). Called only from OnPaint.
@@ -247,8 +268,10 @@ Partial Public NotInheritable Class KBotCaptionBar
         s.Rect = r
 
         g.SmoothingMode = SmoothingMode.AntiAlias
+        ' Slice 0113-05: a selector that does not open is drawn in the disabled colour.
+        Dim k_open As Boolean = CanOpenSelector(s)
         Using path As GraphicsPath = ThemeShapes.RoundedRect(r, ThemeShapes.ScaleDpi(Me, 4))
-            If s.Hover OrElse s.Active Then
+            If k_open AndAlso (s.Hover OrElse s.Active) Then
                 Using b As New SolidBrush(_optBtnHoverColor)
                     g.FillPath(b, path)
                 End Using
@@ -259,7 +282,7 @@ Partial Public NotInheritable Class KBotCaptionBar
         End Using
 
         Dim textRect As New Rectangle(r.Left + inner, r.Top, Math.Max(0, r.Width - 3 * inner - chevronW), r.Height)
-        TextRenderer.DrawText(g, choice, Font, textRect, _titleColor, flags Or TextFormatFlags.EndEllipsis)
+        TextRenderer.DrawText(g, choice, Font, textRect, If(k_open, _titleColor, _disabledColor), flags Or TextFormatFlags.EndEllipsis)
         ' Slice 0000-23: the capture blurs only the chosen text, not the box around it.
         s.TextRect = New Rectangle(textRect.Left, textRect.Top, Math.Min(textW, textRect.Width), textRect.Height)
 
@@ -269,7 +292,7 @@ Partial Public NotInheritable Class KBotCaptionBar
         Dim half As Integer = Math.Max(2, chevronW \ 2)
         Dim tri As Point() = {New Point(cx - half, cy - half \ 2), New Point(cx + half, cy - half \ 2),
                               New Point(cx, cy + half \ 2 + 1)}
-        Using b As New SolidBrush(_glyphColor)
+        Using b As New SolidBrush(If(k_open, _glyphColor, _disabledColor))
             g.FillPolygon(b, tri)
         End Using
         Return r.Right
@@ -278,7 +301,7 @@ Partial Public NotInheritable Class KBotCaptionBar
     ' The painted selector under the point (Nothing = none).
     Private Function HitSelector(location As Point) As TitleSelector
         For Each s As TitleSelector In _selectors
-            If s.Visible AndAlso Not s.Rect.IsEmpty AndAlso s.Rect.Contains(location) Then Return s
+            If s.Visible AndAlso CanOpenSelector(s) AndAlso Not s.Rect.IsEmpty AndAlso s.Rect.Contains(location) Then Return s
         Next
         Return Nothing
     End Function
@@ -308,11 +331,11 @@ Partial Public NotInheritable Class KBotCaptionBar
             If CustomPopup.ClosedJustNow Then Return
 
             Dim items As New List(Of CustomPopupItem)()
-            For Each p As KeyValuePair(Of String, String) In s.Items
+            For Each p As KeyValuePair(Of String, String) In s.DrawnItems
                 items.Add(New CustomPopupItem(p.Key, p.Value) With {
-                    .Checked = String.Equals(p.Key, s.Key, StringComparison.Ordinal)})
+                    .Checked = String.Equals(p.Key, s.DrawnKey, StringComparison.Ordinal)})
             Next
-            Dim meniu As New CustomPopup(items, s.Key)
+            Dim meniu As New CustomPopup(items, s.DrawnKey)
             ' The popup's widths are LOGICAL px; the selector's rectangle is device px.
             Dim factor As Double = Math.Max(0.01, ThemeShapes.ScaleDpi(Me, 1000) / 1000.0)
             meniu.MinimumPopupWidth = CInt(s.Rect.Width / factor)
@@ -333,8 +356,13 @@ Partial Public NotInheritable Class KBotCaptionBar
     Private Sub SelectorMenu_ItemClicked(s As TitleSelector, e As CustomPopupItemEventArgs)
         Try
             Dim key As String = e?.Item?.Key
-            If String.IsNullOrEmpty(key) OrElse String.Equals(key, s.Key, StringComparison.Ordinal) Then Return
-            RaiseEvent SelectorChanged(Me, New CaptionSelectorChangedEventArgs(s.Name, key))
+            If String.IsNullOrEmpty(key) OrElse String.Equals(key, s.DrawnKey, StringComparison.Ordinal) Then Return
+            Dim k_args As New CaptionSelectorChangedEventArgs(s.Name, key)
+            If s.Borrowed IsNot Nothing Then
+                RaiseEvent BorrowedSelectorChanged(Me, k_args)
+            Else
+                RaiseEvent SelectorChanged(Me, k_args)
+            End If
         Catch ex As Exception
             If Not KBotDesignTime.IsDesignTime(Me) Then GlobalErrorLog.Write("KBotCaptionBar.SelectorMenu_ItemClicked", ex)
         End Try

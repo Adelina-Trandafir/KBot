@@ -5,13 +5,13 @@ part: contabil
 order: 10
 parent: contabil
 screens: LoginForm
-keywords: login, parola, utilizator, unitate, autentificare, sesiune expirata, reautentificare, tine minte parola
+keywords: login, parola, utilizator, unitate, autentificare, sesiune expirata, reautentificare, tine minte parola, token, certificat, intra cu token, inrolare token, semnatura electronica
 ---
-<!-- slice: 0001, 0063, 0072, 0081-06, 0097, 0097-02 -->
+<!-- slice: 0001, 0063, 0072, 0081-06, 0097, 0097-02, 0097-13, 0000-200 -->
 K-BOT pornește cu fereastra de conectare. Ea nu are butonul «?» în bara de titlu: pagina aceasta
 se deschide cu **F1**.
 
-<!-- capture: conectare-fereastra | caption: Fereastra de conectare | prepare: Porniți K-BOT; fereastra de conectare se fotografiază înainte de «Continuă». -->
+<!-- capture: conectare-fereastra | caption: Fereastra de conectare | prepare: Porniți K-BOT; fereastra de conectare se fotografiază înainte de «Continuă». | redo: 2026-12-01 12:00 | why: 0097-13: sub «Continuă» a apărut butonul «Intră cu token» -->
 
 1. Scrie **utilizatorul** (adresa de e-mail) și **parola**, apoi apasă **Continuă**.
 2. Alege **unitatea** din listă. Apare doar dacă ai acces la mai multe unități.
@@ -24,6 +24,33 @@ viitoare scrii doar parola. Ce se ține minte alegi în **Setări › Autentific
 > Dacă ai rolul **Director**, după conectare nu se deschide fereastra contabilului, ci lista
 > documentelor care așteaptă semnătura ta (vezi partea a treia a ajutorului).
 
+## Intrarea cu tokenul ANAF
+<!-- slice: 0097-13, 0000-200 -->
+
+În loc de utilizator și parolă poți intra cu certificatul de pe **tokenul ANAF**, dacă l-ai înrolat
+o dată ([cum](topic:contabil.setari), pagina «Autentificare»).
+
+1. Conectează tokenul și apasă **Intră cu token**.
+2. Alege certificatul din listă și scrie **PIN-ul** în fereastra tokenului.
+3. Alege **unitatea** și apasă **Autentificare**.
+
+Certificatul cu care ai intrat rămâne **cel activ**: «Conectare» din FOREXE îl folosește fără să-l
+mai alegi, iar când expiră sesiunea K-BOT te conectează din nou tot cu el. Tokenul trebuie să
+rămână conectat; programul lui poate cere din nou PIN-ul.
+
+Dacă intrarea nu reușește:
+
+- **«Tokenul nu este înrolat»** — intră cu utilizator și parolă și înrolează-l din Setări;
+- **certificat expirat sau reînnoit** — un certificat nou se înrolează din nou;
+- **serverul nu acceptă certificatul** — verifică tokenul; se poate ca autoritatea care a emis
+  certificatul să nu fie recunoscută de server;
+- **cont cu parola inițială** — schimbă întâi parola, intrând cu utilizator și parolă;
+- **certificatul nu apare în listă** — conectează tokenul (sau intră în programul lui), apoi
+  reîmprospătează lista. În listă apar doar certificatele disponibile în acel moment.
+
+> Programul din zona de notificări (documentele de semnat) intră în continuare cu utilizator și
+> parolă.
+
 ## După conectare: anul și sursa/sectorul
 <!-- slice: 0001, 0086, 0097, 0097-03 -->
 
@@ -35,16 +62,16 @@ Dacă ai acces la mai multe unități, poți trece la alta fără să te conecte
 titlu — [Unitatea de lucru](topic:contabil.fereastra).
 
 ## Când expiră sesiunea
-<!-- slice: 0097 -->
+<!-- slice: 0097, 0097-13, 0000-200 -->
 
 Sesiunea cu serverul K-BOT expiră după **20 de minute fără activitate**. La următoarea acțiune
 K-BOT te conectează din nou, pe **aceeași unitate**, în unul din două feluri:
 
-- **singur, fără nicio fereastră**, cu parola scrisă la intrare, dacă ultima conectare în
+- **singur, fără nicio fereastră**, cu parola scrisă la intrare (sau cu tokenul, dacă așa ai intrat), dacă ultima conectare în
   fereastră e mai nouă decât intervalul ales în **Setări › Autentificare** (implicit 30 de minute);
 - **cu fereastra de conectare**, altfel. Scrii din nou parola și continui de unde ai rămas.
 
-Dacă serverul refuză reconectarea singură (de exemplu parola s-a schimbat între timp), apare
+Dacă serverul refuză reconectarea singură (de exemplu parola s-a schimbat între timp ori tokenul a fost scos), apare
 fereastra. La **pornirea** K-BOT fereastra de conectare apare întotdeauna.
 
 ## «Ține minte parola până la repornirea calculatorului»

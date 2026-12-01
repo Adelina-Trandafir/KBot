@@ -1,6 +1,6 @@
 -- =====================================================================================
 -- AV01-04c  TZ_SoldInitial: the cumulated turnovers (RulajDebitor / RulajCreditor)
--- Run ONCE, on AVACONT_SURSA only, then AvacontPush > «Sincronizare schema» (SAFE) on every unit database.
+-- DO NOT RUN: TZ_SoldInitial was replaced by ME01_46_solduri_conturi_parteneri.sql, which has these columns.
 -- =====================================================================================
 -- The «Plan de conturi» window shows and edits the cumulated turnovers (Access RPD / RPC), so the columns must exist in MariaDB.
 -- AVC.Migrator does NOT migrate their values (operator, 25.10.2026): it only checks that the columns are there.

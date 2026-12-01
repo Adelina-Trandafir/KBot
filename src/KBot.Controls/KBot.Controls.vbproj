@@ -16,7 +16,7 @@
        AssemblyVersion: ține-l STABIL. Incrementează doar la o schimbare de interfață care
        rupe compatibilitatea și, când o faci, livrează setul COMPLET, niciodată parțial. -->
   <PropertyGroup>
-    <FileVersion>1.85.6.0</FileVersion>
+    <FileVersion>1.85.16.0</FileVersion>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
   </PropertyGroup>
 
@@ -26,7 +26,7 @@
        auxiliare: enum-uri, colecții, EventArgs, modele, form-uri ajutătoare):
 
          Tree\      AdvancedTreeControl (+ partial-uri, ColumnDef, TreeItem, TreeLogger,
-                    TooltipTableModel, NodeDebugInfo, FrmNodeDebug)
+                    NodeDebugInfo, FrmNodeDebug)
          DataView\  KBotDataView (+ partial-uri, KBotDataColumn/Row/Collection, enum-urile
                     KBotAggregate/KBotAutoSizeMode/KBotColumnType/KBotFillMode) și
                     DataView\Events\ (KBotCell*/KBotRow*/KBotButtonClickEventArgs)
@@ -111,6 +111,10 @@
     <Compile Update="CaptionBar\KBotCaptionBar.HistoryButton.vb">
       <DependentUpon>KBotCaptionBar.vb</DependentUpon>
     </Compile>
+    <Compile Update="CaptionBar\KBotCaptionBar.PopupWindow.vb">
+      <SubType>Code</SubType>
+      <DependentUpon>KBotCaptionBar.vb</DependentUpon>
+    </Compile>
     <Compile Update="Popup\CustomPopup.RowFont.vb">
       <DependentUpon>CustomPopup.vb</DependentUpon>
     </Compile>
@@ -165,6 +169,10 @@
     <Compile Update="DataView\KBotDataView.HeaderIcons.vb">
       <DependentUpon>KBotDataView.vb</DependentUpon>
     </Compile>
+    <Compile Update="DataView\KBotDataView.HeaderReveal.vb">
+      <SubType>Code</SubType>
+      <DependentUpon>KBotDataView.vb</DependentUpon>
+    </Compile>
     <Compile Update="DataView\KBotDataView.Input.vb">
       <DependentUpon>KBotDataView.vb</DependentUpon>
     </Compile>
@@ -172,6 +180,10 @@
       <DependentUpon>KBotDataView.vb</DependentUpon>
     </Compile>
     <Compile Update="DataView\KBotDataView.Painting.vb">
+      <DependentUpon>KBotDataView.vb</DependentUpon>
+    </Compile>
+    <Compile Update="DataView\KBotDataView.PercentWidths.vb">
+      <SubType>Code</SubType>
       <DependentUpon>KBotDataView.vb</DependentUpon>
     </Compile>
     <Compile Update="DataView\KBotDataView.Theming.vb">
@@ -273,14 +285,11 @@
     <Compile Update="Tree\AdvancedTreeControl.Painting.vb">
       <DependentUpon>AdvancedTreeControl.vb</DependentUpon>
     </Compile>
-    <Compile Update="Tree\AdvancedTreeControl.Popup.Branching.vb">
-      <DependentUpon>AdvancedTreeControl.vb</DependentUpon>
+    <Compile Update="ToolTip\KBotToolTipWindow.Table.vb">
+      <DependentUpon>KBotToolTipWindow.vb</DependentUpon>
     </Compile>
-    <Compile Update="Tree\AdvancedTreeControl.Popup.Table.vb">
-      <DependentUpon>AdvancedTreeControl.vb</DependentUpon>
-    </Compile>
-    <Compile Update="Tree\AdvancedTreeControl.Popup.vb">
-      <DependentUpon>AdvancedTreeControl.vb</DependentUpon>
+    <Compile Update="ToolTip\KBotToolTipWindow.Legacy.vb">
+      <DependentUpon>KBotToolTipWindow.vb</DependentUpon>
     </Compile>
     <Compile Update="Tree\AdvancedTreeControl.Properties.vb">
       <DependentUpon>AdvancedTreeControl.vb</DependentUpon>

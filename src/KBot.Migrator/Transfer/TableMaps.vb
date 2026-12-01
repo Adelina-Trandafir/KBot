@@ -238,10 +238,12 @@ Public NotInheritable Class TableMaps
         maps.Add(New TableMap("Parteneri", "Parteneri", SourceFile.UnitFile).
             Add(ColumnMapping.FromUnit("IdUnitate")).
             Exclude("IdPartener", "IDPART", "NumePartener", "ContPl", "F8", "F9",
-                    "CodClient", "DTQ", "Esinc").
+                    "CodClient", "DTQ", "Esinc", "ContIBAN", "Banca").
             ScopedBy("IdUnitate").
             Feeding(ResolutionTarget.Parteneri, "CodPartener").
-            WithNote("«Ascuns» călătorește - ruta Flask nu-l scrie, dar ținta îl are."))
+            WithPartnerAccounts().
+            WithNote("«Ascuns» călătorește - ruta Flask nu-l scrie, dar ținta îl are. «ContIBAN» și «Banca» se scriu în " &
+                     "«Parteneri_Conturi»."))
 
         ' --- Parteneri_Angajamente (+ Parteneri_Angajamente_Indicatori) ------------
         ' Slice 0121-02. Access ParteneriAng used to land in Parteneri_Coduri through the
@@ -256,7 +258,7 @@ Public NotInheritable Class TableMaps
             AsPartnerLinks("Parteneri_Angajamente_Indicatori").
             WithNote("Fostul «ParteneriAng» nu mai merge în «Parteneri_Coduri»: se scrie în " &
                      "«Parteneri_Angajamente» (CodFiscal normalizat + CodAng) și " &
-                     "«Parteneri_Angajamente_Indicatori» (CodAI, CodInd, ContBancar). " &
+                     "«Parteneri_Angajamente_Indicatori» (CodAI, CodInd, IdCont: contul din «Parteneri_Conturi»). " &
                      "Partenerii fără cod fiscal nu se leagă; raportul de verificare îi listează."))
 
         Return maps

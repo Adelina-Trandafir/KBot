@@ -162,6 +162,7 @@ Public NotInheritable Class Verifier
                 Step1("Se rezolvă partenerii…")
                 CheckParteneriResolution(report, maps)
                 CheckPartnerLinks(report, cn, schema, maps)
+                CheckPartnerAccounts(report, cn, maps)
                 cancel.ThrowIfCancellationRequested()
 
                 Step1("Se caută rânduri deja scrise…")
@@ -247,6 +248,11 @@ Public NotInheritable Class Verifier
             If Not schema.HasTable(map.TargetTable) Then
                 report.Add(Finding.TABEL_LIPSA, FindingClass.Blocant, map.TargetTable, String.Empty,
                            $"Tabelul «{map.TargetTable}» nu există în baza-țintă.")
+            End If
+            If (map.WritesPartnerAccounts OrElse map.WritesPartnerLinks) AndAlso Not schema.HasTable(PartnerAccounts.Table) Then
+                report.Add(Finding.TABEL_LIPSA, FindingClass.Blocant, PartnerAccounts.Table, String.Empty,
+                           $"Tabelul «{PartnerAccounts.Table}» nu există în baza-țintă (se scrie odată cu «{map.TargetTable}»). " &
+                           $"Scriptul {PartnerAccounts.SqlFile} trebuie rulat și sincronizat.")
             End If
             If map.WritesPartnerLinks AndAlso Not schema.HasTable(map.CompanionTable) Then
                 report.Add(Finding.TABEL_LIPSA, FindingClass.Blocant, map.CompanionTable, String.Empty,
@@ -777,7 +783,43 @@ Public NotInheritable Class Verifier
     ''' <summary>Columns <c>TransferRunner.WritePartnerLinks</c> names on the link table.</summary>
     Friend Shared ReadOnly PartnerLinkColumns As String() = {"CodFiscal", "CodAng"}
     ''' <summary>Columns <c>TransferRunner.WritePartnerLinks</c> names on the indicator table.</summary>
-    Friend Shared ReadOnly PartnerLinkIndicatorColumns As String() = {"IdLegAng", "CodAI", "CodInd", "ContBancar"}
+    Friend Shared ReadOnly PartnerLinkIndicatorColumns As String() = {"IdLegAng", "CodAI", "CodInd", "IdCont"}
+
+    ''' <summary>
+    ''' Slice AV19-01: the accounts that become rows of <c>Parteneri_Conturi</c>. A value that is not an IBAN blocks, and so
+    ''' does an account of a link kept under the unit's own code (that code links nothing): nothing is skipped or corrected.
+    ''' </summary>
+    Private Sub CheckPartnerAccounts(report As VerificationReport, cn As MySqlConnection, maps As IEnumerable(Of TableMap))
+        Try
+            Dim k_bad As New List(Of String)()
+            If maps.Any(Function(m) m.WritesPartnerAccounts) Then
+                Dim k_rows = PartnerAccounts.Read(_request)
+                k_bad.AddRange(k_rows.Where(Function(r) Not PartnerAccounts.IsIban(r.Iban)).Select(Function(r) r.ToString()))
+            End If
+            If maps.Any(Function(m) m.WritesPartnerLinks) Then
+                Dim k_unitCode = PartnerAccounts.UnitCode(_request, cn, Nothing)
+                For Each k_link In PartnerLinkReader.Read(_request).Links
+                    For Each k_indicator In k_link.Indicators
+                        Dim k_iban = PartnerAccounts.Compact(k_indicator.ContBancar)
+                        If k_iban.Length = 0 Then Continue For
+                        If Not PartnerAccounts.IsIban(k_iban) Then
+                            k_bad.Add($"ParteneriAng, {k_link.CodFiscal}, {k_indicator.CodAI}: «{k_indicator.ContBancar}»")
+                        ElseIf String.Equals(k_link.CodFiscal, k_unitCode, StringComparison.OrdinalIgnoreCase) Then
+                            k_bad.Add($"ParteneriAng, {k_indicator.CodAI}: contul «{k_indicator.ContBancar}» este pe codul unității")
+                        End If
+                    Next
+                Next
+            End If
+            If k_bad.Count = 0 Then Return
+            report.Add(New Finding(Finding.CONT_NEVALID, FindingClass.Blocant, PartnerAccounts.Table, "IBAN",
+                       $"{k_bad.Count} conturi nu pot fi scrise (nu sunt IBAN-uri sau sunt pe codul unității); " &
+                       "corectați-le în Access.", k_bad.Count).WithDetail(String.Join(Environment.NewLine, k_bad)))
+        Catch ex As Exception
+            GlobalErrorLog.Write("Verifier.CheckPartnerAccounts", ex)
+            report.Add(Finding.CONT_NEVALID, FindingClass.Blocant, PartnerAccounts.Table, String.Empty,
+                       $"Conturile partenerilor nu au putut fi verificate: {ex.Message}")
+        End Try
+    End Sub
 
     ''' <summary>
     ''' The report on <c>ParteneriAng</c> before it becomes links: how many links and indicators, which partners

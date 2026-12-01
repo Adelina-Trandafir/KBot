@@ -31,10 +31,45 @@ Friend NotInheritable Class AvcSql
                                              End Function)
     End Function
 
+    ''' <summary>The session refuses a value that does not fit its column (STRICT_ALL_TABLES) instead of cutting it. Server I/O: logs and rethrows.</summary>
+    Public Shared Sub UseStrictMode(k_cn As MySqlConnection, k_transaction As MySqlTransaction)
+        Try
+            Using k_cmd As New MySqlCommand("SET SESSION sql_mode = CONCAT(@@SESSION.sql_mode, ',STRICT_ALL_TABLES')", k_cn, k_transaction)
+                k_cmd.ExecuteNonQuery()
+            End Using
+        Catch ex As Exception
+            GlobalErrorLog.Write("AvcSql.UseStrictMode", ex)
+            Throw
+        End Try
+    End Sub
+
     ''' <summary>The cell as trimmed text (empty for NULL / missing).</summary>
     Public Shared Function AsText(k_value As Object) As String
         If k_value Is Nothing OrElse k_value Is DBNull.Value Then Return String.Empty
         Return Convert.ToString(k_value, CultureInfo.InvariantCulture).Trim()
+    End Function
+
+    ''' <summary>An empty Access cell is written as NULL.</summary>
+    Public Shared Function NullIfEmpty(k_value As String) As Object
+        Return If(String.IsNullOrEmpty(k_value), Nothing, k_value)
+    End Function
+
+    ''' <summary>
+    ''' One INSERT inside the run's transaction, written to the journal first; Nothing in <paramref name="k_values"/> becomes NULL. Returns the new
+    ''' key. Server I/O: the caller logs.
+    ''' </summary>
+    Public Shared Function InsertRow(k_cn As MySqlConnection, k_transaction As MySqlTransaction, k_dump As SqlDumpWriter, k_table As String,
+                                     k_values As Dictionary(Of String, Object)) As Long
+        Dim k_columns As List(Of String) = k_values.Keys.ToList()
+        Dim k_sql As String = $"INSERT INTO {Quote(k_table)} ({String.Join(", ", k_columns.Select(AddressOf Quote))}) VALUES ({String.Join(", ", k_columns.Select(Function(k_c) "@" & k_c))})"
+        Using k_cmd As New MySqlCommand(k_sql, k_cn, k_transaction)
+            For Each k_column In k_columns
+                k_cmd.Parameters.AddWithValue("@" & k_column, If(k_values(k_column), DBNull.Value))
+            Next
+            k_dump.WriteStatement(k_table, RenderStatement(k_sql, k_values))
+            k_cmd.ExecuteNonQuery()
+            Return k_cmd.LastInsertedId
+        End Using
     End Function
 
     ''' <summary>True when <paramref name="k_table"/> exists in <paramref name="k_database"/>. Inside a transaction (the write) the command must carry it. Server I/O: logs and rethrows.</summary>
@@ -70,6 +105,59 @@ Friend NotInheritable Class AvcSql
             Return k_columns.Where(Function(k_c) Not k_have.Contains(k_c)).ToList()
         Catch ex As Exception
             GlobalErrorLog.Write("AvcSql.MissingColumns", ex)
+            Throw
+        End Try
+    End Function
+
+    ''' <summary>True when the column is there and takes NULL. Server I/O: logs and rethrows.</summary>
+    Public Shared Function IsNullableColumn(k_cn As MySqlConnection, k_database As String, k_table As String, k_column As String) As Boolean
+        Try
+            Using k_cmd As New MySqlCommand(
+                "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = @t AND COLUMN_NAME = @c AND IS_NULLABLE = 'YES'", k_cn)
+                k_cmd.Parameters.AddWithValue("@db", k_database)
+                k_cmd.Parameters.AddWithValue("@t", k_table)
+                k_cmd.Parameters.AddWithValue("@c", k_column)
+                Return Convert.ToInt64(k_cmd.ExecuteScalar(), CultureInfo.InvariantCulture) > 0
+            End Using
+        Catch ex As Exception
+            GlobalErrorLog.Write("AvcSql.IsNullableColumn", ex)
+            Throw
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' True when <paramref name="k_table"/> has a unique index (the primary key counts) on exactly these columns, in this order.
+    ''' Server I/O: logs and rethrows.
+    ''' </summary>
+    Public Shared Function HasUniqueIndex(k_cn As MySqlConnection, k_database As String, k_table As String, ParamArray k_columns As String()) As Boolean
+        Try
+            Using k_cmd As New MySqlCommand(
+                "SELECT COUNT(*) FROM (SELECT INDEX_NAME FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = @t AND NON_UNIQUE = 0 " &
+                "GROUP BY INDEX_NAME HAVING GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX SEPARATOR ',') = @cols) i", k_cn)
+                k_cmd.Parameters.AddWithValue("@db", k_database)
+                k_cmd.Parameters.AddWithValue("@t", k_table)
+                k_cmd.Parameters.AddWithValue("@cols", String.Join(",", k_columns))
+                Return Convert.ToInt64(k_cmd.ExecuteScalar(), CultureInfo.InvariantCulture) > 0
+            End Using
+        Catch ex As Exception
+            GlobalErrorLog.Write("AvcSql.HasUniqueIndex", ex)
+            Throw
+        End Try
+    End Function
+
+    ''' <summary>True when the column takes part in a foreign key of <paramref name="k_table"/>. Server I/O: logs and rethrows.</summary>
+    Public Shared Function HasForeignKey(k_cn As MySqlConnection, k_database As String, k_table As String, k_column As String) As Boolean
+        Try
+            Using k_cmd As New MySqlCommand(
+                "SELECT COUNT(*) FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = @db AND TABLE_NAME = @t " &
+                "AND COLUMN_NAME = @c AND REFERENCED_TABLE_NAME IS NOT NULL", k_cn)
+                k_cmd.Parameters.AddWithValue("@db", k_database)
+                k_cmd.Parameters.AddWithValue("@t", k_table)
+                k_cmd.Parameters.AddWithValue("@c", k_column)
+                Return Convert.ToInt64(k_cmd.ExecuteScalar(), CultureInfo.InvariantCulture) > 0
+            End Using
+        Catch ex As Exception
+            GlobalErrorLog.Write("AvcSql.HasForeignKey", ex)
             Throw
         End Try
     End Function

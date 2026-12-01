@@ -18,6 +18,7 @@ Imports KBot.Theming
 ''' </summary>
 Public Class ModificareOperatiiForm
     Implements IViewRibbon
+    Implements IKeepsSidebar
 
     Friend Const Caption As String = "Modificare operații"
 

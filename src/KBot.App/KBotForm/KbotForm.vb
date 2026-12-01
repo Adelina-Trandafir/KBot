@@ -57,6 +57,8 @@ Partial Public Class KbotForm
     Private ReadOnly _capturiApi As IForexeCapturiApi
     Private ReadOnly _authApi As IAuthApi
     Private ReadOnly _loginFactory As Func(Of LoginForm)
+    ' Slice 0097-13: the silent re-login of a session opened with the token.
+    Private ReadOnly _certificateApi As ICertificateAuthApi
     ''' <summary>
     ''' The FOREXE logger. The shell BUILDS it and attaches it to the runner, but NEVER writes
     ''' to it: the FOREXE console shows exactly what the robot in <c>KBot.Forexe</c> says,
@@ -98,8 +100,9 @@ Partial Public Class KbotForm
     Public Sub New(forexeRunner As IForexeRunner, session As SessionContext,
                    apiClient As IApiClient, authApi As IAuthApi, loginFactory As Func(Of LoginForm),
                    forexe As ForexeController, setariFactory As Func(Of SetariForm),
-                   capturiApi As IForexeCapturiApi)
+                   capturiApi As IForexeCapturiApi, Optional certificateApi As ICertificateAuthApi = Nothing)
         InitializeComponent()
+        _certificateApi = certificateApi
         ' Slice 0078-08: no new row while a document is still opening in Adobe (AdobeOpenGate).
         AdobeOpenGate.LockWhileOpening(tree)
         ' Slice 0114-26: the row tooltip (it carries the error warnings) stays until the mouse moves to another
@@ -198,8 +201,8 @@ Partial Public Class KbotForm
     ''' Slice 0097 -- the re-login WITHOUT the window. True = the session has a fresh token and the
     ''' call can be retried; False = the window must be shown.
     '''
-    ''' <para>Silent when: the password of this process's login is known
-    ''' (<see cref="SessionCredentials"/>), AND either the operator (advanced options) turned the
+    ''' <para>Silent when: the password of this process's login -- or, slice 0097-13, the certificate of a
+    ''' login made with the token -- is known (<see cref="SessionCredentials"/>), AND either the operator (advanced options) turned the
     ''' window off, or the last login typed in the window is younger than the interval
     ''' («Setari → Autentificare», 10..60 minutes without the advanced options). Always on the
     ''' SAME unit (<c>_session.DbName</c>). A token already replaced by a concurrent re-login is
@@ -220,21 +223,36 @@ Partial Public Class KbotForm
                 If DateTime.UtcNow - last >= TimeSpan.FromMinutes(s.ReloginMinutesInEffect) Then Return False
             End If
 
-            Dim user As String = Nothing, pass As String = Nothing
-            If Not SessionCredentials.TryRecall(user, pass) Then Return False
-            If String.IsNullOrWhiteSpace(_session.DbName) Then Return False
+            ' Slice 0097-13: the last login was made with the token -> the same certificate, else the password.
+            Dim k_certificate As System.Security.Cryptography.X509Certificates.X509Certificate2 = Nothing
+            Dim k_withToken As Boolean = _certificateApi IsNot Nothing AndAlso
+                                         SessionCredentials.TryRecallCertificate(k_certificate)
+            Dim user As String = _session.OperatorName, pass As String = Nothing
+            If Not k_withToken AndAlso Not SessionCredentials.TryRecall(user, pass) Then Return False
+            If String.IsNullOrWhiteSpace(user) OrElse String.IsNullOrWhiteSpace(_session.DbName) Then Return False
 
             Dim dc As String = _session.DbName
             Dim lastSs As String = _session.LastSS
             Try
-                Dim result As LoginResult = Await _authApi.LoginAsync(
-                    user, pass, dc, Environment.MachineName, CancellationToken.None).ConfigureAwait(True)
+                Dim result As LoginResult
+                If k_withToken Then
+                    result = Await _certificateApi.OpenSessionAsync(
+                        k_certificate, dc, Environment.MachineName, CancellationToken.None).ConfigureAwait(True)
+                Else
+                    result = Await _authApi.LoginAsync(
+                        user, pass, dc, Environment.MachineName, CancellationToken.None).ConfigureAwait(True)
+                End If
                 _session.Populate(user, result.Token, result.SessionContext)
                 _session.LastSS = lastSs
-                SessionCredentials.Remember(user, pass, interactive:=False)
+                If k_withToken Then
+                    SessionCredentials.RememberCertificate(k_certificate, interactive:=False)
+                Else
+                    SessionCredentials.Remember(user, pass, interactive:=False)
+                End If
                 Return True
-            Catch ex As ApiException When ex.StatusCode.HasValue AndAlso ex.StatusCode.Value = 401
-                ' The kept password is no longer the account's: the window, and forget it.
+            Catch ex As ApiException When ex.StatusCode.HasValue AndAlso
+                                          (ex.StatusCode.Value = 401 OrElse (k_withToken AndAlso ex.StatusCode.Value = 403))
+                ' The kept password or certificate is no longer accepted: the window, and forget it.
                 GlobalErrorLog.Write("MainForm.ReautentificaAsync", ex)
                 SessionCredentials.ForgetInProcess()
                 Return False

@@ -212,9 +212,15 @@ Public Class CertificateService
     ''' The hardware rules: the key lives on a token/smart card (or carries Client Authentication),
     ''' is not exportable and is not in a Microsoft software provider. Nothing = accepted.
     ''' USING releases the smart card handle right away, so the PIN is not locked.
+    ''' Slice 0097-13: a key that cannot be opened silently is refused BEFORE it is opened here, so that
+    ''' looking at the store never makes Windows show a window; the refusal goes to certificate_filter.log
+    ''' only, it is not an error.
     ''' </summary>
     Private Shared Function HardwareRejectReason(cert As X509Certificate2) As String
         Try
+            Dim k_code As Integer = 0
+            If Not SilentKeyProbe.CanOpen(cert, k_code) Then Return SilentRefusalReason(cert, k_code)
+
             Using rsaPrivateKey As RSA = cert.GetRSAPrivateKey()
                 If rsaPrivateKey Is Nothing Then Return "private key is not RSA (" & cert.PublicKey.Oid.FriendlyName & ")"
 
@@ -244,16 +250,30 @@ Public Class CertificateService
             ' The store entry names a key container the token no longer offers (token not plugged in,
             ' or an old copy left by an earlier insertion). Not selectable; say so, do not list it.
             GlobalErrorLog.Write("CertificateService.HardwareRejectReason", ex)
-            Dim k_provider As String = StoredKeyProviderName(cert)
-            Return "stale store copy: key container not found" &
-                   If(String.IsNullOrEmpty(k_provider), "", " (provider '" & k_provider & "')") &
-                   " - token not plugged in or certificate not propagated from it"
+            Return StaleCopyReason(cert)
         Catch ex As Exception
             ' Deliberate swallow: an error here (e.g. token not plugged in, missing driver) makes
             ' the certificate ineligible instead of crashing the picker; still logged globally.
             GlobalErrorLog.Write("CertificateService.HardwareRejectReason", ex)
             Return "error reading the private key: " & ex.Message
         End Try
+    End Function
+
+    ' Why a certificate whose key did not open silently is not listed, for certificate_filter.log.
+    Private Shared Function SilentRefusalReason(cert As X509Certificate2, k_code As Integer) As String
+        If k_code = NTE_BAD_KEYSET Then Return StaleCopyReason(cert)
+        Return $"key not available without a Windows window (0x{k_code:X8}){ProviderNote(cert)}" &
+               " - token not plugged in or its account not signed in"
+    End Function
+
+    Private Shared Function StaleCopyReason(cert As X509Certificate2) As String
+        Return "stale store copy: key container not found" & ProviderNote(cert) &
+               " - token not plugged in or certificate not propagated from it"
+    End Function
+
+    Private Shared Function ProviderNote(cert As X509Certificate2) As String
+        Dim k_provider As String = StoredKeyProviderName(cert)
+        Return If(String.IsNullOrEmpty(k_provider), "", " (provider '" & k_provider & "')")
     End Function
 
     ''' <summary>

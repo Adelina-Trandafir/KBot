@@ -16,13 +16,13 @@ Imports KBot.Theming
 '''
 ''' <para>Decizia («pentru care celulă, cu ce text, unde») se ia AICI și rămâne calculabilă fără
 ''' ecran — de aceea <see cref="CellTooltipTextFor"/> e o funcție pură, verificabilă headless.
-''' Fereastra (<c>KBotCellTooltipWindow</c>) e doar randare, ca la <c>TreeNodeFlyout</c>.</para>
+''' <see cref="KBotToolTip"/> se ocupă de randare.</para>
 ''' </summary>
 Partial Class KBotDataView
 
     Private ReadOnly _cellTooltipOptions As New KBotCellTooltipOptions()
-    Private _tipWindow As KBotCellTooltipWindow
-    Private _tableTipWindow As AdvancedTreeControl.TooltipPopup
+    Private Shared ReadOnly TooltipBalloonPadding As New Size(8, 5)
+    Private _cellTip As KBotToolTip
     Private _tipTimer As Timer
     ' Ținta pentru care s-a pornit așteptarea (-1 / Nothing = niciuna).
     Private _tipRowIndex As Integer = -1
@@ -42,9 +42,13 @@ Partial Class KBotDataView
         End Get
     End Property
 
-    ''' <summary>Optional table XML for a cell, shown on hover even when its value fits.</summary>
+    ''' <summary>Optional tooltip text or table XML for a cell, shown even when its value fits.</summary>
     <Browsable(False), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
     Public Property CellTooltipTableProvider As Func(Of String, KBotDataRow, String)
+
+    ''' <summary>Optional plain text displayed with the cell's overlay or balloon layout, even when the cell value fits.</summary>
+    <Browsable(False), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
+    Public Property CellTooltipTextProvider As Func(Of String, KBotDataRow, String)
 
     ' Chemată din constructor: obiectul de setări trebuie să știe cui să-i ceară închiderea
     ' etichetei când e stins din designer sau din cod.
@@ -122,20 +126,21 @@ Partial Class KBotDataView
     ''' celulă). Ținta nouă repornește așteptarea; aceeași țintă nu face nimic — altfel eticheta
     ''' ar clipi la fiecare pixel de mișcare peste aceeași celulă.
     ''' </summary>
-    Private Sub UpdateCellTooltip(colKey As String, rowIndex As Integer)
+    Private Sub UpdateCellTooltip(p_colKey As String, p_rowIndex As Integer)
         If Not _cellTooltipOptions.Enabled OrElse KBotDesignTime.IsDesignTime(Me) Then
             CancelCellTooltip()
             Return
         End If
-        If rowIndex = _tipRowIndex AndAlso String.Equals(colKey, _tipColKey, StringComparison.Ordinal) Then Return
+        If p_rowIndex = _tipRowIndex AndAlso String.Equals(p_colKey, _tipColKey, StringComparison.Ordinal) Then Return
 
         CancelCellTooltip()
-        If rowIndex < 0 OrElse colKey Is Nothing Then Return
+        If p_rowIndex < 0 OrElse p_colKey Is Nothing Then Return
         ' Grilele cu tabel opțional cer conținutul la expirarea cronometrului.
-        If CellTooltipTableProvider Is Nothing AndAlso CellTooltipTextFor(colKey, rowIndex) Is Nothing Then Return
+        If CellTooltipTableProvider Is Nothing AndAlso CellTooltipTextProvider Is Nothing AndAlso
+            CellTooltipTextFor(p_colKey, p_rowIndex) Is Nothing Then Return
 
-        _tipRowIndex = rowIndex
-        _tipColKey = colKey
+        _tipRowIndex = p_rowIndex
+        _tipColKey = p_colKey
         If _tipTimer Is Nothing Then
             _tipTimer = New Timer()
             AddHandler _tipTimer.Tick, AddressOf OnCellTooltipTick
@@ -146,68 +151,70 @@ Partial Class KBotDataView
     End Sub
 
     ' Boundary UI (tick de cronometru): loghează și ÎNGHITE.
-    Private Sub OnCellTooltipTick(sender As Object, e As EventArgs)
+    Private Sub OnCellTooltipTick(p_sender As Object, p_e As EventArgs)
         Try
             _tipTimer?.Stop()
-            ShowCellTooltip()
+            ShowCellTooltip(Cursor.Position)
         Catch ex As Exception
             GlobalErrorLog.Write("KBotDataView.OnCellTooltipTick", ex)
         End Try
     End Sub
 
     ' Scoate fereastra la locul ei. Transitiv acoperită de boundary-ul tick-ului.
-    Private Sub ShowCellTooltip()
-        If ShowCellTooltipTable() Then Return
-        Dim text As String = CellTooltipTextFor(_tipColKey, _tipRowIndex)
+    Private Sub ShowCellTooltip(p_cursorPosition As Point)
+        Dim cellRect As Rectangle = CellRectangle(_tipColKey, _tipRowIndex)
+        If cellRect.IsEmpty OrElse Not cellRect.Contains(PointToClient(p_cursorPosition)) Then
+            CancelCellTooltip()
+            Return
+        End If
+
+        Dim customText As String = CellTooltipTableProvider?.Invoke(_tipColKey, _rows(_tipRowIndex))
+        If Not String.IsNullOrEmpty(customText) Then
+            PrepareCellTip(Me.Font).ShowLegacyTip(Me, KBotToolTipContent.FromLegacyText(customText), p_cursorPosition, True)
+            Return
+        End If
+
+        Dim text As String = CellTooltipTextProvider?.Invoke(_tipColKey, _rows(_tipRowIndex))
+        Dim tooltipFont As Font = Marit(_cellTooltipOptions.Font)
+        Dim col As KBotDataColumn = _columnIndex(_tipColKey)
+        If String.IsNullOrEmpty(text) Then
+            text = CellTooltipTextFor(_tipColKey, _tipRowIndex)
+            tooltipFont = If(tooltipFont, _probeCellArgs.Font)
+        Else
+            tooltipFont = If(tooltipFont, CellFontFor(col))
+        End If
         If text Is Nothing Then
             CancelCellTooltip()
             Return
         End If
 
-        Dim cellRect As Rectangle = CellRectangle(_tipColKey, _tipRowIndex)
-        If cellRect.IsEmpty Then
-            CancelCellTooltip()
-            Return
-        End If
-
-        Dim col As KBotDataColumn = _columnIndex(_tipColKey)
-        ' Fontul etichetei: cel fixat pe opțiuni (mărit, ca orice font ținut de noi), altfel chiar
-        ' fontul CELULEI — care a trecut deja prin CellFontFor, deci e mărit la rândul lui.
-        Dim font As Font = If(Marit(_cellTooltipOptions.Font), If(_probeCellArgs.Font, Me.Font))
+        tooltipFont = If(tooltipFont, Me.Font)
 
         Dim bounds As Rectangle
         Dim textRect As Rectangle
         If _cellTooltipOptions.OverlayCell Then
-            MeasureOverlayTooltip(text, font, col, cellRect, bounds, textRect)
+            MeasureOverlayTooltip(text, tooltipFont, col, cellRect, bounds, textRect)
         Else
-            MeasureBalloonTooltip(text, font, cellRect, bounds, textRect)
+            MeasureBalloonTooltip(text, tooltipFont, cellRect, bounds, textRect)
         End If
 
-        If _tipWindow Is Nothing Then _tipWindow = New KBotCellTooltipWindow()
-        _tipWindow.SetContent(text, font, TooltipForeColor(), TooltipBackColor(),
-                              TooltipBorderColor(), _cellTooltipOptions.CornerRadius, textRect)
-        _tipWindow.Bounds = bounds
-        If Not _tipWindow.Visible Then _tipWindow.Show()
+        PrepareCellTip(tooltipFont).ShowCellTip(Me, text, bounds, textRect)
     End Sub
 
-    Private Function ShowCellTooltipTable() As Boolean
-        Dim k_provider = CellTooltipTableProvider
-        If k_provider Is Nothing OrElse _tipRowIndex < 0 OrElse _tipRowIndex >= _rows.Count Then Return False
-        Dim k_cursor As Point = Cursor.Position
-        If Not CellRectangle(_tipColKey, _tipRowIndex).Contains(PointToClient(k_cursor)) Then Return False
-        Dim k_table As String = k_provider(_tipColKey, _rows(_tipRowIndex))
-        If String.IsNullOrEmpty(k_table) Then Return False
-
-        If _tableTipWindow Is Nothing Then _tableTipWindow = New AdvancedTreeControl.TooltipPopup() With {.ScrollableTable = True}
-        _tableTipWindow.TT_BackColor = TooltipBackColor()
-        _tableTipWindow.TT_ForeColor = TooltipForeColor()
-        _tableTipWindow.ShowTooltip(k_table, Font, k_cursor, 0)
-        Return True
+    Private Function PrepareCellTip(p_font As Font) As KBotToolTip
+        If _cellTip Is Nothing Then _cellTip = New KBotToolTip() With {.AutoPopDelay = 0}
+        _cellTip.Style.BackColor = TooltipBackColor()
+        _cellTip.Style.ForeColor = TooltipForeColor()
+        _cellTip.Style.BorderColor = TooltipBorderColor()
+        _cellTip.Style.CornerRadius = _cellTooltipOptions.CornerRadius
+        _cellTip.Style.Font = p_font
+        _cellTip.Style.MaxWidth = _cellTooltipOptions.MaxWidth
+        Return _cellTip
     End Function
 
-    Protected Overrides Sub OnVisibleChanged(e As EventArgs)
-        MyBase.OnVisibleChanged(e)
-        If Not Visible AndAlso CellTooltipTableProvider IsNot Nothing Then CancelCellTooltip()
+    Protected Overrides Sub OnVisibleChanged(p_e As EventArgs)
+        MyBase.OnVisibleChanged(p_e)
+        If Not Visible Then CancelCellTooltip()
     End Sub
 
     ''' <summary>
@@ -220,53 +227,53 @@ Partial Class KBotDataView
     ''' eticheta nu pare o fereastră pusă alături, ci celula lățită cât ar fi trebuit să fie de la
     ''' început. De aceea marginile și alinierea sunt ale CELULEI, nu ale unui balon.</para>
     ''' </summary>
-    Private Sub MeasureOverlayTooltip(text As String, font As Font, col As KBotDataColumn,
-                                      cellRect As Rectangle,
-                                      ByRef bounds As Rectangle, ByRef textRect As Rectangle)
-        Dim padS As Integer = ScaleDpi(col.CellPadding.Left)
-        Dim padD As Integer = ScaleDpi(col.CellPadding.Right)
+    Private Sub MeasureOverlayTooltip(p_text As String, p_font As Font, p_col As KBotDataColumn,
+                                      p_cellRect As Rectangle,
+                                      ByRef p_bounds As Rectangle, ByRef p_textRect As Rectangle)
+        Dim padS As Integer = ScaleDpi(p_col.CellPadding.Left)
+        Dim padD As Integer = ScaleDpi(p_col.CellPadding.Right)
         ' Margine de respirație pe verticală DOAR când eticheta crește peste înălțimea rândului:
         ' cât timp e de un rând, ea trebuie să fie exact celula, deci nu se umflă cu nimic.
         Dim padY As Integer = ScaleDpi(3)
 
         ' Colțul stânga-sus e al celulei; o coloană derulată pe jumătate sub banda înghețată nu
         ' are voie să împingă eticheta în afara grilei.
-        Dim stanga As Integer = Math.Max(0, cellRect.Left)
+        Dim stanga As Integer = Math.Max(0, p_cellRect.Left)
         ' Banda de care dispune: până la marginea din dreapta a zonei utile (fără bara verticală).
         ' MaxWidth nu se aplică aici — peste celulă, marginea grilei ESTE limita.
-        Dim latimeMax As Integer = Math.Max(cellRect.Width, ViewportWidth() - stanga)
+        Dim latimeMax As Integer = Math.Max(p_cellRect.Width, ViewportWidth() - stanga)
         Dim latTextMax As Integer = Math.Max(ScaleDpi(20), latimeMax - padS - padD)
 
         Dim masura As Size
         Dim latime As Integer
         Dim inaltime As Integer
-        Dim latSimpla As Integer = MeasureText(text, font)
+        Dim latSimpla As Integer = MeasureText(p_text, p_font)
         If latSimpla <= latTextMax Then
             ' Încape pe un rând în banda rămasă: eticheta e chiar celula, lățită cât trebuie.
-            masura = New Size(latSimpla, TextRenderer.MeasureText(text, font).Height)
-            latime = Math.Min(latimeMax, Math.Max(cellRect.Width, latSimpla + padS + padD))
-            inaltime = cellRect.Height
+            masura = New Size(latSimpla, TextRenderer.MeasureText(p_text, p_font).Height)
+            latime = Math.Min(latimeMax, Math.Max(p_cellRect.Width, latSimpla + padS + padD))
+            inaltime = p_cellRect.Height
         Else
             ' Nu încape nici așa: se ia toată banda și textul coboară pe rânduri noi.
-            masura = TextRenderer.MeasureText(text, font,
+            masura = TextRenderer.MeasureText(p_text, p_font,
                                               New Size(latTextMax, Integer.MaxValue),
                                               TextFormatFlags.WordBreak)
             latime = latimeMax
-            inaltime = Math.Max(cellRect.Height, masura.Height + 2 * padY)
+            inaltime = Math.Max(p_cellRect.Height, masura.Height + 2 * padY)
         End If
 
         ' Textul, centrat pe verticală în ce a ieșit: un rând cade fix peste rândul celulei, iar
         ' unul rupt pornește de sus, ca dintr-o celulă mai înaltă.
         Dim sus As Integer = Math.Max(0, (inaltime - masura.Height) \ 2)
-        textRect = New Rectangle(padS, sus, Math.Max(0, latime - padS - padD), masura.Height)
+        p_textRect = New Rectangle(padS, sus, Math.Max(0, latime - padS - padD), masura.Height)
 
-        Dim ancora As Point = PointToScreen(New Point(stanga, cellRect.Top))
+        Dim ancora As Point = PointToScreen(New Point(stanga, p_cellRect.Top))
         Dim zona As Rectangle = Screen.FromControl(Me).WorkingArea
         Dim x As Integer = Math.Max(zona.Left, Math.Min(ancora.X, zona.Right - latime))
         ' Singura abatere de la «exact peste celulă»: un text crescut care ar ieși sub marginea
         ' ecranului se urcă atât cât să rămână citibil — o etichetă pe jumătate afară nu ajută.
         Dim y As Integer = Math.Max(zona.Top, Math.Min(ancora.Y, zona.Bottom - inaltime))
-        bounds = New Rectangle(x, y, latime, inaltime)
+        p_bounds = New Rectangle(x, y, latime, inaltime)
     End Sub
 
     ''' <summary>
@@ -274,26 +281,25 @@ Partial Class KBotDataView
     ''' celulă, aliniat la stânga ei, lat cel mult cât <c>MaxWidth</c>; dacă n-are loc dedesubt,
     ''' deasupra.
     ''' </summary>
-    Private Sub MeasureBalloonTooltip(text As String, font As Font, cellRect As Rectangle,
-                                      ByRef bounds As Rectangle, ByRef textRect As Rectangle)
-        Dim maxTextW As Integer = Math.Max(40, _cellTooltipOptions.MaxWidth - 2 * KBotCellTooltipWindow.PaddingSize.Width)
-        Dim masura As Size = TextRenderer.MeasureText(text, font,
+    Private Sub MeasureBalloonTooltip(p_text As String, p_font As Font, p_cellRect As Rectangle,
+                                      ByRef p_bounds As Rectangle, ByRef p_textRect As Rectangle)
+        Dim maxTextW As Integer = Math.Max(40, _cellTooltipOptions.MaxWidth - 2 * TooltipBalloonPadding.Width)
+        Dim masura As Size = TextRenderer.MeasureText(p_text, p_font,
                                                       New Size(maxTextW, Integer.MaxValue),
                                                       TextFormatFlags.WordBreak)
-        Dim latime As Integer = masura.Width + 2 * KBotCellTooltipWindow.PaddingSize.Width
-        Dim inaltime As Integer = masura.Height + 2 * KBotCellTooltipWindow.PaddingSize.Height
-        ' Dreptunghi gol = fereastra își pune singură marginea obișnuită.
-        textRect = Rectangle.Empty
+        Dim latime As Integer = masura.Width + 2 * TooltipBalloonPadding.Width
+        Dim inaltime As Integer = masura.Height + 2 * TooltipBalloonPadding.Height
+        p_textRect = New Rectangle(TooltipBalloonPadding.Width, TooltipBalloonPadding.Height, masura.Width, masura.Height)
 
-        Dim ancora As Point = PointToScreen(New Point(cellRect.Left, cellRect.Bottom + 1))
+        Dim ancora As Point = PointToScreen(New Point(p_cellRect.Left, p_cellRect.Bottom + 1))
         Dim zona As Rectangle = Screen.FromControl(Me).WorkingArea
         Dim x As Integer = Math.Max(zona.Left, Math.Min(ancora.X, zona.Right - latime))
         Dim y As Integer = ancora.Y
         If y + inaltime > zona.Bottom Then
-            y = PointToScreen(New Point(cellRect.Left, cellRect.Top)).Y - inaltime - 1
+            y = PointToScreen(New Point(p_cellRect.Left, p_cellRect.Top)).Y - inaltime - 1
         End If
         y = Math.Max(zona.Top, Math.Min(y, zona.Bottom - inaltime))
-        bounds = New Rectangle(x, y, latime, inaltime)
+        p_bounds = New Rectangle(x, y, latime, inaltime)
     End Sub
 
     ''' <summary>
@@ -305,8 +311,7 @@ Partial Class KBotDataView
             _tipTimer?.Stop()
             _tipRowIndex = -1
             _tipColKey = Nothing
-            If _tipWindow IsNot Nothing AndAlso _tipWindow.Visible Then _tipWindow.Hide()
-            If _tableTipWindow IsNot Nothing AndAlso _tableTipWindow.Visible Then _tableTipWindow.Hide()
+            _cellTip?.HideNow()
         Catch ex As Exception
             GlobalErrorLog.Write("KBotDataView.CancelCellTooltip", ex)
         End Try
@@ -319,10 +324,8 @@ Partial Class KBotDataView
             _tipTimer.Dispose()
             _tipTimer = Nothing
         End If
-        _tipWindow?.Dispose()
-        _tipWindow = Nothing
-        _tableTipWindow?.Dispose()
-        _tableTipWindow = Nothing
+        _cellTip?.Dispose()
+        _cellTip = Nothing
     End Sub
 
     ' ── Culorile etichetei: din setări dacă operatorul le-a pus, altfel din temă ──

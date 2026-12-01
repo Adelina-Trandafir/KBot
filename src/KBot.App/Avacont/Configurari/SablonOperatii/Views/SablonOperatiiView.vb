@@ -20,11 +20,11 @@ Imports KBot.Theming
 ''' </summary>
 ''' <remarks>
 ''' The edits live in memory (the templates read from the server); «Salveaza» sends only the templates that were changed, the deleted ones by id. The right-hand
-''' side is locked until «Modifica» (menu of an operation) or an «Adauga» unlocks it; «Salveaza» wakes up with it. The server checks the rules and answers with a
+''' side is locked until «Modifica» (menu of an operation) or an «Adauga» unlocks it; «Salveaza» and «Renunta» of the ribbon show with it (AV01-20). The server checks the rules and answers with a
 ''' Romanian message (the partner on one side only, the flags, at least one line ...).
 ''' </remarks>
 Public Class SablonOperatiiView
-    Implements IThemedControl, ISablonPagina
+    Implements IThemedControl, ISablonRibbonPage
 
     Private Const KeyAdd As String = "A|"
     Private Const PartNone As String = "(fără partener)"
@@ -73,6 +73,7 @@ Public Class SablonOperatiiView
     Private _gate As ReauthGate = ReauthGate.Direct
     Private _session As SessionContext
     ' Slice AV01-18: the subunit in force when the (modal) window opened, and its sector+source. As in Access, a template belongs to ONE subunit: only its templates show.
+    ' Slice AV04-01: the sector+source of a template is the one of its subunit; a journal has none, so every journal can be chosen.
     Private _idSubunitate As Integer?
     Private _subunitSs As String = String.Empty
     Private _tip As String = "M"
@@ -84,7 +85,6 @@ Public Class SablonOperatiiView
     Private ReadOnly _nodeOf As New Dictionary(Of SablonOperatieInfo, AdvancedTreeControl.TreeItem)()
     ' The classification keys a «+» node adds an operation to (a paragraph «00» node can stand for several chapters).
     Private ReadOnly _addTargets As New Dictionary(Of AdvancedTreeControl.TreeItem, List(Of String))()
-    Private ReadOnly _journalSs As New Dictionary(Of Integer, String)()
     Private ReadOnly _accountCache As New Dictionary(Of String, AccountList)(StringComparer.Ordinal)
     Private ReadOnly _clsfCache As New Dictionary(Of String, ClsfList)(StringComparer.Ordinal)
     Private ReadOnly _clsfById As New Dictionary(Of Integer, SablonClsfInfo)()
@@ -106,7 +106,7 @@ Public Class SablonOperatiiView
     End Sub
 
     ''' <summary>
-    ''' Gives the page its API and the session (the sector+source of the title bar decides which templates show) and reads the templates.
+    ''' Gives the page its API and the session (the subunit in force decides which templates show) and reads the templates.
     ''' The window calls it once, the first time the page is shown.
     ''' </summary>
     ''' <param name="k_tip"><c>M</c> or <c>A</c>.</param>
@@ -217,15 +217,11 @@ Public Class SablonOperatiiView
             _all = k_catalog.Sabloane.Where(Function(k_s) String.Equals(k_s.Tip, _tip, StringComparison.Ordinal)).ToList()
             _changed.Clear()
             _deleted.Clear()
-            _journalSs.Clear()
             _accountCache.Clear()
             _clsfCache.Clear()
             _clsfById.Clear()
             For Each k_c As SablonClsfInfo In k_catalog.ClasificatiiLinii
                 _clsfById(k_c.IdClsf) = k_c
-            Next
-            For Each k_j As JurnalInfo In k_catalog.Jurnale
-                _journalSs(k_j.IdJurnal) = k_j.SursaSector
             Next
             FillStaticCombos()
             _loaded = True
@@ -290,28 +286,24 @@ Public Class SablonOperatiiView
         Return _session.SectorSursa
     End Function
 
-    ' The templates of the subunit in force (nothing is common between subunits), in the sector+source of the title bar.
+    ' The sector+source the operations of this page work in: the subunit's; without a subunit, the title bar's (Nothing = every one).
+    Private Function SubunitSource() As String
+        Return If(_subunitSs.Length > 0, _subunitSs, SsFilter())
+    End Function
+
+    ' The templates of the subunit in force (nothing is common between subunits).
     Private Function ShownTemplates() As IEnumerable(Of SablonOperatieInfo)
-        Dim k_ss As String = SsFilter()
-        Dim k_list As IEnumerable(Of SablonOperatieInfo) = _all
-        If _idSubunitate.HasValue Then k_list = k_list.Where(Function(k_s) k_s.IdSubunitate = _idSubunitate.Value)
-        If k_ss Is Nothing Then Return k_list
-        Return k_list.Where(Function(k_s) IsInSs(k_s.IdJurnal, k_ss))
+        If Not _idSubunitate.HasValue Then Return _all
+        Return _all.Where(Function(k_s) k_s.IdSubunitate = _idSubunitate.Value)
     End Function
 
-    Private Function IsInSs(k_idJurnal As Integer, k_ss As String) As Boolean
-        Dim k_value As String = Nothing
-        Return _journalSs.TryGetValue(k_idJurnal, k_value) AndAlso String.Equals(k_value, k_ss, StringComparison.Ordinal)
-    End Function
-
-    ' The journals of the combo: the ones of the title bar's sector+source (all of them on «Toate», each with its sector+source in front).
+    ' The journals of the combo: every journal.
     Private Sub FillJournals()
-        Dim k_ss As String = SsFilter()
-        _shownJournals = _catalog.Jurnale.Where(Function(k_j) k_ss Is Nothing OrElse String.Equals(k_j.SursaSector, k_ss, StringComparison.Ordinal)).ToList()
+        _shownJournals = _catalog.Jurnale.ToList()
         cmbJurnal.BeginUpdate()
         cmbJurnal.Items.Clear()
         For Each k_j As JurnalInfo In _shownJournals
-            cmbJurnal.Items.Add(If(k_ss Is Nothing, $"{k_j.SursaSector} {k_j.Cod}", k_j.Cod))
+            cmbJurnal.Items.Add(k_j.Cod)
         Next
         cmbJurnal.EndUpdate()
     End Sub
@@ -356,7 +348,7 @@ Public Class SablonOperatiiView
     ' an operation hangs under it.
     Private Sub BuildTreeM()
         Dim k_folder As Image = My.Resources.Resources.folder_open
-        Dim k_ss As String = SsFilter()
+        Dim k_ss As String = SubunitSource()
         Dim k_forms As New Dictionary(Of String, List(Of String))(StringComparer.Ordinal)
         For Each k_c As SablonClasificatieInfo In _catalog.Clasificatii
             If k_ss IsNot Nothing AndAlso Not String.Equals(k_c.SursaSector, k_ss, StringComparison.Ordinal) Then Continue For
@@ -512,20 +504,7 @@ Public Class SablonOperatiiView
                 ShowOperationMenu(k_template)
                 Return
             End If
-            Dim k_keys As List(Of String) = Nothing
-            If Not _addTargets.TryGetValue(k_node, k_keys) OrElse k_keys.Count = 0 Then Return
-            If k_keys.Count = 1 Then
-                AddTemplate(k_keys(0))
-                Return
-            End If
-            ' One node stands for several chapters: the operator says which classification gets the operation.
-            Dim k_rows As New List(Of CustomPopupItem)()
-            For Each k_key As String In k_keys
-                k_rows.Add(New CustomPopupItem(MenuPickPrefix & k_key, Escape(k_key).Replace("&", "&&")))
-            Next
-            Dim k_menu As New CustomPopup(k_rows)
-            AddHandler k_menu.ItemClicked, AddressOf PickMenu_ItemClicked
-            k_menu.ShowAtCursor(tree)
+            AddUnderNode(k_node)
         Catch ex As Exception
             GlobalErrorLog.Write("SablonOperatiiView.Tree_RightIconClicked", ex)
         End Try
@@ -596,7 +575,7 @@ Public Class SablonOperatiiView
     ' A new template under the classification k_cheie (empty for type A) with one line per form the classification has; the right-hand side opens for typing.
     Private Sub AddTemplate(k_cheie As String)
         If _shownJournals.Count = 0 Then
-            KBotMessage.Show(Me, "Nu există niciun jurnal pentru această sursă: adăugați mai întâi un jurnal.",
+            KBotMessage.Show(Me, "Nu există niciun jurnal: adăugați mai întâi un jurnal.",
                              "Șabloane de operații", MessageBoxButtons.OK, MessageBoxIcon.Information)
             Return
         End If
@@ -609,7 +588,7 @@ Public Class SablonOperatiiView
         Dim k_new As New SablonOperatieInfo() With {
             .Tip = _tip, .Fel = If(k_isM, "E", "A"), .IdJurnal = _shownJournals(0).IdJurnal, .IdSubunitate = _idSubunitate.Value,
             .Cheie = If(k_isM, k_cheie, String.Empty)}
-        Dim k_forms As List(Of String) = If(k_isM, FormsOf(k_cheie, SsFilter()), New List(Of String)())
+        Dim k_forms As List(Of String) = If(k_isM, FormsOf(k_cheie, SubunitSource()), New List(Of String)())
         If k_forms.Count = 0 Then k_forms.Add(String.Empty)
         For Each k_f As String In k_forms
             k_new.Linii.Add(New SablonLinieInfo() With {.Forma = k_f})
@@ -634,6 +613,7 @@ Public Class SablonOperatiiView
     End Function
 
     Private Sub DeleteTemplate(k_template As SablonOperatieInfo)
+        If RefuseUsedTemplate(k_template) Then Return
         If KBotMessage.Show(Me, $"Ștergeți operația «{CaptionOf(k_template)}»?", "Șabloane de operații",
                             MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) <> DialogResult.Yes Then Return
         If k_template.IdSablon > 0 Then _deleted.Add(k_template.IdSablon)
@@ -671,7 +651,7 @@ Public Class SablonOperatiiView
         SetEditing(False)
     End Sub
 
-    ' The right-hand side is open for typing only after «Modifica» / «Adauga»; «Salveaza» wakes up with it.
+    ' The right-hand side is open for typing only after «Modifica» / «Adauga»; «Salveaza» and «Renunta» show with it.
     Private Sub SetEditing(k_value As Boolean)
         Dim k_was As Boolean = _editing
         _editing = k_value AndAlso _current IsNot Nothing
@@ -695,7 +675,7 @@ Public Class SablonOperatiiView
     Private Function AddMissingForms() As Boolean
         If _current Is Nothing OrElse String.IsNullOrEmpty(_current.Cheie) Then Return False
         Dim k_added As Boolean = False
-        For Each k_form As String In FormsOf(_current.Cheie, CurrentSs())
+        For Each k_form As String In FormsOf(_current.Cheie, SubunitSource())
             If _current.Linii.Any(Function(k_l) String.Equals(k_l.Forma, k_form, StringComparison.Ordinal)) Then Continue For
             _current.Linii.Add(New SablonLinieInfo() With {.Forma = k_form})
             k_added = True
@@ -772,13 +752,6 @@ Public Class SablonOperatiiView
 
     ' ── Accounts and classifications of a line ──────────────────────────────────
 
-    ' The sector+source the lists of the line come from: the one of the journal of the operation, else the one of the title bar; Nothing = every source.
-    Private Function CurrentSs() As String
-        Dim k_ss As String = Nothing
-        If _current IsNot Nothing AndAlso _journalSs.TryGetValue(_current.IdJurnal, k_ss) AndAlso Not String.IsNullOrEmpty(k_ss) Then Return k_ss
-        Return SsFilter()
-    End Function
-
     ' The functional (chapter + form) and economic (article + paragraph) part of the classification of a line; empty when it is not known.
     ' Type M: the key of the operation with the form of the line (65.01.04.02.57.02.02 -> 650402 + 570202). Type A: the classification chosen on the line.
     Private Sub ClassOfLine(k_line As SablonLinieInfo, ByRef k_clsfF As String, ByRef k_clsfE As String)
@@ -806,7 +779,7 @@ Public Class SablonOperatiiView
         Dim k_clsfF As String = Nothing
         Dim k_clsfE As String = Nothing
         ClassOfLine(k_line, k_clsfF, k_clsfE)
-        Return AccountsFor(CurrentSs(), k_clsfF, k_clsfE)
+        Return AccountsFor(SubunitSource(), k_clsfF, k_clsfE)
     End Function
 
     ' The accounts of the chart of accounts a line may use, from the unit's chart (every subunit) in the sector+source of the operation:
@@ -889,7 +862,7 @@ Public Class SablonOperatiiView
                 Case ColContD, ColContC
                     e.Items = AccountsFor(LineOfRow(e.RowIndex)).Items
                 Case ColClsf
-                    e.Items = ClsfListFor(CurrentSs()).Items
+                    e.Items = ClsfListFor(SubunitSource()).Items
             End Select
         Catch ex As Exception
             GlobalErrorLog.Write("SablonOperatiiView.GridLinii_ComboItemsRequested", ex)
@@ -907,7 +880,7 @@ Public Class SablonOperatiiView
 
     ' The partner a combo cell holds; False = not on the list.
     Private Function TryPartnerOf(k_text As String, ByRef k_mode As String, ByRef k_id As Integer) As Boolean
-        k_mode = SablonOperatiiModuri.Nimic
+        k_mode = Nothing
         k_id = 0
         If String.IsNullOrWhiteSpace(k_text) OrElse String.Equals(k_text, PartNone, StringComparison.OrdinalIgnoreCase) Then Return True
         If String.Equals(k_text, PartOperation, StringComparison.OrdinalIgnoreCase) Then
@@ -1049,7 +1022,7 @@ Public Class SablonOperatiiView
                         e.ProposedValue = String.Empty
                     Else
                         Dim k_clsf As SablonClsfInfo = Nothing
-                        If Not ClsfListFor(CurrentSs()).ByText.TryGetValue(k_text, k_clsf) Then
+                        If Not ClsfListFor(SubunitSource()).ByText.TryGetValue(k_text, k_clsf) Then
                             e.Cancel = True
                             SetStatus($"Clasificația «{k_text}» nu există pentru această sursă.")
                             Return
@@ -1152,7 +1125,7 @@ Public Class SablonOperatiiView
     Private Sub ApplyClassification(k_line As SablonLinieInfo, k_row As KBotDataRow)
         Dim k_text As String = Convert.ToString(k_row(ColClsf), CultureInfo.CurrentCulture)?.Trim()
         Dim k_clsf As SablonClsfInfo = Nothing
-        k_line.IdClsf = If(Not String.IsNullOrEmpty(k_text) AndAlso ClsfListFor(CurrentSs()).ByText.TryGetValue(k_text, k_clsf), k_clsf.IdClsf, 0)
+        k_line.IdClsf = If(Not String.IsNullOrEmpty(k_text) AndAlso ClsfListFor(SubunitSource()).ByText.TryGetValue(k_text, k_clsf), k_clsf.IdClsf, 0)
         Dim k_accounts As AccountList = AccountsFor(k_line)
         Dim k_cleared As Boolean = False
         _filling = True
@@ -1189,7 +1162,7 @@ Public Class SablonOperatiiView
     ' side only, so ticking one side clears the other.
     Private Sub ApplyPartnerTick(k_line As SablonLinieInfo, k_row As KBotDataRow, k_debit As Boolean)
         Dim k_ticked As Boolean = IsTicked(k_row(If(k_debit, ColPartTickD, ColPartTickC)))
-        Dim k_mode As String = If(k_ticked, SablonOperatiiModuri.Operatie, SablonOperatiiModuri.Nimic)
+        Dim k_mode As String = If(k_ticked, SablonOperatiiModuri.Operatie, Nothing)
         If k_debit Then
             k_line.PartDebitMod = k_mode
             k_line.IdPartDebit = 0
@@ -1201,11 +1174,11 @@ Public Class SablonOperatiiView
         _filling = True
         Try
             If k_debit Then
-                k_line.PartCreditMod = SablonOperatiiModuri.Nimic
+                k_line.PartCreditMod = Nothing
                 k_line.IdPartCredit = 0
                 k_row(ColPartTickC) = False
             Else
-                k_line.PartDebitMod = SablonOperatiiModuri.Nimic
+                k_line.PartDebitMod = Nothing
                 k_line.IdPartDebit = 0
                 k_row(ColPartTickD) = False
             End If
@@ -1235,6 +1208,7 @@ Public Class SablonOperatiiView
 
     ' Type A: the line leaves the template. Type M: the line is emptied and keeps its form (the row stays, ready to be filled in again).
     Private Sub DropLine(k_line As SablonLinieInfo, k_rowIndex As Integer)
+        If RefuseUsedLine(k_line) Then Return
         If IsTypeM() Then
             _current.Linii(_current.Linii.IndexOf(k_line)) = New SablonLinieInfo() With {.Forma = k_line.Forma}
         Else
@@ -1280,21 +1254,13 @@ Public Class SablonOperatiiView
 
     ' ── Save ────────────────────────────────────────────────────────────────────
 
-    ' UI boundary.
-    Private Async Sub BtnSalveaza_Click(sender As Object, e As EventArgs) Handles btnSalveaza.Click
-        Try
-            Await SaveAsync().ConfigureAwait(True)
-        Catch ex As Exception
-            GlobalErrorLog.Write("SablonOperatiiView.BtnSalveaza_Click", ex)
-        End Try
-    End Sub
-
     ''' <summary>Writes the changed templates and the deleted ones, then reads the list again. True = saved (or nothing to save). Every failure is shown here.</summary>
     Private Async Function SaveAsync() As Task(Of Boolean)
         Try
             If Not _loaded OrElse _busy Then Return True
             If Not gridLinii.CommitPendingEdit() Then Return False
             Dim k_send As List(Of SablonOperatieInfo) = _changed.Where(Function(k_s) _all.Contains(k_s)).ToList()
+            If Not UsedLinesComplete(k_send) Then Return False
             ' A row needs both accounts to be a line: the others (the forms nobody filled in, half-typed rows) are cancelled.
             For Each k_t As SablonOperatieInfo In k_send
                 k_t.Linii.RemoveAll(AddressOf IsIncompleteLine)
@@ -1382,8 +1348,8 @@ Public Class SablonOperatiiView
     End Sub
 
     Private Sub RefreshButtons()
-        btnSalveaza.Enabled = _loaded AndAlso Not _busy AndAlso (_editing OrElse _changed.Count > 0 OrElse _deleted.Count > 0)
         tree.Enabled = Not _busy
+        RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)   ' the buttons of the page are in the ribbon (AV01-20)
     End Sub
 
     Public Sub ApplyTheme(k_scheme As ThemeScheme) Implements IThemedControl.ApplyTheme
@@ -1399,7 +1365,6 @@ Public Class SablonOperatiiView
                 k_l.ForeColor = k_p.TextDimColor
             Next
             lblStare.ForeColor = k_p.TextDimColor
-            ButtonStyles.ApplyPrimary(btnSalveaza, k_scheme)
             For Each k_pair As KeyValuePair(Of SablonOperatieInfo, AdvancedTreeControl.TreeItem) In _nodeOf
                 ApplyOperationColor(k_pair.Value, k_pair.Key)
             Next

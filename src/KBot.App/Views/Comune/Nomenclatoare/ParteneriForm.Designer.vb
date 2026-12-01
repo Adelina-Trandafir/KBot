@@ -2,7 +2,7 @@ Imports KBot.Controls
 
 <Global.Microsoft.VisualBasic.CompilerServices.DesignerGenerated()>
 Partial Class ParteneriForm
-    Inherits Global.KBot.Theming.KBotShellForm
+    Inherits Global.KBot.Theming.KBotModalForm
 
     <System.Diagnostics.DebuggerNonUserCode()>
     Protected Overrides Sub Dispose(disposing As Boolean)
@@ -18,25 +18,14 @@ Partial Class ParteneriForm
     <System.Diagnostics.DebuggerStepThrough()>
     Private Sub InitializeComponent()
         components = New ComponentModel.Container()
-        Dim KBotDataColumn1 As KBotDataColumn = New KBotDataColumn()
-        Dim KBotDataColumn2 As KBotDataColumn = New KBotDataColumn()
-        Dim KBotDataColumn3 As KBotDataColumn = New KBotDataColumn()
-        Dim KBotDataColumn4 As KBotDataColumn = New KBotDataColumn()
-        Dim KBotDataColumn5 As KBotDataColumn = New KBotDataColumn()
-        Dim KBotDataColumn6 As KBotDataColumn = New KBotDataColumn()
-        Dim KBotDataColumn7 As KBotDataColumn = New KBotDataColumn()
-        Dim KBotDataColumn8 As KBotDataColumn = New KBotDataColumn()
-        Dim KBotDataColumn9 As KBotDataColumn = New KBotDataColumn()
-        Dim KBotDataColumn10 As KBotDataColumn = New KBotDataColumn()
-        Dim KBotDataColumn11 As KBotDataColumn = New KBotDataColumn()
-        Dim KBotDataColumn12 As KBotDataColumn = New KBotDataColumn()
-        Dim KBotDataColumn13 As KBotDataColumn = New KBotDataColumn()
+        Dim KBotNavItem1 As KBotNavItem = New KBotNavItem()
+        Dim KBotNavItem2 As KBotNavItem = New KBotNavItem()
+        Dim KBotNavItem3 As KBotNavItem = New KBotNavItem()
+        Dim KBotNavItem4 As KBotNavItem = New KBotNavItem()
         tips = New KBotToolTip(components)
         txtCod = New KBotTextField()
         txtCodFiscal = New KBotTextField()
         txtAdresa = New KBotTextField()
-        gridCoduri = New KBotDataView()
-        gridSolduri = New KBotDataView()
         tlyMain = New KBotTableLayoutPanel()
         capBar = New KBotCaptionBar()
         pnlCard = New Panel()
@@ -48,21 +37,22 @@ Partial Class ParteneriForm
         lblCodFiscal = New Label()
         lblDenumire = New Label()
         txtDenumire = New KBotTextField()
-        lblIban = New Label()
-        txtIban = New KBotTextField()
-        lblBanca = New Label()
-        txtBanca = New KBotTextField()
         lblAdresa = New Label()
         chkAscuns = New CheckBox()
-        lblCoduri = New Label()
-        lblSolduri = New Label()
-        CType(gridCoduri, ComponentModel.ISupportInitialize).BeginInit()
-        CType(gridSolduri, ComponentModel.ISupportInitialize).BeginInit()
+        lblFurnizor = New Label()
+        navDetalii = New KBotNavList()
+        pnlViews = New Panel()
+        viewConturi = New ParteneriConturiView()
+        viewCoduri = New ParteneriCoduriView()
+        viewSolduri = New ParteneriSolduriView()
+        viewBeneficiari = New ParteneriBeneficiariView()
         tlyMain.SuspendLayout()
         pnlCard.SuspendLayout()
         tlyBody.SuspendLayout()
         tlyLeft.SuspendLayout()
         tlyDetalii.SuspendLayout()
+        pnlViews.SuspendLayout()
+        CType(navDetalii, ComponentModel.ISupportInitialize).BeginInit()
         SuspendLayout()
         ' 
         ' txtCod
@@ -98,188 +88,13 @@ Partial Class ParteneriForm
         txtAdresa.BackColor = Color.Transparent
         txtAdresa.Dock = DockStyle.Fill
         txtAdresa.Font = New Font("Calibri", 10F)
-        txtAdresa.Location = New Point(255, 249)
+        txtAdresa.Location = New Point(255, 151)
         txtAdresa.Margin = New Padding(0, 4, 0, 4)
         txtAdresa.Name = "txtAdresa"
         txtAdresa.Size = New Size(564, 41)
-        txtAdresa.TabIndex = 13
+        txtAdresa.TabIndex = 9
         txtAdresa.TextPadding = New Padding(8, 0, 8, 0)
         tips.SetToolTipText(txtAdresa, "Adresa partenerului; se completează de la ANAF după codul fiscal.")
-        ' 
-        ' gridCoduri
-        ' 
-        gridCoduri.AutoSizeColumnsMode = KBotAutoSizeMode.None
-        gridCoduri.ColumnFillMode = KBotFillMode.FirstColumn
-        KBotDataColumn1.AggregateFormatString = Nothing
-        KBotDataColumn1.FormatString = Nothing
-        KBotDataColumn1.HeaderText = "Clasificație"
-        KBotDataColumn1.HeaderTextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn1.Key = "clasificatie"
-        KBotDataColumn1.OptionGroup = Nothing
-        KBotDataColumn1.ReadOnly = True
-        KBotDataColumn1.Width = 170
-        KBotDataColumn2.AggregateFormatString = Nothing
-        KBotDataColumn2.FormatString = Nothing
-        KBotDataColumn2.HeaderText = "Cont bancar asociat"
-        KBotDataColumn2.HeaderTextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn2.Key = "cont_bancar"
-        KBotDataColumn2.OptionGroup = Nothing
-        KBotDataColumn2.Width = 160
-        KBotDataColumn3.AggregateFormatString = Nothing
-        KBotDataColumn3.FormatString = Nothing
-        KBotDataColumn3.HeaderText = "Cod ang."
-        KBotDataColumn3.HeaderTextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn3.Key = "cod_ang"
-        KBotDataColumn3.OptionGroup = Nothing
-        KBotDataColumn3.Width = 90
-        KBotDataColumn4.AggregateFormatString = Nothing
-        KBotDataColumn4.FormatString = Nothing
-        KBotDataColumn4.HeaderText = "Cod ind."
-        KBotDataColumn4.HeaderTextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn4.Key = "cod_ind"
-        KBotDataColumn4.OptionGroup = Nothing
-        KBotDataColumn4.Width = 90
-        KBotDataColumn5.AggregateFormatString = Nothing
-        KBotDataColumn5.ColumnType = KBotColumnType.Button
-        KBotDataColumn5.ButtonKind = KBotButtonKind.Delete
-        KBotDataColumn5.FormatString = Nothing
-        KBotDataColumn5.HeaderText = ""
-        KBotDataColumn5.HeaderTextAlign = ContentAlignment.MiddleLeft
-        KBotDataColumn5.Key = "sterge"
-        KBotDataColumn5.MinWidth = 34
-        KBotDataColumn5.OptionGroup = Nothing
-        KBotDataColumn5.Resizable = False
-        KBotDataColumn5.Width = 34
-        KBotDataColumn6.AggregateFormatString = Nothing
-        KBotDataColumn6.FormatString = Nothing
-        KBotDataColumn6.HeaderText = "Id"
-        KBotDataColumn6.HeaderTextAlign = ContentAlignment.MiddleLeft
-        KBotDataColumn6.Key = "id"
-        KBotDataColumn6.OptionGroup = Nothing
-        KBotDataColumn6.ReadOnly = True
-        KBotDataColumn6.Visible = KBotColumnVisibility.Hidden
-        KBotDataColumn7.AggregateFormatString = Nothing
-        KBotDataColumn7.FormatString = Nothing
-        KBotDataColumn7.HeaderText = "Id legătură"
-        KBotDataColumn7.HeaderTextAlign = ContentAlignment.MiddleLeft
-        KBotDataColumn7.Key = "id_leg"
-        KBotDataColumn7.OptionGroup = Nothing
-        KBotDataColumn7.ReadOnly = True
-        KBotDataColumn7.Visible = KBotColumnVisibility.Hidden
-        gridCoduri.Columns.Add(KBotDataColumn1)
-        gridCoduri.Columns.Add(KBotDataColumn2)
-        gridCoduri.Columns.Add(KBotDataColumn3)
-        gridCoduri.Columns.Add(KBotDataColumn4)
-        gridCoduri.Columns.Add(KBotDataColumn5)
-        gridCoduri.Columns.Add(KBotDataColumn6)
-        gridCoduri.Columns.Add(KBotDataColumn7)
-        tlyDetalii.SetColumnSpan(gridCoduri, 2)
-        gridCoduri.Dock = DockStyle.Fill
-        gridCoduri.EnterKeyMode = KBotEnterKeyMode.NextEditableCell
-        gridCoduri.Location = New Point(0, 360)
-        gridCoduri.Margin = New Padding(0, 6, 0, 0)
-        gridCoduri.Name = "gridCoduri"
-        gridCoduri.RowHeight = 24
-        gridCoduri.Size = New Size(819, 314)
-        gridCoduri.TabIndex = 16
-        tips.SetToolTipText(gridCoduri, "Apăsați Insert în tabel pentru a adăuga un cod de angajament.")
-        ' 
-        ' lblSolduri
-        ' 
-        tlyDetalii.SetColumnSpan(lblSolduri, 2)
-        lblSolduri.Dock = DockStyle.Fill
-        lblSolduri.Font = New Font("Segoe UI", 10F, FontStyle.Bold)
-        lblSolduri.Location = New Point(0, 0)
-        lblSolduri.Margin = New Padding(0)
-        lblSolduri.Name = "lblSolduri"
-        lblSolduri.Size = New Size(819, 30)
-        lblSolduri.TabIndex = 17
-        lblSolduri.Text = "Solduri inițiale"
-        lblSolduri.TextAlign = ContentAlignment.BottomLeft
-        ' 
-        ' gridSolduri
-        ' 
-        gridSolduri.AutoSizeColumnsMode = KBotAutoSizeMode.None
-        gridSolduri.ColumnFillMode = KBotFillMode.FirstColumn
-        KBotDataColumn8.AggregateFormatString = Nothing
-        KBotDataColumn8.ColumnType = KBotColumnType.Combo
-        KBotDataColumn8.CommitOnSelect = True
-        KBotDataColumn8.FormatString = Nothing
-        KBotDataColumn8.HeaderText = "Cont"
-        KBotDataColumn8.HeaderTextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn8.Key = "cont"
-        KBotDataColumn8.OptionGroup = Nothing
-        KBotDataColumn8.Width = 300
-        KBotDataColumn9.AggregateFormatString = Nothing
-        KBotDataColumn9.DecimalPlaces = 2
-        KBotDataColumn9.Format = KBotFormat.Standard
-        KBotDataColumn9.FormatString = Nothing
-        KBotDataColumn9.HeaderText = "S.I. Debitor"
-        KBotDataColumn9.HeaderTextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn9.Key = "sid"
-        KBotDataColumn9.OptionGroup = Nothing
-        KBotDataColumn9.TextAlign = ContentAlignment.MiddleRight
-        KBotDataColumn9.ValueType = KBotValueType.Number
-        KBotDataColumn9.Width = 110
-        KBotDataColumn10.AggregateFormatString = Nothing
-        KBotDataColumn10.DecimalPlaces = 2
-        KBotDataColumn10.Format = KBotFormat.Standard
-        KBotDataColumn10.FormatString = Nothing
-        KBotDataColumn10.HeaderText = "S.I. Creditor"
-        KBotDataColumn10.HeaderTextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn10.Key = "sic"
-        KBotDataColumn10.OptionGroup = Nothing
-        KBotDataColumn10.TextAlign = ContentAlignment.MiddleRight
-        KBotDataColumn10.ValueType = KBotValueType.Number
-        KBotDataColumn10.Width = 110
-        KBotDataColumn11.AggregateFormatString = Nothing
-        KBotDataColumn11.DecimalPlaces = 2
-        KBotDataColumn11.Format = KBotFormat.Standard
-        KBotDataColumn11.FormatString = Nothing
-        KBotDataColumn11.HeaderText = "R.P. Debitor"
-        KBotDataColumn11.HeaderTextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn11.Key = "rpd"
-        KBotDataColumn11.OptionGroup = Nothing
-        KBotDataColumn11.TextAlign = ContentAlignment.MiddleRight
-        KBotDataColumn11.ValueType = KBotValueType.Number
-        KBotDataColumn11.Width = 110
-        KBotDataColumn12.AggregateFormatString = Nothing
-        KBotDataColumn12.DecimalPlaces = 2
-        KBotDataColumn12.Format = KBotFormat.Standard
-        KBotDataColumn12.FormatString = Nothing
-        KBotDataColumn12.HeaderText = "R.P. Creditor"
-        KBotDataColumn12.HeaderTextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn12.Key = "rpc"
-        KBotDataColumn12.OptionGroup = Nothing
-        KBotDataColumn12.TextAlign = ContentAlignment.MiddleRight
-        KBotDataColumn12.ValueType = KBotValueType.Number
-        KBotDataColumn12.Width = 110
-        KBotDataColumn13.AggregateFormatString = Nothing
-        KBotDataColumn13.ColumnType = KBotColumnType.Button
-        KBotDataColumn13.ButtonKind = KBotButtonKind.Delete
-        KBotDataColumn13.FormatString = Nothing
-        KBotDataColumn13.HeaderText = ""
-        KBotDataColumn13.HeaderTextAlign = ContentAlignment.MiddleLeft
-        KBotDataColumn13.Key = "sterge"
-        KBotDataColumn13.MinWidth = 34
-        KBotDataColumn13.OptionGroup = Nothing
-        KBotDataColumn13.Resizable = False
-        KBotDataColumn13.Width = 34
-        gridSolduri.Columns.Add(KBotDataColumn8)
-        gridSolduri.Columns.Add(KBotDataColumn9)
-        gridSolduri.Columns.Add(KBotDataColumn10)
-        gridSolduri.Columns.Add(KBotDataColumn11)
-        gridSolduri.Columns.Add(KBotDataColumn12)
-        gridSolduri.Columns.Add(KBotDataColumn13)
-        tlyDetalii.SetColumnSpan(gridSolduri, 2)
-        gridSolduri.Dock = DockStyle.Fill
-        gridSolduri.EnterKeyMode = KBotEnterKeyMode.NextEditableCell
-        gridSolduri.Location = New Point(0, 0)
-        gridSolduri.Margin = New Padding(0, 6, 0, 0)
-        gridSolduri.Name = "gridSolduri"
-        gridSolduri.RowHeight = 24
-        gridSolduri.Size = New Size(819, 150)
-        gridSolduri.TabIndex = 18
         ' 
         ' tlyMain
         ' 
@@ -288,13 +103,13 @@ Partial Class ParteneriForm
         tlyMain.Controls.Add(capBar, 0, 0)
         tlyMain.Controls.Add(pnlCard, 0, 1)
         tlyMain.Dock = DockStyle.Fill
-        tlyMain.Location = New Point(2, 2)
+        tlyMain.Location = New Point(3, 3)
         tlyMain.Margin = New Padding(0)
         tlyMain.Name = "tlyMain"
         tlyMain.RowCount = 2
         tlyMain.RowStyles.Add(New RowStyle())
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyMain.Size = New Size(1436, 836)
+        tlyMain.Size = New Size(1894, 994)
         tlyMain.TabIndex = 0
         ' 
         ' capBar
@@ -308,7 +123,7 @@ Partial Class ParteneriForm
         capBar.OptionButtonPadding = 0
         capBar.ShowMaximize = True
         capBar.ShowTextScaleSlider = False
-        capBar.Size = New Size(1436, 66)
+        capBar.Size = New Size(1894, 66)
         capBar.TabIndex = 0
         capBar.TabStop = False
         capBar.Text = "K-BOT — Adăugare / editare parteneri"
@@ -321,7 +136,7 @@ Partial Class ParteneriForm
         pnlCard.Margin = New Padding(0)
         pnlCard.Name = "pnlCard"
         pnlCard.Padding = New Padding(12, 9, 12, 9)
-        pnlCard.Size = New Size(1436, 770)
+        pnlCard.Size = New Size(1894, 928)
         pnlCard.TabIndex = 1
         pnlCard.Tag = "Card"
         ' 
@@ -338,7 +153,7 @@ Partial Class ParteneriForm
         tlyBody.Name = "tlyBody"
         tlyBody.RowCount = 1
         tlyBody.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyBody.Size = New Size(1412, 752)
+        tlyBody.Size = New Size(1870, 910)
         tlyBody.TabIndex = 0
         ' 
         ' tlyLeft
@@ -363,7 +178,7 @@ Partial Class ParteneriForm
         tree.HeaderIconSize = New Size(18, 18)
         tree.HeaderLeftIcon = My.Resources.Resources.folder_open
         tree.HeaderRightIcon = My.Resources.Resources.settings__1_
-        tree.HeaderRightIconTooltip = "Opțiunile listei:" & vbLf & "arată partenerii fără activitate, cu sold inițial sau cu angajamente."
+        tree.HeaderRightIconTooltip = "Opțiunile listei:" & vbLf & "arată partenerii fără activitate, cu sold inițial, cu angajamente," & vbLf & "partenerii interni sau beneficiarii de burse."
         tree.HeaderVisible = True
         tree.Location = New Point(0, 0)
         tree.Margin = New Padding(0)
@@ -373,9 +188,9 @@ Partial Class ParteneriForm
         tree.SearchShow = True
         tree.Size = New Size(578, 752)
         tree.TabIndex = 0
-        ' 
+        '
         ' tlyDetalii
-        ' 
+        '
         tlyDetalii.ColumnCount = 2
         tlyDetalii.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 255F))
         tlyDetalii.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
@@ -385,35 +200,88 @@ Partial Class ParteneriForm
         tlyDetalii.Controls.Add(txtCodFiscal, 1, 1)
         tlyDetalii.Controls.Add(lblDenumire, 0, 2)
         tlyDetalii.Controls.Add(txtDenumire, 1, 2)
-        tlyDetalii.Controls.Add(lblIban, 0, 3)
-        tlyDetalii.Controls.Add(txtIban, 1, 3)
-        tlyDetalii.Controls.Add(lblBanca, 0, 4)
-        tlyDetalii.Controls.Add(txtBanca, 1, 4)
-        tlyDetalii.Controls.Add(lblAdresa, 0, 5)
-        tlyDetalii.Controls.Add(txtAdresa, 1, 5)
-        tlyDetalii.Controls.Add(chkAscuns, 1, 6)
-        tlyDetalii.Controls.Add(lblCoduri, 0, 7)
-        tlyDetalii.Controls.Add(gridCoduri, 0, 8)
-        tlyDetalii.Controls.Add(lblSolduri, 0, 9)
-        tlyDetalii.Controls.Add(gridSolduri, 0, 10)
+        tlyDetalii.Controls.Add(lblAdresa, 0, 3)
+        tlyDetalii.Controls.Add(txtAdresa, 1, 3)
+        tlyDetalii.Controls.Add(chkAscuns, 1, 4)
+        tlyDetalii.Controls.Add(lblFurnizor, 0, 5)
+        tlyDetalii.Controls.Add(navDetalii, 0, 6)
+        tlyDetalii.Controls.Add(pnlViews, 0, 7)
         tlyDetalii.Dock = DockStyle.Fill
         tlyDetalii.Location = New Point(593, 0)
         tlyDetalii.Margin = New Padding(0)
         tlyDetalii.Name = "tlyDetalii"
-        tlyDetalii.RowCount = 11
-        tlyDetalii.RowStyles.Add(New RowStyle(SizeType.Percent, 8F))
-        tlyDetalii.RowStyles.Add(New RowStyle(SizeType.Percent, 8F))
-        tlyDetalii.RowStyles.Add(New RowStyle(SizeType.Percent, 8F))
-        tlyDetalii.RowStyles.Add(New RowStyle(SizeType.Percent, 8F))
-        tlyDetalii.RowStyles.Add(New RowStyle(SizeType.Percent, 8F))
-        tlyDetalii.RowStyles.Add(New RowStyle(SizeType.Percent, 8F))
+        tlyDetalii.RowCount = 8
+        tlyDetalii.RowStyles.Add(New RowStyle(SizeType.Absolute, 49F))
+        tlyDetalii.RowStyles.Add(New RowStyle(SizeType.Absolute, 49F))
+        tlyDetalii.RowStyles.Add(New RowStyle(SizeType.Absolute, 49F))
+        tlyDetalii.RowStyles.Add(New RowStyle(SizeType.Absolute, 49F))
         tlyDetalii.RowStyles.Add(New RowStyle(SizeType.Absolute, 30F))
-        tlyDetalii.RowStyles.Add(New RowStyle(SizeType.Absolute, 30F))
-        tlyDetalii.RowStyles.Add(New RowStyle(SizeType.Percent, 26F))
-        tlyDetalii.RowStyles.Add(New RowStyle(SizeType.Absolute, 30F))
-        tlyDetalii.RowStyles.Add(New RowStyle(SizeType.Percent, 26F))
+        tlyDetalii.RowStyles.Add(New RowStyle(SizeType.Absolute, 34F))
+        tlyDetalii.RowStyles.Add(New RowStyle(SizeType.Absolute, 45F))
+        tlyDetalii.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
         tlyDetalii.Size = New Size(819, 752)
         tlyDetalii.TabIndex = 1
+        '
+        ' lblFurnizor
+        '
+        tlyDetalii.SetColumnSpan(lblFurnizor, 2)
+        lblFurnizor.Dock = DockStyle.Fill
+        lblFurnizor.Location = New Point(0, 226)
+        lblFurnizor.Margin = New Padding(0)
+        lblFurnizor.Name = "lblFurnizor"
+        lblFurnizor.Size = New Size(819, 34)
+        lblFurnizor.TabIndex = 11
+        lblFurnizor.TextAlign = ContentAlignment.MiddleLeft
+        '
+        ' navDetalii
+        '
+        tlyDetalii.SetColumnSpan(navDetalii, 2)
+        navDetalii.Dock = DockStyle.Fill
+        navDetalii.FooterBorderVisible = False
+        navDetalii.IconSize = 16
+        navDetalii.ItemCornerRadius = 2
+        navDetalii.ItemPadding = New Padding(3)
+        KBotNavItem1.AutoSize = True
+        KBotNavItem1.Image = My.Resources.Resources.credit_card
+        KBotNavItem1.Key = "conturi"
+        KBotNavItem1.Text = "Conturi"
+        KBotNavItem2.AutoSize = True
+        KBotNavItem2.Image = My.Resources.Resources.table
+        KBotNavItem2.Key = "coduri"
+        KBotNavItem2.Text = "Coduri angajament"
+        KBotNavItem3.AutoSize = True
+        KBotNavItem3.Image = My.Resources.Resources.cells
+        KBotNavItem3.Key = "solduri"
+        KBotNavItem3.Text = "Solduri inițiale"
+        KBotNavItem4.AutoSize = True
+        KBotNavItem4.Image = My.Resources.Resources.folder_open
+        KBotNavItem4.Key = "beneficiari"
+        KBotNavItem4.Text = "Beneficiari"
+        navDetalii.Items.Add(KBotNavItem1)
+        navDetalii.Items.Add(KBotNavItem2)
+        navDetalii.Items.Add(KBotNavItem3)
+        navDetalii.Items.Add(KBotNavItem4)
+        navDetalii.Location = New Point(0, 260)
+        navDetalii.Margin = New Padding(0)
+        navDetalii.Name = "navDetalii"
+        navDetalii.Orientation = KBotNavOrientation.Horizontal
+        navDetalii.SelectedKey = "conturi"
+        navDetalii.Size = New Size(819, 45)
+        navDetalii.TabIndex = 12
+        '
+        ' pnlViews
+        '
+        pnlViews.Controls.Add(viewBeneficiari)
+        pnlViews.Controls.Add(viewSolduri)
+        pnlViews.Controls.Add(viewCoduri)
+        pnlViews.Controls.Add(viewConturi)
+        tlyDetalii.SetColumnSpan(pnlViews, 2)
+        pnlViews.Dock = DockStyle.Fill
+        pnlViews.Location = New Point(0, 305)
+        pnlViews.Margin = New Padding(0)
+        pnlViews.Name = "pnlViews"
+        pnlViews.Size = New Size(819, 447)
+        pnlViews.TabIndex = 13
         ' 
         ' lblCod
         ' 
@@ -460,60 +328,14 @@ Partial Class ParteneriForm
         txtDenumire.TabIndex = 7
         txtDenumire.TextPadding = New Padding(8, 0, 8, 0)
         ' 
-        ' lblIban
-        ' 
-        lblIban.Dock = DockStyle.Fill
-        lblIban.Location = New Point(0, 147)
-        lblIban.Margin = New Padding(0)
-        lblIban.Name = "lblIban"
-        lblIban.Size = New Size(255, 49)
-        lblIban.TabIndex = 8
-        lblIban.Text = "Cont IBAN principal"
-        lblIban.TextAlign = ContentAlignment.MiddleLeft
-        ' 
-        ' txtIban
-        ' 
-        txtIban.BackColor = Color.Transparent
-        txtIban.Dock = DockStyle.Fill
-        txtIban.Font = New Font("Calibri", 10F)
-        txtIban.Location = New Point(255, 151)
-        txtIban.Margin = New Padding(0, 4, 0, 4)
-        txtIban.Name = "txtIban"
-        txtIban.Size = New Size(564, 41)
-        txtIban.TabIndex = 9
-        txtIban.TextPadding = New Padding(8, 0, 8, 0)
-        ' 
-        ' lblBanca
-        ' 
-        lblBanca.Dock = DockStyle.Fill
-        lblBanca.Location = New Point(0, 196)
-        lblBanca.Margin = New Padding(0)
-        lblBanca.Name = "lblBanca"
-        lblBanca.Size = New Size(255, 49)
-        lblBanca.TabIndex = 10
-        lblBanca.Text = "Banca"
-        lblBanca.TextAlign = ContentAlignment.MiddleLeft
-        ' 
-        ' txtBanca
-        ' 
-        txtBanca.BackColor = Color.Transparent
-        txtBanca.Dock = DockStyle.Fill
-        txtBanca.Font = New Font("Calibri", 10F)
-        txtBanca.Location = New Point(255, 200)
-        txtBanca.Margin = New Padding(0, 4, 0, 4)
-        txtBanca.Name = "txtBanca"
-        txtBanca.Size = New Size(564, 41)
-        txtBanca.TabIndex = 11
-        txtBanca.TextPadding = New Padding(8, 0, 8, 0)
-        ' 
         ' lblAdresa
         ' 
         lblAdresa.Dock = DockStyle.Fill
-        lblAdresa.Location = New Point(0, 245)
+        lblAdresa.Location = New Point(0, 147)
         lblAdresa.Margin = New Padding(0)
         lblAdresa.Name = "lblAdresa"
         lblAdresa.Size = New Size(255, 49)
-        lblAdresa.TabIndex = 12
+        lblAdresa.TabIndex = 8
         lblAdresa.Text = "Adresa"
         lblAdresa.TextAlign = ContentAlignment.MiddleLeft
         ' 
@@ -521,49 +343,76 @@ Partial Class ParteneriForm
         ' 
         chkAscuns.AutoSize = True
         chkAscuns.FlatStyle = FlatStyle.Flat
-        chkAscuns.Location = New Point(255, 294)
+        chkAscuns.Location = New Point(255, 196)
         chkAscuns.Margin = New Padding(0)
         chkAscuns.Name = "chkAscuns"
         chkAscuns.Size = New Size(307, 26)
-        chkAscuns.TabIndex = 14
+        chkAscuns.TabIndex = 10
         chkAscuns.Text = "Partener ascuns (nu mai apare în liste)"
-        ' 
-        ' lblCoduri
-        ' 
-        tlyDetalii.SetColumnSpan(lblCoduri, 2)
-        lblCoduri.Dock = DockStyle.Fill
-        lblCoduri.Font = New Font("Segoe UI", 10F, FontStyle.Bold)
-        lblCoduri.Location = New Point(0, 324)
-        lblCoduri.Margin = New Padding(0)
-        lblCoduri.Name = "lblCoduri"
-        lblCoduri.Size = New Size(819, 30)
-        lblCoduri.TabIndex = 15
-        lblCoduri.Text = "Coduri angajament"
-        lblCoduri.TextAlign = ContentAlignment.BottomLeft
+        '
+        ' viewConturi
+        '
+        viewConturi.Dock = DockStyle.Fill
+        viewConturi.Location = New Point(0, 0)
+        viewConturi.Margin = New Padding(0)
+        viewConturi.Name = "viewConturi"
+        viewConturi.Size = New Size(819, 447)
+        viewConturi.TabIndex = 0
+        viewConturi.Visible = True
+        '
+        ' viewCoduri
+        '
+        viewCoduri.Dock = DockStyle.Fill
+        viewCoduri.Location = New Point(0, 0)
+        viewCoduri.Margin = New Padding(0)
+        viewCoduri.Name = "viewCoduri"
+        viewCoduri.Size = New Size(819, 447)
+        viewCoduri.TabIndex = 1
+        viewCoduri.Visible = False
+        '
+        ' viewSolduri
+        '
+        viewSolduri.Dock = DockStyle.Fill
+        viewSolduri.Location = New Point(0, 0)
+        viewSolduri.Margin = New Padding(0)
+        viewSolduri.Name = "viewSolduri"
+        viewSolduri.Size = New Size(819, 447)
+        viewSolduri.TabIndex = 2
+        viewSolduri.Visible = False
+        '
+        ' viewBeneficiari
+        '
+        viewBeneficiari.Dock = DockStyle.Fill
+        viewBeneficiari.Location = New Point(0, 0)
+        viewBeneficiari.Margin = New Padding(0)
+        viewBeneficiari.Name = "viewBeneficiari"
+        viewBeneficiari.Size = New Size(819, 447)
+        viewBeneficiari.TabIndex = 3
+        viewBeneficiari.Visible = False
         ' 
         ' ParteneriForm
         ' 
         AutoFitToTheme = False
         AutoScaleDimensions = New SizeF(144F, 144F)
         AutoScaleMode = AutoScaleMode.Dpi
-        ClientSize = New Size(1440, 840)
+        ClientSize = New Size(1900, 1000)
         Controls.Add(tlyMain)
         FormBorderStyle = FormBorderStyle.None
         KeyPreview = True
         Margin = New Padding(4)
         MinimizeBox = False
-        MinimumSize = New Size(1440, 840)
+        MinimumSize = New Size(1900, 1000)
         Name = "ParteneriForm"
-        Padding = New Padding(2)
+        Padding = New Padding(3, 3, 3, 3)
         ShowInTaskbar = False
-        StartPosition = FormStartPosition.CenterScreen
+        StartPosition = FormStartPosition.CenterParent
         Text = "K-BOT — Adăugare / editare parteneri"
-        CType(gridCoduri, ComponentModel.ISupportInitialize).EndInit()
-        CType(gridSolduri, ComponentModel.ISupportInitialize).EndInit()
         tlyMain.ResumeLayout(False)
         pnlCard.ResumeLayout(False)
         tlyBody.ResumeLayout(False)
         tlyLeft.ResumeLayout(False)
+        pnlViews.ResumeLayout(False)
+        CType(navDetalii, ComponentModel.ISupportInitialize).EndInit()
         tlyDetalii.ResumeLayout(False)
         tlyDetalii.PerformLayout()
         ResumeLayout(False)
@@ -583,15 +432,14 @@ Partial Class ParteneriForm
     Friend WithEvents txtCodFiscal As KBotTextField
     Friend WithEvents lblDenumire As Label
     Friend WithEvents txtDenumire As KBotTextField
-    Friend WithEvents lblIban As Label
-    Friend WithEvents txtIban As KBotTextField
-    Friend WithEvents lblBanca As Label
-    Friend WithEvents txtBanca As KBotTextField
     Friend WithEvents lblAdresa As Label
     Friend WithEvents txtAdresa As KBotTextField
     Friend WithEvents chkAscuns As CheckBox
-    Friend WithEvents lblCoduri As Label
-    Friend WithEvents gridCoduri As KBotDataView
-    Friend WithEvents lblSolduri As Label
-    Friend WithEvents gridSolduri As KBotDataView
+    Friend WithEvents lblFurnizor As Label
+    Friend WithEvents navDetalii As KBotNavList
+    Friend WithEvents pnlViews As Panel
+    Friend WithEvents viewConturi As ParteneriConturiView
+    Friend WithEvents viewCoduri As ParteneriCoduriView
+    Friend WithEvents viewSolduri As ParteneriSolduriView
+    Friend WithEvents viewBeneficiari As ParteneriBeneficiariView
 End Class

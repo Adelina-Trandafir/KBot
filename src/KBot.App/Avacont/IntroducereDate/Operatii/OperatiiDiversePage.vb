@@ -17,7 +17,7 @@ Imports KBot.Theming
 ''' template on the server: the page sends only the ids of the lines and their amounts.
 ''' </summary>
 Public Class OperatiiDiversePage
-    Implements IThemedControl, ISablonPagina
+    Implements IThemedControl, ISablonRibbonPage
 
     Private Shared ReadOnly _felDocumente As String() = {"Notă contabilă", "Factură", "Stat de plată", "Extras de cont", "Ordin de plată", "Altele"}
 
@@ -26,7 +26,6 @@ Public Class OperatiiDiversePage
     Private _gate As ReauthGate
     Private _session As SessionContext
     Private _idSubunitate As Integer
-    Private _subunitSs As String = String.Empty
     Private _bound As Boolean
     Private _loaded As Boolean
     Private _busy As Boolean
@@ -51,7 +50,7 @@ Public Class OperatiiDiversePage
     ''' <summary>Hands the page what it needs and reads the templates and the notes. UI boundary: a failure is shown in the status line.</summary>
     ''' <param name="k_idSubunitate">The subunit in force; Nothing = none (the page stays locked and says so).</param>
     Public Async Sub Bind(k_api As IOperatiiApi, k_sablonApi As ISablonOperatiiApi, k_gate As ReauthGate, k_session As SessionContext,
-                          k_idSubunitate As Integer?, k_subunitSs As String)
+                          k_idSubunitate As Integer?)
         Try
             ArgumentNullException.ThrowIfNull(k_api)
             ArgumentNullException.ThrowIfNull(k_sablonApi)
@@ -61,7 +60,6 @@ Public Class OperatiiDiversePage
             _sablonApi = k_sablonApi
             _gate = k_gate
             _session = k_session
-            _subunitSs = If(k_subunitSs, String.Empty)
             ResetAll()
             If Not k_idSubunitate.HasValue Then
                 SetStatus("Sursa/Sectorul ales nu are nicio subunitate: operațiile aparțin unei subunități. Creați-o în «Plan de conturi».")
@@ -107,8 +105,7 @@ Public Class OperatiiDiversePage
             _classifications = k_catalog.ClasificatiiLinii.ToDictionary(Function(k_c) k_c.IdClsf)
             _partners = k_catalog.Parteneri.ToDictionary(Function(k_p) k_p.IdPartener)
             _templates = k_catalog.Sabloane.Where(Function(k_s) String.Equals(k_s.Tip, "A", StringComparison.Ordinal) AndAlso
-                                                      (k_s.IdSubunitate = 0 OrElse k_s.IdSubunitate = _idSubunitate) AndAlso
-                                                      InSource(k_s)).OrderBy(Function(k_s) k_s.Explicatie, StringComparer.CurrentCultureIgnoreCase).ToList()
+                                                      k_s.IdSubunitate = _idSubunitate).OrderBy(Function(k_s) k_s.Explicatie, StringComparer.CurrentCultureIgnoreCase).ToList()
             _filling = True
             Try
                 cmbNota.Items.Clear()
@@ -143,13 +140,6 @@ Public Class OperatiiDiversePage
         Finally
             If Not IsDisposed Then SetBusy(False)
         End Try
-    End Function
-
-    ' The journal of the template has the sector+source of the subunit (when the window knows it).
-    Private Function InSource(k_template As SablonOperatieInfo) As Boolean
-        If _subunitSs.Length = 0 Then Return True
-        Dim k_journal As JurnalInfo = Nothing
-        Return _journals.TryGetValue(k_template.IdJurnal, k_journal) AndAlso String.Equals(k_journal.SursaSector, _subunitSs, StringComparison.Ordinal)
     End Function
 
     Private Shared Function CaptionOfPartner(k_item As Object) As String
@@ -399,26 +389,6 @@ Public Class OperatiiDiversePage
 
     ' ── Save and give up ────────────────────────────────────────────────────────
 
-    Private Async Sub BtnSalveaza_Click(sender As Object, e As EventArgs) Handles btnSalveaza.Click
-        Try
-            Await SaveAsync().ConfigureAwait(True)
-        Catch ex As Exception
-            GlobalErrorLog.Write("OperatiiDiversePage.BtnSalveaza_Click", ex)
-        End Try
-    End Sub
-
-    Private Sub BtnRenunta_Click(sender As Object, e As EventArgs) Handles btnRenunta.Click
-        Try
-            If _current Is Nothing Then Return
-            If _dirty AndAlso KBotMessage.Show(Me, "Renunțați la operația în lucru?", "Operații diverse", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
-            ResetHeader()
-            SyncSelection()
-            SetStatus(String.Empty)
-        Catch ex As Exception
-            GlobalErrorLog.Write("OperatiiDiversePage.BtnRenunta_Click", ex)
-        End Try
-    End Sub
-
     ' Checks what the server also checks, so the operator is told at once; the server stays the judge.
     Private Function ValidateRequest(ByRef k_request As OperatiiDiverseCerere) As String
         If _current Is Nothing Then Return "Alegeți o operație din listă."
@@ -538,8 +508,7 @@ Public Class OperatiiDiversePage
     End Sub
 
     Private Sub RefreshButtons()
-        btnSalveaza.Enabled = _loaded AndAlso Not (_busy OrElse _salvareIncerta) AndAlso _current IsNot Nothing
-        btnRenunta.Enabled = _loaded AndAlso Not _busy AndAlso _current IsNot Nothing
+        RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)   ' slice AV02-09: the buttons are in the ribbon
     End Sub
 
     Private Sub SetStatus(k_text As String)

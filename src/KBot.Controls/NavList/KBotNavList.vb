@@ -169,6 +169,10 @@ Public NotInheritable Class KBotNavList
 
     ' Font semibold pentru elementul selectat (derivat din fontul ambient).
     Private _semiboldFont As Font
+    ' Slice AV03-06: bold items and the room left and right of an item's content, both set by the host.
+    Private _boldFont As Font
+    Private _boldItems As Boolean
+    Private _itemSidePadding As Integer = 12
 
     ''' <summary>Ridicat când selecția se schimbă (click, tastatură sau setter).</summary>
     Public Event SelectionChanged(key As String)
@@ -237,6 +241,43 @@ Public NotInheritable Class KBotNavList
             If _collapseState <> previous Then RaiseEvent CollapseStateChanged(_collapseState)
         End Set
     End Property
+
+    ''' <summary>Slice AV03-06: the logical pixels left and right of what an item shows (default 12).</summary>
+    <Category("K-BOT")>
+    <Description("Logical pixels left and right of what an item shows.")>
+    <DefaultValue(12)>
+    Public Property ItemSidePadding As Integer
+        Get
+            Return _itemSidePadding
+        End Get
+        Set(value As Integer)
+            _itemSidePadding = Math.Max(0, value)
+            InvalidateLayout()
+        End Set
+    End Property
+
+    ''' <summary>Slice AV03-06: every item is written in the bold form of the control's font (chosen or not).</summary>
+    <Category("K-BOT")>
+    <Description("Writes every item in the bold form of the control's font.")>
+    <DefaultValue(False)>
+    Public Property BoldItems As Boolean
+        Get
+            Return _boldItems
+        End Get
+        Set(value As Boolean)
+            _boldItems = value
+            InvalidateLayout()
+        End Set
+    End Property
+
+    Private Function SidePaddingPx() As Integer
+        Return ThemeShapes.ScaleDpi(Me, _itemSidePadding)
+    End Function
+
+    Private Function BoldFont() As Font
+        If _boldFont Is Nothing Then _boldFont = New Font(Font, FontStyle.Bold)
+        Return _boldFont
+    End Function
 
     ''' <summary>
     ''' Latura (px logici, scalați la DPI) a pătratului în care se desenează
@@ -1046,7 +1087,8 @@ Public NotInheritable Class KBotNavList
     ' Cât mănâncă pictograma din lățimea rândului (0 dacă elementul nu are una).
     Private Function IconSlotWidth(it As KBotNavItem) As Integer
         If it.IsSeparator OrElse it.Image Is Nothing OrElse _iconSize <= 0 Then Return 0
-        Return IconSide() + IconGap()
+        ' A gap only before a text: a button with a picture alone is as wide as the picture.
+        Return IconSide() + If(String.IsNullOrEmpty(it.Text), 0, IconGap())
     End Function
 
     ' Pătratul în care se desenează pictograma, în interiorul slotului elementului. Se strânge
@@ -1058,7 +1100,7 @@ Public NotInheritable Class KBotNavList
         If side <= 0 Then Return Rectangle.Empty
         Dim top As Integer = r.Top + (r.Height - side) \ 2
         If IsIconsCollapsed() Then Return New Rectangle(r.Left + (r.Width - side) \ 2, top, side, side)
-        Return New Rectangle(r.Left + ThemeShapes.ScaleDpi(Me, 12), top, side, side)
+        Return New Rectangle(r.Left + SidePaddingPx(), top, side, side)
     End Function
 
     ''' <summary>
@@ -1482,6 +1524,7 @@ Public NotInheritable Class KBotNavList
     ''' degetul operatorului. Prețul e câțiva pixeli de aer pe butoanele neselectate.
     ''' </summary>
     Private Function MeasureFont() As Font
+        If _boldItems Then Return BoldFont()
         Return SemiboldFont()
     End Function
 
@@ -1491,7 +1534,7 @@ Public NotInheritable Class KBotNavList
     ''' modul automat al barei orizontale.
     ''' </summary>
     Private Function ContentWidth(it As KBotNavItem) As Integer
-        Dim padX As Integer = ThemeShapes.ScaleDpi(Me, 12)
+        Dim padX As Integer = SidePaddingPx()
         Dim ts As Size = TextRenderer.MeasureText(If(it.Text, String.Empty), MeasureFont())
         Dim w As Integer = ts.Width + 2 * padX + IconSlotWidth(it)
         If it.Badge > 0 Then w += ThemeShapes.ScaleDpi(Me, 26)
@@ -1617,7 +1660,7 @@ Public NotInheritable Class KBotNavList
     Friend Function DebugTextLeft(index As Integer) As Integer
         EnsureLayout()
         Dim it As KBotNavItem = _items(index)
-        Return it.Bounds.Left + ThemeShapes.ScaleDpi(Me, 12) + IconSlotWidth(it)
+        Return it.Bounds.Left + SidePaddingPx() + IconSlotWidth(it)
     End Function
 
     ''' <summary>Friend test hook: indexul elementului de sub un punct client (-1 = niciunul).</summary>
@@ -1774,6 +1817,8 @@ Public NotInheritable Class KBotNavList
         MyBase.OnFontChanged(e)
         _semiboldFont?.Dispose()
         _semiboldFont = Nothing
+        _boldFont?.Dispose()
+        _boldFont = Nothing
         InvalidateLayout()
     End Sub
 
@@ -1793,6 +1838,8 @@ Public NotInheritable Class KBotNavList
         MyBase.OnDpiChangedAfterParent(e)
         _semiboldFont?.Dispose()
         _semiboldFont = Nothing
+        _boldFont?.Dispose()
+        _boldFont = Nothing
         InvalidateLayout()
     End Sub
 
@@ -1841,7 +1888,7 @@ Public NotInheritable Class KBotNavList
             g.SmoothingMode = SmoothingMode.AntiAlias
 
             Dim radius As Integer = ItemRadius()
-            Dim padX As Integer = ThemeShapes.ScaleDpi(Me, 12)
+            Dim padX As Integer = SidePaddingPx()
 
             ' Design time only: which keys are wrong. Validation is relaxed inside Visual Studio
             ' (throwing would kill the design surface), so the mistake has to be VISIBLE instead.
@@ -1918,6 +1965,7 @@ Public NotInheritable Class KBotNavList
                 Else
                     textColor = _textNormal
                 End If
+                If _boldItems Then textFont = BoldFont()
                 If iconsOnly Then
                     ' Fără text. Un buton FĂRĂ pictogramă ar rămâne o pată goală, deci primește
                     ' inițiala — starea „Icons" se poate cere de îndată ce UN singur buton are
@@ -2153,6 +2201,8 @@ Public NotInheritable Class KBotNavList
         If disposing Then
             _semiboldFont?.Dispose()
             _semiboldFont = Nothing
+            _boldFont?.Dispose()
+            _boldFont = Nothing
             ' Eticheta e o FEREASTRĂ de nivel înalt: nu e copilul barei, deci nimeni n-o închide
             ' în locul nostru. Pictogramele și fonturile din ea rămân ale barei/apelantului.
             _flyoutDelayTimer?.Stop()

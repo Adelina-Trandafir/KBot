@@ -29,3 +29,12 @@ Tot ce ține de FOREXE se vede în **banda de jos** a ferestrei principale.
 
 > **Atenție:** în browserul FOREXE lucrezi pe serverul real. Orice modificare făcută acolo de
 > mână este definitivă și ocolește K-BOT (vezi regula de aur din [Despre K-BOT](topic:contabil)).
+
+## Capturile de ecran din FOREXE
+<!-- slice: 0106-02, 0000-201 -->
+
+K-BOT face capturi de ecran în FOREXE și le trimite pe server, de unde intră în documente.
+
+O captură care **nu poate ajunge pe server** se șterge automat de pe calculator, fără nicio
+întrebare, și nu mai apare în documente. Rămân doar capturile unei modificări de rezervări pe care
+încă nu ai terminat-o.

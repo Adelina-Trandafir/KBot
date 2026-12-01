@@ -34,8 +34,6 @@ Partial Class OperatiiDiversePage
         dtpData = New KBotDatePicker()
         cmbPartener = New KBotComboBox()
         txtSuma = New KBotTextBox()
-        btnRenunta = New KBotButton()
-        btnSalveaza = New KBotButton()
         tlyPagina = New KBotTableLayoutPanel()
         tlyStanga = New KBotTableLayoutPanel()
         treeSabloane = New AdvancedTreeControl()
@@ -166,35 +164,6 @@ Partial Class OperatiiDiversePage
         tips.SetToolTipText(txtSuma, "Se copiază pe fiecare linie a operației; o puteți schimba apoi pe rând. Liniile cu suma zero nu se înregistrează.")
         txtSuma.VerticalScrollBarPadding = New Padding(0)
         ' 
-        ' btnRenunta
-        ' 
-        btnRenunta.AccessibleRole = AccessibleRole.PushButton
-        btnRenunta.Dock = DockStyle.Fill
-        btnRenunta.Enabled = False
-        btnRenunta.Location = New Point(771, 4)
-        btnRenunta.Margin = New Padding(6, 4, 0, 4)
-        btnRenunta.Name = "btnRenunta"
-        btnRenunta.Size = New Size(214, 56)
-        btnRenunta.TabIndex = 21
-        btnRenunta.Text = "Renunță"
-        tips.SetToolTipHeader(btnRenunta, "Renunță")
-        tips.SetToolTipText(btnRenunta, "Renunță la operația în lucru și golește formularul.")
-        ' 
-        ' btnSalveaza
-        ' 
-        btnSalveaza.AccessibleRole = AccessibleRole.PushButton
-        btnSalveaza.Dock = DockStyle.Fill
-        btnSalveaza.Enabled = False
-        btnSalveaza.Location = New Point(991, 4)
-        btnSalveaza.Margin = New Padding(6, 4, 0, 4)
-        btnSalveaza.Name = "btnSalveaza"
-        btnSalveaza.Primary = True
-        btnSalveaza.Size = New Size(214, 56)
-        btnSalveaza.TabIndex = 22
-        btnSalveaza.Text = "Salvează"
-        tips.SetToolTipHeader(btnSalveaza, "Salvează")
-        tips.SetToolTipText(btnSalveaza, "Înregistrează operațiile cu sumă: câte un document și o operație pentru fiecare linie.")
-        ' 
         ' tlyPagina
         ' 
         tlyPagina.ColumnCount = 2
@@ -257,7 +226,7 @@ Partial Class OperatiiDiversePage
         tlyDreapta.RowCount = 3
         tlyDreapta.RowStyles.Add(New RowStyle(SizeType.Absolute, 209F))
         tlyDreapta.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyDreapta.RowStyles.Add(New RowStyle(SizeType.Absolute, 64F))
+        tlyDreapta.RowStyles.Add(New RowStyle(SizeType.Absolute, 36F))
         tlyDreapta.Size = New Size(1205, 900)
         tlyDreapta.TabIndex = 4
         ' 
@@ -459,25 +428,21 @@ Partial Class OperatiiDiversePage
         gridLinii.Location = New Point(0, 215)
         gridLinii.Margin = New Padding(0, 6, 0, 6)
         gridLinii.Name = "gridLinii"
-        gridLinii.Size = New Size(1205, 615)
+        gridLinii.Size = New Size(1205, 643)
         gridLinii.TabIndex = 18
         ' 
         ' tlyJos
         ' 
-        tlyJos.ColumnCount = 3
+        tlyJos.ColumnCount = 1
         tlyJos.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyJos.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 220F))
-        tlyJos.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 220F))
         tlyJos.Controls.Add(lblStare, 0, 0)
-        tlyJos.Controls.Add(btnRenunta, 1, 0)
-        tlyJos.Controls.Add(btnSalveaza, 2, 0)
         tlyJos.Dock = DockStyle.Fill
-        tlyJos.Location = New Point(0, 836)
+        tlyJos.Location = New Point(0, 864)
         tlyJos.Margin = New Padding(0)
         tlyJos.Name = "tlyJos"
         tlyJos.RowCount = 1
         tlyJos.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyJos.Size = New Size(1205, 64)
+        tlyJos.Size = New Size(1205, 36)
         tlyJos.TabIndex = 19
         ' 
         ' lblStare
@@ -488,7 +453,7 @@ Partial Class OperatiiDiversePage
         lblStare.Location = New Point(0, 0)
         lblStare.Margin = New Padding(0, 0, 8, 0)
         lblStare.Name = "lblStare"
-        lblStare.Size = New Size(757, 64)
+        lblStare.Size = New Size(1197, 36)
         lblStare.TabIndex = 20
         lblStare.TextAlign = ContentAlignment.MiddleLeft
         ' 
@@ -530,6 +495,4 @@ Partial Class OperatiiDiversePage
     Friend WithEvents gridLinii As KBotDataView
     Friend WithEvents tlyJos As KBotTableLayoutPanel
     Friend WithEvents lblStare As KBotLabel
-    Friend WithEvents btnRenunta As KBotButton
-    Friend WithEvents btnSalveaza As KBotButton
 End Class

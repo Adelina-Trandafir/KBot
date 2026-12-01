@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <OptionStrict>On</OptionStrict>
+    <OptionExplicit>On</OptionExplicit>
+    <OptionInfer>On</OptionInfer>
+    <RootNamespace>VRC.Manuale</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Data.OleDb" Version="8.0.0" />
+    <ProjectReference Include="..\..\src\KBot.Common\KBot.Common.vbproj" />
+    <Compile Include="..\VRC.Migrator\VrcAccess.vb" Link="Shared\VrcAccess.vb" />
+    <Compile Include="..\VRC.Migrator\VrcConvert.vb" Link="Shared\VrcConvert.vb" />
+    <Compile Include="..\VRC.Migrator\VrcManualeSource.vb" Link="Shared\VrcManualeSource.vb" />
+    <EmbeddedResource Include="..\VRC.Migrator\expected_schema.json" LogicalName="VRC.Manuale.expected_schema.json" />
+  </ItemGroup>
+</Project>

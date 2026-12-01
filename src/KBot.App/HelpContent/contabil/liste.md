@@ -46,10 +46,11 @@ Arborele se deblochează singur când Adobe a terminat — de obicei în câteva
 minut. Derularea, lupa și butoanele din cap și din subsol merg în continuare.
 
 ## Capul tabelului: pâlnia fiecărei coloane
-<!-- slice: 0028-03, 0029, 0030 -->
+<!-- slice: 0028-03, 0029, 0030, DGV0-03, 0000-190 -->
 
 Pe coloanele care o au, **pâlnia** din dreapta capului de coloană deschide meniul coloanei, cu trei
-file:
+file. Pâlnia apare când treci cu mouse-ul peste antetul coloanei; pe coloanele care au deja un filtru pus
+rămâne mereu la vedere. Așa se întâmplă în toate tabelele.
 
 | Fila | Ce poți face |
 |------|--------------|
@@ -57,8 +58,18 @@ file:
 | **Filtrare** | bifezi valorile de păstrat («(Selectează tot)», căutare «Caută…»); «Operatori filtru» pentru o condiție (mai mare decât, între două date...); «Șterge Filtrul» |
 | **Grupare** | «Grupează după coloana aceasta», crescător / descrescător, bandă de antet și de subsol pentru fiecare grup, grupuri care se pot strânge |
 
-**OK** aplică, **Anulează** renunță. O pâlnie **plină, colorată** înseamnă că pe coloana aceea e pus
-un filtru: tabelul nu arată toate rândurile.
+**OK** aplică, **Anulează** renunță.
+
+Semnul din antet spune în ce stare e coloana:
+
+| Semnul | Înseamnă |
+|--------|----------|
+| pâlnie simplă | coloana nu e filtrată |
+| pâlnie cu **plus verde** | e pus un filtru pe valorile bifate |
+| pâlnie cu **creion** | e pusă o condiție din «Operatori filtru» |
+| pâlnie cu literele **A** și **Z** | coloana e și filtrată, și sortată |
+
+Când pe o coloană e pus un filtru, tabelul nu arată toate rândurile.
 
 <!-- capture: liste-meniu-coloana | caption: Meniul unei coloane: Sortare, Filtrare, Grupare | goto: view:istoric | prepare: Selectați un angajament cu istoric și apăsați pâlnia unei coloane. | redo: 2026-10-17 20:00 | why: 0114-06/14: ribbonul are in dreapta grupul machetei (langa «Inchide») si grupul vederii; meniul din subsolul listei are doua randuri; E-Factura sta sub Extrase in bara vederilor; 0114-05: arborii nu mai au iconita de descarcare a extraselor (cea cu cardul din lista angajamentelor a plecat; descarcarea e butonul din ribbon) -->
 

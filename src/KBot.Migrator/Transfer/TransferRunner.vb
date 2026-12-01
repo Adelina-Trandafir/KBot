@@ -26,7 +26,7 @@ Imports MySqlConnector
 ''' progress reported every <see cref="BatchSize"/> rows.
 ''' </para>
 ''' </remarks>
-Public NotInheritable Class TransferRunner
+Partial Public NotInheritable Class TransferRunner
 
     ''' <summary>Rows between journal flushes and progress reports.</summary>
     Public Const BatchSize As Integer = 500
@@ -102,10 +102,17 @@ Public NotInheritable Class TransferRunner
                                 Continue For
                             End If
                             result.Tables.Add(WriteTable(cn, transaction, schema, map, dump, cancel))
+                            ' Slice AV19-01: the accounts of the partners travel with them.
+                            If map.WritesPartnerAccounts Then result.Tables.Add(WritePartnerAccounts(cn, transaction, dump, cancel))
                             If map.Derived.Any(Function(d) d.Kind = ColumnSourceKind.ExtrasHeaderRule) Then
                                 SayExtrasHeaderSummary(map, dump)
                             End If
                         Next
+
+                        If maps.Any(Function(m) m.WritesPartnerAccounts OrElse m.WritesPartnerLinks) Then
+                            PartnerAccounts.MarkSingle(cn, transaction, dump)
+                            dump.FlushAll()
+                        End If
 
                         transaction.Commit()
                         result.Committed = True
@@ -240,8 +247,9 @@ Public NotInheritable Class TransferRunner
     ''' </para>
     ''' <para>
     ''' Both statements are upserts and a second run is harmless: the link finds its id back through
-    ''' <c>LAST_INSERT_ID(IdLegAng)</c>; an indicator fills <c>CodInd</c> / <c>ContBancar</c> only where they are
-    ''' still empty, so what the operator edited after the first run is never overwritten.
+    ''' <c>LAST_INSERT_ID(IdLegAng)</c>; an indicator fills <c>CodInd</c> / <c>IdCont</c> only where they are
+    ''' still empty, so what the operator edited after the first run is never overwritten. The account of an indicator
+    ''' (slice AV19-01) is first written under the link's CodFiscal in <c>Parteneri_Conturi</c>.
     ''' </para>
     ''' </remarks>
     Private Function WritePartnerLinks(k_cn As MySqlConnection, k_transaction As MySqlTransaction,
@@ -272,10 +280,10 @@ Public NotInheritable Class TransferRunner
         Dim k_indicatorTable = TargetServer.Quote(k_map.CompanionTable)
         Dim k_linkSql = $"INSERT INTO {k_linkTable} (`CodFiscal`, `CodAng`) VALUES (@CodFiscal, @CodAng) " &
                         "ON DUPLICATE KEY UPDATE `IdLegAng` = LAST_INSERT_ID(`IdLegAng`)"
-        Dim k_indicatorSql = $"INSERT INTO {k_indicatorTable} (`IdLegAng`, `CodAI`, `CodInd`, `ContBancar`) " &
-                             "VALUES (@IdLegAng, @CodAI, @CodInd, @ContBancar) ON DUPLICATE KEY UPDATE " &
+        Dim k_indicatorSql = $"INSERT INTO {k_indicatorTable} (`IdLegAng`, `CodAI`, `CodInd`, `IdCont`) " &
+                             "VALUES (@IdLegAng, @CodAI, @CodInd, @IdCont) ON DUPLICATE KEY UPDATE " &
                              "`CodInd` = IF(`CodInd` IS NULL OR `CodInd` = '', VALUES(`CodInd`), `CodInd`), " &
-                             "`ContBancar` = IF(`ContBancar` IS NULL OR `ContBancar` = '', VALUES(`ContBancar`), `ContBancar`)"
+                             "`IdCont` = COALESCE(`IdCont`, VALUES(`IdCont`))"
         Dim k_lookupSql = $"SELECT `IdLegAng` FROM {k_linkTable} WHERE `CodFiscal` = @CodFiscal AND `CodAng` = @CodAng"
 
         Using k_linkCmd As New MySqlCommand(k_linkSql, k_cn, k_transaction)
@@ -288,7 +296,7 @@ Public NotInheritable Class TransferRunner
                     k_indicatorCmd.Parameters.Add("@IdLegAng", MySqlDbType.Int32)
                     k_indicatorCmd.Parameters.Add("@CodAI", MySqlDbType.VarChar)
                     k_indicatorCmd.Parameters.Add("@CodInd", MySqlDbType.VarChar)
-                    k_indicatorCmd.Parameters.Add("@ContBancar", MySqlDbType.VarChar)
+                    k_indicatorCmd.Parameters.Add("@IdCont", MySqlDbType.Int32)
 
                     For Each k_link In k_set.Links
                         k_cancel.ThrowIfCancellationRequested()
@@ -312,11 +320,22 @@ Public NotInheritable Class TransferRunner
                         End If
 
                         For Each k_indicator In k_link.Indicators
+                            Dim k_idCont As Object = DBNull.Value
+                            Dim k_iban = PartnerAccounts.Compact(k_indicator.ContBancar)
+                            If k_iban.Length > 0 Then
+                                If Not PartnerAccounts.IsIban(k_iban) Then
+                                    ' The verifier blocks on this; a run never writes around it.
+                                    Throw New InvalidOperationException(
+                                        $"Cont care nu este IBAN la {k_link.CodFiscal}, {k_indicator.CodAI}: «{k_indicator.ContBancar}».")
+                                End If
+                                k_idCont = PartnerAccounts.Ensure(k_cn, k_transaction, k_dump, _request.CommonDatabase,
+                                                                  k_link.CodFiscal, Nothing, k_iban, String.Empty)
+                            End If
                             Dim k_indicatorValues As New Dictionary(Of String, Object)(StringComparer.OrdinalIgnoreCase) From {
                                 {"IdLegAng", k_idLegAng},
                                 {"CodAI", k_indicator.CodAI},
                                 {"CodInd", If(k_indicator.CodInd.Length = 0, CObj(DBNull.Value), k_indicator.CodInd)},
-                                {"ContBancar", If(k_indicator.ContBancar.Length = 0, CObj(DBNull.Value), k_indicator.ContBancar)}
+                                {"IdCont", k_idCont}
                             }
                             For Each k_column In Verifier.PartnerLinkIndicatorColumns
                                 k_indicatorCmd.Parameters("@" & k_column).Value = k_indicatorValues(k_column)

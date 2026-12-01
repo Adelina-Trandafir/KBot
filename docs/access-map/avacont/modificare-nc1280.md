@@ -122,7 +122,7 @@ VERIFICAT (`Forms/ModificareNC1280.txt`, `ModificareNC1280_code.txt`, `Forms/MNo
 | Luna / valoarea Forexe | **ELIMINAT** | `Cont8067` |
 | Factura platita INTEGRAL / PARTIAL (la evidentieri) | **PORT** | din `TZ_PlatiFacturi` |
 | Ordinul de plata (numar / data) si facturile platite (la plati) | **PORT** | din `TZ_OPuri` / `TZ_PlatiFacturi`; in Access lista urma alt rand decat cel ales - reparat |
-| Partenerul, soldul lui pana la data documentului si soldul anual | **PORT** | **DE DECIS:** Access aduna doar operatiile; propunere: plus soldul initial al partenerului (`TZ_SoldInitial` / ParteneriSI) |
+| Partenerul, soldul lui pana la data documentului si soldul anual | **PORT** | **DE DECIS:** Access aduna doar operatiile; propunere: plus soldul initial al partenerului (`TZ_Solduri_Parteneri` / ParteneriSI) |
 
 ### 2.5 Stergere
 

@@ -1,17 +1,12 @@
 Option Strict On
 Imports System.ComponentModel
 Imports System.Drawing
-Imports System.Drawing.Drawing2D
-Imports System.Windows.Forms
-Imports KBot.Common
-Imports KBot.Theming
 
 ''' <summary>
 ''' Setările eticheteti plutitoare de celulă a <see cref="KBotDataView"/> (slice 0028) —
 ''' „obiectul de tooltip” expus de grilă, prin <see cref="KBotDataView.CellTooltip"/>.
 '''
-''' E o clasă de SETĂRI, nu fereastra: fereastra (<see cref="KBotCellTooltipWindow"/>) e un
-''' detaliu intern, care se creează la prima afișare și moare cu grila. Așa proprietățile se pot
+''' Grila afișează eticheta prin KBotToolTip. Proprietățile se pot
 ''' autoriza din grila de proprietăți a designerului (obiect imbricat, serializat pe conținut),
 ''' fără ca designerul să încerce vreodată să instanțieze o fereastră.
 '''
@@ -207,147 +202,5 @@ Public NotInheritable Class KBotCellTooltipOptions
     Public Overrides Function ToString() As String
         Return If(_enabled, "Pornit", "Stins")
     End Function
-
-End Class
-
-''' <summary>
-''' FEREASTRA etichetei de celulă — sora lui <c>TreeNodeFlyout</c> / <c>KBotNavFlyout</c>, cu
-''' aceleași trucuri și din aceleași motive: <c>WS_EX_NOACTIVATE</c> +
-''' <see cref="ShowWithoutActivation"/> (nu fură focusul), <c>WS_EX_TOOLWINDOW</c> (fără buton în
-''' bara de activități) și <c>HTTRANSPARENT</c> pe <c>WM_NCHITTEST</c>, ca mouse-ul să TREACĂ PRIN
-''' ea la grila de dedesubt.
-'''
-''' Ultima parte nu e cosmetică: eticheta se așază lângă celula peste care stă cursorul și o poate
-''' atinge. Fără ea, hover-ul s-ar pierde în clipa în care apare fereastra, ceea ce ar ascunde-o,
-''' ceea ce ar readuce hover-ul… la infinit.
-'''
-''' NU e un <c>ToolTip</c> WinForms: acela nu poate fi tematizat (culorile lui vin din sistem), nu
-''' se poate rotunji și nu poate purta fontul celulei.
-''' </summary>
-Friend NotInheritable Class KBotCellTooltipWindow
-    Inherits Form
-
-    Private Const WM_NCHITTEST As Integer = &H84
-    Private Const HTTRANSPARENT As Integer = -1
-    Private Const WS_EX_NOACTIVATE As Integer = &H8000000
-    Private Const WS_EX_TOOLWINDOW As Integer = &H80
-
-    ''' <summary>Marginea interioară: aceeași sus/jos și stânga/dreapta ca la o celulă.</summary>
-    Friend Shared ReadOnly PaddingSize As New Size(8, 5)
-
-    Private _text As String = String.Empty
-    Private _font As Font
-    Private _fore As Color = SystemColors.InfoText
-    Private _fill As Color = SystemColors.Info
-    Private _border As Color = SystemColors.ActiveBorder
-    Private _radius As Integer = 4
-    ' Dreptunghiul în care se scrie textul (coordonate client). Gol = se calculează din
-    ' PaddingSize, ca la balonul clasic; grila îl dă explicit când eticheta stă PESTE celulă,
-    ' fiindcă atunci textul trebuie să cadă exact peste textul tăiat al celulei.
-    Private _textBounds As Rectangle = Rectangle.Empty
-
-    Public Sub New()
-        FormBorderStyle = FormBorderStyle.None
-        ShowInTaskbar = False
-        StartPosition = FormStartPosition.Manual
-        ControlBox = False
-        MinimizeBox = False
-        MaximizeBox = False
-        Text = String.Empty
-        ' Fără autoscalare: grila ne dă Bounds în px DEJA scalați; o a doua ajustare ar muta
-        ' eticheta de lângă celula ei.
-        AutoScaleMode = AutoScaleMode.None
-        SetStyle(ControlStyles.UserPaint Or ControlStyles.AllPaintingInWmPaint Or
-                 ControlStyles.OptimizedDoubleBuffer, True)
-    End Sub
-
-    Protected Overrides ReadOnly Property ShowWithoutActivation As Boolean
-        Get
-            Return True
-        End Get
-    End Property
-
-    Protected Overrides ReadOnly Property CreateParams As CreateParams
-        Get
-            Dim cp As CreateParams = MyBase.CreateParams
-            cp.ExStyle = cp.ExStyle Or WS_EX_NOACTIVATE Or WS_EX_TOOLWINDOW
-            Return cp
-        End Get
-    End Property
-
-    ' Regula casei lasă WndProc pe plasa globală Application.ThreadException: un Try/Catch aici ar
-    ' risca să rupă contractul de mesaje al ferestrei.
-    Protected Overrides Sub WndProc(ByRef m As Message)
-        MyBase.WndProc(m)
-        If m.Msg = WM_NCHITTEST Then m.Result = New IntPtr(HTTRANSPARENT)
-    End Sub
-
-    ''' <summary>
-    ''' Ce scrie și cum arată. Fontul e ÎMPRUMUTAT — fereastra nu-l deține.
-    ''' <paramref name="textBounds"/> gol = marginea obișnuită (<see cref="PaddingSize"/>).
-    ''' </summary>
-    Friend Sub SetContent(text As String, font As Font, fore As Color, fill As Color,
-                          border As Color, radius As Integer,
-                          Optional textBounds As Rectangle = Nothing)
-        _textBounds = textBounds
-        _text = If(text, String.Empty)
-        _font = font
-        _fore = fore
-        _fill = fill
-        _border = border
-        _radius = Math.Max(0, radius)
-        BackColor = fill
-        Invalidate()
-    End Sub
-
-    ' Colțurile rotunjite se taie din FEREASTRĂ, nu doar din desen: altfel în colțuri s-ar vedea
-    ' dreptunghiul ferestrei peste grila de dedesubt.
-    Protected Overrides Sub OnSizeChanged(e As EventArgs)
-        MyBase.OnSizeChanged(e)
-        Try
-            If _radius <= 0 OrElse ClientSize.Width <= 0 OrElse ClientSize.Height <= 0 Then
-                Region = Nothing
-                Return
-            End If
-            Using path As GraphicsPath = ThemeShapes.RoundedRect(
-                    New Rectangle(0, 0, ClientSize.Width, ClientSize.Height), _radius)
-                Region = New Region(path)
-            End Using
-        Catch ex As Exception
-            GlobalErrorLog.Write("KBotCellTooltipWindow.OnSizeChanged", ex)
-        End Try
-    End Sub
-
-    Protected Overrides Sub OnPaint(e As PaintEventArgs)
-        Try
-            Dim g As Graphics = e.Graphics
-            g.SmoothingMode = SmoothingMode.AntiAlias
-
-            ' -1 pe fiecare latură ca și conturul să intre în fereastră, nu pe jumătate afară.
-            Dim r As New Rectangle(0, 0, Math.Max(1, ClientSize.Width - 1), Math.Max(1, ClientSize.Height - 1))
-            Using path As GraphicsPath = ThemeShapes.RoundedRect(r, Math.Max(1, _radius))
-                Using b As New SolidBrush(_fill)
-                    g.FillPath(b, path)
-                End Using
-                ' Conturul e ce o desprinde de grila de dedesubt — fundalul singur ar face-o să
-                ' pară o pată de aceeași culoare cu rândul.
-                Using pen As New Pen(_border)
-                    g.DrawPath(pen, path)
-                End Using
-            End Using
-
-            If String.IsNullOrEmpty(_text) OrElse _font Is Nothing Then Return
-            Dim textRect As Rectangle = _textBounds
-            If textRect.IsEmpty Then
-                textRect = New Rectangle(PaddingSize.Width, PaddingSize.Height,
-                                         Math.Max(0, ClientSize.Width - 2 * PaddingSize.Width),
-                                         Math.Max(0, ClientSize.Height - 2 * PaddingSize.Height))
-            End If
-            TextRenderer.DrawText(g, _text, _font, textRect, _fore,
-                TextFormatFlags.Left Or TextFormatFlags.Top Or TextFormatFlags.WordBreak)
-        Catch ex As Exception
-            GlobalErrorLog.Write("KBotCellTooltipWindow.OnPaint", ex)
-        End Try
-    End Sub
 
 End Class

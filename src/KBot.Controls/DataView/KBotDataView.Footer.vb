@@ -81,11 +81,18 @@ Partial Class KBotDataView
     ''' CONTIGUU (sortarea așază cheile de grupare primele), deci agregatul lui e chiar agregatul
     ''' grilei calculat peste o felie — nu o a doua formulă. Vezi <c>KBotDataView.Grouping</c>.
     ''' </summary>
-    Private Iterator Function ViewRowsRange(firstViewPos As Integer, lastViewPos As Integer) As IEnumerable(Of KBotDataRow)
+    Private Iterator Function ViewRowsRange(col As KBotDataColumn, firstViewPos As Integer,
+                                            lastViewPos As Integer) As IEnumerable(Of KBotDataRow)
         Dim ultim As Integer = Math.Min(lastViewPos, ViewCount() - 1)
         For i As Integer = Math.Max(0, firstViewPos) To ultim
-            Yield ViewRowAt(i)
+            Dim k_row As KBotDataRow = ViewRowAt(i)
+            If CountsInAggregate(col, k_row) Then Yield k_row
         Next
+    End Function
+
+    ' The column may leave some rows out of its aggregate (AggregateRowFilter).
+    Private Shared Function CountsInAggregate(col As KBotDataColumn, k_row As KBotDataRow) As Boolean
+        Return col.AggregateRowFilter Is Nothing OrElse col.AggregateRowFilter.Invoke(k_row)
     End Function
 
     ''' <summary>
@@ -99,7 +106,7 @@ Partial Class KBotDataView
             Case KBotAggregate.Sum
                 Dim s As Double = 0
                 Dim d As Double
-                For Each r In ViewRowsRange(firstViewPos, lastViewPos)
+                For Each r In ViewRowsRange(col, firstViewPos, lastViewPos)
                     ' Se adună valorile ROTUNJITE, adică exact cele afișate în coloană: un total
                     ' care nu iese la adunare pe ecran e, pentru cine citește pagina, o greșeală
                     ' de calcul — degeaba e „mai exact”.
@@ -111,7 +118,7 @@ Partial Class KBotDataView
                 Dim s As Double = 0
                 Dim cnt As Integer = 0
                 Dim d As Double
-                For Each r In ViewRowsRange(firstViewPos, lastViewPos)
+                For Each r In ViewRowsRange(col, firstViewPos, lastViewPos)
                     If TryNumericRounded(r(col.Key), col, d) Then
                         s += d
                         cnt += 1
@@ -128,7 +135,7 @@ Partial Class KBotDataView
                 ' Numărul RÂNDURILOR care AU o valoare stocată pentru coloană (stare prezentă),
                 ' NU numărul celulelor numerice ne-vide — un rând cu Nothing stocat tot se numără.
                 Dim n As Integer = 0
-                For Each r In ViewRowsRange(firstViewPos, lastViewPos)
+                For Each r In ViewRowsRange(col, firstViewPos, lastViewPos)
                     If r.HasValue(col.Key) Then n += 1
                 Next
                 Return FormatCount(n)
@@ -138,7 +145,7 @@ Partial Class KBotDataView
                 ' deci ce se vede la fel se și numără la fel (două DateTime cu ore diferite,
                 ' afișate „dd.MM.yyyy”, sunt o singură zi — exact ce întreabă operatorul).
                 Dim vazute As New HashSet(Of String)(StringComparer.CurrentCulture)
-                For Each r In ViewRowsRange(firstViewPos, lastViewPos)
+                For Each r In ViewRowsRange(col, firstViewPos, lastViewPos)
                     Dim v As Object = r(col.Key)
                     If EsteGol(v) Then Continue For
                     vazute.Add(FormatValue(v, col))
@@ -147,7 +154,7 @@ Partial Class KBotDataView
 
             Case KBotAggregate.CountEmpty
                 Dim n As Integer = 0
-                For Each r In ViewRowsRange(firstViewPos, lastViewPos)
+                For Each r In ViewRowsRange(col, firstViewPos, lastViewPos)
                     If EsteGol(r(col.Key)) Then n += 1
                 Next
                 Return FormatCount(n)
@@ -155,7 +162,7 @@ Partial Class KBotDataView
             Case KBotAggregate.CountTrue, KBotAggregate.CountFalse
                 Dim caut As Boolean = (col.Aggregate = KBotAggregate.CountTrue)
                 Dim n As Integer = 0
-                For Each r In ViewRowsRange(firstViewPos, lastViewPos)
+                For Each r In ViewRowsRange(col, firstViewPos, lastViewPos)
                     ' Doar rândurile care AU valoare stocată: o celulă niciodată scrisă nu e nici
                     ' bifată, nici debifată — e absentă (o numără CountEmpty).
                     If Not r.HasValue(col.Key) Then Continue For
@@ -166,7 +173,7 @@ Partial Class KBotDataView
             Case KBotAggregate.First, KBotAggregate.Last
                 Dim primul As Boolean = (col.Aggregate = KBotAggregate.First)
                 If primul Then
-                    For Each r In ViewRowsRange(firstViewPos, lastViewPos)
+                    For Each r In ViewRowsRange(col, firstViewPos, lastViewPos)
                         Dim v As Object = r(col.Key)
                         If Not EsteGol(v) Then Return FormatValue(v, col)
                     Next
@@ -174,7 +181,9 @@ Partial Class KBotDataView
                     ' „Ultimul” înseamnă ultimul de pe ECRAN, deci se numără în ordinea de
                     ' afișare: sub o sortare, ultimul rând încărcat nu mai e cel de jos.
                     For i As Integer = Math.Min(lastViewPos, ViewCount() - 1) To Math.Max(0, firstViewPos) Step -1
-                        Dim v As Object = ViewRowAt(i)(col.Key)
+                        Dim k_row As KBotDataRow = ViewRowAt(i)
+                        If Not CountsInAggregate(col, k_row) Then Continue For
+                        Dim v As Object = k_row(col.Key)
                         If Not EsteGol(v) Then Return FormatValue(v, col)
                     Next
                 End If
@@ -193,7 +202,7 @@ Partial Class KBotDataView
             Dim best As Date = Nothing
             Dim gasit As Boolean = False
             Dim d As Date
-            For Each r In ViewRowsRange(firstViewPos, lastViewPos)
+            For Each r In ViewRowsRange(col, firstViewPos, lastViewPos)
                 If Not TryDate(r(col.Key), d) Then Continue For
                 If Not gasit OrElse If(cautMinim, d < best, d > best) Then
                     best = d
@@ -207,7 +216,7 @@ Partial Class KBotDataView
         Dim bestN As Double = 0
         Dim gasitN As Boolean = False
         Dim n As Double
-        For Each r In ViewRowsRange(firstViewPos, lastViewPos)
+        For Each r In ViewRowsRange(col, firstViewPos, lastViewPos)
             If Not TryNumericRounded(r(col.Key), col, n) Then Continue For
             If Not gasitN OrElse If(cautMinim, n < bestN, n > bestN) Then
                 bestN = n

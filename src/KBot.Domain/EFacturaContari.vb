@@ -11,6 +11,10 @@ Public NotInheritable Class EFacturaContariCerere
     Public Property IdSablonE As Integer?
     Public Property IdSablonP As Integer?
 
+    ''' <summary>Slice AV19-01: the angajament code and the account the operator chose (Nothing = the server's proposal).</summary>
+    Public Property IdLegInd As Integer?
+    Public Property IdCont As Integer?
+
     ''' <summary>The value to pay per invoice, when the operator changed it (an invoice not named here pays the whole rest).</summary>
     Public ReadOnly Property Platit As New Dictionary(Of Integer, Decimal)()
 
@@ -197,6 +201,12 @@ Public NotInheritable Class EFacturaContariRaspuns
     Public Property CodAng As String = String.Empty
     Public Property CodInd As String = String.Empty
     Public Property ContIban As String = String.Empty
+    ''' <summary>Slice AV19-01: the supplier's accounts, and the one in force (Nothing = none, or the operator chooses).</summary>
+    Public ReadOnly Property Conturi As New List(Of PlataCont)()
+    Public Property IdCont As Integer?
+    ''' <summary>The angajament codes of the classification, and the one in force (Nothing = none, or the operator chooses).</summary>
+    Public ReadOnly Property Coduri As New List(Of PlataCodAngajament)()
+    Public Property IdLegInd As Integer?
     Public ReadOnly Property Evidenta As New List(Of EFacturaContariRand)()
     Public Property Plata As New EFacturaContariPlata()
     Public ReadOnly Property Operatii As New List(Of EFacturaContariOperatie)()

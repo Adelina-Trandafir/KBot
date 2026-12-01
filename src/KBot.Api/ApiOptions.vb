@@ -5,7 +5,11 @@ Public Class ApiOptions
     ' Nu se mai citește din mediu / config de pe PC-ul clientului.
     Public Const DefaultBaseUrl As String = "https://kbot.avatarsoft.ro"
 
+    ' Slice 0097-13: the host where nginx asks for the client certificate (sign-in with the ANAF token).
+    Public Const DefaultCertificateBaseUrl As String = "https://cert.k-bot.ro"
+
     Public Property BaseUrl As String = DefaultBaseUrl
+    Public Property CertificateBaseUrl As String = DefaultCertificateBaseUrl
     Public Property TimeoutSeconds As Integer = 100
     Public Property MaxRetries As Integer = 3
 

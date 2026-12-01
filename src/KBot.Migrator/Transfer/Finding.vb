@@ -141,6 +141,8 @@ Public NotInheritable Class Finding
     Public Const LEGATURI_CONFLICT_UNITATI As String = "LEGATURI_CONFLICT_UNITATI"
     ''' <summary>Slice 0121-02: two non-empty bank accounts on the same link and CodAI.</summary>
     Public Const CONT_BANCAR_DIFERIT As String = "CONT_BANCAR_DIFERIT"
+    ''' <summary>Slice AV19-01: an account that cannot become a row of <c>Parteneri_Conturi</c>.</summary>
+    Public Const CONT_NEVALID As String = "CONT_NEVALID"
     ''' <summary>Slice 0121-02: a CodAI of a link that is in neither the target nor the FOREXE files' <c>FX_Indicatori</c>.</summary>
     Public Const INDICATOR_LIPSA_FX As String = "INDICATOR_LIPSA_FX"
     ''' <summary>Slice 0121-02: CodFiscal values that are not all digits (CNP, foreign VAT ids).</summary>

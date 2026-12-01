@@ -12,13 +12,17 @@ Imports KBot.Theming
 ''' what this window was before) and «Venituri» (<see cref="ClasificatiiVenituriView"/>, the revenue classifications, read the first time the page is
 ''' shown). Before the other page takes over, and before the window closes, the page in front settles what it has pending (the question of unsaved
 ''' changes); Cancel keeps the operator where they are.
+''' Slice AV10-01: a MODAL window of the main window (a popup). Its own title bar carries the «Sursa/Sector» selector, which starts on the source of
+''' the main window and changes this window only (<see cref="PopupPeriod"/>); the year is the one the window opened with.
 ''' </summary>
 Public Class ClasificatiiForm
-    Implements IViewRibbon
+    Implements IViewRibbon, IKeepsMinimumWidth
 
     Private Const KeyBuget As String = "buget"
     Private Const KeyVenituri As String = "venituri"
 
+    Private _period As PopupPeriod
+    Private _picking As Boolean
     Private _session As SessionContext
     Private _api As INomenclatoareApi
     Private _gate As ReauthGate
@@ -37,18 +41,44 @@ Public Class ClasificatiiForm
 
     ''' <param name="k_api">The expenses side («Buget» page).</param>
     ''' <param name="k_venituriApi">The revenue side («Venituri» page). Nothing = the page is not offered (the API client lacks it).</param>
-    ''' <param name="k_session">The session: the working year (the year opened) and the sector+source of the title bar, which the revenue page follows.</param>
-    Public Sub New(k_api As INomenclatoareApi, k_venituriApi As IClasificatiiVenituriApi, k_gate As ReauthGate, k_session As SessionContext)
+    ''' <param name="k_session">The application's session: the working year (the year opened) and the sector+source the window starts on.</param>
+    ''' <param name="k_sources">The choices of the application's source selector (key, text), offered on this window's title bar.</param>
+    Public Sub New(k_api As INomenclatoareApi, k_venituriApi As IClasificatiiVenituriApi, k_gate As ReauthGate, k_session As SessionContext,
+                   k_sources As IEnumerable(Of KeyValuePair(Of String, String)))
         ArgumentNullException.ThrowIfNull(k_api)
         ArgumentNullException.ThrowIfNull(k_gate)
         ArgumentNullException.ThrowIfNull(k_session)
         InitializeComponent()
         _gate = k_gate
-        _session = k_session
+        _period = New PopupPeriod(k_session, k_sources)
+        _session = _period.Session   ' the pages follow the window's own source, not the application's
         _venituriApi = k_venituriApi
         _api = k_api
         _an = k_session.An
+        _period.ShowOn(capBar)
         SetCaption()
+    End Sub
+
+    ' ── The source selector of the title bar (slice AV10-01) ────────────────────
+
+    ' UI boundary (event of the window's caption bar; also of the application's bar while the window is maximised): the page in front settles its
+    ' pending changes first; on Cancel the selector stays where it is (it never moves by itself).
+    Private Async Sub CapBar_SelectorChanged(sender As Object, e As CaptionSelectorChangedEventArgs) Handles capBar.SelectorChanged
+        Try
+            If _period Is Nothing OrElse _picking OrElse _switching OrElse
+               Not String.Equals(e.Selector, KBotCaptionBar.SelectorSector, StringComparison.Ordinal) OrElse
+               String.Equals(e.Key, _period.CurrentKey, StringComparison.Ordinal) Then Return
+            _picking = True
+            Try
+                If Not Await ActivePage.CommitAsync().ConfigureAwait(True) Then Return
+                If IsDisposed Then Return
+                _period.Pick(capBar, e.Key)
+            Finally
+                _picking = False
+            End Try
+        Catch ex As Exception
+            GlobalErrorLog.Write("ClasificatiiForm.CapBar_SelectorChanged", ex)
+        End Try
     End Sub
 
     ' The default page («Buget») loads its tree once the window is up.
@@ -117,7 +147,7 @@ Public Class ClasificatiiForm
     End Sub
 
     ' ── Ribbon: the buttons of the «Buget» page (slice 0126-03) ─────────────────
-    ' The window is a page of the shell; «Salveaza», «Verifica bugetul» and «Trimite in Access» are buttons of the ribbon's view group, made in the
+    ' While the window is open, «Salveaza», «Verifica bugetul» and «Trimite in Access» are buttons of the ribbon's view group, made in the
     ' designer of AvacontMain. «Venituri» has «Salveaza» (the same button) and «Sterge clasificatia»; the page in front answers for both.
 
     Public Event RibbonStateChanged As EventHandler Implements IViewRibbon.RibbonStateChanged

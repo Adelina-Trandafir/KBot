@@ -21,7 +21,7 @@ Partial Public Class KbotForm
             Dim k_api As IJurnaleApi = TryCast(_apiClient, IJurnaleApi)
             If k_api Is Nothing Then Throw New InvalidOperationException("The API client does not implement IJurnaleApi.")
             Dim k_gate As New ReauthGate(Function(k_action) WithReauth(Of Object)(k_action))
-            Using k_form As New JurnaleForm(k_api, k_gate, _session)
+            Using k_form As New JurnaleForm(k_api, k_gate)
                 Await ShowModalAsync(k_form, MachetaRef.Create(MachetaJurnaleContabile)).ConfigureAwait(True)
             End Using
         Catch ex As Exception

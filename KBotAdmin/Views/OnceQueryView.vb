@@ -183,16 +183,23 @@ Public Class OnceQueryView
         SetButtons(False)
         _log.Clear()
         _log.Add(KBotLogLevel.Info, "== " & k_title & " ==")
+        OnceLog.Write("== " & k_title & " ==")
         Dim k_result As SshResult = Nothing
         Await UiRun.Guard("OnceQueryView.Stream", _context,
             Async Function()
                 _context.Say("Se rulează: " & k_title & "...")
-                k_result = Await _context.Client.StreamAsync(k_command, Sub(k_line) _log.Add(k_line))
+                k_result = Await _context.Client.StreamAsync(k_command, Sub(k_line)
+                                                                    _log.Add(k_line)
+                                                                    OnceLog.Write(k_line)
+                                                                End Sub)
             End Function)
         If k_result IsNot Nothing Then
             lblState.Text = OnceQuery.Describe(k_result.ExitStatus, k_view)
             _log.Add(If(k_result.ExitStatus = 0, KBotLogLevel.Info, KBotLogLevel.Warn), lblState.Text)
             _context.Say(lblState.Text)
+            OnceLog.Write(lblState.Text)
+        Else
+            OnceLog.Write("Rularea s-a oprit înainte de răspuns; detalii în harness_errors.log.")
         End If
         _running = False
         SetButtons(True)

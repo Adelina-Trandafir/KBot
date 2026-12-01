@@ -21,7 +21,7 @@ Imports KBot.Theming
 ''' The number of the order shown before the save is PROVISIONAL (tooltip on the column); the save answers the real one and the message says it.
 ''' </summary>
 Public Class FacturiPlatiPage
-    Implements IThemedControl, ISablonPagina
+    Implements IThemedControl, ISablonRibbonPage
 
     Private Shared ReadOnly _kinds As New List(Of Object) From {"Factură", "Notă credit"}
     Private Const DateFormat As String = "dd.MM.yyyy"
@@ -101,7 +101,7 @@ Public Class FacturiPlatiPage
             cmbClsf.Items.Clear()
             cmbClsf.SelectedIndex = -1
             cmbClsf.Text = String.Empty
-            txtIban.Text = String.Empty
+            ClearPaymentChoices()
             txtCodClient.Text = String.Empty
             gridCurent.ClearRows()
             gridAnterior.ClearRows()
@@ -110,6 +110,7 @@ Public Class FacturiPlatiPage
         End Try
         ClearEdits()
         FillTemplates()
+        RefreshState()
     End Sub
 
     Private Async Function LoadAsync() As Task(Of Boolean)
@@ -244,7 +245,7 @@ Public Class FacturiPlatiPage
                 FillOpen(gridCurent, k_data.Curent)
                 FillOpen(gridAnterior, k_data.Anterior)
                 SyncPaymentGrid()
-                txtIban.Text = If(k_data.ContIban.Length > 0, k_data.ContIban, _partner.Iban)
+                FillPaymentChoices(k_data)
                 txtCodClient.Text = _partner.CodClient
                 gridCurent.Enabled = True
                 gridAnterior.Enabled = True
@@ -622,25 +623,6 @@ Public Class FacturiPlatiPage
 
     ' ── Save and give up ────────────────────────────────────────────────────────
 
-    Private Async Sub BtnSalveaza_Click(sender As Object, e As EventArgs) Handles btnSalveaza.Click
-        Try
-            Await SaveAsync().ConfigureAwait(True)
-        Catch ex As Exception
-            GlobalErrorLog.Write("FacturiPlatiPage.BtnSalveaza_Click", ex)
-        End Try
-    End Sub
-
-    Private Async Sub BtnRenunta_Click(sender As Object, e As EventArgs) Handles btnRenunta.Click
-        Try
-            If _partner Is Nothing Then Return
-            If _dirty AndAlso KBotMessage.Show(Me, "Renunțați la ce ați completat?", "Facturi și plăți", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
-            ClearEdits()
-            Await LoadPartnerAsync().ConfigureAwait(True)
-        Catch ex As Exception
-            GlobalErrorLog.Write("FacturiPlatiPage.BtnRenunta_Click", ex)
-        End Try
-    End Sub
-
     Private Shared Function ParseDate(k_text As Object, ByRef k_date As Date) As Boolean
         Return Date.TryParseExact(Convert.ToString(k_text, CultureInfo.InvariantCulture).Trim(), DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, k_date)
     End Function
@@ -692,7 +674,7 @@ Public Class FacturiPlatiPage
         If k_new.Count = 0 AndAlso k_total = 0D Then Return "Nu este nimic de înregistrat: adăugați o factură nouă sau scrieți o sumă de plată."
         If k_total <> 0D AndAlso Not k_paying Then Return "Alegeți șablonul de plată: există sume de plată."
         If k_paying AndAlso k_total <= 0D Then Return "Suma de plată trebuie să fie pozitivă."
-        If k_paying AndAlso txtIban.Text.Trim().Length = 0 Then Return "Partenerul nu are niciun cont bancar configurat: nu se poate face ordinul de plată."
+        If k_paying AndAlso PaymentChoiceProblem().Length > 0 Then Return PaymentChoiceProblem()
         Dim k_dateOp As Date
         If k_payRow Is Nothing OrElse Not ParseDate(TextOf(k_payRow, "data"), k_dateOp) Then
             If k_paying Then Return "Data ordinului de plată nu este validă (zz.ll.aaaa)."
@@ -707,6 +689,7 @@ Public Class FacturiPlatiPage
             .IdNota = If(k_destinatiePlata IsNot Nothing AndAlso k_destinatiePlata.IdNota > 0, k_destinatiePlata.IdNota, CType(Nothing, Integer?)),
             .NotaNoua = If(Not k_paying OrElse (k_destinatiePlata IsNot Nothing AndAlso k_destinatiePlata.IdNota = 0), CType(Nothing, Boolean?), k_destinatiePlata Is Nothing),
             .Protectie = AppSettings.Current.ContariProtectiePlati, .ConfirmariReceptie = k_faraReceptie.ToList(),
+            .IdLegInd = ChosenCodeId(), .IdCont = ChosenAccountId(),
             .ExplicatieOP = If(k_payRow Is Nothing, String.Empty, TextOf(k_payRow, "explicatie").Trim()), .Noi = k_new, .Existente = k_chosen}
         Return String.Empty
     End Function
@@ -834,13 +817,10 @@ Public Class FacturiPlatiPage
     End Sub
 
     Private Sub RefreshState()
+        RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)   ' slice AV02-09: the buttons are in the ribbon
         If Not _loaded Then Return
         Dim k_paying As Boolean = _idSablonP > 0
         Dim k_total As Decimal = TotalToPay()
-        Dim k_active As Boolean = Not _busy AndAlso _partner IsNot Nothing
-        Dim k_typed As Integer = TypedInvoices().Count
-        btnSalveaza.Enabled = k_active AndAlso Not _salvareIncerta AndAlso _classification IsNot Nothing AndAlso (k_typed > 0 OrElse k_total <> 0D)
-        btnRenunta.Enabled = k_active
         ' The payment row shows what is paid now and the order number that would follow (PROVISIONAL).
         Dim k_pay As KBotDataRow = PaymentRow()
         If k_pay IsNot Nothing Then

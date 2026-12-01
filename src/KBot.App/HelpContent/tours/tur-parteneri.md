@@ -5,10 +5,10 @@ part: contabil
 topic: contabil.nomenclatoare.parteneri
 ---
 ## Lista partenerilor
-<!-- slice: 0087, 0093, 0000-20 -->
+<!-- slice: 0087, 0093, 0000-20, 0093-06, 0000-192, AV19-01, 0000-202 -->
 target: ParteneriForm.tree
 goto: menu:parteneri
-Partenerii unității care au cod fiscal, câte unul pe cod fiscal. Bifa «Ascunde partenerii fără activitate» lasă doar partenerii care apar pe un document (DDF sau ORD).
+Furnizorii unității, câte unul pe cod fiscal. Lista arată partenerii care apar pe un document (DDF sau ORD); iconița din dreapta capului adaugă și alți parteneri, inclusiv partenerii interni și beneficiarii de burse.
 
 ## Listă › Lupa
 <!-- slice: 0087, 0000-23 -->
@@ -21,10 +21,10 @@ Caută după o parte din cod sau din denumire. Esc golește căutarea și închi
 target: ParteneriForm.txtCodFiscal
 La Enter sau la ieșirea din câmp, K-BOT întreabă ANAF și completează singur denumirea și adresa. Codul fiscal e obligatoriu, nu poate fi al unității și nu pot exista doi parteneri cu același cod.
 
-## IBAN și banca
-<!-- slice: 0087, 0000-20 -->
-target: ParteneriForm.txtIban
-Banca se completează singură din IBAN, cât timp câmpul ei e gol.
+## Conturile partenerului
+<!-- slice: 0087, 0000-20, AV19-01, 0000-202 -->
+target: ParteneriForm.gridConturi
+Un partener poate avea mai multe conturi. Scrie IBAN-ul în ultimul rând; banca se completează singură. Bifa «Implicit» alege contul propus pe documente.
 
 ## Coduri angajament
 <!-- slice: 0087, 0093, 0000-20, 0121-03 -->
@@ -38,6 +38,6 @@ part: footer.right
 Semnul + adaugă un rând nou, pe care îl completezi direct în tabel.
 
 ## Butoanele ferestrei
-<!-- slice: 0087, 0000-20 -->
-target: ParteneriForm.tlySubsol
-Adăugare, Salvare, Ștergere, Renunță și Ieșire.
+<!-- slice: 0087, 0000-20, 0093-06, 0000-192 -->
+target: KBotRibbon
+Ștergere, Renunță, Adăugare și Salvare sunt în dreapta ribbonului, lângă «Închide», care închide fereastra.

@@ -235,20 +235,20 @@ Partial Public Class NotaManualaView
         End If
     End Sub
 
-    Private Sub Grid_CellFormatting(sender As Object, e As KBotCellFormattingEventArgs) Handles gridDebit.CellFormatting, gridCredit.CellFormatting
-        Select Case e.ColumnKey
+    Private Sub Grid_CellFormatting(p_sender As Object, p_e As KBotCellFormattingEventArgs) Handles gridDebit.CellFormatting, gridCredit.CellFormatting
+        Select Case p_e.ColumnKey
             Case "cont", "partener"
-                Dim alegere As NotaManualaAlegere = DinGrup(e.Value)
+                Dim alegere As NotaManualaAlegere = DinGrup(p_e.Value)
                 If alegere IsNot Nothing AndAlso Not ReferenceEquals(alegere, FaraPartener) Then
-                    e.Text = If(alegere.Cod, String.Empty)
+                    p_e.Text = If(alegere.Cod, String.Empty)
                 End If
             Case "sterge"
-                If e.Row IsNot Nothing AndAlso RandGol(e.Row) Then
-                    e.HideButton = True
-                    e.Enabled = False
+                If p_e.Row IsNot Nothing AndAlso RandGol(p_e.Row) Then
+                    p_e.HideButton = True
+                    p_e.Enabled = False
                 End If
         End Select
-        If ReferenceEquals(sender, _gridEroare) AndAlso e.RowIndex = _randEroare Then e.BackColor = Color.FromArgb(60, ThemeManager.Current.Palette.ErrorColor)
+        If ReferenceEquals(p_sender, _gridEroare) AndAlso p_e.RowIndex = _randEroare Then p_e.BackColor = Color.FromArgb(60, ThemeManager.Current.Palette.ErrorColor)
     End Sub
 
     ' A marked box loses its mark when the operator changes it.

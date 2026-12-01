@@ -7,19 +7,33 @@ parent: contabil.nomenclatoare
 screens: ModificareOperatiiForm
 keywords: modificare operații, modificare note, ștergere operație, ștergere document, note contabile, operații contabile, ModificareNC, MNC, sold partener, ordonanțare, recepție
 ---
-<!-- slice: AV02-05, 0000-177, DGV0-02, 0000-181, AV08-05, 0000-182 -->
+<!-- slice: AV02-05, 0000-177, DGV0-02, 0000-181, AV08-05, 0000-182, AV02-08 -->
 Din ribbon, fila **Introducere date › Modificare Date › «Modificare operații»** se deschide lista tuturor operațiilor contabile
 ale anului, câte un rând pentru fiecare operație. Se deschide ca pagină a ferestrei principale și arată operațiile
 **subunității** și **anului** alese în bara de titlu; când schimbi sursa, subunitatea sau anul, lista se citește din nou.
+În stânga paginii rămâne la vedere [panoul lateral](topic:contabil.panou), oricum ar fi bifată setarea lui.
 
 Aici poți **vedea, căuta, exporta și șterge** operații. **«Modifică operație»** deschide operația aleasă în editor
 ([Notă manuală și Modifică operație](topic:contabil.nomenclatoare.nota-manuala)); după salvare lista se citește din nou și rămâne pe ea.
 
 ## Coloanele listei
-<!-- slice: AV02-05, 0000-177, DGV0-02, 0000-181 -->
+<!-- slice: AV02-05, 0000-177, DGV0-02, 0000-181, AV02-08 -->
 
-- **Tip** – o iconiță cu litera felului operației: **E** evidențierea unei facturi, **P** o plată, **A** o operație diversă,
-  **I** o operație de închidere, **M** o notă făcută de mână;
+- **felul operației** (prima coloană, fără titlu în antet) – o iconiță cu o literă (două la salarii), în culoarea felului:
+
+  | În iconiță | Felul | Culoarea |
+  |--------|-------|----------|
+  | **E** | evidențierea unei facturi | maro |
+  | **P** | plată | verde |
+  | **M** | notă făcută de mână | portocaliu |
+  | **A** | operație diversă | mov închis |
+  | **I** | operație de închidere | negru |
+  | **AN** | ANG | albastru închis |
+  | **RE** | VA | albastru |
+  | **VI** | PC | albastru mai deschis |
+  | **PN** | PN | bleu |
+
+  Pe tema întunecată culorile sunt mai luminoase, iar închiderile apar în alb;
 - **NC**, **Doc.**, **Data** – nota contabilă, numărul și data documentului;
 - **Clasificație**, **Fel**, **Jurn.**, **Explicație** – cum au fost înregistrate;
 - **Cont debit** și **Cont credit** – contul, urmat de **.P** și codul partenerului când operația are partener;
@@ -35,13 +49,13 @@ Aici poți **vedea, căuta, exporta și șterge** operații. **«Modifică opera
 <!-- slice: AV02-05, 0000-177, DGV0-02, 0000-181 -->
 
 Coloanele au în antet butonul de filtru (o pâlnie), în afară de **Ch**, **Cf**, **O** și **R**, care nu se filtrează. Pâlnia apare când treci cu mouse-ul peste antetul coloanei; pe coloanele care au deja un filtru pus pâlnia rămâne mereu la vedere, ca să știi dintr-o privire ce e filtrat. Cu butonul alegi valorile sau o condiție (conține, între două date, între două sume...).
-Poți pune **filtre pe mai multe coloane deodată**; lista arată doar rândurile care trec de toate. La coloana **Tip**
-filtrul îți oferă cuvintele din spatele iconițelor («Evidențiere», «Plată», «Diverse»...).
+Poți pune **filtre pe mai multe coloane deodată**; lista arată doar rândurile care trec de toate. La prima coloană
+(felul operației) filtrul îți oferă cuvintele din spatele iconițelor («Evidențiere», «Plată», «Diverse»...).
 
 Din tastatură, cu lista selectată, o literă deschide filtrul coloanei ei: **N** nota, **D** documentul, **O** data,
 **L** clasificația, **F** felul, **J** jurnalul, **E** explicația, **C** contul debit, **S** suma.
 
-Lista se poate și **grupa**: în meniul butonului de filtru, fila **«Grupare»**, la coloanele **NC**, **Clasificație**, **Fel**, **Jurnal** și **Data**. Rândurile cu aceeași valoare se strâng sub un antet de grup care se poate plia și desplia. La **Data** alegi grupul **pe zi**, **pe lună** sau **pe an**. O coloană după care e grupată lista arată în antet, în locul pâlniei, un semn de grupare (un titlu de grup cu rândurile lui sub el); dacă are și filtru, rămâne pâlnia.
+Lista se poate și **grupa**: în meniul butonului de filtru, fila **«Grupare»**, la coloanele **NC**, **Clasificație**, **Fel**, **Jurnal** și **Data**. Rândurile cu aceeași valoare se strâng sub un antet de grup care se poate plia și desplia. La **Data** alegi grupul **pe zi**, **pe lună** sau **pe an**. O coloană după care e grupată lista arată în antet, în locul pâlniei, un semn de grupare (un titlu de grup cu rândurile lui sub el); dacă are și filtru, rămâne pâlnia filtrului.
 
 Ordonarea aleasă din antet se ține minte: data viitoare lista se deschide la fel. În grupul din dreapta al ribbonului:
 

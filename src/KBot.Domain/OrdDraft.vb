@@ -34,6 +34,12 @@ Public NotInheritable Class OrdDraftPart
     Public Property ContIban As String = String.Empty
     ''' <summary>Numele bancii, dedus din codul BIC al IBAN-ului. Informativ, nu obligatoriu.</summary>
     Public Property Banca As String = String.Empty
+    ''' <summary>Slice AV19-01: the accounts of the beneficiary's fiscal code, offered in the editor; never saved.</summary>
+    Public Property Conturi As New List(Of OrdDraftCont)()
+    ''' <summary>Slice AV19-05: the suppliers that may receive the payment instead of the one that issued the invoice (read only).</summary>
+    Public Property BeneficiariPlata As New List(Of OrdDraftBenePlata)()
+    ''' <summary>The issuer as the draft brought it, kept the first time the operator picks a payee; Nothing = nothing picked yet.</summary>
+    Public Property Emitent As OrdDraftBenePlata
 
     ''' <summary>Cheia de identitate a randului, oricare ar fi ea: reala cand exista, altfel temporara.</summary>
     Public ReadOnly Property Cheie As Integer
@@ -41,6 +47,19 @@ Public NotInheritable Class OrdDraftPart
             Return If(Idordpartp > 0, Idordpartp, TempId)
         End Get
     End Property
+End Class
+
+''' <summary>A supplier that receives the payment (slice AV19-05): its name, fiscal code and accounts.</summary>
+Public NotInheritable Class OrdDraftBenePlata
+    Public Property CodFiscal As String = String.Empty
+    Public Property Denumire As String = String.Empty
+    Public Property Conturi As New List(Of OrdDraftCont)()
+End Class
+
+''' <summary>One account of a beneficiary, as the editor offers it (slice AV19-01).</summary>
+Public NotInheritable Class OrdDraftCont
+    Public Property Iban As String = String.Empty
+    Public Property Banca As String = String.Empty
 End Class
 
 ''' <summary>

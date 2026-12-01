@@ -59,6 +59,30 @@
     <ProjectReference Include="..\KBot.Migrator\KBot.Migrator.vbproj" />
   </ItemGroup>
 
+  <!-- Partial files of a form are plain code, or Visual Studio opens a designer on them. -->
+  <ItemGroup>
+    <Compile Update="Views\AvcMigratorForm.Cleanup.vb">
+      <SubType>Code</SubType>
+      <DependentUpon>AvcMigratorForm.vb</DependentUpon>
+    </Compile>
+    <Compile Update="Views\AvcMigratorForm.Rows.vb">
+      <SubType>Code</SubType>
+      <DependentUpon>AvcMigratorForm.vb</DependentUpon>
+    </Compile>
+    <Compile Update="Views\AvcMigratorForm.Run.vb">
+      <SubType>Code</SubType>
+      <DependentUpon>AvcMigratorForm.vb</DependentUpon>
+    </Compile>
+    <Compile Update="Views\AvcMigratorForm.Suppliers.vb">
+      <SubType>Code</SubType>
+      <DependentUpon>AvcMigratorForm.vb</DependentUpon>
+    </Compile>
+    <Compile Update="Views\AvcMigratorForm.Units.vb">
+      <SubType>Code</SubType>
+      <DependentUpon>AvcMigratorForm.vb</DependentUpon>
+    </Compile>
+  </ItemGroup>
+
   <ItemGroup>
     <Compile Update="My Project\Resources.Designer.vb">
       <DesignTime>True</DesignTime>

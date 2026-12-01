@@ -30,6 +30,25 @@ Partial Public Class ModificareOperatiiForm
         End Select
     End Function
 
+    ''' <summary>The colour of the icon of the column «Tip», one per kind (slice AV02-08; ANG, VA, PC, PN are the salary kinds).
+    ''' A kind without a colour of its own keeps the accent of the theme.</summary>
+    Private Shared Function TipColor(k_fel As String, k_scheme As ThemeScheme) As Color
+        Dim k_hue As CategoryHue
+        Select Case If(k_fel, String.Empty).Trim().ToUpperInvariant()
+            Case "E" : k_hue = CategoryHue.Brown
+            Case "P" : k_hue = CategoryHue.Green
+            Case "" : k_hue = CategoryHue.Orange
+            Case "A" : k_hue = CategoryHue.DarkPurple
+            Case "I" : k_hue = CategoryHue.Black
+            Case "ANG" : k_hue = CategoryHue.DarkBlue
+            Case "VA" : k_hue = CategoryHue.Blue
+            Case "PC" : k_hue = CategoryHue.LightBlue
+            Case "PN" : k_hue = CategoryHue.PaleBlue
+            Case Else : Return k_scheme.Palette.AccentColor
+        End Select
+        Return CategoryColors.Fore(k_hue, k_scheme)
+    End Function
+
     ''' <summary>The words behind the icon of the column «Ord».</summary>
     Friend Shared Function OrdText(k_state As OperatieStareOrd) As String
         Select Case k_state
@@ -173,7 +192,7 @@ Partial Public Class ModificareOperatiiForm
             Dim k_back As Color = ThemeManager.Current.PanelBack()
             Select Case e.ColumnKey
                 Case "tip"
-                    e.CellImage = ModificareOperatiiIcons.TipIcon(k_op.Fel, k_palette.AccentColor, IconSize())
+                    e.CellImage = ModificareOperatiiIcons.TipIcon(k_op.Fel, TipColor(k_op.Fel, ThemeManager.Current), IconSize())
                 Case "ord"
                     e.CellImage = ModificareOperatiiIcons.OrdIcon(k_op.Ord, k_palette.AccentColor, k_back, IconSize())
             End Select

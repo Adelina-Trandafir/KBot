@@ -70,7 +70,7 @@ Ca să desfaci ribbonul la loc, dă **dublu clic** pe o filă sau clic pe **săg
 Pe un ecran mic ribbonul poate ocupa prea mult. În **Setări › Aplicație** bifezi **«Panglica din fereastra principală e compactă (iconițe și text mai mici)»**: butoanele au iconițe și text mai mici, rândurile sunt mai strânse și ribbonul ia mai puțin din înălțimea ferestrei. Se aplică imediat, fără repornire; debifat, ribbonul are mărimea obișnuită — [Setări](topic:contabil.setari).
 
 ## Butoanele din dreapta: «Închide» și cele ale paginii
-<!-- slice: 0113, 0114, 0114-02, 0114-03, 0084-04, 0000-85, 0114-15, 0114-16, 0000-91, AV01-13, 03EF-01, 03EF-02, 03EF-03, 0000-171, 03EF-08, 0000-172 -->
+<!-- slice: 0113, 0114, 0114-02, 0114-03, 0084-04, 0000-85, 0114-15, 0114-16, 0000-91, AV01-13, 03EF-01, 03EF-02, 03EF-03, 0000-171, 03EF-08, 0000-172, 0113-02, 0000-187, AV02-09, 0000-191, 0093-06, 0000-192, AV03-06, 0000-197, 0113-05, 0000-198 -->
 
 Butoanele din dreapta ribbonului stau pe **orice filă**, și cu ribbonul strâns. Ajutorul nu mai are buton aici: îl deschizi cu **F1** sau cu **?** din bara de titlu — [Ajutorul](topic:contabil.ajutor).
 
@@ -85,7 +85,19 @@ Butoanele din dreapta ribbonului stau pe **orice filă**, și cu ribbonul strân
   [«Acasă»](topic:contabil.acasa), fără să piardă angajamentul și vederea alese. Pe pagina «Acasă» butonul nu
   există: **K-BOT se închide doar din X-ul ferestrei**, din dreapta sus.
 
+- **«Restaurează»** — apare în stânga lui «Închide» **doar cât o fereastră e mărită**: o readuce la mărimea ei, cu
+  bara ei de titlu — [Pagini și ferestre](topic:contabil.fereastra).
+
 Tasta **Esc** închide macheta, la fel ca înainte.
+
+Cât e deschisă o **fereastră** peste pagină (un editor, graficul rezervărilor, «Grupe de angajamente»…), ribbonul
+răspunde **doar în dreapta**: **«Închide»** închide fereastra, nu pagina de sub ea, iar grupurile machetei și vederii de
+dedesubt dispar până se închide. **«Istoric»** stă stins — [Pagini și ferestre](topic:contabil.fereastra).
+La fereastra **«Operații contabile»**, în dreapta stau și **«Salvează»** și **«Renunță»**, pentru pagina din față, iar pe pagina
+«Salarii» și **«Stat nou»**, **«Modifică denumire»** și **«Șterge stat»** —
+[Operații contabile](topic:contabil.nomenclatoare.operatii).
+La fereastra **«Parteneri»** stau în dreapta **«Ștergere»**, **«Renunță»**, **«Adăugare»** și **«Salvare»**, plus grupul
+ei de sincronizare cu ANAF — [Parteneri](topic:contabil.nomenclatoare.parteneri).
 
 ## Unde găsești ce era în MENIU
 <!-- slice: 0114, 0118, 0119, AV01-13 -->

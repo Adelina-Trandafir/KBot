@@ -89,7 +89,15 @@ Partial Public Class ApiClient
         Public Property Parteneri As List(Of ContariPartenerWire)
     End Class
 
+    ' Slice AV19-01: one account of the supplier.
+    Private NotInheritable Class ContariContWire
+        Public Property IdCont As Integer
+        Public Property IBAN As String
+        Public Property Banca As String
+    End Class
+
     Private NotInheritable Class ContariCoduriWire
+        Public Property IdLegInd As Integer
         Public Property CodAng As String
         Public Property CodInd As String
         Public Property ContBancar As String
@@ -129,6 +137,9 @@ Partial Public Class ApiClient
         Public Property [mod] As String
         Public Property coduri As ContariCoduriWire
         Public Property contIban As String
+        Public Property idCont As Integer?
+        Public Property conturi As List(Of ContariContWire)
+        Public Property codurile As List(Of ContariCoduriWire)
         Public Property evidenta As List(Of ContariRandWire)
         Public Property plata As ContariPlataWire
         Public Property operatii As List(Of ContariOperatieWire)
@@ -176,7 +187,8 @@ Partial Public Class ApiClient
         Dim k_fields As New Dictionary(Of String, Object) From {
             {"ids", k_request.Ids}, {"idClsf", k_request.IdClsf}, {"idSablonE", k_request.IdSablonE}, {"idSablonP", k_request.IdSablonP},
             {"platit", k_platit}, {"an", k_request.An}, {"idSubunitate", k_request.IdSubunitate}, {"idPartener", k_request.IdPartener},
-            {"mod", k_request.[Mod]}, {"protectie", k_request.Protectie}}
+            {"mod", k_request.[Mod]}, {"protectie", k_request.Protectie},
+            {"idLegInd", k_request.IdLegInd}, {"idCont", k_request.IdCont}}
         If k_save Then
             k_fields("confirmari") = k_request.Confirmari
             k_fields("numarNC") = k_request.NumarNC
@@ -260,6 +272,16 @@ Partial Public Class ApiClient
             End If
             k_result.SabloaneEvidentiere.AddRange(ToContariSabloane(wire.sabloaneEvidentiere))
             k_result.SabloanePlata.AddRange(ToContariSabloane(wire.sabloanePlata))
+            k_result.IdCont = wire.idCont
+            For Each w As ContariContWire In If(wire.conturi, New List(Of ContariContWire)())
+                k_result.Conturi.Add(New PlataCont() With {.IdCont = w.IdCont, .Iban = If(w.IBAN, String.Empty), .Banca = If(w.Banca, String.Empty)})
+            Next
+            For Each w As ContariCoduriWire In If(wire.codurile, New List(Of ContariCoduriWire)())
+                k_result.Coduri.Add(New PlataCodAngajament() With {
+                    .IdLegInd = w.IdLegInd, .CodAng = If(w.CodAng, String.Empty), .CodInd = If(w.CodInd, String.Empty),
+                    .Iban = If(w.ContBancar, String.Empty)})
+            Next
+            k_result.IdLegInd = wire.coduri?.IdLegInd
             If wire.coduri IsNot Nothing Then
                 k_result.CodAng = If(wire.coduri.CodAng, String.Empty)
                 k_result.CodInd = If(wire.coduri.CodInd, String.Empty)

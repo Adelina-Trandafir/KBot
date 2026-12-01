@@ -1,5 +1,11 @@
 # Implementare VERCON v2
 
+### [2026-11-26 — SLICE-VC04-07 — Expirarea sesiunii VERCON cu formular deschis](docs/worklog/SLICE-VC04-07-expirarea-sesiunii-vercon.md)
+
+### [2026-11-26 — SLICE-VC25-03 — Poziția câmpurilor facturii la Adăugare NIR](docs/worklog/SLICE-VC25-03-adaugare-nir-pozitie-factura.md)
+
+### [2026-11-26 — SLICE-VC25-02 — Data și numărul la Adăugare NIR](docs/worklog/SLICE-VC25-02-adaugare-nir-data-numar.md)
+
 ### [2026-11-25 — SLICE-VC24-04 — Schimbarea bonurilor atașate listei de alimente](docs/worklog/SLICE-VC24-04-schimba-bonurile-listei.md)
 
 ### [2026-11-24 — SLICE-VC25-01 — Macheta notei de comandă](docs/worklog/SLICE-VC25-01-nota-de-comanda.md)

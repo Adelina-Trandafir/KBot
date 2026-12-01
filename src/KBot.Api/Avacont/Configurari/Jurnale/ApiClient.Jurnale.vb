@@ -14,24 +14,16 @@ Partial Public Class ApiClient
 
     Private NotInheritable Class JurnalWire
         Public Property idjurnal As Integer
-        Public Property sursasector As String
-        Public Property cod As String
-        Public Property denumire As String
-    End Class
-
-    Private NotInheritable Class SursaWire
         Public Property cod As String
         Public Property denumire As String
     End Class
 
     Private NotInheritable Class JurnaleResponse
         Public Property jurnale As List(Of JurnalWire)
-        Public Property surse As List(Of SursaWire)
     End Class
 
     Private NotInheritable Class JurnalRand
         Public Property idjurnal As Integer?
-        Public Property sursasector As String
         Public Property cod As String
         Public Property denumire As String
     End Class
@@ -51,10 +43,7 @@ Partial Public Class ApiClient
             Return New JurnaleCatalog() With {
                 .Jurnale = If(k_payload.jurnale, New List(Of JurnalWire)()).Select(
                     Function(k_j) New JurnalInfo() With {
-                        .IdJurnal = k_j.idjurnal, .SursaSector = If(k_j.sursasector, String.Empty),
-                        .Cod = If(k_j.cod, String.Empty), .Denumire = If(k_j.denumire, String.Empty)}).ToList(),
-                .Surse = If(k_payload.surse, New List(Of SursaWire)()).Select(
-                    Function(k_s) New ClsfCont() With {.Cod = If(k_s.cod, String.Empty), .Denumire = If(k_s.denumire, String.Empty)}).ToList()}
+                        .IdJurnal = k_j.idjurnal, .Cod = If(k_j.cod, String.Empty), .Denumire = If(k_j.denumire, String.Empty)}).ToList()}
         Catch ex As ApiException
             Throw
         Catch ex As Exception
@@ -73,7 +62,7 @@ Partial Public Class ApiClient
                 New JurnaleSaveRequest() With {
                     .randuri = k_randuri.Select(
                         Function(k_j) New JurnalRand() With {
-                            .idjurnal = If(k_j.IdJurnal > 0, CType(k_j.IdJurnal, Integer?), Nothing), .sursasector = k_j.SursaSector,
+                            .idjurnal = If(k_j.IdJurnal > 0, CType(k_j.IdJurnal, Integer?), Nothing),
                             .cod = k_j.Cod, .denumire = k_j.Denumire}).ToList(),
                     .sterse = k_sterse.ToList()},
                 "salvarea jurnalelor", ct).ConfigureAwait(False)

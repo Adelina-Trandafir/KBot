@@ -46,6 +46,23 @@ Public NotInheritable Class OrdDraftPartDto
     Public Property cod_fiscal As String
     Public Property cont_iban As String
     Public Property banca As String
+    ' Slice AV19-01: the accounts of the beneficiary's fiscal code (read only).
+    Public Property conturi As List(Of OrdDraftContDto)
+    ' Slice AV19-05: the suppliers that may receive the payment instead (read only).
+    Public Property beneficiari_plata As List(Of OrdDraftBenePlataDto)
+End Class
+
+' A supplier that may receive the payment of the invoices of the beneficiary's supplier.
+Public NotInheritable Class OrdDraftBenePlataDto
+    Public Property cod_fiscal As String
+    Public Property denumire As String
+    Public Property conturi As List(Of OrdDraftContDto)
+End Class
+
+' One account offered for a beneficiary.
+Public NotInheritable Class OrdDraftContDto
+    Public Property iban As String
+    Public Property banca As String
 End Class
 
 ' One FX_ORD_TBL row (a payment line).

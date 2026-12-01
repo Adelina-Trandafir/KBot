@@ -27,8 +27,12 @@ Imports MySqlConnector
 ''' <see cref="EfCui"/>); their invoices, lines, notes, messages and operation links (EFT_O, which says the invoice was processed)
 ''' follow by key. The accounting operations themselves (Oper, Documente, PlatiFacturi) stay behind.
 ''' </para>
+''' <para>
+''' Slice ME01-42: a received message or invoice that the target already has (recognised by id_sol, see <see cref="EfTargetMatch"/>) is left as it is, with its lines,
+''' notes and messages; only its operation links are written, under the id it has there.
+''' </para>
 ''' </remarks>
-Public NotInheritable Class EfImporter
+Partial Public NotInheritable Class EfImporter
 
     Private ReadOnly _options As EfImportOptions
     Private ReadOnly _say As Action(Of String)
@@ -61,6 +65,9 @@ Public NotInheritable Class EfImporter
     ' Slice 00EF-38: received invoices read in this pass, and the ones already in the target before it (those are never linked here)
     Private _linkInvoices As List(Of EfLinkInvoice)
     Private _receivedBefore As HashSet(Of Integer)
+    ' Slice ME01-42: what the target already holds of the received invoices, and the numbers of the new rows
+    Private _target As EfTargetMatch
+    Private _links As List(Of EfOperationLink)
     Private _stepsDone As Integer
 
     Public Sub New(k_options As EfImportOptions, k_say As Action(Of String),
@@ -156,6 +163,7 @@ Public NotInheritable Class EfImporter
                 _classificationsByCode = LoadClassificationCodes(cnUnit, txUnit)
                 _accessClassifications = LoadAccessClassifications(k_report)
                 If TableExists(cnUnit, "EF_Primite", txUnit) Then _receivedBefore = LoadTargetIntKeys(cnUnit, txUnit, "EF_Primite", "IdPrimita")
+                If accessReceived IsNot Nothing Then _target = EfTargetMatch.Load(accessReceived, cnUnit, txUnit, _options.UnitCui)
             End If
 
             ' --- the tables, parents before children -----------------------------------------------------
@@ -180,8 +188,14 @@ Public NotInheritable Class EfImporter
             End If
             If _options.DoEmise Then ReportUnknownUm(k_report)
             If _options.DoPrimite Then ReportClassificationProblems(k_report)
+            AddClassificationRows(k_report, cnUnit, txUnit)
+            For Each k_new In _target.Renumbered()
+                k_report.Add(EfSeverity.Info, k_new.Table,
+                    $"{k_new.Rows} rânduri noi primesc alt număr decât în Access, fiindcă numărul din Access este folosit în MariaDB de alt rând.")
+            Next
 
             k_report.Tables.AddRange(plans)
+            k_report.Links.AddRange(_links)
             If k_result IsNot Nothing Then k_result.Tables.AddRange(plans)
 
             If k_write Then
@@ -234,6 +248,8 @@ Public NotInheritable Class EfImporter
         _umUsed = New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
         _linkInvoices = New List(Of EfLinkInvoice)()
         _receivedBefore = New HashSet(Of Integer)()
+        _target = EfTargetMatch.NoRows()
+        _links = New List(Of EfOperationLink)()
     End Sub
 
     Private Function StepCount() As Integer
@@ -290,7 +306,7 @@ Public NotInheritable Class EfImporter
     Private Sub DoFurnizor(k_write As Boolean, k_report As EfImportReport, k_access As OleDbConnection,
                            k_cn As MySqlConnection, k_tx As MySqlTransaction, k_plans As List(Of EfTablePlan),
                            k_total As Integer)
-        Dim plan As New EfTablePlan("Unitati_Date", _options.CommonDatabase)
+        Dim plan As New EfTablePlan("Unitati_Date", _options.CommonDatabase) With {.SourceTable = "UNIT"}
         k_plans.Add(plan)
 
         Dim spec As New EfTableSpec("UNIT", "Unitati_Date", "DC", "DC")
@@ -313,9 +329,13 @@ Public NotInheritable Class EfImporter
 
         Dim raw As New Dictionary(Of String, Object)(StringComparer.OrdinalIgnoreCase)
         Dim unitRows As Integer = 0
+        Dim k_traced As New List(Of Object())()
+        plan.SourceTable = unitTable
         Using reader = AccessSchema.OpenReader(k_access, unitTable)
+            plan.Columns = reader.ColumnNames
             While reader.Read()
                 unitRows += 1
+                If _options.KeepRows Then k_traced.Add(ValuesOf(reader, plan.Columns))
                 If unitRows > 1 Then Continue While
                 raw("Denumire") = reader.ValueOrMissing("NumeUnitate")
                 raw("CodFiscal") = reader.ValueOrMissing("CUI")
@@ -356,6 +376,7 @@ Public NotInheritable Class EfImporter
 
         Dim values(spec.Columns.Count - 1) As Object
         Dim ok As Boolean = True
+        Dim k_issues As New List(Of String)()
         For i = 0 To spec.Columns.Count - 1
             Dim col = spec.Columns(i)
             Dim value As Object = Nothing
@@ -364,8 +385,10 @@ Public NotInheritable Class EfImporter
             If issue.Kind = EfIssueKind.Blocking Then
                 ok = False
                 k_report.Add(EfSeverity.Blocking, "Unitati_Date", $"{col.Target}: {issue.Text}")
+                k_issues.Add($"{col.Target}: {issue.Text}")
             ElseIf issue.Kind = EfIssueKind.Warning Then
                 k_report.Add(EfSeverity.Warning, "Unitati_Date", $"{col.Target}: {issue.Text}")
+                k_issues.Add($"{col.Target}: {issue.Text}")
             End If
         Next
         If ok Then plan.RowsSelected = 1
@@ -380,6 +403,8 @@ Public NotInheritable Class EfImporter
             k_report.Add(EfSeverity.Blocking, "Unitati_Date",
                 $"Tabelul Unitati_Date lipsește din baza «{_options.CommonDatabase}». Rulați scriptul sql/00EF_13_unitati_detalii.sql.")
         End If
+
+        TraceIssuer(plan, k_traced, ok, k_issues)
 
         If k_write AndAlso ok AndAlso Not k_report.HasBlocking Then
             WriteDetails(k_cn, k_tx, spec, values)
@@ -562,7 +587,14 @@ Public NotInheritable Class EfImporter
         s.Columns.Add(Col("IdIncarcare", "id", EfKind.Text, 32))
         s.Columns.Add(Col("CifEmitent", "cif", EfKind.Text, 32))
         s.Columns.Add(Col("DataMesaj", "data", EfKind.DateOnly))
-        s.Columns.Add(Col("CuiUnitate", "cui_unit", EfKind.Text, 32))
+        Dim k_unitColumn = Col("CuiUnitate", "cui_unit", EfKind.Text, 32)
+        ' slice ME01-45: only the messages of UnitCui are kept, so every new one takes the target unit's code
+        If EfCui.Normalize(_options.TargetUnitCui).Length > 0 Then
+            k_unitColumn.Compute = Function(r As AccessTableReader) As Object
+                                       Return TargetUnitCodeFor(AccessText(r.ValueOrMissing("cui_unit")))
+                                   End Function
+        End If
+        s.Columns.Add(k_unitColumn)
         s.Columns.Add(Col("Nou", "nou", EfKind.Flag, k_default:=1))
         s.Columns.Add(Col("NumeFisier", "nume_fisier", EfKind.Text, 255, k_optionalSource:=True))
         s.Columns.Add(Col("XmlContinut", "XML", EfKind.Binary, k_optionalSource:=True))
@@ -570,15 +602,30 @@ Public NotInheritable Class EfImporter
         Dim wanted = EfCui.Normalize(_options.UnitCui)
         s.RowCheck = Function(r As AccessTableReader) As EfRowDecision
                          Dim own = EfCui.Normalize(Convert.ToString(r.ValueOrMissing("cui_unit"), CultureInfo.InvariantCulture))
-                         Return If(String.Equals(own, wanted, StringComparison.Ordinal), EfRowDecision.Keep, EfRowDecision.LeaveOut)
+                         If Not String.Equals(own, wanted, StringComparison.Ordinal) Then
+                             Return EfRowDecision.LeftOutBecause(If(own.Length = 0, "mesajul nu are cod fiscal (cui_unit)",
+                                 $"mesajul este pe alt cod fiscal (cui_unit «{AccessText(r.ValueOrMissing("cui_unit"))}»)"))
+                         End If
+                         Dim k_sol = AccessText(r.ValueOrMissing("id_sol"))
+                         If k_sol.Length = 0 OrElse Not _target.HasMessage(k_sol) Then Return EfRowDecision.Keep
+                         _messageIds.Add(k_sol)   ' its invoices still travel: a message can be there without them
+                         Return EfRowDecision.ExistingBecause("mesajul există deja în MariaDB (după id_sol)")
                      End Function
         Dim solAt = s.IndexOf("IdSol")
+        Dim messageAt = s.IndexOf("IdMesaj")
         s.AfterRow = Sub(row As Object())
                          Dim sol = Convert.ToString(row(solAt), CultureInfo.InvariantCulture)
                          _messageIds.Add(sol)
+                         row(messageAt) = _target.Claim(EfTargetMatch.Messages, Convert.ToInt32(row(messageAt), CultureInfo.InvariantCulture))
                      End Sub
         s.BatchSize = 25
         Return s
+    End Function
+
+    ' Slice ME01-45: the target unit's code, with «RO» when the Access value has it.
+    Private Function TargetUnitCodeFor(k_accessCode As String) As String
+        Dim k_digits As String = EfCui.Normalize(_options.TargetUnitCui)
+        Return If(k_accessCode.Trim().StartsWith("RO", StringComparison.OrdinalIgnoreCase), "RO" & k_digits, k_digits)
     End Function
 
     Private Function ReceivedSpec() As EfTableSpec
@@ -614,7 +661,17 @@ Public NotInheritable Class EfImporter
         s.Columns.Add(Col("DataAdaugare", "DTQ", EfKind.DateAndTime))
         s.RowCheck = Function(r As AccessTableReader) As EfRowDecision
                          Dim sol = Convert.ToString(r.ValueOrMissing("id_sol"), CultureInfo.InvariantCulture)
-                         Return If(_messageIds.Contains(If(sol, String.Empty).Trim()), EfRowDecision.Keep, EfRowDecision.LeaveOut)
+                         If Not _messageIds.Contains(If(sol, String.Empty).Trim()) Then
+                             Return EfRowDecision.LeftOutBecause(If(String.IsNullOrWhiteSpace(sol), "factura nu are id_sol",
+                                 $"nu are un mesaj EF al unității (id_sol «{sol.Trim()}»)"))
+                         End If
+                         Dim k_id = ToInt(r.ValueOrMissing("IDEFT"))
+                         If Not k_id.HasValue Then Return EfRowDecision.Keep   ' the conversion reports the missing key
+                         Dim k_refusal = _target.AmbiguityOf(k_id.Value)
+                         If k_refusal IsNot Nothing Then Return EfRowDecision.Block(k_refusal)
+                         If Not _target.IsExisting(k_id.Value) Then Return EfRowDecision.Keep
+                         _receivedIds.Add(k_id.Value)   ' its operation links travel
+                         Return EfRowDecision.ExistingBecause("factura există deja în MariaDB (după id_sol)")
                      End Function
         Dim idAt = s.IndexOf("IdPrimita")
         Dim nrAt = s.IndexOf("NrFact")
@@ -623,7 +680,10 @@ Public NotInheritable Class EfImporter
         Dim cuiAt = s.IndexOf("CuiNormalizat")
         Dim signAt = s.IndexOf("Semn")
         s.AfterRow = Sub(row As Object())
-                         _receivedIds.Add(Convert.ToInt32(row(idAt), CultureInfo.InvariantCulture))
+                         ' _receivedIds keeps the Access numbers (the tables below are filtered by them); the row takes its target number
+                         Dim k_accessId As Integer = Convert.ToInt32(row(idAt), CultureInfo.InvariantCulture)
+                         _receivedIds.Add(k_accessId)
+                         row(idAt) = _target.Claim(EfTargetMatch.Invoices, k_accessId)
                          ' what the automatic linking to receptions needs (slice 00EF-38); the total carries the invoice sign, as the K-BOT view reads it
                          Dim k_sign As Integer = If(row(signAt) Is DBNull.Value, 1, Convert.ToInt32(row(signAt), CultureInfo.InvariantCulture))
                          _linkInvoices.Add(New EfLinkInvoice With {
@@ -647,6 +707,7 @@ Public NotInheritable Class EfImporter
         Dim k_fresh = _linkInvoices.Where(Function(k_i) Not _receivedBefore.Contains(k_i.IdPrimita)).ToList()
         Dim k_linker As New EfReceptionLinker(k_cn, k_tx, _say)
         Dim k_proposals = k_linker.Propose(k_fresh, k_report, k_plan)
+        TraceReceptionLinks(k_plan, k_fresh, k_proposals, k_linker.Reasons)
         If k_write AndAlso k_proposals.Count > 0 AndAlso Not k_report.HasBlocking Then k_linker.Write(k_proposals, k_report, k_plan)
         Advance(k_total, "EF_PrimiteReceptii")
     End Sub
@@ -665,17 +726,35 @@ Public NotInheritable Class EfImporter
         Return k_keys
     End Function
 
-    Private Function ReceivedChild(k_source As String, k_target As String, k_key As String, k_keySource As String) As EfTableSpec
+    ''' <param name="k_onlyNew">True: the rows of an invoice that is already in the target are not written (slice ME01-42).</param>
+    Private Function ReceivedChild(k_source As String, k_target As String, k_key As String, k_keySource As String, k_onlyNew As Boolean) As EfTableSpec
         Dim s As New EfTableSpec(k_source, k_target, k_key, k_keySource)
         s.RowCheck = Function(r As AccessTableReader) As EfRowDecision
                          Dim parent = ToInt(r.ValueOrMissing("IDEFT"))
-                         Return If(parent.HasValue AndAlso _receivedIds.Contains(parent.Value), EfRowDecision.Keep, EfRowDecision.LeaveOut)
+                         If Not parent.HasValue Then Return EfRowDecision.LeftOutBecause("rândul nu are factură (IDEFT gol)")
+                         If Not _receivedIds.Contains(parent.Value) Then
+                             Return EfRowDecision.LeftOutBecause($"factura lui (IDEFT {parent.Value}) nu se aduce pentru această unitate")
+                         End If
+                         If k_onlyNew AndAlso _target.IsExisting(parent.Value) Then
+                             Return EfRowDecision.ExistingBecause($"factura lui (IDEFT {parent.Value}) există deja în MariaDB")
+                         End If
+                         Return EfRowDecision.Keep
                      End Function
         Return s
     End Function
 
+    ''' <summary>Slice ME01-42: a row of a received invoice takes the invoice's number in the target and a number of its own that is free there.</summary>
+    Private Sub UseTargetKeys(k_spec As EfTableSpec)
+        Dim k_keyAt = k_spec.IndexOf(k_spec.KeyColumn)
+        Dim k_invoiceAt = k_spec.IndexOf("IdPrimita")
+        k_spec.AfterRow = Sub(row As Object())
+                              row(k_invoiceAt) = _target.InvoiceId(Convert.ToInt32(row(k_invoiceAt), CultureInfo.InvariantCulture))
+                              row(k_keyAt) = _target.Claim(k_spec.TargetTable, Convert.ToInt32(row(k_keyAt), CultureInfo.InvariantCulture))
+                          End Sub
+    End Sub
+
     Private Function ReceivedLineSpec() As EfTableSpec
-        Dim s = ReceivedChild("EFS", "EF_PrimiteLinii", "IdLinie", "IDEFS")
+        Dim s = ReceivedChild("EFS", "EF_PrimiteLinii", "IdLinie", "IDEFS", True)
         s.Columns.Add(Col("IdLinie", "IDEFS", EfKind.Whole, k_required:=True))
         s.Columns.Add(Col("IdPrimita", "IDEFT", EfKind.Whole, k_required:=True))
         s.Columns.Add(Col("NrLinie", "ID", EfKind.Text, 16))
@@ -685,6 +764,7 @@ Public NotInheritable Class EfImporter
         s.Columns.Add(Col("Cant", "Cant", EfKind.Amount, k_scale:=4, k_default:=0D))
         s.Columns.Add(Col("Pret", "Pret", EfKind.Amount, k_scale:=4, k_default:=0D))
         s.Columns.Add(Col("Valoare", "Valoare", EfKind.Amount, k_scale:=4, k_default:=0D))
+        UseTargetKeys(s)
         Return s
     End Function
 
@@ -697,7 +777,18 @@ Public NotInheritable Class EfImporter
     ''' IdUnitate (one unit has an IdUnitate per source, 02A / 02E, and both belong to the invoice).
     ''' </summary>
     Private Function ReceivedOperationSpec() As EfTableSpec
-        Dim s = ReceivedChild("EFT_O", "EF_PrimiteOperatii", "IdOperatiePrimita", "IDEFTO")
+        Dim s = ReceivedChild("EFT_O", "EF_PrimiteOperatii", "IdOperatiePrimita", "IDEFTO", False)
+        s.BroughtNote = "legăturile venite din Access se scriu din nou la fiecare migrare"
+        Dim k_ofInvoice = s.RowCheck
+        s.RowCheck = Function(r As AccessTableReader) As EfRowDecision
+                         Dim k_decision = k_ofInvoice.Invoke(r)
+                         If k_decision.Kind <> EfRowKind.Keep Then Return k_decision
+                         Dim k_link = ToInt(r.ValueOrMissing("IDEFTO"))
+                         Dim k_invoice = _target.InvoiceId(ToInt(r.ValueOrMissing("IDEFT")).Value)
+                         If Not k_link.HasValue OrElse Not _target.LinkClashes(k_link.Value, k_invoice) Then Return k_decision
+                         Return EfRowDecision.Block($"legătura IDEFTO {k_link.Value}: pe factura IdPrimita {k_invoice} există deja o legătură cu același număr, " &
+                                                    "fără număr de operație din Access (făcută în K-BOT sau adusă de un import vechi); nu se dublează.")
+                     End Function
         s.ExtraSourceColumns.Add("IdClsf")
         s.ExtraSourceColumns.Add("IdUnitate")
         s.Columns.Add(Col("IdOperatiePrimita", "IDEFTO", EfKind.Whole, k_required:=True))
@@ -721,6 +812,20 @@ Public NotInheritable Class EfImporter
         s.Columns.Add(Col("Sursa", "Sursa", EfKind.Text, 255))
         s.Columns.Add(Col("Suma", "Suma", EfKind.Amount, k_scale:=4, k_default:=0D))
         s.Columns.Add(Col("DataAdaugare", "DTQ", EfKind.DateAndTime))
+        UseTargetKeys(s)
+        Dim k_useKeys = s.AfterRow
+        Dim k_invoiceAt = s.IndexOf("IdPrimita")
+        Dim k_operationAt = s.IndexOf("IdOperatieAccess")
+        Dim k_unitAt = s.IndexOf("IdUnitate")
+        s.AfterRow = Sub(row As Object())
+                         Dim k_link As New EfOperationLink With {
+                             .IdEft = Convert.ToInt32(row(k_invoiceAt), CultureInfo.InvariantCulture),
+                             .IdOperatieAccess = Convert.ToInt32(row(k_operationAt), CultureInfo.InvariantCulture),
+                             .IdUnitate = If(row(k_unitAt) Is DBNull.Value, CType(Nothing, Integer?), Convert.ToInt32(row(k_unitAt), CultureInfo.InvariantCulture))}
+                         k_useKeys.Invoke(row)
+                         k_link.IdPrimita = Convert.ToInt32(row(k_invoiceAt), CultureInfo.InvariantCulture)
+                         _links.Add(k_link)
+                     End Sub
         Return s
     End Function
 
@@ -1155,16 +1260,17 @@ Public NotInheritable Class EfImporter
     End Function
 
     Private Function ReceivedNoteSpec() As EfTableSpec
-        Dim s = ReceivedChild("EFT_C", "EF_PrimiteNote", "IdNota", "IDEFTC")
+        Dim s = ReceivedChild("EFT_C", "EF_PrimiteNote", "IdNota", "IDEFTC", True)
         s.Columns.Add(Col("IdNota", "IDEFTC", EfKind.Whole, k_required:=True))
         s.Columns.Add(Col("IdPrimita", "IDEFT", EfKind.Whole, k_required:=True))
         s.Columns.Add(Col("Nota", "Note", EfKind.Text, 65535))
         s.Columns.Add(Col("DataAdaugare", "DTQ", EfKind.DateAndTime))
+        UseTargetKeys(s)
         Return s
     End Function
 
     Private Function ReceivedMessageSpec() As EfTableSpec
-        Dim s = ReceivedChild("EFT_M", "EF_PrimiteMesaje", "IdMsg", "IDMSG")
+        Dim s = ReceivedChild("EFT_M", "EF_PrimiteMesaje", "IdMsg", "IDMSG", True)
         s.Columns.Add(Col("IdMsg", "IDMSG", EfKind.Whole, k_required:=True))
         s.Columns.Add(Col("IdPrimita", "IDEFT", EfKind.Whole, k_required:=True))
         s.Columns.Add(Col("IdSol", "id_sol", EfKind.Text, 32))
@@ -1172,6 +1278,7 @@ Public NotInheritable Class EfImporter
         s.Columns.Add(Col("Mesaj", "Mesaj", EfKind.Text, 65535))
         s.Columns.Add(Col("DataMesaj", "Data", EfKind.DateAndTime))
         s.Columns.Add(Col("DataAdaugare", "DTQ", EfKind.DateAndTime))
+        UseTargetKeys(s)
         Return s
     End Function
 
@@ -1218,7 +1325,7 @@ Public NotInheritable Class EfImporter
         End Using
     End Sub
 
-    Private Shared Function ColumnExists(k_cn As MySqlConnection, k_table As String, k_column As String, k_tx As MySqlTransaction) As Boolean
+    Friend Shared Function ColumnExists(k_cn As MySqlConnection, k_table As String, k_column As String, k_tx As MySqlTransaction) As Boolean
         Using cmd As New MySqlCommand("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = @t AND COLUMN_NAME = @c", k_cn, k_tx)
             cmd.Parameters.AddWithValue("@t", k_table)
             cmd.Parameters.AddWithValue("@c", k_column)
@@ -1231,7 +1338,7 @@ Public NotInheritable Class EfImporter
     Private Sub CopyTable(k_spec As EfTableSpec, k_source As OleDbConnection, k_write As Boolean,
                           k_report As EfImportReport, k_cn As MySqlConnection, k_tx As MySqlTransaction,
                           k_plans As List(Of EfTablePlan), k_total As Integer, k_token As CancellationToken)
-        Dim plan As New EfTablePlan(k_spec.TargetTable, _options.UnitDatabase)
+        Dim plan As New EfTablePlan(k_spec.TargetTable, _options.UnitDatabase) With {.SourceTable = k_spec.SourceTable}
         k_plans.Add(plan)
         Dim area = k_spec.TargetTable
 
@@ -1274,6 +1381,9 @@ Public NotInheritable Class EfImporter
         If k_write AndAlso Not k_report.HasBlocking AndAlso targetExists Then writer = New EfBatchWriter(k_cn, k_tx, k_spec)
 
         Dim wanted = k_spec.SourceColumnsToRead(k_write).Where(Function(c) present.Contains(c)).ToList()
+        plan.SourceTable = tableName
+        plan.Columns = wanted
+        Dim k_existingKeys = ExistingKeys(k_spec, k_cn, k_tx, targetExists)
         ' Count filter matches before conversion: ownership is different from rows ready to write.
         Dim rowsMatchingFilter As Long = 0
         Using reader = AccessSchema.OpenKeyReader(k_source, tableName, wanted)
@@ -1285,10 +1395,18 @@ Public NotInheritable Class EfImporter
                     Dim decision = k_spec.RowCheck.Invoke(reader)
                     If decision.Kind = EfRowKind.LeaveOut Then
                         plan.RowsLeftOut += 1
+                        TraceRow(plan, reader, EfRowFate.LeftOut, decision.Text)
+                        Continue While
+                    End If
+                    If decision.Kind = EfRowKind.Exists Then
+                        rowsMatchingFilter += 1
+                        plan.RowsExisting += 1
+                        TraceRow(plan, reader, EfRowFate.Exists, decision.Text)
                         Continue While
                     End If
                     If decision.Kind = EfRowKind.Block Then
                         k_report.AddLimited(EfSeverity.Blocking, area, "rând respins", decision.Text)
+                        TraceRow(plan, reader, EfRowFate.Blocked, decision.Text)
                         Continue While
                     End If
                 End If
@@ -1296,6 +1414,7 @@ Public NotInheritable Class EfImporter
                 rowsMatchingFilter += 1
                 Dim values(k_spec.Columns.Count - 1) As Object
                 Dim rowOk As Boolean = True
+                Dim k_notes As New List(Of String)()
                 For i = 0 To k_spec.Columns.Count - 1
                     Dim column = k_spec.Columns(i)
                     If column.Kind = EfKind.Binary AndAlso Not k_write Then
@@ -1311,6 +1430,7 @@ Public NotInheritable Class EfImporter
                         rawValue = reader.ValueOrMissing(column.Source)
                     End If
                     Dim issue = EfConverter.ToTarget(column, rawValue, values(i))
+                    If issue.Kind <> EfIssueKind.None Then k_notes.Add($"{column.Target}: {issue.Text}")
                     If issue.Kind = EfIssueKind.Blocking Then
                         rowOk = False
                         k_report.AddLimited(EfSeverity.Blocking, area, "valoare: " & column.Target,
@@ -1320,10 +1440,16 @@ Public NotInheritable Class EfImporter
                             $"{k_spec.KeySource} = {Convert.ToString(reader.ValueOrMissing(k_spec.KeySource), CultureInfo.InvariantCulture)}: {column.Target}: {issue.Text}")
                     End If
                 Next
-                If Not rowOk Then Continue While
+                If Not rowOk Then
+                    TraceRow(plan, reader, EfRowFate.Blocked, String.Join("; ", k_notes))
+                    Continue While
+                End If
 
                 plan.RowsSelected += 1
+                Dim k_keyAt As Integer = k_spec.IndexOf(k_spec.KeyColumn)
+                Dim k_keyBefore As Object = values(k_keyAt)
                 If k_spec.AfterRow IsNot Nothing Then k_spec.AfterRow.Invoke(values)
+                TraceSelected(k_spec, plan, reader, k_keyBefore, values(k_keyAt), k_existingKeys, k_notes)
                 If writer IsNot Nothing Then writer.Add(values)
 
                 If plan.RowsRead Mod 500 = 0 Then _say($"   {area}: citite {plan.RowsRead}, de scris {plan.RowsSelected}…")
@@ -1341,10 +1467,13 @@ Public NotInheritable Class EfImporter
                 If(String.Equals(k_spec.TargetTable, "EF_PrimiteOperatii", StringComparison.Ordinal),
                    "sql/00EF_27_primite_operatii.sql.", "din sql/00EF_02_*.sql."))
         End If
-        If plan.RowsBefore > 0 AndAlso Not k_spec.UpdateExisting Then
+        If plan.RowsExisting > 0 Then
+            k_report.Add(EfSeverity.Info, area, $"{plan.RowsExisting} rânduri din Access există deja în MariaDB (după id_sol): rămân cum sunt.")
+        End If
+        If plan.RowsBefore > 0 AndAlso Not k_spec.UpdateExisting AndAlso Not IsReceivedTable(k_spec) Then
             k_report.Add(EfSeverity.Info, area, $"Sunt deja {plan.RowsBefore} rânduri în țintă; cele cu aceeași cheie rămân cum sunt.")
         End If
-        _say($"{area}: citite {plan.RowsRead}, de scris {plan.RowsSelected}, lăsate deoparte {plan.RowsLeftOut}" &
+        _say($"{plan.Label}: citite {plan.RowsRead}, de scris {plan.RowsSelected}, lăsate deoparte {plan.RowsLeftOut}, existente după id_sol {plan.RowsExisting}" &
              If(k_write, $", adăugate {plan.RowsAdded}, deja existente {plan.RowsKept}.", "."))
         If String.Equals(area, "EF_Mesaje", StringComparison.Ordinal) Then
             _say($"Filtru CUI pentru DC «{_options.UnitDatabase}»: din {plan.RowsRead} mesaje găsite în baza Access, " &
@@ -1405,9 +1534,9 @@ Public NotInheritable Class EfImporter
                 Dim id = ToInt(reader.ValueOrMissing("IDEFT"))
                 Dim ref = ToInt(reader.ValueOrMissing("IDEFT_REF"))
                 If Not id.HasValue OrElse Not ref.HasValue OrElse ref.Value = 0 Then Continue While
-                If Not _receivedIds.Contains(id.Value) Then Continue While
+                If Not _receivedIds.Contains(id.Value) OrElse _target.IsExisting(id.Value) Then Continue While
                 If _receivedIds.Contains(ref.Value) Then
-                    pairs.Add(New KeyValuePair(Of Integer, Integer)(id.Value, ref.Value))
+                    pairs.Add(New KeyValuePair(Of Integer, Integer)(_target.InvoiceId(id.Value), _target.InvoiceId(ref.Value)))
                 Else
                     outside += 1
                 End If
@@ -1457,7 +1586,7 @@ Public NotInheritable Class EfImporter
             While k_reader.Read()
                 Dim k_id = ToInt(k_reader.ValueOrMissing("IDEFT"))
                 Dim k_sol As String = Convert.ToString(k_reader.ValueOrMissing("id_sol"), CultureInfo.InvariantCulture)
-                If Not k_id.HasValue OrElse Not _receivedIds.Contains(k_id.Value) OrElse String.IsNullOrWhiteSpace(k_sol) Then Continue While
+                If Not k_id.HasValue OrElse Not _receivedIds.Contains(k_id.Value) OrElse _target.IsExisting(k_id.Value) OrElse String.IsNullOrWhiteSpace(k_sol) Then Continue While
                 Dim k_list As List(Of Integer) = Nothing
                 If Not k_invoicesOfMessage.TryGetValue(k_sol.Trim(), k_list) Then
                     k_list = New List(Of Integer)()
@@ -1531,7 +1660,7 @@ Public NotInheritable Class EfImporter
                             Continue For
                         End If
                         If k_code.Length = 0 Then k_without += 1 Else k_filled += 1
-                        k_updates.Add(New KeyValuePair(Of Integer, String)(k_line.Key, k_code))
+                        k_updates.Add(New KeyValuePair(Of Integer, String)(_target.KeyOf(EfTargetMatch.Lines, k_line.Key), k_code))
                     Next
                 Next
                 If k_messages Mod 100 = 0 Then _say($"   CPV: {k_messages} mesaje citite…")
@@ -1598,7 +1727,7 @@ Public NotInheritable Class EfImporter
         Return keys
     End Function
 
-    Private Shared Function ToInt(k_value As Object) As Integer?
+    Friend Shared Function ToInt(k_value As Object) As Integer?
         If k_value Is Nothing OrElse k_value Is DBNull.Value Then Return Nothing
         Try
             Dim d = Convert.ToDecimal(k_value, CultureInfo.InvariantCulture)
@@ -1609,7 +1738,7 @@ Public NotInheritable Class EfImporter
         End Try
     End Function
 
-    Private Shared Function TableExists(k_cn As MySqlConnection, k_table As String, k_tx As MySqlTransaction) As Boolean
+    Friend Shared Function TableExists(k_cn As MySqlConnection, k_table As String, k_tx As MySqlTransaction) As Boolean
         Using cmd = k_cn.CreateCommand()
             cmd.Transaction = k_tx
             cmd.CommandText = "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = @t"

@@ -79,6 +79,7 @@ Public NotInheritable Class VrcRunResult
     Public Property Counts As New List(Of VrcCount)()
     ''' <summary>One line per partner prepared from ANAF: added in the transfer transaction, or why not.</summary>
     Public Property NewPartnerLines As New List(Of String)()
+    Public ReadOnly Property ManualePartnerLines As New List(Of String)()
     Public Property Seconds As Double
 
     ''' <summary>The outcome in one clear line: success, rolled back (nothing written), unknown or critical.</summary>
@@ -159,6 +160,19 @@ Public NotInheritable Class VrcRunResult
                 Next
                 k_sb.AppendLine()
             End If
+        End If
+
+        If ManualePartnerLines.Count > 0 Then
+            k_sb.AppendLine("## Edituri Manuale")
+            k_sb.AppendLine()
+            If k_rolledBack Then
+                k_sb.AppendLine("Transferul a fost anulat. Scrierea editurilor a fost anulată odată cu el.")
+            Else
+                For Each line In ManualePartnerLines
+                    k_sb.AppendLine("- " & line)
+                Next
+            End If
+            k_sb.AppendLine()
         End If
 
         If k_groups.Count > 0 Then

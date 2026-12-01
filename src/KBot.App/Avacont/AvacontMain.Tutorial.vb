@@ -26,7 +26,7 @@ Partial Public Class AvacontMain
     ''' <summary>Signal prefix: <c>ribbon-tab:&lt;name&gt;</c> = that tab was pressed (also when it was the open one).</summary>
     Friend Const SignalRibbonTabPrefix As String = "ribbon-tab:"
 
-    ''' <summary>Signal prefix: <c>ribbon:&lt;key&gt;</c> = that button was pressed and its command has run (a command that opens a modal window only returns when it closes: wait for that window with <c>opens:</c>).</summary>
+    ''' <summary>Signal prefix: <c>ribbon:&lt;key&gt;</c> = that button was pressed and its command has run (a command that opens a modal window only returns when it closes: wait for that window with <c>opens:</c>). A button of an open modal window raises it too (slice 000T-14).</summary>
     Friend Const SignalRibbonPrefix As String = "ribbon:"
 
     Public Event TutorialSignal(k_name As String) Implements IKBotTutorialHost.TutorialSignal

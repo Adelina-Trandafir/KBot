@@ -5,11 +5,10 @@ Imports System.Windows.Forms
 Imports KBot.Theming
 
 ''' <summary>
-''' FEREASTRA etichetei plutitoare K-BOT — sora lui <c>KBotCellTooltipWindow</c> și
-''' <c>TreeNodeFlyout</c>, cu aceleași trucuri și din aceleași motive:
+''' Fereastra etichetei plutitoare K-BOT, folosită pentru text, tabele și celule de grilă.
 ''' <c>WS_EX_NOACTIVATE</c> + <see cref="ShowWithoutActivation"/> (nu fură focusul din formularul
 ''' de dedesubt), <c>WS_EX_TOOLWINDOW</c> (fără buton în bara de activități), afișare prin
-''' <c>ShowWindow(SW_SHOWNOACTIVATE)</c> în loc de <c>Visible = True</c> (acela ar atinge
+''' <c>SetWindowPos(SWP_NOACTIVATE)</c> în loc de <c>Visible = True</c> (acela ar atinge
 ''' <c>Application.ActiveForm</c>) și <c>HTTRANSPARENT</c> pe <c>WM_NCHITTEST</c>, ca mouse-ul să
 ''' treacă PRIN ea la controlul de sub ea.
 '''
@@ -30,7 +29,7 @@ Imports KBot.Theming
 ''' <para><b>Așezarea</b> se face pe secțiuni, de sus în jos: antet, linie, corp, linie, subsol.
 ''' O secțiune fără conținut nu ocupă nimic, iar linia dinaintea ei dispare odată cu ea.</para>
 ''' </summary>
-Friend NotInheritable Class KBotToolTipWindow
+Partial Friend NotInheritable Class KBotToolTipWindow
     Inherits Form
 
     Private Const WM_NCHITTEST As Integer = &H84
@@ -39,19 +38,22 @@ Friend NotInheritable Class KBotToolTipWindow
     Private Const WS_EX_TOOLWINDOW As Integer = &H80
     Private Const WS_EX_TRANSPARENT As Integer = &H20
     Private Const WS_EX_TOPMOST As Integer = &H8
-    Private Const SW_SHOWNOACTIVATE As Integer = 4
     Private Const HWND_TOPMOST As Integer = -1
+    Private Const SWP_NOSIZE As UInteger = &H1
+    Private Const SWP_NOMOVE As UInteger = &H2
+    Private Const SWP_NOZORDER As UInteger = &H4
     Private Const SWP_NOACTIVATE As UInteger = &H10
     Private Const SWP_SHOWWINDOW As UInteger = &H40
+    Private Const SWP_HIDEWINDOW As UInteger = &H80
 
     <Runtime.InteropServices.DllImport("user32.dll")>
-    Private Shared Function ShowWindow(hWnd As IntPtr, nCmdShow As Integer) As Boolean
+    Private Shared Function IsWindowVisible(p_hWnd As IntPtr) As Boolean
     End Function
 
     <Runtime.InteropServices.DllImport("user32.dll", SetLastError:=True)>
-    Private Shared Function SetWindowPos(hWnd As IntPtr, hWndInsertAfter As IntPtr,
-                                         X As Integer, Y As Integer, cx As Integer, cy As Integer,
-                                         uFlags As UInteger) As Boolean
+    Private Shared Function SetWindowPos(p_hWnd As IntPtr, p_hWndInsertAfter As IntPtr,
+                                         p_x As Integer, p_y As Integer, p_width As Integer, p_height As Integer,
+                                         p_flags As UInteger) As Boolean
     End Function
 
     ' ── Ce se pictează (rezolvat deja: aici nu mai există „gol = din temă") ────
@@ -83,6 +85,7 @@ Friend NotInheritable Class KBotToolTipWindow
     Private _headerIconRect As Rectangle
     Private _footerIconRect As Rectangle
     Private _imageRect As Rectangle   ' the picture under the body (BodyImage); empty = none
+    Private _cellTextBounds As Rectangle
 
     ' Logical size the picture is fitted into (smaller pictures are not enlarged).
     Private Const ImageMaxWidth As Integer = 300
@@ -139,77 +142,109 @@ Friend NotInheritable Class KBotToolTipWindow
         If m.Msg = WM_NCHITTEST Then m.Result = New IntPtr(HTTRANSPARENT)
     End Sub
 
-    ' Ocolim MyBase.SetVisibleCore(True): acela actualizează Application.ActiveForm și
-    ' Application.OpenForms și poate destabiliza ActiveControl din formularul de dedesubt.
-    Protected Overrides Sub SetVisibleCore(value As Boolean)
-        If value Then
-            If Not IsHandleCreated Then CreateHandle()
-            ShowWindow(Handle, SW_SHOWNOACTIVATE)
-            OnVisibleChanged(EventArgs.Empty)
-        Else
-            MyBase.SetVisibleCore(False)
-        End If
-    End Sub
+    Friend ReadOnly Property IsTipVisible As Boolean
+        Get
+            Return Not IsDisposed AndAlso IsHandleCreated AndAlso IsWindowVisible(Handle)
+        End Get
+    End Property
 
     ' ══════════════════════════════════════════════════════════════════════════
     ' AFIȘARE
     ' ══════════════════════════════════════════════════════════════════════════
 
     ''' <summary>
-    ''' Măsoară, așază și arată eticheta lângă <paramref name="screenPos"/> (poziția cursorului,
-    ''' în coordonate de ECRAN). <paramref name="autoHideMs"/> &lt;= 0 înseamnă „nu se stinge
+    ''' Măsoară, așază și arată eticheta lângă <paramref name="p_screenPos"/> (poziția cursorului,
+    ''' în coordonate de ECRAN). <paramref name="p_autoHideMs"/> &lt;= 0 înseamnă „nu se stinge
     ''' singură" — dispariția rămâne treaba componentei, la ieșirea cursorului.
     ''' </summary>
-    Friend Sub ShowTip(content As KBotToolTipContent, style As KBotToolTipStyle,
-                       controlFont As Font, screenPos As Point, autoHideMs As Integer)
+    Friend Sub ShowTip(p_content As KBotToolTipContent, p_style As KBotToolTipStyle,
+                       p_controlFont As Font, p_screenPos As Point, p_autoHideMs As Integer)
         Try
             _autoHide.Stop()
-            _content = content
-            _style = style
+            ReleaseLegacyText()
+            _legacyLayout = False
+            _content = p_content
+            _style = p_style
+            _cellTextBounds = Rectangle.Empty
             If _content Is Nothing OrElse _style Is Nothing Then Return
 
             ReleaseFonts()
             ResolveColors()
-            ResolveFonts(controlFont)
+            ResolveFonts(p_controlFont)
 
-            Dim size As Size = MeasureAll()
-            If size.Width <= 0 OrElse size.Height <= 0 Then Return
-
-            Dim ecran As Screen = Screen.FromPoint(screenPos)
+            Dim ecran As Screen = Screen.FromPoint(p_screenPos)
             Dim wa As Rectangle = ecran.WorkingArea
+            If Not IsHandleCreated OrElse Screen.FromControl(Me).DeviceName <> ecran.DeviceName Then
+                Location = p_screenPos
+            End If
+            Dim bodyText As String = p_content.Text
+            _tableModel = Nothing
+            If Not String.IsNullOrEmpty(p_content.TableXml) Then
+                Dim errorMessage As String = Nothing
+                If Not TooltipTableParser.TryParse(p_content.TableXml, _tableModel, errorMessage) Then
+                    bodyText = "<b>Tooltip XML invalid</b>" & vbLf & If(errorMessage, "").Replace("<", "<" & ChrW(&H200B))
+                End If
+            End If
+            Dim roomBelow As Integer = wa.Bottom - p_screenPos.Y - Dpi(20)
+            Dim roomAbove As Integer = p_screenPos.Y - wa.Top - Dpi(4)
+            Dim size As Size = MeasureAll(bodyText, wa.Width, Math.Max(roomBelow, roomAbove))
+            If size.Width <= 0 OrElse size.Height <= 0 Then
+                HideTip()
+                Return
+            End If
+            size = New Size(Math.Min(size.Width, wa.Width), Math.Min(size.Height, wa.Height))
             ' Sub cursor, la dreapta lui — locul obișnuit. Dacă nu încape, se întoarce peste
             ' cursor / la stânga lui, niciodată în afara ecranului de lucru.
-            Dim x As Integer = screenPos.X + Dpi(16)
-            Dim y As Integer = screenPos.Y + Dpi(20)
-            If x + size.Width > wa.Right Then x = screenPos.X - size.Width - Dpi(4)
-            If y + size.Height > wa.Bottom Then y = screenPos.Y - size.Height - Dpi(4)
-            If x < wa.Left Then x = wa.Left
-            If y < wa.Top Then y = wa.Top
+            Dim x As Integer = p_screenPos.X + Dpi(16)
+            Dim y As Integer = p_screenPos.Y + Dpi(20)
+            If x + size.Width > wa.Right Then x = p_screenPos.X - size.Width - Dpi(4)
+            If y + size.Height > wa.Bottom Then y = p_screenPos.Y - size.Height - Dpi(4)
+            x = Math.Clamp(x, wa.Left, Math.Max(wa.Left, wa.Right - size.Width))
+            y = Math.Clamp(y, wa.Top, Math.Max(wa.Top, wa.Bottom - size.Height))
 
-            Bounds = New Rectangle(x, y, size.Width, size.Height)
-            BackColor = _fill
-            ApplyRegion()
-            Invalidate()
-
-            Visible = True
-            SetWindowPos(Handle, New IntPtr(HWND_TOPMOST), Left, Top, Width, Height,
-                         SWP_NOACTIVATE Or SWP_SHOWWINDOW)
-
-            If autoHideMs > 0 Then
-                _autoHide.Interval = autoHideMs
-                _autoHide.Start()
-            End If
+            ShowInBounds(New Rectangle(x, y, size.Width, size.Height), p_autoHideMs)
         Catch ex As Exception
             GlobalErrorLog.Write("KBotToolTipWindow.ShowTip", ex)
             Throw
         End Try
     End Sub
 
+    Friend Sub ShowCellTip(p_text As String, p_style As KBotToolTipStyle, p_bounds As Rectangle, p_textBounds As Rectangle)
+        _autoHide.Stop()
+        ReleaseFonts()
+        ReleaseLegacyText()
+        _legacyLayout = False
+        _tableModel = Nothing
+        _style = p_style
+        _content = New KBotToolTipContent With {.Text = p_text}
+        _bodyFont = p_style.Font
+        _cellTextBounds = p_textBounds
+        ResolveColors()
+        ShowInBounds(p_bounds, 0)
+    End Sub
+
+    Private Sub ShowInBounds(p_bounds As Rectangle, p_autoHideMs As Integer)
+        Me.Bounds = p_bounds
+        BackColor = _fill
+        ApplyRegion()
+        Invalidate()
+        ' Afișarea nativă păstrează focusul pe formularul gazdă.
+        SetWindowPos(Handle, New IntPtr(HWND_TOPMOST), p_bounds.X, p_bounds.Y, p_bounds.Width, p_bounds.Height,
+                     SWP_NOACTIVATE Or SWP_SHOWWINDOW)
+        If p_autoHideMs > 0 Then
+            _autoHide.Interval = p_autoHideMs
+            _autoHide.Start()
+        End If
+    End Sub
+
     ''' <summary>Stinge eticheta și oprește ceasul de auto-ascundere.</summary>
     Friend Sub HideTip()
         Try
             _autoHide.Stop()
-            If Visible Then Visible = False
+            If IsTipVisible Then
+                SetWindowPos(Handle, IntPtr.Zero, 0, 0, 0, 0,
+                             SWP_HIDEWINDOW Or SWP_NOACTIVATE Or SWP_NOMOVE Or SWP_NOSIZE Or SWP_NOZORDER)
+            End If
         Catch ex As Exception
             GlobalErrorLog.Write("KBotToolTipWindow.HideTip", ex)
         End Try
@@ -288,13 +323,14 @@ Friend NotInheritable Class KBotToolTipWindow
         Return CInt(Math.Round(logical * d / 96.0))
     End Function
 
-    Private Function MeasureAll() As Size
+    Private Function MeasureAll(p_bodyText As String, p_availableWidth As Integer, p_availableHeight As Integer) As Size
         _headerRect = Rectangle.Empty
         _bodyRect = Rectangle.Empty
         _footerRect = Rectangle.Empty
         _headerIconRect = Rectangle.Empty
         _footerIconRect = Rectangle.Empty
         _imageRect = Rectangle.Empty
+        _tableRect = Rectangle.Empty
         _sepTop = -1
         _sepBottom = -1
 
@@ -313,10 +349,11 @@ Friend NotInheritable Class KBotToolTipWindow
                                   (Not String.IsNullOrEmpty(antetText) OrElse antetIcon IsNot Nothing)
         Dim areSubsol As Boolean = _style.Footer.Visible AndAlso
                                    (Not String.IsNullOrEmpty(subsolText) OrElse subsolIcon IsNot Nothing)
-        Dim areText As Boolean = Not String.IsNullOrEmpty(_content.Text)
+        Dim hasTable As Boolean = _tableModel IsNot Nothing
+        Dim areText As Boolean = Not hasTable AndAlso Not String.IsNullOrEmpty(p_bodyText)
         Dim poza As Image = _content.BodyImage
         Dim arePoza As Boolean = poza IsNot Nothing AndAlso poza.Width > 0 AndAlso poza.Height > 0
-        Dim areCorp As Boolean = areText OrElse arePoza
+        Dim areCorp As Boolean = hasTable OrElse areText OrElse arePoza
 
         Dim latimeMax As Integer = 0
         Dim y As Integer = padT
@@ -361,8 +398,13 @@ Friend NotInheritable Class KBotToolTipWindow
             End If
 
             ' ── Corp ─────────────────────────────────────────────────────────
-            If areText Then
-                _bodyLayout = LayoutOf(_content.Text, _bodyFont, _fore, g, maxBody)
+            If hasTable Then
+                MeasureTable(g, Math.Max(1, p_availableWidth - padL - padR))
+                _tableRect = New Rectangle(padL, y, _tableWidth, _tableHeight)
+                latimeMax = Math.Max(latimeMax, _tableWidth)
+                y += _tableHeight
+            ElseIf areText Then
+                _bodyLayout = LayoutOf(p_bodyText, _bodyFont, _fore, g, maxBody)
                 _bodyRect = New Rectangle(padL, y, _bodyLayout.Width, _bodyLayout.Height)
                 latimeMax = Math.Max(latimeMax, _bodyLayout.Width)
                 y += _bodyLayout.Height
@@ -370,7 +412,7 @@ Friend NotInheritable Class KBotToolTipWindow
 
             ' ── Poza de sub corp ─────────────────────────────────────────────
             If arePoza Then
-                If areText Then y += Dpi(ImageGap)
+                If areText OrElse hasTable Then y += Dpi(ImageGap)
                 Dim scara As Double = Math.Min(1.0, Math.Min(Dpi(Math.Min(ImageMaxWidth, _style.MaxWidth)) / CDbl(poza.Width),
                                                              Dpi(ImageMaxHeight) / CDbl(poza.Height)))
                 Dim pozaW As Integer = Math.Max(1, CInt(Math.Round(poza.Width * scara)))
@@ -418,6 +460,17 @@ Friend NotInheritable Class KBotToolTipWindow
 
         If latimeMax <= 0 Then Return Size.Empty
 
+        If hasTable Then
+            SetTableViewport(p_availableHeight - (y + padB - _tableRect.Height))
+            Dim removedHeight As Integer = _tableRect.Height - _tableHeight
+            _tableRect.Height = _tableHeight
+            _imageRect.Offset(0, -removedHeight)
+            If _sepBottom >= 0 Then _sepBottom -= removedHeight
+            _footerRect.Offset(0, -removedHeight)
+            _footerIconRect.Offset(0, -removedHeight)
+            y -= removedHeight
+        End If
+
         ' Lățimea finală o știm abia acum: benzile se întind pe toată eticheta, ca fundalul lor
         ' propriu (dacă îl au) să fie o BANDĂ, nu un dreptunghi cât textul.
         Dim latimeTotala As Integer = latimeMax + padL + padR
@@ -446,7 +499,8 @@ Friend NotInheritable Class KBotToolTipWindow
     ' dreptunghiul ei peste formularul de dedesubt.
     Private Sub ApplyRegion()
         Try
-            Dim raza As Integer = Dpi(_style.CornerRadius)
+            Dim raza As Integer = If(_cellTextBounds.IsEmpty, Dpi(_style.CornerRadius), _style.CornerRadius)
+            If _legacyLayout Then raza = 0
             If raza <= 0 OrElse ClientSize.Width <= 0 OrElse ClientSize.Height <= 0 Then
                 Region = Nothing
                 Return
@@ -460,20 +514,34 @@ Friend NotInheritable Class KBotToolTipWindow
         End Try
     End Sub
 
-    Protected Overrides Sub OnPaint(e As PaintEventArgs)
+    Protected Overrides Sub OnPaint(p_e As PaintEventArgs)
         Try
             If _style Is Nothing OrElse _content Is Nothing Then Return
-            Dim g As Graphics = e.Graphics
+            Dim g As Graphics = p_e.Graphics
             g.SmoothingMode = SmoothingMode.AntiAlias
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit
 
             DrawChrome(g)
+            If _legacyLayout Then
+                If _tableModel IsNot Nothing Then
+                    PaintTable(g)
+                ElseIf _lines IsNot Nothing Then
+                    PaintRichText(g)
+                End If
+                Return
+            End If
+            If Not _cellTextBounds.IsEmpty Then
+                TextRenderer.DrawText(g, _content.Text, _bodyFont, _cellTextBounds, _fore,
+                                      TextFormatFlags.Left Or TextFormatFlags.Top Or TextFormatFlags.WordBreak)
+                Return
+            End If
             DrawBand(g, _style.Header, _headerRect, _headerIconRect,
                      _content.EffectiveHeaderIcon(_style), _headerLayout)
             DrawSeparator(g, _sepTop)
             If _bodyRect.Height > 0 Then
                 KBotRichText.Draw(g, _bodyLayout, _bodyRect, ContentAlignment.TopLeft)
             End If
+            If _tableRect.Width > 0 AndAlso _tableRect.Height > 0 Then PaintTable(g)
             If _imageRect.Width > 0 AndAlso _content.BodyImage IsNot Nothing Then
                 g.InterpolationMode = InterpolationMode.HighQualityBicubic
                 g.DrawImage(_content.BodyImage, _imageRect)
@@ -489,17 +557,19 @@ Friend NotInheritable Class KBotToolTipWindow
         End Try
     End Sub
 
-    Private Sub DrawChrome(g As Graphics)
-        Dim grosime As Integer = Dpi(_style.BorderWidth)
-        Dim raza As Integer = Dpi(_style.CornerRadius)
+    Private Sub DrawChrome(p_g As Graphics)
+        Dim anchoredCell As Boolean = Not _cellTextBounds.IsEmpty
+        Dim grosime As Integer = If(_legacyLayout OrElse anchoredCell, 1, Dpi(_style.BorderWidth))
+        Dim raza As Integer = If(_legacyLayout, LegacyPixels(6),
+                                 If(anchoredCell, Math.Max(1, _style.CornerRadius), Dpi(_style.CornerRadius)))
         Dim r As New Rectangle(0, 0, Math.Max(1, ClientSize.Width - 1), Math.Max(1, ClientSize.Height - 1))
         Using path As GraphicsPath = ThemeShapes.RoundedRect(r, raza)
             Using b As New SolidBrush(_fill)
-                g.FillPath(b, path)
+                p_g.FillPath(b, path)
             End Using
             If grosime > 0 Then
                 Using pen As New Pen(_border, grosime)
-                    g.DrawPath(pen, path)
+                    p_g.DrawPath(pen, path)
                 End Using
             End If
         End Using
@@ -544,12 +614,13 @@ Friend NotInheritable Class KBotToolTipWindow
         End Using
     End Sub
 
-    Protected Overrides Sub Dispose(disposing As Boolean)
-        If disposing Then
+    Protected Overrides Sub Dispose(p_disposing As Boolean)
+        If p_disposing Then
             _autoHide.Dispose()
             ReleaseFonts()
+            ReleaseLegacyText()
         End If
-        MyBase.Dispose(disposing)
+        MyBase.Dispose(p_disposing)
     End Sub
 
 End Class

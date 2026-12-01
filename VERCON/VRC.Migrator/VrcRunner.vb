@@ -128,6 +128,7 @@ Partial Friend NotInheritable Class VrcRunner
                 Next
             Next
             OpenSources()
+            AddManualePublishers()
             AddPreparedPartners()
             For Each k_gest In _gestiuni
                 MigrateGestiune(k_gest)
@@ -284,6 +285,18 @@ Partial Friend NotInheritable Class VrcRunner
         _result.NewPartnerLines.AddRange(VrcPartnerStore.AddInTransaction(_cn, _tx, _plan.Dc, _plan.NewPartners))
         For Each k_line In _result.NewPartnerLines
             Log("Parteneri ANAF: " & k_line)
+        Next
+    End Sub
+
+    Private Sub AddManualePublishers()
+        If Not _plan.Sources.Any(AddressOf VrcManualePartnerImport.IsSource) Then Return
+        Dim problems = VrcManualePartnerImport.TargetProblems(_cn, _targetSchema, _tx)
+        If problems.Count > 0 Then Throw New VrcBlockedException(String.Join(Environment.NewLine, problems))
+        Dim publishers = VrcManualePartnerImport.Prepare(_cn, _tx, _plan, _access)
+        If publishers.Count = 0 Then Return
+        _result.ManualePartnerLines.AddRange(VrcPartnerStore.AddInTransaction(_cn, _tx, _plan.Dc, publishers))
+        For Each line In _result.ManualePartnerLines
+            Log("Edituri Manuale — " & line)
         Next
     End Sub
 

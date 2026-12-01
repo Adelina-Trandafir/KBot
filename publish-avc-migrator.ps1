@@ -11,7 +11,7 @@
 # publish-release.ps1. -Sign Ask (default) puts ONE question on the console, Yes signs, No skips (the SimplySign token is never asked).
 # SimplySign Desktop must be running and logged in. No certificate / no signtool / a signtool failure = a warning and the unsigned exe stays.
 #
-# Usage:  .\publish-avc-migrator.ps1 [-Configuration Release|Debug] [-Output <folder>] [-Clean] [-SelfContained] [-Sign Ask|Yes|No] [-SignThumbprint <sha1>]
+# Usage:  .\publish-avc-migrator.ps1 [-Configuration Release|Debug] [-Output <folder>] [-Clean] [-SelfContained] [-Sign Ask|Yes|No] [-SignThumbprint <sha1>] [-Run]
 param(
     [ValidateSet('Release', 'Debug')]
     [string]$Configuration = 'Release',
@@ -22,7 +22,9 @@ param(
     [string]$Sign = 'Ask',
     # Certum SimplySign certificate thumbprint (SHA1, no spaces); empty = env KBOT_SIGN_THUMBPRINT, then no signing. Same default as publish-release.ps1.
     [string]$SignThumbprint = '2F0E82DB6781F3DC17D43166A3420B7CBE380A68',
-    [string]$TimestampUrl = 'http://time.certum.pl'
+    [string]$TimestampUrl = 'http://time.certum.pl',
+    # start AVC.Migrator.exe when the publish (and the signing) finished
+    [switch]$Run
 )
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -148,3 +150,7 @@ $extra = Get-ChildItem $out -File | Where-Object { $_.Name -ne 'AVC.Migrator.exe
 foreach ($e in $extra) { Write-Warning "Extra file next to the exe (not needed): $($e.Name)" }
 $mb = [math]::Round((Get-Item $exe).Length / 1MB, 1)
 Write-Host "AVC.Migrator $((Get-Item $exe).VersionInfo.FileVersion) ($Configuration, $(if ($SelfContained) { 'self-contained' } else { 'needs .NET 8 Desktop Runtime' }), $mb MB, $signedNote) -> $exe"
+if ($Run) {
+    Write-Host 'Starting AVC.Migrator.exe ...'
+    Start-Process -FilePath $exe -WorkingDirectory $out
+}

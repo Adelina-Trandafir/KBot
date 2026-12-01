@@ -13,6 +13,7 @@ intrebari. Marcaj in fise: VERIFICAT = citit intr-un fisier numit; PRESUPUS = de
 | [sablon-operatii-ocs](sablon-operatii-ocs.md) | Sablon operatii salarii | lipseste | PORT, proiectat nou; **nu se salveaza articol fara minim un rand PC** |
 | [setari-implicite-si-bife](setari-implicite-si-bife.md) | Configurari Avacont + 4 bife | partial (E-Factura, date unitate exista) | pagina «Avacont» in Setari > Aplicatie, nu formular separat |
 | [parteneri-ca-analitic](parteneri-ca-analitic.md) | Parteneri | exista ecran pentru furnizori; analiticele nu | DE DECIS (partener = furnizor SAU analitic) |
+| [salarii-state-lunare](salarii-state-lunare.md) | Salarii: stat (`Salarii2015`), operatii (`Salarii2019`), import Edusal (`Salarii2026`) (etapa 3, AV03-01) | lipseste | PORT, proiectat nou; plan `PLAN_AV03_SALARII.md`; 7 intrebari deschise |
 | [modificare-nc1280](modificare-nc1280.md) | Modificare note (`btnMNC_LST`, etapa 2, AV02-05) | lipseste | PORT: lista + stergere (fara modificare, fara listari); 8 intrebari deschise |
 
 Clasificatii (cheltuieli): EXISTA (doar verificare de lipsuri, fara fisa noua). Parteneri: NU mai e «EXISTA» - vezi fisa.

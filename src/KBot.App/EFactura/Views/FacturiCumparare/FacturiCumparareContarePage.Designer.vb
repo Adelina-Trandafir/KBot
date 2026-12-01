@@ -36,12 +36,14 @@ Partial Class FacturiCumparareContarePage
         tips = New KBotToolTip(components)
         cmbClsf = New KBotComboBox()
         txtCodClient = New KBotTextBox()
-        txtIban = New KBotTextBox()
+        cmbCodAng = New KBotComboBox()
+        cmbIban = New KBotComboBox()
         txtFelOp = New KBotTextBox()
         tlyPagina = New KBotTableLayoutPanel()
         tlySus = New KBotTableLayoutPanel()
         lblClsf = New KBotLabel()
         lblCodClient = New KBotLabel()
+        lblCodAng = New KBotLabel()
         lblIban = New KBotLabel()
         lblFelOp = New KBotLabel()
         tlyEvid = New KBotTableLayoutPanel()
@@ -97,23 +99,33 @@ Partial Class FacturiCumparareContarePage
         tips.SetToolTipText(txtCodClient, "Codul dumneavoastră de client la furnizor. Dacă este scris, intră în explicația ordinului de plată (după «C»).")
         txtCodClient.VerticalScrollBarPadding = New Padding(0)
         ' 
-        ' txtIban
+        ' cmbCodAng
         ' 
-        txtIban.Dock = DockStyle.Fill
-        txtIban.Font = New Font("Calibri", 11F, FontStyle.Regular, GraphicsUnit.Point, CByte(0))
-        txtIban.HorizontalScrollBarPadding = New Padding(0)
-        txtIban.Location = New Point(599, 53)
-        txtIban.Margin = New Padding(4)
-        txtIban.Multiline = False
-        txtIban.Name = "txtIban"
-        txtIban.ScrollBars = ScrollBars.None
-        txtIban.Size = New Size(342, 42)
-        txtIban.TabIndex = 6
-        txtIban.TextAlign = HorizontalAlignment.Center
-        txtIban.TextPadding = New Padding(0)
-        tips.SetToolTipHeader(txtIban, "Cont IBAN")
-        tips.SetToolTipText(txtIban, "Contul bancar al furnizorului pentru clasificația aleasă (din configurarea partenerului).")
-        txtIban.VerticalScrollBarPadding = New Padding(0)
+        cmbCodAng.Dock = DockStyle.Fill
+        cmbCodAng.Enabled = False
+        cmbCodAng.FitDropDownToWorkingArea = True
+        cmbCodAng.Font = New Font("Calibri", 10F, FontStyle.Regular, GraphicsUnit.Point, CByte(0))
+        cmbCodAng.Location = New Point(549, 53)
+        cmbCodAng.Margin = New Padding(4)
+        cmbCodAng.Name = "cmbCodAng"
+        cmbCodAng.Size = New Size(242, 40)
+        cmbCodAng.TabIndex = 6
+        tips.SetToolTipHeader(cmbCodAng, "Cod angajament")
+        tips.SetToolTipText(cmbCodAng, "Codul de angajament al furnizorului pe clasificația aleasă. Când sunt mai multe, alegeți unul.")
+        ' 
+        ' cmbIban
+        ' 
+        cmbIban.Dock = DockStyle.Fill
+        cmbIban.Enabled = False
+        cmbIban.FitDropDownToWorkingArea = True
+        cmbIban.Font = New Font("Calibri", 10F, FontStyle.Regular, GraphicsUnit.Point, CByte(0))
+        cmbIban.Location = New Point(799, 53)
+        cmbIban.Margin = New Padding(4)
+        cmbIban.Name = "cmbIban"
+        cmbIban.Size = New Size(312, 40)
+        cmbIban.TabIndex = 7
+        tips.SetToolTipHeader(cmbIban, "Cont IBAN")
+        tips.SetToolTipText(cmbIban, "Contul furnizorului pe care se face plata. Când sunt mai multe și niciunul «implicit», alegeți unul.")
         ' 
         ' txtFelOp
         ' 
@@ -127,7 +139,7 @@ Partial Class FacturiCumparareContarePage
         txtFelOp.Name = "txtFelOp"
         txtFelOp.ScrollBars = ScrollBars.None
         txtFelOp.Size = New Size(292, 42)
-        txtFelOp.TabIndex = 7
+        txtFelOp.TabIndex = 8
         txtFelOp.TextAlign = HorizontalAlignment.Center
         txtFelOp.TextPadding = New Padding(0)
         tips.SetToolTipHeader(txtFelOp, "Fel factură")
@@ -154,20 +166,23 @@ Partial Class FacturiCumparareContarePage
         ' 
         ' tlySus
         ' 
-        tlySus.ColumnCount = 5
+        tlySus.ColumnCount = 6
         tlySus.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 345F))
+        tlySus.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 200F))
         tlySus.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 250F))
-        tlySus.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 350F))
+        tlySus.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 320F))
         tlySus.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 300F))
         tlySus.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlySus.Controls.Add(lblClsf, 0, 1)
         tlySus.Controls.Add(lblCodClient, 1, 1)
-        tlySus.Controls.Add(lblIban, 2, 1)
-        tlySus.Controls.Add(lblFelOp, 3, 1)
+        tlySus.Controls.Add(lblCodAng, 2, 1)
+        tlySus.Controls.Add(lblIban, 3, 1)
+        tlySus.Controls.Add(lblFelOp, 4, 1)
         tlySus.Controls.Add(cmbClsf, 0, 2)
         tlySus.Controls.Add(txtCodClient, 1, 2)
-        tlySus.Controls.Add(txtIban, 2, 2)
-        tlySus.Controls.Add(txtFelOp, 3, 2)
+        tlySus.Controls.Add(cmbCodAng, 2, 2)
+        tlySus.Controls.Add(cmbIban, 3, 2)
+        tlySus.Controls.Add(txtFelOp, 4, 2)
         tlySus.Dock = DockStyle.Fill
         tlySus.GrowStyle = TableLayoutPanelGrowStyle.FixedSize
         tlySus.Location = New Point(0, 0)
@@ -205,6 +220,19 @@ Partial Class FacturiCumparareContarePage
         lblCodClient.TabIndex = 1
         lblCodClient.Text = "Cod Client"
         lblCodClient.TextAlign = ContentAlignment.MiddleCenter
+        ' 
+        ' lblCodAng
+        ' 
+        lblCodAng.BorderWidth = 0
+        lblCodAng.Dock = DockStyle.Fill
+        lblCodAng.Font = New Font("Calibri", 9F, FontStyle.Bold)
+        lblCodAng.Location = New Point(545, 17)
+        lblCodAng.Margin = New Padding(0, 0, 3, 3)
+        lblCodAng.Name = "lblCodAng"
+        lblCodAng.Size = New Size(247, 29)
+        lblCodAng.TabIndex = 9
+        lblCodAng.Text = "Cod angajament"
+        lblCodAng.TextAlign = ContentAlignment.MiddleCenter
         ' 
         ' lblIban
         ' 
@@ -499,11 +527,13 @@ Partial Class FacturiCumparareContarePage
     Friend WithEvents tlySus As KBotTableLayoutPanel
     Friend WithEvents lblClsf As Global.KBot.Controls.KBotLabel
     Friend WithEvents lblCodClient As Global.KBot.Controls.KBotLabel
+    Friend WithEvents lblCodAng As Global.KBot.Controls.KBotLabel
     Friend WithEvents lblIban As Global.KBot.Controls.KBotLabel
     Friend WithEvents lblFelOp As Global.KBot.Controls.KBotLabel
     Friend WithEvents cmbClsf As KBotComboBox
     Friend WithEvents txtCodClient As KBotTextBox
-    Friend WithEvents txtIban As KBotTextBox
+    Friend WithEvents cmbCodAng As KBotComboBox
+    Friend WithEvents cmbIban As KBotComboBox
     Friend WithEvents txtFelOp As KBotTextBox
     Friend WithEvents tlyEvid As KBotTableLayoutPanel
     Friend WithEvents lstEvidentiere As KBotDataView

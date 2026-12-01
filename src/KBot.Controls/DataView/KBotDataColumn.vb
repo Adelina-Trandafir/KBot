@@ -2,6 +2,7 @@ Option Strict On
 Imports System.ComponentModel
 Imports System.Drawing
 Imports System.Windows.Forms
+Imports KBot.Common
 
 ''' <summary>
 ''' Modelul unei coloane <see cref="KBotDataView"/> (control NELEGAT de date). Controlul
@@ -207,13 +208,21 @@ Public NotInheritable Class KBotDataColumn
     ''' deschidere l-ar scala din nou — capcana <c>ShouldSerialize</c> în formă numerică.</para>
     ''' </summary>
     <Category("K-BOT")>
-    <Description("Lățimea în pixeli la 96 dpi (se scalează cu ecranul). Se limitează întotdeauna la intervalul [MinWidth, MaxWidth].")>
-    <DefaultValue(100)>
+    <Description("Lățimea în pixeli la 96 dpi (se scalează cu ecranul). Se limitează la intervalul [MinWidth, MaxWidth]. -1 = coloana e în procente (WidthPercent).")>
+    <RefreshProperties(RefreshProperties.All)>
     Public Property Width As Integer
         Get
-            Return _width
+            Return If(IsPercent, NotUsed, _width)
         End Get
         Set(value As Integer)
+            ' Slice DGV0-06: -1 is what a percent column answers; it cannot be asked of a pixel column.
+            If value = NotUsed Then
+                If IsPercent Then Return
+                Throw New ArgumentException("Width = -1 cere întâi un WidthPercent: altfel coloana rămâne fără lățime.", NameOf(value))
+            End If
+            ' Writing a pixel width ends the percent one.
+            Dim k_wasPercent As Boolean = IsPercent
+            _widthPercent = NotUsed
             ' English (slice 0013): clamp to [MinWidth, MaxWidth] on every write so the
             ' auto-size / fill / shrink passes can assign freely and let the model enforce
             ' the bounds. MaxWidth is never below MinWidth (see the MaxWidth setter).
@@ -225,9 +234,22 @@ Public NotInheritable Class KBotDataColumn
             ' bare și — de când există MultiLine — înălțimea benzii de antet, care e o funcție de
             ' lățimi. Trecerea de layout scrie prin SetLayoutWidth, care NU trece pe aici, deci
             ' nu se poate declanșa singură.
-            If schimbat Then Owner?.OnColumnWidthChanged()
+            If k_wasPercent Then
+                Owner?.OnColumnPercentChanged()
+            ElseIf schimbat Then
+                Owner?.OnColumnWidthChanged()
+            End If
         End Set
     End Property
+
+    ' A pair, not DefaultValue: the -1 of a percent column must never be saved by the designer.
+    Private Function ShouldSerializeWidth() As Boolean
+        Return Not IsPercent AndAlso _width <> 100
+    End Function
+
+    Private Sub ResetWidth()
+        Width = 100
+    End Sub
 
     ''' <summary>
     ''' English (slice 0028-05): the width the CALLER asked for, kept apart from the one currently
@@ -252,6 +274,15 @@ Public NotInheritable Class KBotDataColumn
     ''' </remarks>
     Friend Sub SetLayoutWidth(value As Integer)
         _width = ClampWidth(UnscalePx(value))
+    End Sub
+
+    ''' <summary>
+    ''' Slice ME01-40: the width of a MEASURED column, rounded UP when it is stored as logical pixels. Rounding to the nearest value could come
+    ''' back one device pixel short of the measured title or cell (at 150 %: 101 asked, 100 painted), and that pixel cuts it with an ellipsis.
+    ''' </summary>
+    Friend Sub SetLayoutWidthAtLeast(value As Integer)
+        Dim k_scale As Single = DpiScale
+        _width = ClampWidth(If(k_scale <= 0, value, CInt(Math.Ceiling(value / k_scale))))
     End Sub
 
     ''' <summary>
@@ -332,6 +363,106 @@ Public NotInheritable Class KBotDataColumn
             _authoredWidth = ClampWidth(_authoredWidth)
         End Set
     End Property
+
+    ' ── Percent width (slice AV02-05) ─────────────────────────────────────────────
+
+    ''' <summary>Slice DGV0-06: what <see cref="Width"/> or <see cref="WidthPercent"/> answers when the other one is in use.</summary>
+    Friend Const NotUsed As Integer = -1
+
+    Private _widthPercent As Decimal = NotUsed
+
+    ''' <summary>Slice DGV0-06: the column is sized in percent (then <see cref="Width"/> answers -1).</summary>
+    Friend ReadOnly Property IsPercent As Boolean
+        Get
+            Return _widthPercent > 0D
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' Slice AV02-05: the width as a percent (two decimals, e.g. 13.33) of what the grid has left after the pixel columns and the
+    ''' Width of the elastic column (slice DGV0-07: that column gets, on top of its Width, the rest up to 100, and a value that would
+    ''' pass 100 is refused). -1 (default) = a pixel column (<see cref="Width"/>). One percent column puts the whole grid
+    ''' in percent mode, see <c>KBotDataView.PercentWidths</c>. Ignored on the elastic column. A drag changes it.
+    ''' <para>Slice DGV0-06: the two exclude each other. Writing a percent makes Width answer -1; writing a Width makes this -1;
+    ''' writing -1 here turns the column back to pixels, at the width it has at that moment.</para>
+    ''' </summary>
+    <Category("K-BOT")>
+    <Description("Procent (două zecimale) din spațiul rămas după coloanele în pixeli și după Width-ul coloanei de umplere; umplerea primește în plus restul până la 100. -1 = coloană în pixeli (Width).")>
+    <RefreshProperties(RefreshProperties.All)>
+    Public Property WidthPercent As Decimal
+        Get
+            Return _widthPercent
+        End Get
+        Set(value As Decimal)
+            If value = NotUsed Then
+                If Not IsPercent Then Return
+                ' WidthPx: the width on screen; in the designer, the previewed one.
+                _width = ClampWidth(UnscalePx(WidthPx))
+                _authoredWidth = _width
+                _widthPercent = NotUsed
+                Owner?.OnColumnPercentChanged()
+                Return
+            End If
+            Dim k_percent As Decimal = Math.Round(value, 2, MidpointRounding.AwayFromZero)
+            If k_percent <= 0D OrElse k_percent > 100D Then
+                Throw New ArgumentException($"WidthPercent trebuie să fie -1 (nefolosit) sau între 0,01 și 100: {value}.", NameOf(value))
+            End If
+            If k_percent = _widthPercent Then Return
+            ' Slice DGV0-07: the percentages never pass 100. A column not yet in a grid (designer code) is not checked.
+            If Owner IsNot Nothing Then
+                Dim k_others As Decimal = Owner.PercentOfOthers(Me)
+                If k_others + k_percent > 100D Then
+                    Throw New ArgumentException(
+                        $"Procentele ar depăși 100: pentru această coloană mai sunt disponibile {Math.Max(0D, 100D - k_others):0.00}.", NameOf(value))
+                End If
+            End If
+            _widthPercent = k_percent
+            Owner?.OnColumnPercentChanged()
+        End Set
+    End Property
+
+    Private Function ShouldSerializeWidthPercent() As Boolean
+        Return IsPercent
+    End Function
+
+    Private Sub ResetWidthPercent()
+        WidthPercent = NotUsed
+    End Sub
+
+    ''' <summary>Slice DGV0-07, read only: what the 100 % is, at the present width of the grid.</summary>
+    <Category("K-BOT")>
+    <Description("Numai citire: lățimea rămasă după coloanele în pixeli și Width-ul coloanei de umplere (100 %), la lățimea de acum a grilei.")>
+    <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
+    Public ReadOnly Property PercentBaseInfo As String
+        Get
+            Try
+                Return If(Owner Is Nothing, "-", Owner.PercentBaseText())
+            Catch ex As Exception
+                GlobalErrorLog.Write("KBotDataColumn.PercentBaseInfo", ex)
+                Return "-"
+            End Try
+        End Get
+    End Property
+
+    ''' <summary>Slice DGV0-07, read only: the sum of the percent columns (the elastic one gets the rest).</summary>
+    <Category("K-BOT")>
+    <Description("Numai citire: cât din 100 % au luat coloanele în procente.")>
+    <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
+    Public ReadOnly Property PercentTotalInfo As String
+        Get
+            Try
+                Return If(Owner Is Nothing, "-", Owner.PercentTotalText())
+            Catch ex As Exception
+                GlobalErrorLog.Write("KBotDataColumn.PercentTotalInfo", ex)
+                Return "-"
+            End Try
+        End Get
+    End Property
+
+    ''' <summary>The write of a column drag: no relayout, the drag runs the pass itself.</summary>
+    Friend Sub SetWidthPercentFromDrag(value As Decimal)
+        _widthPercent = value
+    End Sub
 
     ' ── Pictogramele de antet (slice 0028-02) ──────────────────────────────────────
     ' Vezi KBotDataView.HeaderIcons pentru așezare, ordinea sacrificiului și hit-test.
@@ -707,11 +838,11 @@ Public NotInheritable Class KBotDataColumn
     Public Property AllowFiltering As Boolean = True
 
     ''' <summary>
-    ''' Imaginea butonului de filtrare. <c>Nothing</c> (implicit) = pâlnia desenată din culoarea
-    ''' temei — plină cât timp coloana chiar are un filtru așezat.
+    ''' Image of the filter button while the column is NOT filtered. <c>Nothing</c> (default) = the
+    ''' plain funnel. A filtered column shows a state image instead (slice DGV0-03).
     ''' </summary>
     <Category("K-BOT: Filtrare")>
-    <Description("Imaginea butonului de filtrare. Nesetată = pâlnia desenată din culoarea temei.")>
+    <Description("Imaginea butonului de filtrare cât timp coloana nu e filtrată. Nesetată = pâlnia simplă.")>
     <DefaultValue(GetType(Image), Nothing)>
     Public Property ColumnFilterIcon As Image
         Get
@@ -940,8 +1071,42 @@ Public NotInheritable Class KBotDataColumn
     <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
     Friend ReadOnly Property WidthPx As Integer
         Get
+            If _previewWidthPx > 0 Then Return _previewWidthPx
             Return ScalePx(_width) + _layoutExtraPx
         End Get
+    End Property
+
+    ' Slice DGV0-07: the authored width in screen px. The layout overwrites _width, so the percent pass reads this one.
+    <Browsable(False)>
+    <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
+    Friend ReadOnly Property AuthoredWidthPx As Integer
+        Get
+            Return ScalePx(_authoredWidth)
+        End Get
+    End Property
+
+    ' Slice DGV0-07: the authored width in logical px, also for a column that answers -1 on Width.
+    <Browsable(False)>
+    <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
+    Friend ReadOnly Property AuthoredWidth As Integer
+        Get
+            Return _authoredWidth
+        End Get
+    End Property
+
+    ' Slice DGV0-05: the width the percent layout shows in the Visual Studio designer (device px; 0 = none, always 0 at run time).
+    ' Kept apart from _width: the designer saves what Width says.
+    Private _previewWidthPx As Integer
+
+    <Browsable(False)>
+    <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
+    Friend Property PreviewWidthPx As Integer
+        Get
+            Return _previewWidthPx
+        End Get
+        Set(value As Integer)
+            _previewWidthPx = Math.Max(0, value)
+        End Set
     End Property
 
     ''' <summary>Podeaua, în px de ecran.</summary>
@@ -1856,6 +2021,21 @@ Public NotInheritable Class KBotDataColumn
     Private _aggregate As KBotAggregate = KBotAggregate.None
 
     ''' <summary>
+    ''' Optional (slice AV03-06): the rows the footer (and group) aggregate of this column counts; Nothing = every row in view. Set from code.
+    ''' </summary>
+    <Browsable(False), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
+    Public Property AggregateRowFilter As Func(Of KBotDataRow, Boolean)
+        Get
+            Return _aggregateRowFilter
+        End Get
+        Set(value As Func(Of KBotDataRow, Boolean))
+            _aggregateRowFilter = value
+            Owner?.OnColumnAggregateChanged()
+        End Set
+    End Property
+    Private _aggregateRowFilter As Func(Of KBotDataRow, Boolean)
+
+    ''' <summary>
     ''' Perechea tip × agregat, verificată LOUD — dar nu în mijlocul unui bloc de inițializare.
     '''
     ''' Designerul emite proprietățile în ordinea lui, deci <c>Aggregate</c> poate ajunge înaintea
@@ -1937,6 +2117,16 @@ Public NotInheritable Class KBotDataColumn
     <DefaultValue(False)>
     Public Property ComboRequireExplicitSelection As Boolean
 
+    ''' <summary>
+    ''' Slice AV04-04. Combo columns only: the cell takes its value from the list alone, nothing can be typed in it, and a click anywhere in the
+    ''' cell opens the list. A host whose cell may hold a value that is not a row of the list must add that value to the cell's list
+    ''' (<c>ComboItemsRequested</c>), or the editor would show an empty box for it.
+    ''' </summary>
+    <Category("K-BOT")>
+    <Description("Combo: se alege numai din lista, fara tastare; un clic oriunde in celula deschide lista.")>
+    <DefaultValue(False)>
+    Public Property ComboSelectOnly As Boolean
+
     ''' <summary>Keeps the order of the supplied items in the combo's filtered results.</summary>
     <DefaultValue(False)>
     Public Property ComboFindInItemOrder As Boolean
@@ -2001,7 +2191,19 @@ Public NotInheritable Class KBotDataColumn
     ''' <summary>Ce arată lista dialogului de colecție din designer.</summary>
     Public Overrides Function ToString() As String
         Dim shownKey As String = If(String.IsNullOrWhiteSpace(_key), "<fără cheie>", _key)
-        Return shownKey & " — """ & If(HeaderText, String.Empty) & """ (" & _columnType.ToString() & ")"
+        ' Slice DGV0-05: the width stands next to the key, so the dialog's list shows all the widths of the grid at a glance.
+        Dim k_size As String
+        If Owner IsNot Nothing AndAlso Owner.IsElasticOfPercentGrid(Me) Then
+            Dim k_share As Decimal = Owner.ElasticShare()
+            ' Its Width, plus its share; nothing left for it = the share is not shown at all.
+            k_size = AuthoredWidth.ToString() & " px" & If(k_share = 0D, String.Empty, " + umplere " & k_share.ToString("0.00") & " %")
+        ElseIf _widthPercent > 0D Then
+            k_size = _widthPercent.ToString("0.00") & " %"
+        Else
+            k_size = _width.ToString() & " px"
+        End If
+        Dim k_sizePart As String = If(k_size.Length = 0, String.Empty, " — " & k_size)
+        Return shownKey & k_sizePart & " — """ & If(HeaderText, String.Empty) & """ (" & _columnType.ToString() & ")"
     End Function
 
 End Class

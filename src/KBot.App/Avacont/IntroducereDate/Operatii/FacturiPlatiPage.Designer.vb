@@ -59,15 +59,15 @@ Partial Class FacturiPlatiPage
         cmbClsf = New KBotComboBox()
         cmbPartener = New KBotComboBox()
         txtCodClient = New KBotTextBox()
-        txtIban = New KBotTextBox()
-        btnRenunta = New KBotButton()
-        btnSalveaza = New KBotButton()
+        cmbCodAng = New KBotComboBox()
+        cmbIban = New KBotComboBox()
         tlyPagina = New KBotTableLayoutPanel()
         tlyClsf = New KBotTableLayoutPanel()
         lblClsf = New KBotLabel()
         tlyAntet = New KBotTableLayoutPanel()
         lblPartener = New KBotLabel()
         lblCodClient = New KBotLabel()
+        lblCodAng = New KBotLabel()
         lblIban = New KBotLabel()
         lstEvidentiere = New KBotDataView()
         tlyView = New KBotTableLayoutPanel()
@@ -153,53 +153,33 @@ Partial Class FacturiPlatiPage
         tips.SetToolTipText(txtCodClient, "Codul partenerului, din configurarea partenerului.")
         txtCodClient.VerticalScrollBarPadding = New Padding(0)
         ' 
-        ' txtIban
+        ' cmbCodAng
         ' 
-        txtIban.Dock = DockStyle.Fill
-        txtIban.Enabled = False
-        txtIban.Font = New Font("Calibri", 11F, FontStyle.Regular, GraphicsUnit.Point, CByte(0))
-        txtIban.HorizontalScrollBarPadding = New Padding(0)
-        txtIban.Location = New Point(769, 36)
-        txtIban.Margin = New Padding(4, 0, 4, 0)
-        txtIban.Multiline = False
-        txtIban.Name = "txtIban"
-        txtIban.ScrollBars = ScrollBars.None
-        txtIban.Size = New Size(512, 40)
-        txtIban.TabIndex = 10
-        txtIban.TextAlign = HorizontalAlignment.Center
-        txtIban.TextPadding = New Padding(0)
-        tips.SetToolTipHeader(txtIban, "Cod bancar")
-        tips.SetToolTipText(txtIban, "Contul bancar al partenerului pentru clasificația aleasă (din configurarea partenerului).")
-        txtIban.VerticalScrollBarPadding = New Padding(0)
+        cmbCodAng.Dock = DockStyle.Fill
+        cmbCodAng.Enabled = False
+        cmbCodAng.FitDropDownToWorkingArea = True
+        cmbCodAng.Font = New Font("Calibri", 10F, FontStyle.Regular, GraphicsUnit.Point, CByte(0))
+        cmbCodAng.Location = New Point(769, 36)
+        cmbCodAng.Margin = New Padding(4, 0, 4, 0)
+        cmbCodAng.Name = "cmbCodAng"
+        cmbCodAng.Size = New Size(252, 40)
+        cmbCodAng.TabIndex = 10
+        tips.SetToolTipHeader(cmbCodAng, "Cod angajament")
+        tips.SetToolTipText(cmbCodAng, "Codul de angajament al partenerului pe clasificația aleasă. Când sunt mai multe, alegeți unul.")
         ' 
-        ' btnRenunta
+        ' cmbIban
         ' 
-        btnRenunta.AccessibleRole = AccessibleRole.PushButton
-        btnRenunta.Dock = DockStyle.Fill
-        btnRenunta.Enabled = False
-        btnRenunta.Location = New Point(1291, 4)
-        btnRenunta.Margin = New Padding(6, 4, 0, 4)
-        btnRenunta.Name = "btnRenunta"
-        btnRenunta.Size = New Size(194, 57)
-        btnRenunta.TabIndex = 24
-        btnRenunta.Text = "Renunță"
-        tips.SetToolTipHeader(btnRenunta, "Renunță")
-        tips.SetToolTipText(btnRenunta, "Renunță la ce ați completat și reia datele partenerului.")
-        ' 
-        ' btnSalveaza
-        ' 
-        btnSalveaza.AccessibleRole = AccessibleRole.PushButton
-        btnSalveaza.Dock = DockStyle.Fill
-        btnSalveaza.Enabled = False
-        btnSalveaza.Location = New Point(1491, 4)
-        btnSalveaza.Margin = New Padding(6, 4, 0, 4)
-        btnSalveaza.Name = "btnSalveaza"
-        btnSalveaza.Primary = True
-        btnSalveaza.Size = New Size(194, 57)
-        btnSalveaza.TabIndex = 25
-        btnSalveaza.Text = "Salvează"
-        tips.SetToolTipHeader(btnSalveaza, "Salvează")
-        tips.SetToolTipText(btnSalveaza, "Înregistrează facturile noi și/sau plata cu ordinul ei.")
+        cmbIban.Dock = DockStyle.Fill
+        cmbIban.Enabled = False
+        cmbIban.FitDropDownToWorkingArea = True
+        cmbIban.Font = New Font("Calibri", 10F, FontStyle.Regular, GraphicsUnit.Point, CByte(0))
+        cmbIban.Location = New Point(1029, 36)
+        cmbIban.Margin = New Padding(4, 0, 4, 0)
+        cmbIban.Name = "cmbIban"
+        cmbIban.Size = New Size(252, 40)
+        cmbIban.TabIndex = 11
+        tips.SetToolTipHeader(cmbIban, "Cont bancar")
+        tips.SetToolTipText(cmbIban, "Contul partenerului pe care se face plata. Când sunt mai multe și niciunul «implicit», alegeți unul.")
         ' 
         ' tlyPagina
         ' 
@@ -221,7 +201,7 @@ Partial Class FacturiPlatiPage
         tlyPagina.RowStyles.Add(New RowStyle(SizeType.Absolute, 84F))
         tlyPagina.RowStyles.Add(New RowStyle(SizeType.Percent, 62F))
         tlyPagina.RowStyles.Add(New RowStyle(SizeType.Percent, 38F))
-        tlyPagina.RowStyles.Add(New RowStyle(SizeType.Absolute, 64F))
+        tlyPagina.RowStyles.Add(New RowStyle(SizeType.Absolute, 36F))
         tlyPagina.Size = New Size(1685, 900)
         tlyPagina.TabIndex = 0
         ' 
@@ -257,16 +237,19 @@ Partial Class FacturiPlatiPage
         ' tlyAntet
         ' 
         tlyAntet.AutoFitToTheme = False
-        tlyAntet.ColumnCount = 3
+        tlyAntet.ColumnCount = 4
         tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 240F))
-        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 520F))
+        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 260F))
+        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 440F))
         tlyAntet.Controls.Add(lblPartener, 0, 0)
         tlyAntet.Controls.Add(lblCodClient, 1, 0)
-        tlyAntet.Controls.Add(lblIban, 2, 0)
+        tlyAntet.Controls.Add(lblCodAng, 2, 0)
+        tlyAntet.Controls.Add(lblIban, 3, 0)
         tlyAntet.Controls.Add(cmbPartener, 0, 1)
         tlyAntet.Controls.Add(txtCodClient, 1, 1)
-        tlyAntet.Controls.Add(txtIban, 2, 1)
+        tlyAntet.Controls.Add(cmbCodAng, 2, 1)
+        tlyAntet.Controls.Add(cmbIban, 3, 1)
         tlyAntet.Dock = DockStyle.Fill
         tlyAntet.Location = New Point(400, 0)
         tlyAntet.Margin = New Padding(0)
@@ -305,17 +288,30 @@ Partial Class FacturiPlatiPage
         lblCodClient.Text = "Cod client"
         lblCodClient.TextAlign = ContentAlignment.MiddleCenter
         ' 
+        ' lblCodAng
+        ' 
+        lblCodAng.BorderWidth = 0
+        lblCodAng.Dock = DockStyle.Fill
+        lblCodAng.Font = New Font("Calibri", 9F, FontStyle.Bold)
+        lblCodAng.Location = New Point(585, 0)
+        lblCodAng.Margin = New Padding(0, 0, 6, 3)
+        lblCodAng.Name = "lblCodAng"
+        lblCodAng.Size = New Size(254, 33)
+        lblCodAng.TabIndex = 7
+        lblCodAng.Text = "Cod angajament"
+        lblCodAng.TextAlign = ContentAlignment.MiddleCenter
+        ' 
         ' lblIban
         ' 
         lblIban.BorderWidth = 0
         lblIban.Dock = DockStyle.Fill
         lblIban.Font = New Font("Calibri", 9F, FontStyle.Bold)
-        lblIban.Location = New Point(765, 0)
+        lblIban.Location = New Point(845, 0)
         lblIban.Margin = New Padding(0, 0, 0, 3)
         lblIban.Name = "lblIban"
-        lblIban.Size = New Size(520, 33)
-        lblIban.TabIndex = 7
-        lblIban.Text = "Cod bancar"
+        lblIban.Size = New Size(440, 33)
+        lblIban.TabIndex = 12
+        lblIban.Text = "Cont bancar"
         lblIban.TextAlign = ContentAlignment.MiddleCenter
         ' 
         ' lstEvidentiere
@@ -791,21 +787,17 @@ Partial Class FacturiPlatiPage
         ' 
         ' tlyJos
         ' 
-        tlyJos.ColumnCount = 3
+        tlyJos.ColumnCount = 1
         tlyPagina.SetColumnSpan(tlyJos, 2)
         tlyJos.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyJos.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 200F))
-        tlyJos.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 200F))
         tlyJos.Controls.Add(lblStare, 0, 0)
-        tlyJos.Controls.Add(btnRenunta, 1, 0)
-        tlyJos.Controls.Add(btnSalveaza, 2, 0)
         tlyJos.Dock = DockStyle.Fill
-        tlyJos.Location = New Point(0, 835)
+        tlyJos.Location = New Point(0, 864)
         tlyJos.Margin = New Padding(0)
         tlyJos.Name = "tlyJos"
         tlyJos.RowCount = 1
         tlyJos.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyJos.Size = New Size(1685, 65)
+        tlyJos.Size = New Size(1685, 36)
         tlyJos.TabIndex = 20
         ' 
         ' lblStare
@@ -816,7 +808,7 @@ Partial Class FacturiPlatiPage
         lblStare.Location = New Point(0, 0)
         lblStare.Margin = New Padding(0, 0, 8, 0)
         lblStare.Name = "lblStare"
-        lblStare.Size = New Size(1277, 65)
+        lblStare.Size = New Size(1677, 36)
         lblStare.TabIndex = 21
         lblStare.TextAlign = ContentAlignment.MiddleLeft
         ' 
@@ -853,10 +845,12 @@ Partial Class FacturiPlatiPage
     Friend WithEvents tlyAntet As KBotTableLayoutPanel
     Friend WithEvents lblPartener As KBotLabel
     Friend WithEvents lblCodClient As KBotLabel
+    Friend WithEvents lblCodAng As KBotLabel
     Friend WithEvents lblIban As KBotLabel
     Friend WithEvents cmbPartener As KBotComboBox
     Friend WithEvents txtCodClient As KBotTextBox
-    Friend WithEvents txtIban As KBotTextBox
+    Friend WithEvents cmbCodAng As KBotComboBox
+    Friend WithEvents cmbIban As KBotComboBox
     Friend WithEvents lstEvidentiere As KBotDataView
     Friend WithEvents tlyView As KBotTableLayoutPanel
     Friend WithEvents pnlNav As Panel
@@ -869,6 +863,4 @@ Partial Class FacturiPlatiPage
     Friend WithEvents gridPlata As KBotDataView
     Friend WithEvents tlyJos As KBotTableLayoutPanel
     Friend WithEvents lblStare As KBotLabel
-    Friend WithEvents btnRenunta As KBotButton
-    Friend WithEvents btnSalveaza As KBotButton
 End Class

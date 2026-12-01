@@ -5,142 +5,6 @@ Imports KBot.Common
 Imports KBot.Migrator
 Imports MySqlConnector
 
-''' <summary>One line of the Access <c>DefaNote</c>: the accounts as Access keeps them (resolved, with sector, source and classification inside) and the partner marks.</summary>
-Friend NotInheritable Class AvcSablonLinieRow
-    Public Property Forma As String = String.Empty
-    ''' <summary>The Access <c>IDClsf</c> of the line (0 = none); the target <c>Clasificatii.IdClsfAcc</c> holds the same number.</summary>
-    Public Property Clsf As Long
-    Public Property ContDebit As String = String.Empty
-    Public Property PartDebit As String = String.Empty
-    Public Property ContCredit As String = String.Empty
-    Public Property PartCredit As String = String.Empty
-    Public Property PA As Boolean
-    Public Property Ordonantare As Boolean
-    Public Property Chelt As Boolean
-End Class
-
-''' <summary>One template of the Access <c>DefaNoteA</c> (the header) with its <c>DefaNote</c> lines.</summary>
-Friend NotInheritable Class AvcSablonRow
-    Public Property IdUnitate As Integer
-    Public Property Ida As Long
-    Public Property Explicatie As String = String.Empty
-    ''' <summary>The Access type: A, C or M.</summary>
-    Public Property TipAccess As String = String.Empty
-    Public Property Jurnal As String = String.Empty
-    Public Property Fel As String = String.Empty
-    Public Property Compartiment As String = String.Empty
-    ''' <summary>The overloaded Access column: the classification key (type C), a partner (type M) or a mark (type A).</summary>
-    Public Property CodPartener As String = String.Empty
-    Public Property FelOP As String = String.Empty
-    Public ReadOnly Property Linii As New List(Of AvcSablonLinieRow)()
-End Class
-
-''' <summary>Everything read from the Access <c>DefaNoteA</c> / <c>DefaNote</c> of the ticked units.</summary>
-Friend NotInheritable Class AvcSablonSet
-    Public ReadOnly Property Rows As New List(Of AvcSablonRow)()
-    Public ReadOnly Property UnitsWithoutTable As New List(Of Integer)()
-    Public ReadOnly Property MissingColumns As New List(Of String)()
-End Class
-
-''' <summary>Reads the <c>DefaNoteA</c> + <c>DefaNote</c> of every ticked unit's file.</summary>
-Friend NotInheritable Class AvcSablonReader
-
-    Private Sub New()
-    End Sub
-
-    Public Const AccessTable As String = "DefaNoteA"
-    Public Const AccessLines As String = "DefaNote"
-
-    ''' <summary>Access I/O: logs and rethrows.</summary>
-    Public Shared Function Read(k_context As AvcContext) As AvcSablonSet
-        Try
-            Dim k_result As New AvcSablonSet()
-            For Each k_unit In k_context.Units
-                If Not k_unit.HasUnitFile Then Continue For
-                Using k_cn = AccessProvider.Open(k_unit.UnitFilePath, k_context.AccessPassword)
-                    Dim k_headerTable = AccessSchema.ResolveTableName(k_cn, AccessTable)
-                    Dim k_lineTable = AccessSchema.ResolveTableName(k_cn, AccessLines)
-                    If k_headerTable Is Nothing OrElse k_lineTable Is Nothing Then
-                        k_result.UnitsWithoutTable.Add(k_unit.IdUnitate)
-                        Continue For
-                    End If
-                    Dim k_byIda As New Dictionary(Of Long, AvcSablonRow)()
-                    Using k_reader = AccessSchema.OpenReader(k_cn, k_headerTable)
-                        For Each k_column In {"IDA", "Explicatie", "Tip", "Jurnal", "Fel", "Compartiment", "CodPartener", "FelOP"}
-                            If Not k_reader.HasColumn(k_column) AndAlso Not k_result.MissingColumns.Contains(k_column) Then
-                                k_result.MissingColumns.Add(k_column)
-                            End If
-                        Next
-                        While k_reader.Read()
-                            Dim k_ida As Long = AsLong(k_reader.ValueOrMissing("IDA"))
-                            If k_ida = 0 OrElse k_byIda.ContainsKey(k_ida) Then Continue While
-                            Dim k_row As New AvcSablonRow() With {
-                                .IdUnitate = k_unit.IdUnitate, .Ida = k_ida,
-                                .Explicatie = AvcSql.AsText(k_reader.ValueOrMissing("Explicatie")),
-                                .TipAccess = AvcSql.AsText(k_reader.ValueOrMissing("Tip")).ToUpperInvariant(),
-                                .Jurnal = AvcSql.AsText(k_reader.ValueOrMissing("Jurnal")),
-                                .Fel = AvcSql.AsText(k_reader.ValueOrMissing("Fel")).ToUpperInvariant(),
-                                .Compartiment = AvcSql.AsText(k_reader.ValueOrMissing("Compartiment")),
-                                .CodPartener = AvcSql.AsText(k_reader.ValueOrMissing("CodPartener")),
-                                .FelOP = AvcSql.AsText(k_reader.ValueOrMissing("FelOP"))}
-                            k_byIda(k_ida) = k_row
-                            k_result.Rows.Add(k_row)
-                        End While
-                    End Using
-                    Using k_reader = AccessSchema.OpenReader(k_cn, k_lineTable)
-                        For Each k_column In {"IDA", "Forma", "Clsf", "ContDebit", "PartDebit", "ContCredit", "PartCredit", "Ordonantare", "PA", "Chelt"}
-                            If Not k_reader.HasColumn(k_column) AndAlso Not k_result.MissingColumns.Contains(k_column) Then
-                                k_result.MissingColumns.Add(k_column)
-                            End If
-                        Next
-                        While k_reader.Read()
-                            Dim k_header As AvcSablonRow = Nothing
-                            If Not k_byIda.TryGetValue(AsLong(k_reader.ValueOrMissing("IDA")), k_header) Then Continue While
-                            k_header.Linii.Add(New AvcSablonLinieRow() With {
-                                .Forma = AvcSql.AsText(k_reader.ValueOrMissing("Forma")),
-                                .Clsf = AsLong(k_reader.ValueOrMissing("Clsf")),
-                                .ContDebit = AvcSql.AsText(k_reader.ValueOrMissing("ContDebit")),
-                                .PartDebit = AvcSql.AsText(k_reader.ValueOrMissing("PartDebit")),
-                                .ContCredit = AvcSql.AsText(k_reader.ValueOrMissing("ContCredit")),
-                                .PartCredit = AvcSql.AsText(k_reader.ValueOrMissing("PartCredit")),
-                                .PA = AsFlag(k_reader.ValueOrMissing("PA")),
-                                .Ordonantare = AsFlag(k_reader.ValueOrMissing("Ordonantare")),
-                                .Chelt = AsFlag(k_reader.ValueOrMissing("Chelt"))})
-                        End While
-                    End Using
-                End Using
-            Next
-            Return k_result
-        Catch ex As Exception
-            GlobalErrorLog.Write("AvcSablonReader.Read", ex)
-            Throw
-        End Try
-    End Function
-
-    Private Shared Function AsLong(k_value As Object) As Long
-        If k_value Is Nothing OrElse k_value Is DBNull.Value Then Return 0
-        Try
-            Return Convert.ToInt64(k_value, CultureInfo.InvariantCulture)
-        Catch ex As Exception When TypeOf ex Is FormatException OrElse TypeOf ex Is InvalidCastException OrElse TypeOf ex Is OverflowException
-            GlobalErrorLog.Write("AvcSablonReader.AsLong", ex)
-            Return 0
-        End Try
-    End Function
-
-    ' Access Yes/No (-1 / 0), a real Boolean, or the words Da / Nu.
-    Private Shared Function AsFlag(k_value As Object) As Boolean
-        If k_value Is Nothing OrElse k_value Is DBNull.Value Then Return False
-        If TypeOf k_value Is Boolean Then Return DirectCast(k_value, Boolean)
-        Dim k_text As String = AvcSql.AsText(k_value)
-        If k_text.Length = 0 Then Return False
-        If String.Equals(k_text, "da", StringComparison.OrdinalIgnoreCase) OrElse String.Equals(k_text, "true", StringComparison.OrdinalIgnoreCase) Then Return True
-        Dim k_number As Long
-        If Long.TryParse(k_text, NumberStyles.Integer, CultureInfo.InvariantCulture, k_number) Then Return k_number <> 0
-        Return False
-    End Function
-
-End Class
-
 ''' <summary>
 ''' Stage 1, step 5 (slice AV01-14): the Access <c>DefaNoteA</c> + <c>DefaNote</c> (the operation templates, button OCI, form <c>Operatii2020</c>) become
 ''' <c>TZ_SablonOperatii</c> + <c>TZ_SablonOperatiiLinie</c> (named SablonOperatii by the operator, 27.10.2026).
@@ -158,15 +22,19 @@ End Class
 ''' <c>IdClsf</c> through <c>Clasificatii.IdClsfAcc</c>: type M and type A both keep it; type A keeps no form, and keeps the three flags only when the line has a
 ''' classification. A template with anything the target would refuse (unknown type, journal or
 ''' account missing, a partner that is not in <c>Parteneri</c>, a classification of a type-A line that is not in <c>Clasificatii</c>, an analytic that is not in the chart
-''' of accounts, a repeated form ...) is LEFT OUT whole and named in the verification: a template is never half written.
+''' of accounts ...) is LEFT OUT whole and named in the verification: a template is never half written.
 ''' </para>
 ''' <para>
 ''' Subunit (slice AV01-18, operator 02.11.2026): as in Access, NOTHING is common between units, so every template is written into the subunit of the unit it comes from
-''' (<c>IdSubunitate</c>); the same template in the files of two units is written once for each. The write adds the templates that are not there yet (same journal, subunit,
-''' type, kind, explanation and key) and changes nothing else: a template the operator edited in the window is not overwritten.
+''' (<c>IdSubunitate</c>); the same template in the files of two units is written once for each. The write adds the templates that are not there yet and changes
+''' nothing else: a template the operator edited in the window is not overwritten.
+''' </para>
+''' <para>
+''' A template is recognised ONLY by its Access keys (unit + <c>IDA</c>; each line keeps <c>DefaNote.ID</c>), identical templates are all written, two lines of
+''' the same form are accepted, and the journal is found by its code alone (slice AV04-01).
 ''' </para>
 ''' </remarks>
-Friend NotInheritable Class AvcSablonOperatiiStep
+Partial Friend NotInheritable Class AvcSablonOperatiiStep
     Inherits AvcStep
 
     Private Shared ReadOnly KeyRegex As New Regex("^[0-9X.]{1,30}$", RegexOptions.CultureInvariant)
@@ -175,6 +43,9 @@ Friend NotInheritable Class AvcSablonOperatiiStep
     Private Shared ReadOnly AnalyticRegex As New Regex("^[0-9A-Z_]{1,10}$", RegexOptions.CultureInvariant)
     Private Shared ReadOnly LineColumns As String() = {"IdSablon", "Forma", "IdClsf", "ContDebit", "AnaliticDebit", "ContCredit", "AnaliticCredit", "PartDebitMod", "IdPartDebit",
                                                        "PartCreditMod", "IdPartCredit", "PA", "Ordonantare", "Chelt"}
+    ' The Access keys of a template and of a line (slice AV04-01).
+    Private Shared ReadOnly HeaderKeyColumns As String() = {"IdUnitateAccess", "IdSablonAccess"}
+    Private Shared ReadOnly LineKeyColumns As String() = {"IdLinieAccess"}
     ' The columns slice AV01-17 added to TZ_SablonOperatiiLinie.
     Private Shared ReadOnly NewLineColumns As String() = {"IdClsf", "AnaliticDebit", "AnaliticCredit"}
 
@@ -187,15 +58,17 @@ Friend NotInheritable Class AvcSablonOperatiiStep
 
     ''' <summary>A line with its target values.</summary>
     Private NotInheritable Class ResolvedLine
+        Public Property IdAccess As Long
         Public Property Forma As String = String.Empty
         Public Property IdClsf As Long?
         Public Property ContDebit As Integer
         Public Property AnaliticDebit As String = String.Empty
         Public Property ContCredit As Integer
         Public Property AnaliticCredit As String = String.Empty
-        Public Property PartDebitMod As String = "NIMIC"
+        ''' <summary>Nothing = no partner.</summary>
+        Public Property PartDebitMod As String
         Public Property IdPartDebit As Long?
-        Public Property PartCreditMod As String = "NIMIC"
+        Public Property PartCreditMod As String
         Public Property IdPartCredit As Long?
         Public Property PA As Boolean
         Public Property Ordonantare As Boolean
@@ -221,11 +94,6 @@ Friend NotInheritable Class AvcSablonOperatiiStep
         Public ReadOnly Property Linii As New List(Of ResolvedLine)()
         Public ReadOnly Property Problems As New List(Of String)()
 
-        Public ReadOnly Property DedupKey As String
-            Get
-                Return $"{Row.IdUnitate.ToString(CultureInfo.InvariantCulture)}|{SursaSector}|{Row.Jurnal.ToUpperInvariant()}|{Tip}|{Fel}|{Row.Explicatie.ToUpperInvariant()}|{Cheie}"
-            End Get
-        End Property
     End Class
 
     Private _set As AvcSablonSet
@@ -245,6 +113,12 @@ Friend NotInheritable Class AvcSablonOperatiiStep
     Public Overrides ReadOnly Property Title As String
         Get
             Return "Șabloane de operații"
+        End Get
+    End Property
+
+    Public Overrides ReadOnly Property WritesPartners As Boolean
+        Get
+            Return True
         End Get
     End Property
 
@@ -322,6 +196,19 @@ Friend NotInheritable Class AvcSablonOperatiiStep
                                            "pe AVACONT_SURSA și sincronizați schema."))
                 Return k_findings
             End If
+            If AvcSql.MissingColumns(k_cn, k_db, "TZ_SablonOperatii", HeaderKeyColumns).Count > 0 OrElse
+               AvcSql.MissingColumns(k_cn, k_db, "TZ_SablonOperatiiLinie", LineKeyColumns).Count > 0 OrElse
+               AvcSql.HasUniqueIndex(k_cn, k_db, "TZ_SablonOperatiiLinie", "IdSablon", "Forma") Then
+                k_findings.Add(New Finding(Finding.COLOANA_OBLIGATORIE, FindingClass.Blocant, "TZ_SablonOperatii", "IdSablonAccess",
+                                           AvcSchemaKeys.ScriptNeeded($"Șabloanele de operații din «{k_db}» nu au cheile din Access sau nu primesc două linii de aceeași formă.")))
+                Return k_findings
+            End If
+            If Not AvcSql.IsNullableColumn(k_cn, k_db, "TZ_SablonOperatiiLinie", "PartDebitMod") OrElse
+               Not AvcSql.IsNullableColumn(k_cn, k_db, "TZ_SablonOperatiiLinie", "PartCreditMod") Then
+                k_findings.Add(New Finding(Finding.COLOANA_OBLIGATORIE, FindingClass.Blocant, "TZ_SablonOperatiiLinie", "PartDebitMod",
+                                           AvcSchemaKeys.SalaryScriptNeeded($"Liniile șabloanelor de operații din «{k_db}» nu primesc «fără partener» gol (NULL).")))
+                Return k_findings
+            End If
             If _set.Rows.Count = 0 Then
                 k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Informativ, "TZ_SablonOperatii", String.Empty, "«DefaNoteA» nu are niciun rând; nu se scrie nimic."))
                 Return k_findings
@@ -329,8 +216,8 @@ Friend NotInheritable Class AvcSablonOperatiiStep
 
             Dim k_missingUnits As List(Of Integer) = UnitsWithoutSubunit(k_context, k_cn, Nothing)
             If k_missingUnits.Count > 0 Then
-                k_findings.Add(New Finding(AvcKinds.SUBUNITATE_LIPSA, FindingClass.Blocant, "TZ_SablonOperatii", "IdJurnal",
-                                           $"Jurnalele șabloanelor unităților {String.Join(", ", k_missingUnits.Select(Function(k_uid) k_context.UnitLabel(k_uid)))} iau sectorul și sursa subunității lor, iar ele nu au încă subunitate. " &
+                k_findings.Add(New Finding(AvcKinds.SUBUNITATE_LIPSA, FindingClass.Blocant, "TZ_SablonOperatii", "IdSubunitate",
+                                           $"Șabloanele unităților {String.Join(", ", k_missingUnits.Select(Function(k_uid) k_context.UnitLabel(k_uid)))} intră în subunitatea lor, iar ele nu au încă subunitate. " &
                                            "Bifați pasul «Subunități» (le creează în aceeași migrare) și verificați din nou."))
                 Return k_findings
             End If
@@ -341,39 +228,36 @@ Friend NotInheritable Class AvcSablonOperatiiStep
             Dim k_clean As List(Of Resolved) = k_resolved.Where(Function(k_r) k_r.Problems.Count = 0).ToList()
             Dim k_left As List(Of Resolved) = k_resolved.Where(Function(k_r) k_r.Problems.Count > 0).ToList()
             If k_left.Count > 0 Then
-                k_findings.Add(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Atentie, "TZ_SablonOperatii", "Explicatie",
+                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Atentie, "TZ_SablonOperatii", "Explicatie",
                                            "șabloane lăsate pe dinafară (se scriu doar cele fără probleme); fiecare rând spune de ce", k_left.Count).
-                    WithDetail(String.Join(vbLf, k_left.Select(Function(k_r) $"unitatea {k_context.UnitLabel(k_r.Row.IdUnitate)}, «{k_r.Row.Explicatie}»: {String.Join("; ", k_r.Problems)}"))))
+                    WithDetail(String.Join(vbLf, k_left.Select(Function(k_r) $"unitatea {k_context.UnitLabel(k_r.Row.IdUnitate)}, «{k_r.Row.Explicatie}»: {String.Join("; ", k_r.Problems)}"))),
+                    k_left.SelectMany(Function(k_r) {k_r.Row.SourceRow}.Concat(k_r.Row.Linii.Select(Function(k_l) k_l.SourceRow)))))
             End If
-            Dim k_unique As List(Of Resolved) = k_clean.GroupBy(Function(k_r) k_r.DedupKey, StringComparer.Ordinal).Select(Function(k_g) k_g.First()).ToList()
-            If k_unique.Count < k_clean.Count Then
-                k_findings.Add(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Informativ, "TZ_SablonOperatii", "Explicatie",
-                                           "același șablon de două ori în fișierul aceleiași unități; se scrie o singură dată", k_clean.Count - k_unique.Count))
-            End If
-            RowsToWrite = k_unique.Count
-            Dim k_notYet As Integer = k_unique.Where(Function(k_r) Not k_r.IdJurnal.HasValue).Count()
+            RowsToWrite = k_clean.Count
+            Dim k_notYet As Integer = k_clean.Where(Function(k_r) Not k_r.IdJurnal.HasValue).Count()
             If k_notYet > 0 Then
                 k_findings.Add(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Informativ, "TZ_SablonOperatii", "IdJurnal",
                                            "șabloane al căror jurnal nu este încă în «TZ_Jurnale»; se caută din nou la scriere, după pasul «Jurnale» (bifați-l); " &
                                            "un șablon al cărui jurnal tot lipsește nu se scrie", k_notYet))
             End If
-            Dim k_planNotYet As Integer = k_unique.Where(Function(k_r) k_r.PlanPending).Count()
+            Dim k_planNotYet As Integer = k_clean.Where(Function(k_r) k_r.PlanPending).Count()
             If k_planNotYet > 0 Then
                 k_findings.Add(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Informativ, "TZ_SablonOperatii", "AnaliticDebit",
                                            "șabloane cu conturi analitice care nu sunt încă în «TZ_PlanCont»; se caută din nou la scriere, după pasul «PlanCont» (bifați-l); " &
                                            "un șablon al cărui analitic tot lipsește nu se scrie", k_planNotYet))
             End If
-            Dim k_mCount As Integer = k_unique.Where(Function(k_r) k_r.Tip = "M").Count()
+            Dim k_mCount As Integer = k_clean.Where(Function(k_r) k_r.Tip = "M").Count()
             k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Informativ, "TZ_SablonOperatii", String.Empty,
-                                       $"{k_unique.Count} șabloane ({k_mCount} cu clasificație, {k_unique.Count - k_mCount} diverse), {k_unique.Sum(Function(k_r) k_r.Linii.Count)} linii " &
-                                       $"▸ «TZ_SablonOperatii» / «TZ_SablonOperatiiLinie» (din {_set.Rows.Count} rânduri Access).", k_unique.Count))
+                                       $"{k_clean.Count} șabloane ({k_mCount} cu clasificație, {k_clean.Count - k_mCount} diverse), {k_clean.Sum(Function(k_r) k_r.Linii.Count)} linii " &
+                                       $"▸ «TZ_SablonOperatii» / «TZ_SablonOperatiiLinie» (din {_set.Rows.Count} rânduri Access).", k_clean.Count))
 
             Using k_cmd As New MySqlCommand("SELECT COUNT(*) FROM `TZ_SablonOperatii`", k_cn)
                 Dim k_existing As Long = Convert.ToInt64(k_cmd.ExecuteScalar(), CultureInfo.InvariantCulture)
                 If k_existing > 0 Then
                     k_findings.Add(New Finding(Finding.RANDURI_EXISTENTE, FindingClass.Atentie, "TZ_SablonOperatii", "Explicatie",
                                                $"«TZ_SablonOperatii» are deja {k_existing} șabloane. Un șablon existent rămâne neschimbat (ce ați editat în fereastră nu se suprascrie); " &
-                                               "se adaugă doar cele care lipsesc.", CInt(Math.Min(k_existing, Integer.MaxValue))))
+                                               "se adaugă doar cele care lipsesc. Un șablon se recunoaște numai după numerele din Access: unul venit dintr-o migrare veche, fără ele, " &
+                                               "intră a doua oară.", CInt(Math.Min(k_existing, Integer.MaxValue))))
                 End If
             End Using
             Return k_findings
@@ -392,6 +276,8 @@ Friend NotInheritable Class AvcSablonOperatiiStep
 
     ' Slice ME01-36: the partners that the templates name and the target lacks (created at the write, NOT suppliers)
     Private _ensure As AvcPartnerEnsure
+    ' "IdUnitate|CodPartener" of the partners the step «Parteneri» of this run will add (verification only).
+    Private _planned As HashSet(Of String)
 
     Private Shared Function WrittenOwner(k_owner As Object) As Boolean
         Return DirectCast(k_owner, Resolved).Problems.Count = 0
@@ -401,7 +287,8 @@ Friend NotInheritable Class AvcSablonOperatiiStep
     Private Function Resolve(k_context As AvcContext, k_cn As MySqlConnection, k_transaction As MySqlTransaction) As List(Of Resolved)
         Try
             Dim k_result As New List(Of Resolved)()
-            If _ensure Is Nothing Then _ensure = New AvcPartnerEnsure(AvcOperatiiReader.ReadAllPartners(k_context))
+            If _ensure Is Nothing Then _ensure = New AvcPartnerEnsure(AvcOperatiiReader.ReadAllPartners(k_context), k_context)
+            _planned = If(k_transaction Is Nothing, k_context.PlannedPartners, Nothing)
             Dim k_map = AvcSubunitStore.UnitMap(k_cn, k_transaction)
             Dim k_accounts As HashSet(Of Integer) = LoadAccounts(k_context, k_cn, k_transaction)
             Dim k_journals As Dictionary(Of String, Long) = LoadJournals(k_cn, k_transaction)
@@ -410,6 +297,7 @@ Friend NotInheritable Class AvcSablonOperatiiStep
             Dim k_atWrite As Boolean = k_transaction IsNot Nothing
             Dim k_partners As New Dictionary(Of String, Long?)(StringComparer.OrdinalIgnoreCase)
             Dim k_classes As New Dictionary(Of String, ClassRef)(StringComparer.Ordinal)
+            PrimeLookups(k_cn, k_transaction, k_partners, k_classes)   ' slice AV04-01: one query for all, not one per line
             Using k_partnerCmd As New MySqlCommand("SELECT `IdPartener` FROM `Parteneri` WHERE `IdUnitate` = @unit AND `CodPartener` = @cod", k_cn, k_transaction)
                 Using k_classCmd As New MySqlCommand("SELECT `ClsfX`, `Subcapitol`, `IDClsf` FROM `Clasificatii` WHERE `IdClsfAcc` = @id AND `IdUnitate` = @unit LIMIT 1", k_cn, k_transaction)
                     k_partnerCmd.Parameters.Add("@unit", MySqlDbType.Int32)
@@ -461,12 +349,13 @@ Friend NotInheritable Class AvcSablonOperatiiStep
         Return k_result
     End Function
 
+    ' The journals by their code, the only key of a journal (slice AV04-01).
     Private Shared Function LoadJournals(k_cn As MySqlConnection, k_transaction As MySqlTransaction) As Dictionary(Of String, Long)
         Dim k_result As New Dictionary(Of String, Long)(StringComparer.OrdinalIgnoreCase)
-        Using k_cmd As New MySqlCommand("SELECT `IdJurnal`, `SursaSector`, `Cod` FROM `TZ_Jurnale`", k_cn, k_transaction)
+        Using k_cmd As New MySqlCommand("SELECT `IdJurnal`, `Cod` FROM `TZ_Jurnale`", k_cn, k_transaction)
             Using k_reader = k_cmd.ExecuteReader()
                 While k_reader.Read()
-                    k_result($"{k_reader.GetString(1)}|{k_reader.GetString(2)}") = k_reader.GetInt64(0)
+                    k_result(k_reader.GetString(1)) = k_reader.GetInt64(0)
                 End While
             End Using
         End Using
@@ -502,20 +391,18 @@ Friend NotInheritable Class AvcSablonOperatiiStep
         If String.IsNullOrWhiteSpace(k_row.Explicatie) Then k_item.Problems.Add("fără explicație")
         If k_row.Explicatie.Length > 255 OrElse k_row.Compartiment.Length > 50 OrElse k_row.FelOP.Length > 50 Then k_item.Problems.Add("explicația, compartimentul sau felul OP sunt prea lungi")
         Dim k_id As Long = 0
-        If k_item.SursaSector.Length > 0 AndAlso k_journals.TryGetValue($"{k_item.SursaSector}|{k_row.Jurnal.ToUpperInvariant()}", k_id) Then
-            k_item.IdJurnal = k_id
-        End If
+        If k_journals.TryGetValue(k_row.Jurnal, k_id) Then k_item.IdJurnal = k_id
     End Sub
 
     Private Sub ResolveLine(k_row As AvcSablonRow, k_line As AvcSablonLinieRow, k_item As Resolved, k_accounts As HashSet(Of Integer),
                             k_analytics As HashSet(Of String), k_atWrite As Boolean,
                             k_partners As Dictionary(Of String, Long?), k_partnerCmd As MySqlCommand,
                             k_classes As Dictionary(Of String, ClassRef), k_classCmd As MySqlCommand)
-        Dim k_resolved As New ResolvedLine() With {.PA = k_line.PA, .Ordonantare = k_line.Ordonantare, .Chelt = k_line.Chelt}
+        Dim k_resolved As New ResolvedLine() With {.IdAccess = k_line.IdAccess, .PA = k_line.PA, .Ordonantare = k_line.Ordonantare, .Chelt = k_line.Chelt}
         k_resolved.ContDebit = BaseAccount(k_line.ContDebit, k_accounts, k_analytics, k_atWrite, "debit", k_item, k_resolved.AnaliticDebit)
         k_resolved.ContCredit = BaseAccount(k_line.ContCredit, k_accounts, k_analytics, k_atWrite, "credit", k_item, k_resolved.AnaliticCredit)
-        ResolvePartner(k_row, k_line.PartDebit, "debit", k_partners, k_partnerCmd, k_item, k_resolved.PartDebitMod, k_resolved.IdPartDebit)
-        ResolvePartner(k_row, k_line.PartCredit, "credit", k_partners, k_partnerCmd, k_item, k_resolved.PartCreditMod, k_resolved.IdPartCredit)
+        ResolvePartner(k_row, k_line.PartDebit, "debit", k_line.SourceRow, k_partners, k_partnerCmd, k_item, k_resolved.PartDebitMod, k_resolved.IdPartDebit)
+        ResolvePartner(k_row, k_line.PartCredit, "credit", k_line.SourceRow, k_partners, k_partnerCmd, k_item, k_resolved.PartCreditMod, k_resolved.IdPartCredit)
         ' The classification of the line (Access DefaNote.Clsf = Clasificatii.IdClsfAcc).
         Dim k_class As ClassRef = Nothing
         If k_line.Clsf > 0 Then k_class = LookUpClass(k_row.IdUnitate, k_line.Clsf, k_classes, k_classCmd)
@@ -579,10 +466,10 @@ Friend NotInheritable Class AvcSablonOperatiiStep
     End Function
 
     ' XXX = the partner of the operation, a code = a fixed partner (it must exist), empty = none.
-    Private Sub ResolvePartner(k_row As AvcSablonRow, k_mark As String, k_side As String, k_partners As Dictionary(Of String, Long?),
+    Private Sub ResolvePartner(k_row As AvcSablonRow, k_mark As String, k_side As String, k_source As AvcSourceRow, k_partners As Dictionary(Of String, Long?),
                                       k_cmd As MySqlCommand, k_item As Resolved, ByRef k_mode As String, ByRef k_id As Long?)
         Dim k_text As String = k_mark.Trim()
-        k_mode = "NIMIC"
+        k_mode = Nothing
         k_id = Nothing
         If k_text.Length = 0 Then Return
         If String.Equals(k_text, "XXX", StringComparison.OrdinalIgnoreCase) Then
@@ -599,10 +486,12 @@ Friend NotInheritable Class AvcSablonOperatiiStep
         End If
         If k_id.HasValue Then
             k_mode = "FIX"
-        ElseIf _ensure.Ensure(k_row.IdUnitate, k_text, k_side, k_item, k_id) Then
+        ElseIf _planned IsNot Nothing AndAlso _planned.Contains(k_key) Then
+            k_mode = "FIX"   ' the step «Parteneri» of this run adds it before the write reaches the templates
+        ElseIf _ensure.Ensure(k_row.IdUnitate, k_text, k_side, k_item, k_source, k_id) Then
             k_mode = "FIX"   ' missing from Parteneri: created at the write (not a supplier); until then it only counts as known
         Else
-            k_item.Problems.Add($"partenerul «{k_text}» de la {k_side} nu este în «Parteneri» (rulați întâi KBot.Migrator, pasul Parteneri)")
+            k_item.Problems.Add($"partenerul «{k_text}» de la {k_side} nu este în «Parteneri» (bifați pasul «Parteneri»)")
         End If
     End Sub
 
@@ -641,21 +530,37 @@ Friend NotInheritable Class AvcSablonOperatiiStep
         k_item.Problems.Add("nu se poate stabili cheia clasificației (nici antetul, nici liniile nu duc la o clasificație din «Clasificatii»)")
     End Sub
 
-    ' What the target would refuse: a repeated form, a partner on both sides or on none for type M.
+    ' What the target would refuse: a partner on both sides or on none for type M (two lines of the same form are accepted).
     Private Shared Sub CheckTemplate(k_item As Resolved)
-        Dim k_seen As New HashSet(Of String)(StringComparer.Ordinal)
-        For Each k_line In k_item.Linii.Where(Function(k_l) k_l.Forma.Length > 0)
-            If Not k_seen.Add(k_line.Forma) Then
-                k_item.Problems.Add($"forma {k_line.Forma} apare de două ori")
-                Exit For
-            End If
-        Next
         If k_item.Tip = "M" Then
-            Dim k_bad As Integer = k_item.Linii.Where(Function(k_l) (k_l.PartDebitMod <> "NIMIC") = (k_l.PartCreditMod <> "NIMIC")).Count()
+            Dim k_bad As Integer = k_item.Linii.Where(Function(k_l) (k_l.PartDebitMod IsNot Nothing) = (k_l.PartCreditMod IsNot Nothing)).Count()
             If k_bad > 0 Then k_item.Problems.Add($"{k_bad} linii fără partener sau cu partener pe amândouă părțile (o operație cu clasificație are partener pe o singură parte)")
         End If
         If k_item.Linii.Count = 0 AndAlso Not k_item.Problems.Contains("nu are nicio linie") Then k_item.Problems.Add("nu are nicio linie")
     End Sub
+
+    ' The columns of a template as written (the write adds the Access keys).
+    Private Shared Function HeaderValues(k_item As Resolved) As Dictionary(Of String, Object)
+        Return New Dictionary(Of String, Object)(StringComparer.OrdinalIgnoreCase) From {
+            {"IdJurnal", k_item.IdJurnal.Value}, {"IdSubunitate", k_item.IdSubunitate.Value}, {"Tip", k_item.Tip}, {"Fel", k_item.Fel}, {"Explicatie", k_item.Row.Explicatie},
+            {"Compartiment", If(k_item.Row.Compartiment.Length = 0, DBNull.Value, CObj(k_item.Row.Compartiment))},
+            {"FelOP", If(k_item.Fel <> "P" OrElse k_item.Row.FelOP.Length = 0, DBNull.Value, CObj(k_item.Row.FelOP))},
+            {"Cheie", If(k_item.Cheie.Length = 0, DBNull.Value, CObj(k_item.Cheie))}}
+    End Function
+
+    ' The columns of a line as written (the write adds the Access key).
+    Private Shared Function LineValues(k_line As ResolvedLine, k_idSablon As Long) As Dictionary(Of String, Object)
+        Return New Dictionary(Of String, Object)(StringComparer.OrdinalIgnoreCase) From {
+            {"IdSablon", k_idSablon},
+            {"Forma", If(k_line.Forma.Length = 0, DBNull.Value, CObj(k_line.Forma))},
+            {"IdClsf", If(k_line.IdClsf.HasValue, CObj(k_line.IdClsf.Value), DBNull.Value)},
+            {"ContDebit", k_line.ContDebit}, {"ContCredit", k_line.ContCredit},
+            {"AnaliticDebit", If(k_line.AnaliticDebit.Length = 0, DBNull.Value, CObj(k_line.AnaliticDebit))},
+            {"AnaliticCredit", If(k_line.AnaliticCredit.Length = 0, DBNull.Value, CObj(k_line.AnaliticCredit))},
+            {"PartDebitMod", If(k_line.PartDebitMod Is Nothing, DBNull.Value, CObj(k_line.PartDebitMod))}, {"IdPartDebit", If(k_line.IdPartDebit.HasValue, CObj(k_line.IdPartDebit.Value), DBNull.Value)},
+            {"PartCreditMod", If(k_line.PartCreditMod Is Nothing, DBNull.Value, CObj(k_line.PartCreditMod))}, {"IdPartCredit", If(k_line.IdPartCredit.HasValue, CObj(k_line.IdPartCredit.Value), DBNull.Value)},
+            {"PA", If(k_line.PA, 1, 0)}, {"Ordonantare", If(k_line.Ordonantare, 1, 0)}, {"Chelt", If(k_line.Chelt, 1, 0)}}
+    End Function
 
     Public Overrides Function Write(k_context As AvcContext, k_cn As MySqlConnection, k_transaction As MySqlTransaction,
                                     k_dump As SqlDumpWriter, k_progress As IProgress(Of String),
@@ -672,7 +577,7 @@ Friend NotInheritable Class AvcSablonOperatiiStep
             ' The journals step wrote its journals inside this transaction: they are found now.
             _ensure = Nothing
             Resolve(k_context, k_cn, k_transaction)   ' first pass: collects the missing partners (nothing is written)
-            _ensure.CreateNeeded(k_cn, k_transaction, AddressOf WrittenOwner, k_cancel)
+            _ensure.CreateNeeded(k_cn, k_transaction, k_dump, AddressOf WrittenOwner, k_cancel)
             _ensure.ReportCreated(k_context, k_dump, k_progress)
             Dim k_resolved As List(Of Resolved) = Resolve(k_context, k_cn, k_transaction)
             For Each k_noSub In k_resolved.Where(Function(k_r) k_r.Problems.Count = 0 AndAlso Not k_r.IdSubunitate.HasValue)
@@ -682,86 +587,14 @@ Friend NotInheritable Class AvcSablonOperatiiStep
             If k_noJournal.Count > 0 Then
                 k_progress.Report($"«TZ_SablonOperatii»: {k_noJournal.Count} șabloane au un jurnal care nu există în «TZ_Jurnale» (bifați pasul «Jurnale»); nu se scriu.")
             End If
-            Dim k_toWrite As List(Of Resolved) = k_resolved.Where(Function(k_r) k_r.Problems.Count = 0 AndAlso k_r.IdJurnal.HasValue).
-                GroupBy(Function(k_r) k_r.DedupKey, StringComparer.Ordinal).Select(Function(k_g) k_g.First()).
+            Dim k_ready As IEnumerable(Of Resolved) = k_resolved.Where(Function(k_r) k_r.Problems.Count = 0 AndAlso k_r.IdJurnal.HasValue)
+            Dim k_toWrite As List(Of Resolved) = k_ready.
                 OrderBy(Function(k_r) k_r.SursaSector, StringComparer.Ordinal).ThenBy(Function(k_r) k_r.Tip, StringComparer.Ordinal).
                 ThenBy(Function(k_r) k_r.Cheie, StringComparer.Ordinal).ThenBy(Function(k_r) k_r.Row.Explicatie, StringComparer.OrdinalIgnoreCase).ToList()
             k_dump.WriteComment("TZ_SablonOperatii", "Fostele «DefaNoteA» + «DefaNote»: tip A sau M (C și M din Access devin M), subunitatea și jurnalul unității, cheia clasificației; conturile sunt cele de bază cu analitic, iar fiecare linie are clasificația ei (IdClsf).")
 
-            Dim k_headerSql = $"INSERT INTO {AvcSql.Quote("TZ_SablonOperatii")} ({String.Join(", ", HeaderColumns.Select(AddressOf AvcSql.Quote))}) " &
-                              $"VALUES ({String.Join(", ", HeaderColumns.Select(Function(c) "@" & c))})"
-            Dim k_lineSql = $"INSERT INTO {AvcSql.Quote("TZ_SablonOperatiiLinie")} ({String.Join(", ", LineColumns.Select(AddressOf AvcSql.Quote))}) " &
-                            $"VALUES ({String.Join(", ", LineColumns.Select(Function(c) "@" & c))})"
-            Dim k_written As Integer = 0
-            Dim k_skipped As Integer = 0
-            Dim k_lines As Integer = 0
-            Using k_exists As New MySqlCommand(
-                "SELECT COUNT(*) FROM `TZ_SablonOperatii` WHERE `IdJurnal` = @IdJurnal AND `IdSubunitate` = @IdSubunitate AND `Tip` = @Tip AND `Fel` = @Fel AND `Explicatie` = @Explicatie AND COALESCE(`Cheie`, '') = @Cheie", k_cn, k_transaction)
-                k_exists.Parameters.Add("@IdJurnal", MySqlDbType.Int64)
-                k_exists.Parameters.Add("@IdSubunitate", MySqlDbType.Int64)
-                k_exists.Parameters.Add("@Tip", MySqlDbType.VarChar)
-                k_exists.Parameters.Add("@Fel", MySqlDbType.VarChar)
-                k_exists.Parameters.Add("@Explicatie", MySqlDbType.VarChar)
-                k_exists.Parameters.Add("@Cheie", MySqlDbType.VarChar)
-                Using k_headerCmd As New MySqlCommand(k_headerSql, k_cn, k_transaction)
-                    For Each k_column In HeaderColumns
-                        k_headerCmd.Parameters.Add(New MySqlParameter("@" & k_column, Nothing))
-                    Next
-                    Using k_lineCmd As New MySqlCommand(k_lineSql, k_cn, k_transaction)
-                        For Each k_column In LineColumns
-                            k_lineCmd.Parameters.Add(New MySqlParameter("@" & k_column, Nothing))
-                        Next
-                        For Each k_item In k_toWrite
-                            k_cancel.ThrowIfCancellationRequested()
-                            k_context.Tick(k_written + k_skipped + 1, k_toWrite.Count, "«TZ_SablonOperatii»: șabloane")
-                            k_exists.Parameters("@IdJurnal").Value = k_item.IdJurnal.Value
-                            k_exists.Parameters("@IdSubunitate").Value = k_item.IdSubunitate.Value
-                            k_exists.Parameters("@Tip").Value = k_item.Tip
-                            k_exists.Parameters("@Fel").Value = k_item.Fel
-                            k_exists.Parameters("@Explicatie").Value = k_item.Row.Explicatie
-                            k_exists.Parameters("@Cheie").Value = k_item.Cheie
-                            If Convert.ToInt64(k_exists.ExecuteScalar(), CultureInfo.InvariantCulture) > 0 Then
-                                k_skipped += 1
-                                Continue For
-                            End If
-                            Dim k_header As New Dictionary(Of String, Object)(StringComparer.OrdinalIgnoreCase) From {
-                                {"IdJurnal", k_item.IdJurnal.Value}, {"IdSubunitate", k_item.IdSubunitate.Value}, {"Tip", k_item.Tip}, {"Fel", k_item.Fel}, {"Explicatie", k_item.Row.Explicatie},
-                                {"Compartiment", If(k_item.Row.Compartiment.Length = 0, DBNull.Value, CObj(k_item.Row.Compartiment))},
-                                {"FelOP", If(k_item.Fel <> "P" OrElse k_item.Row.FelOP.Length = 0, DBNull.Value, CObj(k_item.Row.FelOP))},
-                                {"Cheie", If(k_item.Cheie.Length = 0, DBNull.Value, CObj(k_item.Cheie))}}
-                            For Each k_column In HeaderColumns
-                                k_headerCmd.Parameters("@" & k_column).Value = k_header(k_column)
-                            Next
-                            k_dump.WriteStatement("TZ_SablonOperatii", AvcSql.RenderStatement(k_headerSql, k_header))
-                            k_headerCmd.ExecuteNonQuery()
-                            Dim k_idSablon As Long = k_headerCmd.LastInsertedId
-                            For Each k_line In k_item.Linii
-                                Dim k_values As New Dictionary(Of String, Object)(StringComparer.OrdinalIgnoreCase) From {
-                                    {"IdSablon", k_idSablon},
-                                    {"Forma", If(k_line.Forma.Length = 0, DBNull.Value, CObj(k_line.Forma))},
-                                    {"IdClsf", If(k_line.IdClsf.HasValue, CObj(k_line.IdClsf.Value), DBNull.Value)},
-                                    {"ContDebit", k_line.ContDebit}, {"ContCredit", k_line.ContCredit},
-                                    {"AnaliticDebit", If(k_line.AnaliticDebit.Length = 0, DBNull.Value, CObj(k_line.AnaliticDebit))},
-                                    {"AnaliticCredit", If(k_line.AnaliticCredit.Length = 0, DBNull.Value, CObj(k_line.AnaliticCredit))},
-                                    {"PartDebitMod", k_line.PartDebitMod}, {"IdPartDebit", If(k_line.IdPartDebit.HasValue, CObj(k_line.IdPartDebit.Value), DBNull.Value)},
-                                    {"PartCreditMod", k_line.PartCreditMod}, {"IdPartCredit", If(k_line.IdPartCredit.HasValue, CObj(k_line.IdPartCredit.Value), DBNull.Value)},
-                                    {"PA", If(k_line.PA, 1, 0)}, {"Ordonantare", If(k_line.Ordonantare, 1, 0)}, {"Chelt", If(k_line.Chelt, 1, 0)}}
-                                For Each k_column In LineColumns
-                                    k_lineCmd.Parameters("@" & k_column).Value = k_values(k_column)
-                                Next
-                                k_dump.WriteStatement("TZ_SablonOperatiiLinie", AvcSql.RenderStatement(k_lineSql, k_values))
-                                k_lineCmd.ExecuteNonQuery()
-                                k_lines += 1
-                            Next
-                            k_written += 1
-                        Next
-                    End Using
-                End Using
-            End Using
-            k_dump.FlushAll()
-            If k_skipped > 0 Then k_progress.Report($"«TZ_SablonOperatii»: {k_skipped} șabloane existau deja și au rămas neschimbate.")
-            k_progress.Report($"«TZ_SablonOperatii»: {k_written} șabloane, {k_lines} linii (confirmate la COMMIT).")
-            Return _ensure.AppendWritten(New List(Of AvcWritten) From {New AvcWritten("TZ_SablonOperatii", k_written), New AvcWritten("TZ_SablonOperatiiLinie", k_lines)})
+            ' Written in groups; a template the target holds with the same Access keys stays as it is (slice AV04-01).
+            Return _ensure.AppendWritten(WriteByAccessKeys(k_context, k_cn, k_transaction, k_dump, k_progress, k_cancel, k_toWrite))
         Catch ex As OperationCanceledException
             Throw
         Catch ex As Exception

@@ -220,6 +220,8 @@ Public NotInheritable Class HelpService
     Public Sub ShowHelpMenu(origin As Control, anchorScreenRect As Rectangle, Optional k_withTours As Boolean = True) Implements IKBotHelpProvider.ShowHelpMenu
         Try
             If _popup IsNot Nothing AndAlso Not _popup.IsDisposed Then _popup.Close()
+            ' Slice 0113-05: the «?» of the application's bar under a maximised modal window asks about that window.
+            origin = AvacontMain.HelpOrigin(origin)
             Dim keys As List(Of String) = ScreenKeys(origin)
             Dim rootWindow As Form = origin.FindForm()
             Dim session As New HelpSearchSession(Me, HelpSearchSession.WherePopup, Function() PopupHomeRows(keys, rootWindow, k_withTours))
@@ -609,7 +611,7 @@ Friend NotInheritable Class HelpKeyFilter
             If Not KBotHelp.IsAvailable Then Return False
             Dim c As Control = Control.FromChildHandle(m.HWnd)
             If c Is Nothing Then Return False
-            KBotHelp.Request(c)
+            KBotHelp.Request(AvacontMain.HelpOrigin(c))   ' slice 0113-02: under a modal window, help for that window
             Return True
         Catch ex As Exception
             ' UI boundary (message pump): log and let the key through.

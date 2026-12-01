@@ -13,16 +13,22 @@ Public Class SetariAutentificareView
     Implements ISetariView, IThemedContainer
 
     Private ReadOnly _apiOptions As ApiOptions
+    Private ReadOnly _session As SessionContext
+    Private ReadOnly _certificateApi As ICertificateAuthApi
 
     Public Event StatusChanged(text As String) Implements ISetariView.StatusChanged
     Public Event BusyChanged(busy As Boolean) Implements ISetariView.BusyChanged
 
     Private _suppress As Boolean
 
-    Public Sub New(apiOptions As ApiOptions)
+    Public Sub New(apiOptions As ApiOptions, session As SessionContext, certificateApi As ICertificateAuthApi)
         ArgumentNullException.ThrowIfNull(apiOptions)
+        ArgumentNullException.ThrowIfNull(session)
+        ArgumentNullException.ThrowIfNull(certificateApi)
         InitializeComponent()
         _apiOptions = apiOptions
+        _session = session
+        _certificateApi = certificateApi
     End Sub
 
     Public ReadOnly Property ViewKey As String Implements ISetariView.ViewKey
@@ -47,6 +53,7 @@ Public Class SetariAutentificareView
             End Try
             ActualizeazaDisponibilitatea()
             ActualizeazaMemoria()
+            ArataToken()
             lblServer.Text = _apiOptions.BaseUrl
             lblTimeout.Text = _apiOptions.TimeoutSeconds.ToString(Globalization.CultureInfo.InvariantCulture) & " secunde per cerere"
         Catch ex As Exception
@@ -210,14 +217,18 @@ Public Class SetariAutentificareView
             tlyMemorie.BackColor = scheme.PanelBack()
             tlyLucru.BackColor = scheme.PanelBack()
             tlyServer.BackColor = scheme.PanelBack()
+            tlyToken.BackColor = scheme.PanelBack()
             For Each caption As Label In New Label() {lblUtilizatorCaption, lblUnitateCaption, lblServerCaption,
                                                       lblTimeoutCaption, lblServerHint, lblIntervalCaption,
-                                                      lblReloginHint}
+                                                      lblReloginHint, lblTokenHint, lblTokenParolaCaption,
+                                                      lblTokenCodCaption, lblTokenStareCaption}
                 caption.ForeColor = p.TextDimColor
                 caption.BackColor = Color.Transparent
             Next
-            ButtonStyles.ApplySecondary(btnUita, scheme)
-            ButtonStyles.ApplySecondary(btnUitaParola, scheme)
+            For Each k_button As Button In New Button() {btnUita, btnUitaParola, btnTokenCod, btnTokenConfirma,
+                                                         btnTokenInroleaza, btnTokenDezactiveaza}
+                ButtonStyles.ApplySecondary(k_button, scheme)
+            Next
         Catch ex As Exception
             GlobalErrorLog.Write("SetariAutentificareView.ApplyTheme", ex)
         End Try

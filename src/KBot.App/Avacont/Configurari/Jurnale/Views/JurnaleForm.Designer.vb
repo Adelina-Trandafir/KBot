@@ -24,7 +24,6 @@ Partial Class JurnaleForm
         Dim KBotDataColumn2 As KBotDataColumn = New KBotDataColumn()
         Dim KBotDataColumn3 As KBotDataColumn = New KBotDataColumn()
         Dim KBotDataColumn4 As KBotDataColumn = New KBotDataColumn()
-        Dim KBotDataColumn5 As KBotDataColumn = New KBotDataColumn()
         tips = New KBotToolTip(components)
         tlyMain = New KBotTableLayoutPanel()
         capBar = New KBotCaptionBar()
@@ -154,16 +153,7 @@ Partial Class JurnaleForm
         KBotDataColumn4.OptionGroup = Nothing
         KBotDataColumn4.ReadOnly = True
         KBotDataColumn4.Visible = KBotColumnVisibility.Hidden
-        KBotDataColumn5.AggregateFormatString = Nothing
-        KBotDataColumn5.ColumnType = KBotColumnType.Combo
-        KBotDataColumn5.FormatString = Nothing
-        KBotDataColumn5.HeaderText = "Sursa"
-        KBotDataColumn5.HeaderTextAlign = ContentAlignment.MiddleCenter
-        KBotDataColumn5.Key = "ss"
-        KBotDataColumn5.OptionGroup = Nothing
-        KBotDataColumn5.Width = 80
         gridJurnale.Columns.Add(KBotDataColumn1)
-        gridJurnale.Columns.Add(KBotDataColumn5)
         gridJurnale.Columns.Add(KBotDataColumn2)
         gridJurnale.Columns.Add(KBotDataColumn3)
         gridJurnale.Columns.Add(KBotDataColumn4)

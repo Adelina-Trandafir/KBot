@@ -19,6 +19,7 @@ Public NotInheritable Class LoginForm
     Private ReadOnly _authApi As IAuthApi
     Private ReadOnly _session As SessionContext
     Private ReadOnly _updates As AppUpdateService
+    Private ReadOnly _certificateApi As ICertificateAuthApi
 
     ' Slice 0104: one e-mail, as the server's address check would take it (the server checks again).
     Private Shared ReadOnly EmailShape As New Regex("^[^@\s]+@[^@\s]+\.[^@\s]+$", RegexOptions.CultureInvariant)
@@ -49,12 +50,16 @@ Public NotInheritable Class LoginForm
 
     ''' <param name="updates">The update service of the full K-BOT; <c>Nothing</c> (the signer edition, slice TRAY-02) = the
     ''' window only signs in: no access-kind question, no K-BOT update check.</param>
-    Public Sub New(authApi As IAuthApi, session As SessionContext, updates As AppUpdateService)
+    ''' <param name="certificateApi">Slice 0097-13: the sign-in with the ANAF token; <c>Nothing</c> = no "Intra cu token"
+    ''' button (the tray, which keeps the password to check for documents).</param>
+    Public Sub New(authApi As IAuthApi, session As SessionContext, updates As AppUpdateService,
+                   Optional certificateApi As ICertificateAuthApi = Nothing)
         ArgumentNullException.ThrowIfNull(authApi)
         ArgumentNullException.ThrowIfNull(session)
         _authApi = authApi
         _session = session
         _updates = updates
+        _certificateApi = certificateApi
         InitializeComponent()
     End Sub
 
@@ -76,7 +81,8 @@ Public NotInheritable Class LoginForm
                 txtUser.Text = _lastLogin.Username
             End If
             ConfigureRememberPassword()
-            Me.KeyPreview = True                ' Escape inchide (nu mai exista X nativ)
+            ConfigureTokenButton()
+            Me.KeyPreview = True               ' Escape inchide (nu mai exista X nativ)
             ShowPhaseCreds()
         Catch ex As Exception
             ' Boundary UI (Load): logam si inghitim.
@@ -200,6 +206,7 @@ Public NotInheritable Class LoginForm
     Private Sub ApplySecondaryButton()
         Try
             ButtonStyles.ApplySecondary(btnBack, ThemeManager.Current)
+            ButtonStyles.ApplySecondary(btnToken, ThemeManager.Current)
         Catch ex As Exception
             GlobalErrorLog.Write("LoginForm.ApplySecondaryButton", ex)
             Throw
@@ -219,6 +226,8 @@ Public NotInheritable Class LoginForm
             txtUser.Enabled = True
             txtPass.Enabled = True
             btnContinue.Enabled = True
+            btnToken.Enabled = True
+            _certificate = Nothing
             Me.AcceptButton = btnContinue
             ClearError()
             ' With the name already filled in (remembered or typed before «Inapoi»), the
@@ -241,6 +250,7 @@ Public NotInheritable Class LoginForm
             txtUser.Enabled = False
             txtPass.Enabled = False
             btnContinue.Enabled = False
+            btnToken.Enabled = False
             cboUnit.Enabled = True
             btnBack.Enabled = True
             btnLogin.Enabled = True
@@ -350,33 +360,7 @@ Public NotInheritable Class LoginForm
             _username = user
             _password = pass
 
-            ' The combo shows the unit's name, never the raw DC; the item itself stays the UnitInfo.
-            cboUnit.CaptionSelector = Function(o) DirectCast(o, UnitInfo).Display
-            cboUnit.Items.Clear()
-            cboUnit.Items.AddRange(units)
-            cboUnit.SelectedIndex = 0    ' caz mono-unitate: pre-selectat, un click de confirmat
-            ' Same user as last time and their unit is still on the list -> pre-select it.
-            ' Another user, or a unit gone from the list -> the first one, as before.
-            If AppSettings.Current.RememberLastUnit AndAlso _lastLogin IsNot Nothing AndAlso
-               String.Equals(_lastLogin.Username, user, StringComparison.OrdinalIgnoreCase) AndAlso
-               Not String.IsNullOrWhiteSpace(_lastLogin.UnitDc) Then
-                For i As Integer = 0 To units.Count - 1
-                    If String.Equals(units(i).DC, _lastLogin.UnitDc, StringComparison.Ordinal) Then
-                        cboUnit.SelectedIndex = i
-                        Exit For
-                    End If
-                Next
-            End If
-
-            If Not String.IsNullOrWhiteSpace(PreferredDc) Then
-                For i As Integer = 0 To units.Count - 1
-                    If String.Equals(units(i).DC, PreferredDc, StringComparison.Ordinal) Then
-                        cboUnit.SelectedIndex = i
-                        Exit For
-                    End If
-                Next
-            End If
-
+            FillUnits(user, units)
             ShowPhaseUnit()
 
         Catch ex As ApiException
@@ -387,6 +371,38 @@ Public NotInheritable Class LoginForm
         Finally
             SetBusy(False)
         End Try
+    End Sub
+
+    ' The units of the user in the combo, one pre-selected: the first, then the one remembered for this user,
+    ' then the one the caller asked for. Used by both ways in (password, token).
+    Private Sub FillUnits(k_user As String, units As IReadOnlyList(Of UnitInfo))
+        Try
+            ' The combo shows the unit's name, never the raw DC; the item itself stays the UnitInfo.
+            cboUnit.CaptionSelector = Function(o) DirectCast(o, UnitInfo).Display
+            cboUnit.Items.Clear()
+            cboUnit.Items.AddRange(units)
+            cboUnit.SelectedIndex = 0    ' caz mono-unitate: pre-selectat, un click de confirmat
+            ' Same user as last time and their unit is still on the list -> pre-select it.
+            ' Another user, or a unit gone from the list -> the first one, as before.
+            If AppSettings.Current.RememberLastUnit AndAlso _lastLogin IsNot Nothing AndAlso
+               String.Equals(_lastLogin.Username, k_user, StringComparison.OrdinalIgnoreCase) AndAlso
+               Not String.IsNullOrWhiteSpace(_lastLogin.UnitDc) Then
+                SelectUnit(units, _lastLogin.UnitDc)
+            End If
+            If Not String.IsNullOrWhiteSpace(PreferredDc) Then SelectUnit(units, PreferredDc)
+        Catch ex As Exception
+            GlobalErrorLog.Write("LoginForm.FillUnits", ex)
+            Throw
+        End Try
+    End Sub
+
+    Private Sub SelectUnit(units As IReadOnlyList(Of UnitInfo), k_dc As String)
+        For i As Integer = 0 To units.Count - 1
+            If String.Equals(units(i).DC, k_dc, StringComparison.Ordinal) Then
+                cboUnit.SelectedIndex = i
+                Exit For
+            End If
+        Next
     End Sub
 
     ' Security plan S1: the account still has its initial password. The mandatory dialog runs on the
@@ -442,13 +458,23 @@ Public NotInheritable Class LoginForm
         ClearError()
         SetBusy(True)
         Try
-            Dim result = Await _authApi.LoginAsync(
-                _username, _password, selected.DC,
-                Environment.MachineName, CancellationToken.None)
+            Dim result As LoginResult
+            If _certificate IsNot Nothing Then
+                result = Await _certificateApi.OpenSessionAsync(
+                    _certificate, selected.DC, Environment.MachineName, CancellationToken.None)
+            Else
+                result = Await _authApi.LoginAsync(
+                    _username, _password, selected.DC,
+                    Environment.MachineName, CancellationToken.None)
+            End If
 
             _session.Populate(_username, result.Token, result.SessionContext)   ' OperatorName = e-mail
             _session.LastSS = result.LastSS                                     ' hint pentru MainForm
-            RememberCredentials()
+            If _certificate IsNot Nothing Then
+                RememberTokenSignIn()
+            Else
+                RememberCredentials()
+            End If
 
             ' Remember the pair for next time -- only now, after the server said yes, and only
             ' while the operator wants it remembered (slice 0072). With the memory off the file
@@ -490,6 +516,7 @@ Public NotInheritable Class LoginForm
             ' Nu lasa credentialele in memorie dupa ce dialogul se incheie.
             _password = Nothing
             _username = Nothing
+            _certificate = Nothing
         Catch ex As Exception
             GlobalErrorLog.Write("LoginForm.LoginForm_FormClosed", ex)
         End Try

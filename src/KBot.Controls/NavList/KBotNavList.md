@@ -17,7 +17,7 @@ Owner-drawn navigation bar: keyed buttons and separators, vertical (sidebar) or 
 - `Items`, `AddItem(key, text[, align])`, `AddSeparator([align])`
 - `SelectedKey` (unknown key → `ArgumentException`; a disabled/separator key is refused), `ClearSelection()`, `SelectionChanged(key)` event
 - `SetBadge`, `SetItemEnabled`, `SetItemVisible`
-- Layout: `Orientation = Vertical`, `IconSize = 20`, `ItemWidth = 0` (0 = auto), `ItemCornerRadius = -1`, `ItemGradient = 14`, `ItemPadding = 6,6,6,6` (logical px, C2). `Padding` is shadowed.
+- Layout: `Orientation = Vertical`, `IconSize = 20`, `ItemWidth = 0` (0 = auto), `ItemCornerRadius = -1`, `ItemSidePadding = 12` (room left and right of an item's content), `BoldItems = False`, `ItemGradient = 14`, `ItemPadding = 6,6,6,6` (logical px, C2). `Padding` is shadowed.
 - Collapse: `Collapsible = False`, `CollapseCorner = TopRight`, `CollapseButtonSize = 18` (0 = no button, code-only), `CollapseExpandedImage` / `CollapseCollapsedImage`, `CollapseState`, `IconsCollapseAvailable`, `ToggleCollapse()`, `CollapseStateChanged(state)` event
 - Flyout: `CollapsedFlyout = True`, `FlyoutDelay = 250` ms (0 = instant), `FlyoutSlideDuration = 120` ms (0 = no animation)
 - `BeginInit`/`EndInit`, `ApplyTheme(scheme)`

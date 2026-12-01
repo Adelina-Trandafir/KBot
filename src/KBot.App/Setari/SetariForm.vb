@@ -30,13 +30,16 @@ Public Class SetariForm
     Private ReadOnly _controller As ForexeController
     Private ReadOnly _apiOptions As ApiOptions
     Private ReadOnly _apiClient As IApiClient
+    ' Slice 0097-13: the section "Tokenul meu" of the page "Autentificare".
+    Private ReadOnly _certificateApi As ICertificateAuthApi
 
     ' Pages created lazily (key -> instance); one is visible.
     Private ReadOnly _views As New Dictionary(Of String, ISetariView)()
     Private _activeView As ISetariView
 
     Public Sub New(session As SessionContext, authApi As IAuthApi, updates As AppUpdateService,
-                   controller As ForexeController, apiOptions As ApiOptions, apiClient As IApiClient)
+                   controller As ForexeController, apiOptions As ApiOptions, apiClient As IApiClient,
+                   certificateApi As ICertificateAuthApi)
         ArgumentNullException.ThrowIfNull(session)
         ArgumentNullException.ThrowIfNull(authApi)
         ArgumentNullException.ThrowIfNull(updates)
@@ -50,6 +53,7 @@ Public Class SetariForm
         _controller = controller
         _apiOptions = apiOptions
         _apiClient = apiClient
+        _certificateApi = certificateApi
     End Sub
 
     ''' <summary>
@@ -282,7 +286,7 @@ Public Class SetariForm
                 Case "extrase" : Return New SetariExtraseView()
                 Case "semnareddf" : Return New SetariSemnareDdfView(_apiClient)
                 Case "tema" : Return New SetariTemaView()
-                Case "autentificare" : Return New SetariAutentificareView(_apiOptions)
+                Case "autentificare" : Return New SetariAutentificareView(_apiOptions, _session, _certificateApi)
                 Case "foldere" : Return New SetariFolder()
                 Case Else
                     Throw New ArgumentException($"Pagină de setări necunoscută: '{key}'.", NameOf(key))

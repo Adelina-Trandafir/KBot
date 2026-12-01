@@ -23,6 +23,7 @@ Partial Class OperatiiSabloaneForm
         components = New ComponentModel.Container()
         Dim KBotNavItem1 As KBotNavItem = New KBotNavItem()
         Dim KBotNavItem2 As KBotNavItem = New KBotNavItem()
+        Dim KBotNavItem3 As KBotNavItem = New KBotNavItem()
         tips = New KBotToolTip(components)
         tlyMain = New KBotTableLayoutPanel()
         capBar = New KBotCaptionBar()
@@ -30,6 +31,7 @@ Partial Class OperatiiSabloaneForm
         pnlHost = New Panel()
         pageFacturi = New FacturiPlatiPage()
         pageDiverse = New OperatiiDiversePage()
+        pageSalarii = New SalariiPage()
         navOperatii = New KBotNavList()
         tlyMain.SuspendLayout()
         pnlWork.SuspendLayout()
@@ -86,6 +88,7 @@ Partial Class OperatiiSabloaneForm
         '
         pnlHost.Controls.Add(pageFacturi)
         pnlHost.Controls.Add(pageDiverse)
+        pnlHost.Controls.Add(pageSalarii)
         pnlHost.Dock = DockStyle.Fill
         pnlHost.Location = New Point(199, 14)
         pnlHost.Margin = New Padding(0)
@@ -115,6 +118,17 @@ Partial Class OperatiiSabloaneForm
         pageDiverse.Size = New Size(1675, 900)
         pageDiverse.TabIndex = 0
         '
+        ' pageSalarii
+        '
+        pageSalarii.Dock = DockStyle.Fill
+        pageSalarii.Font = New Font("Calibri", 9F)
+        pageSalarii.Location = New Point(10, 0)
+        pageSalarii.Margin = New Padding(0)
+        pageSalarii.Name = "pageSalarii"
+        pageSalarii.Size = New Size(1675, 900)
+        pageSalarii.TabIndex = 2
+        pageSalarii.Visible = False
+        '
         ' navOperatii
         '
         navOperatii.CollapseButtonSize = 14
@@ -135,6 +149,10 @@ Partial Class OperatiiSabloaneForm
         KBotNavItem2.Text = "Facturi și plăți"
         navOperatii.Items.Add(KBotNavItem1)
         navOperatii.Items.Add(KBotNavItem2)
+        KBotNavItem3.Image = My.Resources.Resources.table
+        KBotNavItem3.Key = "salarii"
+        KBotNavItem3.Text = "Salarii"
+        navOperatii.Items.Add(KBotNavItem3)
         navOperatii.Location = New Point(10, 14)
         navOperatii.Margin = New Padding(4, 4, 4, 4)
         navOperatii.Name = "navOperatii"
@@ -151,7 +169,7 @@ Partial Class OperatiiSabloaneForm
         FormBorderStyle = FormBorderStyle.None
         Margin = New Padding(4, 4, 4, 4)
         MinimizeBox = False
-        MinimumSize = New Size(1650, 960)
+        MinimumSize = New Size(1900, 1000)
         Name = "OperatiiSabloaneForm"
         Padding = New Padding(3, 3, 3, 3)
         ShowInTaskbar = False
@@ -171,5 +189,6 @@ Partial Class OperatiiSabloaneForm
     Friend WithEvents pnlHost As Panel
     Friend WithEvents pageDiverse As OperatiiDiversePage
     Friend WithEvents pageFacturi As FacturiPlatiPage
+    Friend WithEvents pageSalarii As SalariiPage
     Friend WithEvents navOperatii As KBotNavList
 End Class

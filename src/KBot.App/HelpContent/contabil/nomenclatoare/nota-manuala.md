@@ -60,8 +60,9 @@ Când schimbi clasificația, liniile cu un cont legat de clasificație trec sing
 întâmplă și fără bifă). Dacă un astfel de cont nu există, linia se marchează și jos îți spune care linie trebuie corectată.
 
 ## Ce se poate modifica
-<!-- slice: AV02-07, AV08-06, 0000-182 -->
+<!-- slice: AV02-07, AV08-06, 0000-182, AV03-06, 0000-197 -->
 
+- O **operație de salarii** legată de un stat se modifică în întregime, dar documentul ei (număr, fel, dată, notă) nu se schimbă de aici; legătura cu statul rămâne.
 - O notă manuală sau o operație diversă se modifică în întregime; bifa **«Modifică documentul»** deschide și câmpurile
   documentului (număr, fel, dată, notă), pentru toate operațiile lui.
 - O **evidențiere neplătită** își poate corecta liniile, suma și, cu **«Modifică documentul»**, numărul, felul și data facturii.

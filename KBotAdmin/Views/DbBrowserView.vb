@@ -31,6 +31,8 @@ Public Class DbBrowserView
     Private Const TablePrefix As String = "t|"
     Private Const GroupTagPrefix As String = "g|"
     Private Const NoGroup As String = "_Fara Grupare"
+    ''' <summary>The schema shown when the root of the left tree is chosen.</summary>
+    Private Const CommonDb As String = "AVACONT_COMUN"
     ''' <summary>The tree group of the catalog queries (<see cref="QueryCatalog"/>), always the first one; its rows carry <see cref="QueryPrefix"/> + the id of the query as tag.</summary>
     Private Const QueryGroup As String = "_Interogari"
     Private Const QueryPrefix As String = "q|"
@@ -43,7 +45,10 @@ Public Class DbBrowserView
 
     ''' <summary>The groups the owner named: prefix of the table name -> what the group shows. Any other prefix shows as it is. The groups are ordered by the name they show.</summary>
     Private Shared ReadOnly GroupNames As New Dictionary(Of String, String)(StringComparer.Ordinal) From {
-        {"AD_", "ADECHIT"}, {"EF_", "EFACTURA"}, {"FX_", "FOREXE"}, {"TZ_", "AVACONT"}, {"VC_", "VERCON"}}
+        {"AD_", "ADECHIT"}, {"EF_", "EFACTURA"}, {"FX_", "FOREXE"}, {"TZ_", "AVACONT"}, {"VC_", "VERCON"},
+        {"Parteneri_", "PARTENERI"}, {"Clasificatii_", "CLASIFICATII"}}
+    ''' <summary>Groups made by a longer prefix; a table named like the prefix without «_» is that group's own table (a click on the group opens it, the others are under it).</summary>
+    Private Shared ReadOnly LongPrefixes As String() = {"Parteneri_", "Clasificatii_"}
     Private Const BlobText As String = "<BLOB>"
     Private Const IdWidth As Integer = 100
     Private Const CellPad As Integer = 16
@@ -340,13 +345,14 @@ Public Class DbBrowserView
     ' The tables of the database
     ' ------------------------------------------------------------------
 
+    ''' <summary>The database the page shows: the one chosen in the left tree, or the common schema when the root («all databases») is chosen.</summary>
+    Private Function EffectiveDb() As String
+        Return If(_context.IsAll, CommonDb, _context.SelectedDb)
+    End Function
+
     Private Async Function EnsureTreeAsync(k_force As Boolean) As Task
         If _context Is Nothing Then Return
-        If _context.IsAll Then
-            ClearAll("Alegeți o singură bază din arborele din stânga (nu «" & AdminContext.AllDatabasesCaption & "»).")
-            Return
-        End If
-        Dim k_db As String = _context.SelectedDb
+        Dim k_db As String = EffectiveDb()
         If Not k_force AndAlso String.Equals(k_db, _loadedDb, StringComparison.OrdinalIgnoreCase) Then Return
         Dim k_result As DbTablesResult = Nothing
         Dim k_cached As Boolean = Not k_force AndAlso _tablesCache.TryGetValue(k_db, k_result)
@@ -358,7 +364,7 @@ Public Class DbBrowserView
                 End Function)
             If k_result IsNot Nothing Then _tablesCache(k_db) = k_result
         End If
-        If k_result Is Nothing OrElse Not String.Equals(k_db, _context.SelectedDb, StringComparison.OrdinalIgnoreCase) Then Return
+        If k_result Is Nothing OrElse Not String.Equals(k_db, EffectiveDb(), StringComparison.OrdinalIgnoreCase) Then Return
         TableNavLog.Write("TABLES", "database " & k_db & ": " & k_result.Tables.Count.ToString(CultureInfo.InvariantCulture) & " tables, source=" & If(k_cached, "MEMORY", "SERVER") & If(k_force, " (forced)", String.Empty))
         Dim k_keep As String = If(String.Equals(k_db, _loadedDb, StringComparison.OrdinalIgnoreCase), _tableName, String.Empty)
         If Not String.Equals(k_db, _loadedDb, StringComparison.OrdinalIgnoreCase) Then ClearGrids()
@@ -388,14 +394,22 @@ Public Class DbBrowserView
         _treeItems.Clear()
         treeTables.RootExpander = True   ' no single root: every group is a root that must open
         Dim k_select As AdvancedTreeControl.TreeItem = Nothing
-        AddQueryGroup()
+        If Not String.Equals(k_result.Db, CommonDb, StringComparison.OrdinalIgnoreCase) Then AddQueryGroup()   ' the queries run on the unit databases only
         Dim k_groups As IEnumerable(Of IGrouping(Of String, DbTableSummary)) = k_result.Tables.GroupBy(Function(k_t) GroupOf(k_t.Name), StringComparer.Ordinal).
             OrderBy(Function(k_g) If(String.Equals(k_g.Key, NoGroup, StringComparison.Ordinal), 0, 1)).ThenBy(Function(k_g) GroupCaption(k_g.Key), StringComparer.OrdinalIgnoreCase)
         For Each k_group As IGrouping(Of String, DbTableSummary) In k_groups
             Dim k_holdsKept As Boolean = k_group.Any(Function(k_t) String.Equals(k_t.Name, k_keep, StringComparison.Ordinal))
-            Dim k_root As AdvancedTreeControl.TreeItem = treeTables.AddItem("g:" & k_group.Key, GroupCaption(k_group.Key) & "~~~" & k_group.Count().ToString(CultureInfo.CurrentCulture),
-                                                                          Nothing, Nothing, Nothing, Nothing, GroupTagPrefix & k_group.Key, k_holdsKept)
-            For Each k_table As DbTableSummary In k_group
+            ' The table named like the prefix (Parteneri for «Parteneri_») is the group's own: the group row opens it, the rest is under it.
+            Dim k_own As DbTableSummary = k_group.FirstOrDefault(Function(k_t) String.Equals(k_t.Name, k_group.Key.TrimEnd("_"c), StringComparison.OrdinalIgnoreCase) AndAlso LongPrefixes.Contains(k_group.Key))
+            Dim k_members As List(Of DbTableSummary) = k_group.Where(Function(k_t) k_own Is Nothing OrElse Not ReferenceEquals(k_t, k_own)).ToList()
+            Dim k_root As AdvancedTreeControl.TreeItem = treeTables.AddItem("g:" & k_group.Key, GroupCaption(k_group.Key) & "~~~" & k_members.Count.ToString(CultureInfo.CurrentCulture),
+                                                                          Nothing, Nothing, Nothing, Nothing, If(k_own Is Nothing, GroupTagPrefix & k_group.Key, TablePrefix & k_own.Name), k_holdsKept)
+            If k_own IsNot Nothing Then
+                k_root.Tooltip = DescribeTable(k_own)
+                _treeItems(k_own.Name) = k_root
+                If String.Equals(k_own.Name, k_keep, StringComparison.Ordinal) Then k_select = k_root
+            End If
+            For Each k_table As DbTableSummary In k_members
                 Dim k_isView As Boolean = String.Equals(k_table.Kind, "VIEW", StringComparison.OrdinalIgnoreCase)
                 Dim k_right As String = If(k_isView, "vizualizare", "~" & k_table.RowsEst.ToString("N0", CultureInfo.CurrentCulture))
                 Dim k_item As AdvancedTreeControl.TreeItem = treeTables.AddItem("t:" & k_table.Name, ShortName(k_table.Name, k_group.Key) & "~~~" & k_right, k_root,
@@ -457,6 +471,11 @@ Public Class DbBrowserView
 
     ''' <summary>The group of a table: its first three characters when they are of the form «AD_» / «VC_» / «FX_» (two letters or digits and an underscore), else the group «_Fara Grupare».</summary>
     Private Shared Function GroupOf(k_name As String) As String
+        ' Long prefixes (Parteneri_, Clasificatii_): the table named exactly like the prefix without the underscore belongs to the group too (it is the group's own table).
+        For Each k_long As String In LongPrefixes
+            If String.Equals(k_name, k_long.TrimEnd("_"c), StringComparison.OrdinalIgnoreCase) OrElse
+               (k_name.Length > k_long.Length AndAlso k_name.StartsWith(k_long, StringComparison.OrdinalIgnoreCase)) Then Return k_long
+        Next
         If k_name.Length > 3 AndAlso k_name(2) = "_"c AndAlso Char.IsLetterOrDigit(k_name(0)) AndAlso Char.IsLetterOrDigit(k_name(1)) Then
             Return k_name.Substring(0, 3).ToUpperInvariant()
         End If
@@ -1345,20 +1364,20 @@ Public Class DbBrowserView
 
     Private Async Sub BtnReload_Click(k_sender As Object, e As EventArgs) Handles btnReload.Click
         Try
-            If _context Is Nothing OrElse _context.IsAll Then Return
+            If _context Is Nothing Then Return
             Dim k_shown As NavNode = _node
             Dim k_query As QueryDef = _lastQuery
             Dim k_queryValues As IDictionary(Of String, Object) = _lastQueryValues
             TableNavLog.Write("RELOAD", "«Reincarca» pressed; view now: " & If(k_shown Is Nothing, "none", k_shown.Caption))
-            ClearCache(_context.SelectedDb)
+            ClearCache(EffectiveDb())
             Await EnsureTreeAsync(True)
             ' A query on screen runs again with the same values; it has no history.
             If _queryMode AndAlso k_query IsNot Nothing AndAlso k_queryValues IsNot Nothing Then
-                If String.Equals(_loadedDb, _context.SelectedDb, StringComparison.OrdinalIgnoreCase) Then Await ExecuteQueryAsync(k_query, k_queryValues)
+                If String.Equals(_loadedDb, EffectiveDb(), StringComparison.OrdinalIgnoreCase) Then Await ExecuteQueryAsync(k_query, k_queryValues)
                 Return
             End If
             ' The history stays; only what was read is read again.
-            If k_shown IsNot Nothing AndAlso String.Equals(_loadedDb, _context.SelectedDb, StringComparison.OrdinalIgnoreCase) Then Await OpenNodeAsync(k_shown)
+            If k_shown IsNot Nothing AndAlso String.Equals(_loadedDb, EffectiveDb(), StringComparison.OrdinalIgnoreCase) Then Await OpenNodeAsync(k_shown)
         Catch ex As Exception
             GlobalErrorLog.Write("DbBrowserView.BtnReload_Click", ex)
         End Try

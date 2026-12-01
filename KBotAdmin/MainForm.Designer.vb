@@ -26,6 +26,7 @@ Partial Class MainForm
         Dim rbComenzi As KBotRibbonButton = New KBotRibbonButton()
         Dim rbUnice As KBotRibbonButton = New KBotRibbonButton()
         Dim rbSursa As KBotRibbonButton = New KBotRibbonButton()
+        Dim rbTriggere As KBotRibbonButton = New KBotRibbonButton()
         Dim rbSincronizare As KBotRibbonButton = New KBotRibbonButton()
         Dim rbDemo As KBotRibbonButton = New KBotRibbonButton()
         Dim rbTabele As KBotRibbonButton = New KBotRibbonButton()
@@ -104,6 +105,7 @@ Partial Class MainForm
         viewPublish = New PushFilesView()
         viewOnce = New OnceQueryView()
         viewSource = New SourceQueryView()
+        viewTriggers = New TriggersView()
         viewLogin = New LoginResetView()
         viewVerconReports = New VerconReportsView()
         viewMfImport = New MfImportView()
@@ -186,9 +188,15 @@ Partial Class MainForm
         rbSursa.Text = "Interogare pe SURSA"
         rbSursa.ToolTipHeader = "Interogare pe SURSA"
         rbSursa.ToolTipText = "Dai calea unui fișier .sql: se citește, rulează pe AVACONT_SURSA, se verifică în structura ei, apare în graf și bare, iar la confirmare se sincronizează unitățile."
+        rbTriggere.Image = AdminIcons.Get("journal")
+        rbTriggere.Key = "triggere"
+        rbTriggere.Text = "Triggere"
+        rbTriggere.ToolTipHeader = "Triggere"
+        rbTriggere.ToolTipText = "Triggerele jurnalului de rânduri: reviziile schemei lor, cu slice-ul care le-a adus, starea pe fiecare bază și aducerea la zi pe baza aleasă sau pe toate."
         rgRulare.Buttons.Add(rbComenzi)
         rgRulare.Buttons.Add(rbUnice)
         rgRulare.Buttons.Add(rbSursa)
+        rgRulare.Buttons.Add(rbTriggere)
         rgRulare.Text = "Rulare"
         rbSincronizare.Image = AdminIcons.Get("sync")
         rbSincronizare.Key = "sincronizare"
@@ -538,6 +546,7 @@ Partial Class MainForm
         pnlViews.Controls.Add(viewPublish)
         pnlViews.Controls.Add(viewOnce)
         pnlViews.Controls.Add(viewSource)
+        pnlViews.Controls.Add(viewTriggers)
         pnlViews.Controls.Add(viewLogin)
         pnlViews.Controls.Add(viewVerconReports)
         pnlViews.Controls.Add(viewMfImport)
@@ -700,6 +709,16 @@ Partial Class MainForm
         viewSource.TabIndex = 40
         viewSource.Visible = False
         '
+        ' viewTriggers
+        '
+        viewTriggers.Dock = DockStyle.Fill
+        viewTriggers.Location = New Point(0, 0)
+        viewTriggers.Margin = New Padding(0)
+        viewTriggers.Name = "viewTriggers"
+        viewTriggers.Size = New Size(962, 512)
+        viewTriggers.TabIndex = 41
+        viewTriggers.Visible = False
+        '
         ' viewLogin
         '
         viewLogin.Dock = DockStyle.Fill
@@ -789,6 +808,7 @@ Partial Class MainForm
     Friend WithEvents viewPublish As PushFilesView
     Friend WithEvents viewOnce As OnceQueryView
     Friend WithEvents viewSource As SourceQueryView
+    Friend WithEvents viewTriggers As TriggersView
     Friend WithEvents viewLogin As LoginResetView
     Friend WithEvents viewVerconReports As VerconReportsView
     Friend WithEvents viewMfImport As MfImportView

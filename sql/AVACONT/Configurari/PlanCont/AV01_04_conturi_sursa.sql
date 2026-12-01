@@ -12,8 +12,7 @@
 --                   from VC_Subunitati (VERCON) and WITHOUT any link to it (operator, 23.10.2026).
 --   TZ_PlanCont     the chart of accounts, PER SUBUNIT. One row = one full account. The base account
 --                   is a foreign key into AVACONT_COMUN.DefaCont (818 rows, 7 digits).
---   TZ_SoldInitial  opening balances (year + account [+ partner]). Replaces Access PlanCont.SID/SIC
---                   and ParteneriSI. Filled by the Migrator for the current year only.
+--   (opening balances: see ME01_46_solduri_conturi_parteneri.sql)
 --
 -- RULES (operator, 23.10.2026)
 --   * Deleting an account that has operations / is in a template / has an opening balance is BLOCKED
@@ -21,7 +20,7 @@
 --   * An account out of use is marked Activ = 0, not deleted. The plan does not depend on the year (no An).
 --   * A unit without subunits has ONE default subunit (Implicita = 1), so no key is ever NULL.
 --
--- NOT HERE: SID/SIC columns on the account (they are in TZ_SoldInitial), the Access RPC/RPD live there too as RulajCreditor/RulajDebitor, ContLung, Expr1, TipCont (decided out).
+-- NOT HERE: SID/SIC/RPC/RPD columns on the account (they are in the balance tables), ContLung, Expr1, TipCont (decided out).
 -- NOT VERIFIED: that every ClsfF / ClsfE code of the Access plan exists in AVACONT_COMUN.DefaClsfF /
 --   DefaClsfE (the foreign keys below need it). The Migrator's source-vs-target counts will show a miss.
 --
@@ -76,35 +75,9 @@ CREATE TABLE IF NOT EXISTS `AVACONT_SURSA`.`TZ_PlanCont` (
   CONSTRAINT `CK_TZ_PlanCont_ClsfE` CHECK (`ClsfE` IS NULL OR `ClsfF` IS NOT NULL)
 ) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb3 COLLATE = utf8mb3_general_ci ROW_FORMAT = Dynamic;
 
-CREATE TABLE IF NOT EXISTS `AVACONT_SURSA`.`TZ_SoldInitial` (
-  `IdSold`         int(11) NOT NULL AUTO_INCREMENT,
-  `An`             int(11) NOT NULL,
-  `IdCont`         int(11) NOT NULL,
-  `IdPartener`     int(11) NULL DEFAULT NULL COMMENT 'NULL = the balance of the account itself; set = the balance of that partner / analytic',
-  `PartenerKey`    int(11) GENERATED ALWAYS AS (COALESCE(`IdPartener`, 0)) PERSISTENT COMMENT 'Makes the unique key treat NULL as one value',
-  `SoldDebitor`    decimal(18, 2) NOT NULL DEFAULT 0.00,
-  `SoldCreditor`   decimal(18, 2) NOT NULL DEFAULT 0.00,
-  `RulajDebitor`   decimal(18, 2) NOT NULL DEFAULT 0.00 COMMENT 'Cumulated turnover before the opening (Access RPD)',
-  `RulajCreditor`  decimal(18, 2) NOT NULL DEFAULT 0.00 COMMENT 'Cumulated turnover before the opening (Access RPC)',
-  `DataAdaugare`   datetime NOT NULL DEFAULT current_timestamp(),
-  `DataModificare` datetime NULL DEFAULT NULL ON UPDATE current_timestamp(),
-  PRIMARY KEY (`IdSold`) USING BTREE,
-  UNIQUE INDEX `UK_TZ_SoldInitial`(`An` ASC, `IdCont` ASC, `PartenerKey` ASC) USING BTREE,
-  INDEX `IX_TZ_SoldInitial_Cont`(`IdCont` ASC) USING BTREE,
-  INDEX `IX_TZ_SoldInitial_Partener`(`IdPartener` ASC) USING BTREE,
-  CONSTRAINT `TZ_SoldInitial__Cont` FOREIGN KEY (`IdCont`) REFERENCES `TZ_PlanCont` (`IdCont`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `TZ_SoldInitial__Partener` FOREIGN KEY (`IdPartener`) REFERENCES `Parteneri` (`IdPartener`) ON DELETE RESTRICT ON UPDATE RESTRICT,
-  CONSTRAINT `CK_TZ_SoldInitial_Pozitiv` CHECK (`SoldDebitor` >= 0 AND `SoldCreditor` >= 0 AND `RulajDebitor` >= 0 AND `RulajCreditor` >= 0)
-) ENGINE = InnoDB AUTO_INCREMENT = 1 CHARACTER SET = utf8mb3 COLLATE = utf8mb3_general_ci ROW_FORMAT = Dynamic;
-
--- 24.10.2026 (operator): the window shows and edits the cumulated turnovers too (Access RPD / RPC), so TZ_SoldInitial has them.
--- If the CREATE above was already run WITHOUT them, this adds them (safe to run twice):
-ALTER TABLE `AVACONT_SURSA`.`TZ_SoldInitial`
-  ADD COLUMN IF NOT EXISTS `RulajDebitor`  decimal(18, 2) NOT NULL DEFAULT 0.00 COMMENT 'Cumulated turnover before the opening (Access RPD)' AFTER `SoldCreditor`,
-  ADD COLUMN IF NOT EXISTS `RulajCreditor` decimal(18, 2) NOT NULL DEFAULT 0.00 COMMENT 'Cumulated turnover before the opening (Access RPC)' AFTER `RulajDebitor`;
+-- The opening balances are created by ME01_46_solduri_conturi_parteneri.sql (TZ_Solduri_Conturi, TZ_Solduri_Parteneri): run it after this.
 
 -- Checks (read only):
 -- SHOW CREATE TABLE `AVACONT_SURSA`.`TZ_Subunitati`;
 -- SHOW CREATE TABLE `AVACONT_SURSA`.`TZ_PlanCont`;
--- SHOW CREATE TABLE `AVACONT_SURSA`.`TZ_SoldInitial`;
 -- Then: AvacontPush, tab «Sincronizare schema», SAFE, on every unit database.

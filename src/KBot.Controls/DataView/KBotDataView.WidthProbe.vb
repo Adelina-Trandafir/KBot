@@ -41,7 +41,7 @@ Partial Public Class KBotDataView
             Dim items As New List(Of CustomPopupItem) From {
                 New CustomPopupItem("titlu", $"Coloana «{titlu}»  [{col.Key}]") With {.Enabled = False},
                 CustomPopupItem.Separator(),
-                New CustomPopupItem("logic", $"Lățime (designer): {col.Width} px") With {.Enabled = False},
+                New CustomPopupItem("logic", "Lățime (designer): " & If(col.IsPercent, $"{col.WidthPercent} %", $"{col.Width} px")) With {.Enabled = False},
                 New CustomPopupItem("ecran", $"Lățime pe ecran: {col.WidthPx} px  ({DebugScaleText()})") With {.Enabled = False},
                 New CustomPopupItem("min", $"MinWidth: {col.MinWidth} px · AutoSize: {col.AutoSizeMode}") With {.Enabled = False},
                 CustomPopupItem.Separator(),
@@ -76,6 +76,9 @@ Partial Public Class KBotDataView
 
     ' O linie gata de lipit în .Designer.vb, în lățimi LOGICE.
     Private Function DebugWidthLine(col As KBotDataColumn) As String
+        If col.IsPercent Then
+            Return $"{col.Key}.WidthPercent = {col.WidthPercent.ToString(Globalization.CultureInfo.InvariantCulture)}D"
+        End If
         Return $"{col.Key}.Width = {col.Width}"
     End Function
 

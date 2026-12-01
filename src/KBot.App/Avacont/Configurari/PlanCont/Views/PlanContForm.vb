@@ -14,13 +14,14 @@ Imports KBot.Theming
 ''' «Plan de conturi» (slice AV01-04): the shell of the window. It loads what both views share (<see cref="PlanContContext"/>)
 ''' and shows ONE view at a time: <see cref="PlanContConturiView"/> (tree + fields of the account) or, after «Afiseaza solduri
 ''' initiale» (a button of the ribbon's view group, slice AV01-06), <see cref="PlanContSolduriView"/> (a grid of opening
-''' balances; the tree and the fields are hidden then). The subunit is not chosen here any more: the chart follows the
-''' sector/source of the main window's title bar, and when several subunits have that source a second selector beside it names
-''' them (<see cref="IPlanContHost"/>). Before the view, the subunit, the source or the window changes, the view in front
-''' settles what it has pending.
+''' balances; the tree and the fields are hidden then). Slice AV10-01: a MODAL window of the main window (a popup). Its own title
+''' bar carries the «Sursa/Sector» selector and, when several subunits have that source, the subunit selector beside it; both
+''' start on the choices of the main window and change this window only (<see cref="PopupPeriod"/>). The year is the one the
+''' window opened with. Before the view, the subunit, the source or the window changes, the view in front settles what it has
+''' pending.
 ''' </summary>
 Public Class PlanContForm
-    Implements IViewRibbon
+    Implements IViewRibbon, IPopupCaptionContext, IKeepsMinimumWidth
 
     Private Const Caption As String = "Plan de conturi"
     Private Const SoldTextOff As String = "Afișează solduri inițiale"
@@ -29,7 +30,10 @@ Public Class PlanContForm
     Private Const KeyExcel As String = "plan_cont_excel"
 
     Private ReadOnly _ctx As PlanContContext
-    Private ReadOnly _host As IPlanContHost
+    Private ReadOnly _period As PopupPeriod
+    ' The subunit in force in the main window when this one opened: the first one shown, when the source has it.
+    Private ReadOnly _startSubunit As Integer?
+    Private _picking As Boolean
     Private _soldMode As Boolean
     Private _busy As Boolean
     Private _closeAfterCommit As Boolean
@@ -45,17 +49,40 @@ Public Class PlanContForm
         InitializeComponent()
     End Sub
 
-    ''' <param name="k_session">The session: the working year (the year of the opening balances) and the sector/source of the title bar.</param>
-    ''' <param name="k_host">The main window: its title bar holds the subunit selector. Nothing = the window runs without it.</param>
-    Public Sub New(k_api As IConturiApi, k_gate As ReauthGate, k_session As SessionContext, k_host As IPlanContHost)
+    ''' <param name="k_session">The application's session: the working year (the year of the opening balances) and the sector/source the window starts on.</param>
+    ''' <param name="k_sources">The choices of the application's source selector (key, text), offered on this window's title bar.</param>
+    ''' <param name="k_idSubunitate">The subunit in force in the main window; Nothing = none.</param>
+    Public Sub New(k_api As IConturiApi, k_gate As ReauthGate, k_session As SessionContext,
+                   k_sources As IEnumerable(Of KeyValuePair(Of String, String)), Optional k_idSubunitate As Integer? = Nothing)
         ArgumentNullException.ThrowIfNull(k_api)
         ArgumentNullException.ThrowIfNull(k_gate)
         ArgumentNullException.ThrowIfNull(k_session)
         InitializeComponent()
-        _ctx = New PlanContContext(k_api, k_gate, k_session)
-        _host = k_host
+        _period = New PopupPeriod(k_session, k_sources)
+        _ctx = New PlanContContext(k_api, k_gate, _period.Session)
+        _startSubunit = k_idSubunitate
+        _period.ShowOn(capBar)
         SetCaption()
     End Sub
+
+    ' What the application's title bar shows while the window is maximised and the window's own bar has no such selector.
+    Private ReadOnly Property CaptionYear As Integer? Implements IPopupCaptionContext.CaptionYear
+        Get
+            Return If(_ctx Is Nothing, Nothing, CType(_ctx.An, Integer?))
+        End Get
+    End Property
+
+    Private ReadOnly Property CaptionSs As String Implements IPopupCaptionContext.CaptionSs
+        Get
+            Return String.Empty   ' the source selector is taken from the window's own bar
+        End Get
+    End Property
+
+    Private ReadOnly Property CaptionSubunitId As Integer? Implements IPopupCaptionContext.CaptionSubunitId
+        Get
+            Return _ctx?.Subunitate?.IdSubunitate
+        End Get
+    End Property
 
     Private Sub SetCaption()
         capBar.Text = $"K-BOT — Plan de conturi · {_ctx.An.ToString(CultureInfo.InvariantCulture)}"
@@ -78,7 +105,6 @@ Public Class PlanContForm
             AddHandler viewConturi.PlanChanged, AddressOf ViewPlanChanged
             AddHandler viewSolduri.PlanChanged, AddressOf ViewPlanChanged
             AddHandler _ctx.Session.PeriodChanged, AddressOf SessionPeriodChanged
-            If _host IsNot Nothing Then AddHandler _host.SubunitPicked, AddressOf HostSubunitPicked
             viewConturi.Bind(_ctx, Nothing)
             LoadAll()
         Catch ex As Exception
@@ -86,18 +112,7 @@ Public Class PlanContForm
         End Try
     End Sub
 
-    ' The subunit selector is the application's: when the page comes back on screen it takes the subunit in force (the operator may have picked another one meanwhile).
-    Protected Overrides Sub OnVisibleChanged(e As EventArgs)
-        Try
-            MyBase.OnVisibleChanged(e)
-            If Visible AndAlso _host IsNot Nothing AndAlso _host.CurrentSubunitId.HasValue AndAlso _ctx IsNot Nothing AndAlso _ctx.Subunitate IsNot Nothing AndAlso
-               _host.CurrentSubunitId.Value <> _ctx.Subunitate.IdSubunitate Then HostSubunitPicked(_host.CurrentSubunitId.Value.ToString(CultureInfo.InvariantCulture))
-        Catch ex As Exception
-            GlobalErrorLog.Write("PlanContForm.OnVisibleChanged", ex)
-        End Try
-    End Sub
-
-    ' The title bar changed its year, its sector/source or went to / left «Toate»: the account fields follow it (SLICE-0097-06)
+    ' The window's source selector changed the sector/source or went to / left «Toate»: the account fields follow it (SLICE-0097-06)
     ' and the chart of the subunit of that source is read again (slice AV01-06). UI boundary: started without await.
     Private Async Sub SessionPeriodChanged(sender As Object, e As PeriodChangedEventArgs)
         Try
@@ -124,7 +139,6 @@ Public Class PlanContForm
     Protected Overrides Sub OnFormClosed(e As FormClosedEventArgs)
         Try
             If _ctx IsNot Nothing Then RemoveHandler _ctx.Session.PeriodChanged, AddressOf SessionPeriodChanged
-            If _host IsNot Nothing Then RemoveHandler _host.SubunitPicked, AddressOf HostSubunitPicked
             MyBase.OnFormClosed(e)
         Catch ex As Exception
             GlobalErrorLog.Write("PlanContForm.OnFormClosed", ex)
@@ -167,22 +181,20 @@ Public Class PlanContForm
         End Try
     End Sub
 
-    ' The subunit on screen follows the source of the title bar: the subunits of that source are the choices of the selector in
-    ' the title bar (drawn only when there are two or more), and the one shown is the asked one, the one already on screen, the
-    ' default one or the first. None = the source has no subunit (the chart is empty).
+    ' The subunit on screen follows the source in force: the subunits of that source are the choices of the subunit selector on
+    ' the title bar (drawn only when there are two or more), and the one shown is the asked one, the one already on screen (at
+    ' the first load: the one of the main window), the default one or the first. None = the source has no subunit (the chart is empty).
     Private Sub ApplySource(k_select As Integer?)
         Dim k_choices As List(Of SubunitateInfo) = _ctx.SubunitatiForSource()
-        Dim k_keep As Integer? = If(k_select, If(_host IsNot Nothing AndAlso _host.CurrentSubunitId.HasValue, _host.CurrentSubunitId, _ctx.Subunitate?.IdSubunitate))
+        Dim k_keep As Integer? = If(k_select, If(_ctx.Subunitate Is Nothing, _startSubunit, CType(_ctx.Subunitate.IdSubunitate, Integer?)))
         Dim k_pick As SubunitateInfo = k_choices.FirstOrDefault(Function(k_s) k_keep.HasValue AndAlso k_s.IdSubunitate = k_keep.Value)
         If k_pick Is Nothing Then k_pick = k_choices.FirstOrDefault(Function(k_s) k_s.Implicita)
         If k_pick Is Nothing Then k_pick = k_choices.FirstOrDefault()
-        _ctx.Subunitate = k_pick
+        _ctx.Subunitate = k_pick   ' before the selector: whoever listens to the bar reads the new subunit
+        capBar.SetSelectorItems(KBotCaptionBar.SelectorSubunit,
+            k_choices.Select(Function(k_s) New KeyValuePair(Of String, String)(KeyOf(k_s), SubunitateCaption(k_s))),
+            If(k_pick Is Nothing, Nothing, KeyOf(k_pick)))
         RefreshButtons()
-    End Sub
-
-    ' Puts the title bar's selector back on the subunit this window shows.
-    Private Sub RestoreSubunitKey()
-        If _host IsNot Nothing AndAlso _ctx IsNot Nothing AndAlso _ctx.Subunitate IsNot Nothing Then _host.SetSubunitKey(KeyOf(_ctx.Subunitate))
     End Sub
 
     Private Shared Function KeyOf(k_sub As SubunitateInfo) As String
@@ -232,39 +244,50 @@ Public Class PlanContForm
         End Try
     End Sub
 
-    ' ── Subunit ─────────────────────────────────────────────────────────────────
+    ' ── The selectors of the title bar (slice AV10-01) ──────────────────────────
 
-    ' The operator picked a subunit in the title bar (several subunits share the source). The selector does not move by itself:
-    ' it moves here, once the view in front has settled what it had pending. UI boundary: started without await.
-    Private Async Sub HostSubunitPicked(k_key As String)
+    ' The operator picked a source or a subunit on the window's title bar (or on the application's, while the window is
+    ' maximised). A selector does not move by itself: it moves once the view in front has settled what it had pending; on Cancel
+    ' it stays where it is. UI boundary: log and show.
+    Private Async Sub CapBar_SelectorChanged(sender As Object, e As CaptionSelectorChangedEventArgs) Handles capBar.SelectorChanged
         Try
-            ' The selector has already moved: when this window cannot follow, it puts the selector back on the subunit it shows.
-            If IsDisposed OrElse Not Visible OrElse _ctx Is Nothing Then Return
-            If _busy Then
-                RestoreSubunitKey()
-                Return
-            End If
-            Dim k_id As Integer
-            If Not Integer.TryParse(k_key, NumberStyles.Integer, CultureInfo.InvariantCulture, k_id) Then Return
-            Dim k_new As SubunitateInfo = _ctx.Subunitati.FirstOrDefault(Function(k_s) k_s.IdSubunitate = k_id)
-            If k_new Is Nothing OrElse (_ctx.Subunitate IsNot Nothing AndAlso k_new.IdSubunitate = _ctx.Subunitate.IdSubunitate) Then Return
-            If Not Await ActiveView.CommitAsync().ConfigureAwait(True) Then
-                RestoreSubunitKey()
-                Return
-            End If
-            If IsDisposed Then Return
-            _ctx.Subunitate = k_new
-            _host.SetSubunitKey(k_key)
-            RefreshButtons()
-            Await ReloadAndBindAsync(Nothing).ConfigureAwait(True)
+            If IsDisposed OrElse _ctx Is Nothing OrElse _busy OrElse _picking Then Return
+            _picking = True
+            Try
+                Select Case e.Selector
+                    Case KBotCaptionBar.SelectorSector
+                        If String.Equals(e.Key, _period.CurrentKey, StringComparison.Ordinal) Then Return
+                        If Not Await ActiveView.CommitAsync().ConfigureAwait(True) Then Return
+                        If IsDisposed Then Return
+                        _period.Pick(capBar, e.Key)   ' the period event reads the chart again
+                    Case KBotCaptionBar.SelectorSubunit
+                        Await PickSubunitAsync(e.Key).ConfigureAwait(True)
+                End Select
+            Finally
+                _picking = False
+            End Try
         Catch ex As ApiException
-            GlobalErrorLog.Write("PlanContForm.HostSubunitPicked", ex)
+            GlobalErrorLog.Write("PlanContForm.CapBar_SelectorChanged", ex)
             If Not IsDisposed Then SetStatus(ex.Message, NoticeKind.Error)
         Catch ex As Exception
-            GlobalErrorLog.Write("PlanContForm.HostSubunitPicked", ex)
+            GlobalErrorLog.Write("PlanContForm.CapBar_SelectorChanged", ex)
             If Not IsDisposed Then SetStatus("Planul de conturi nu a putut fi încărcat. Detalii în jurnalul de erori.", NoticeKind.Error)
         End Try
     End Sub
+
+    ' Another subunit of the same source. The caller catches.
+    Private Async Function PickSubunitAsync(k_key As String) As Task
+        Dim k_id As Integer
+        If Not Integer.TryParse(k_key, NumberStyles.Integer, CultureInfo.InvariantCulture, k_id) Then Return
+        Dim k_new As SubunitateInfo = _ctx.Subunitati.FirstOrDefault(Function(k_s) k_s.IdSubunitate = k_id)
+        If k_new Is Nothing OrElse (_ctx.Subunitate IsNot Nothing AndAlso k_new.IdSubunitate = _ctx.Subunitate.IdSubunitate) Then Return
+        If Not Await ActiveView.CommitAsync().ConfigureAwait(True) Then Return
+        If IsDisposed Then Return
+        _ctx.Subunitate = k_new
+        capBar.SetSelectorKey(KBotCaptionBar.SelectorSubunit, k_key)
+        RefreshButtons()
+        Await ReloadAndBindAsync(Nothing).ConfigureAwait(True)
+    End Function
 
     ' ── The two views ───────────────────────────────────────────────────────────
 

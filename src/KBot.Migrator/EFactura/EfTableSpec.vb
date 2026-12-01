@@ -53,6 +53,8 @@ Friend Enum EfRowKind
     Keep
     LeaveOut
     Block
+    ''' <summary>Slice ME01-42: already in the target (recognised by id_sol): counted, not written.</summary>
+    Exists
 End Enum
 
 Friend Structure EfRowDecision
@@ -65,11 +67,15 @@ Friend Structure EfRowDecision
         End Get
     End Property
 
-    Public Shared ReadOnly Property LeaveOut As EfRowDecision
-        Get
-            Return New EfRowDecision With {.Kind = EfRowKind.LeaveOut}
-        End Get
-    End Property
+    ''' <summary>Slice ME01-41: left out, with the reason the operator reads.</summary>
+    Public Shared Function LeftOutBecause(k_text As String) As EfRowDecision
+        Return New EfRowDecision With {.Kind = EfRowKind.LeaveOut, .Text = k_text}
+    End Function
+
+    ''' <summary>Slice ME01-41: already in the target, with the reason the operator reads.</summary>
+    Public Shared Function ExistingBecause(k_text As String) As EfRowDecision
+        Return New EfRowDecision With {.Kind = EfRowKind.Exists, .Text = k_text}
+    End Function
 
     Public Shared Function Block(k_text As String) As EfRowDecision
         Return New EfRowDecision With {.Kind = EfRowKind.Block, .Text = k_text}
@@ -102,6 +108,8 @@ Friend NotInheritable Class EfTableSpec
     ''' <summary>True: a row already in the target is updated. False (default): it is left exactly as it is. (No table uses True today.)</summary>
     Public Property UpdateExisting As Boolean
     Public Property BatchSize As Integer
+    ''' <summary>Slice ME01-41: what to say about a row that is written; empty = «rand nou».</summary>
+    Public Property BroughtNote As String = String.Empty
     ''' <summary>Decides on a raw Access row before it is converted. Nothing = every row is kept.</summary>
     Public Property RowCheck As Func(Of AccessTableReader, EfRowDecision)
     ''' <summary>Called with every converted row that will be written (collects keys for the tables below).</summary>

@@ -28,6 +28,7 @@ Partial Public NotInheritable Class KBotCaptionBar
     Private _closeHoverColor As Color = Color.FromArgb(196, 43, 28)
     Private _btnHoverColor As Color = SystemColors.ControlLight
     Private _optBtnHoverColor As Color = SystemColors.ControlLight
+    Private _disabledColor As Color = SystemColors.GrayText   ' slice 0113-05: what is on the bar but out of reach
 
     ' ── Stare ─────────────────────────────────────────────────────────────────
     Private _iconImage As Image
@@ -346,6 +347,8 @@ Partial Public NotInheritable Class KBotCaptionBar
         _backColor = p.SurfaceAltColor
         _titleColor = p.TextColor
         _glyphColor = p.TextDimColor
+        ' The disabled colour taken part of the way into the bar, as the ribbon draws what is out of reach (slice 0113-04).
+        _disabledColor = ThemeShapes.Blend(p.DisabledTextColor, p.SurfaceAltColor, 0.35)
         _closeHoverColor = p.ErrorColor
         _btnHoverColor = ThemeShapes.Blend(p.SurfaceAltColor, p.BorderColor, 0.6)
         _optBtnHoverColor = ThemeShapes.Blend(p.SurfaceAltColor, p.BorderColor, 0.6)
@@ -453,14 +456,18 @@ Partial Public NotInheritable Class KBotCaptionBar
 
             ' Titlu. Slices 0097 / 0097-03: with selectors, «title — [unit ▾]  An Date [year ▾]  ...»
             ' (KBotCaptionBar.Selectors.vb).
+            Dim k_titleEnd As Integer = x
             If AnySelectorVisible() Then
-                DrawTitleWithSelectors(g, x, TitleRightLimit())
+                k_titleEnd = DrawTitleWithSelectors(g, x, TitleRightLimit())
             ElseIf Not String.IsNullOrEmpty(Text) Then
                 Dim rightLimit As Integer = TitleRightLimit()
                 Dim titleRect As New Rectangle(x, 0, Math.Max(0, rightLimit - x - pad), Height)
                 TextRenderer.DrawText(g, Text, Font, titleRect, _titleColor,
                     TextFormatFlags.Left Or TextFormatFlags.VerticalCenter Or TextFormatFlags.EndEllipsis)
+                k_titleEnd = x + Math.Min(titleRect.Width, TextRenderer.MeasureText(g, Text, Font).Width)
             End If
+            ' Slice 0113-05: the title of a maximised popup window, after everything else.
+            If _popupWindowTitle.Length > 0 Then DrawPopupWindowTitle(g, k_titleEnd, TitleRightLimit())
 
             g.SmoothingMode = SmoothingMode.AntiAlias
 
@@ -538,6 +545,7 @@ Partial Public NotInheritable Class KBotCaptionBar
                 End Using
                 closeGlyph = Color.White
             End If
+            If Not _closeButtonEnabled Then closeGlyph = _disabledColor
             Using pen As New Pen(closeGlyph, ThemeShapes.ScaleDpi(Me, 1))
                 Dim half As Integer = ThemeShapes.ScaleDpi(Me, 5)
                 Dim ccx As Integer = cr.Left + cr.Width \ 2
@@ -639,13 +647,13 @@ Partial Public NotInheritable Class KBotCaptionBar
     Protected Overrides Sub OnMouseMove(e As MouseEventArgs)
         MyBase.OnMouseMove(e)
         Try
-            Dim overClose As Boolean = CloseRect().Contains(e.Location)
+            Dim overClose As Boolean = _closeButtonEnabled AndAlso CloseRect().Contains(e.Location)
             Dim overMax As Boolean = _showMaximize AndAlso MaxRect().Contains(e.Location)
             Dim overMin As Boolean = _showMinimize AndAlso MinRect().Contains(e.Location)
             Dim overOpt As Boolean = _showOptionsButton AndAlso _optionButtonEnabled AndAlso OptionButtonRect().Contains(e.Location)
             Dim overTema As Boolean = _showThemeButton AndAlso ThemeButtonRect().Contains(e.Location)
             Dim overHelp As Boolean = HelpButtonVisible() AndAlso HelpButtonRect().Contains(e.Location)
-            Dim overHistory As Boolean = _showHistoryButton AndAlso HistoryButtonRect().Contains(e.Location)
+            Dim overHistory As Boolean = _showHistoryButton AndAlso _historyButtonEnabled AndAlso HistoryButtonRect().Contains(e.Location)
             Dim selChanged As Boolean = UpdateSelectorHover(HitSelector(e.Location))
             Dim optChanged As Boolean = overOpt <> _optionButtonHover
             Dim historyChanged As Boolean = overHistory <> _historyButtonHover
@@ -713,6 +721,7 @@ Partial Public NotInheritable Class KBotCaptionBar
             Dim f As Form = FindForm()
             If f Is Nothing Then Return
             If CloseRect().Contains(e.Location) Then
+                If Not _closeButtonEnabled Then Return
                 If _onCloseMinimizeToTray Then
                     f.WindowState = FormWindowState.Minimized
                     RaiseEvent MinimizedToTray(Me, EventArgs.Empty)
@@ -720,6 +729,7 @@ Partial Public NotInheritable Class KBotCaptionBar
                     f.Close()
                 End If
             ElseIf _showHistoryButton AndAlso HistoryButtonRect().Contains(e.Location) Then
+                If Not _historyButtonEnabled Then Return
                 _historyMenuOpening = True
                 Try
                     RaiseEvent HistoryButtonClick(Me, EventArgs.Empty)

@@ -81,6 +81,7 @@ Public NotInheritable Class KBotRibbon
     Private _selectedTab As Integer
     Private _collapsed As Boolean
     Private _compact As Boolean
+    Private _rightEndOnly As Boolean
     Private _flyout As KBotRibbonFlyout
     Private _flyoutOpen As Boolean
     Private _flyoutForm As Form
@@ -201,6 +202,30 @@ Public NotInheritable Class KBotRibbon
             DisposeFonts()
             InvalidateLayout()
             UpdateHeight()
+        End Set
+    End Property
+
+    ''' <summary>
+    ''' Slice 0113-02, set at run time while a modal window is open: only the right end of the ribbon answers -- the pinned
+    ''' buttons, the group of the view and the group of the form. Tabs, the buttons and fields of their groups and the fold
+    ''' chevron are inert, and (slice 0113-04) drawn faded, their icons in grey.
+    ''' </summary>
+    <Browsable(False)>
+    <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
+    Public Property RightEndOnly As Boolean
+        Get
+            Return _rightEndOnly
+        End Get
+        Set(k_value As Boolean)
+            If k_value = _rightEndOnly Then Return
+            CloseFlyout()
+            _rightEndOnly = k_value
+            _tooltip?.HideNow()
+            _hotTab = Nothing
+            _hotButton = Nothing
+            _pressedButton = Nothing
+            _hotChevron = False
+            InvalidateLayout()
         End Set
     End Property
 
@@ -728,10 +753,11 @@ Public NotInheritable Class KBotRibbon
         ' While the fly-out is open the fields stand in it (its coordinates), otherwise on the ribbon itself.
         Dim k_parent As Control = If(_flyoutOpen AndAlso _flyout IsNot Nothing, DirectCast(_flyout, Control), Me)
         For Each k_group As KBotRibbonGroup In AllGroups()
+            Dim k_reachable As Boolean = Not GroupLocked(k_group)
             For Each k_field As KBotRibbonField In k_group.Fields
                 Dim k_control As Control = k_field.Control
                 If k_control Is Nothing Then Continue For
-                k_control.Enabled = k_field.Enabled
+                k_control.Enabled = k_field.Enabled AndAlso k_reachable
                 If k_field.Bounds.IsEmpty Then
                     k_control.Visible = False
                 Else
@@ -939,6 +965,17 @@ Public NotInheritable Class KBotRibbon
 
     ' ---- Painting ---------------------------------------------------------------------------
 
+    ' Slice 0113-04: True = the group is out of reach while a modal window is open (RightEndOnly): inert, and drawn faded.
+    Private Function GroupLocked(k_group As KBotRibbonGroup) As Boolean
+        Return _rightEndOnly AndAlso Not ReferenceEquals(k_group, _rightGroup) AndAlso Not ReferenceEquals(k_group, _formGroup)
+    End Function
+
+    ' Slice 0113-04: the text of what is out of reach: the disabled colour taken part of the way into the background (in some
+    ' themes the disabled colour alone is the colour of the group captions, so nothing would look different).
+    Private Shared Function LockedTextColor(k_p As ThemePalette, k_back As Color) As Color
+        Return ThemeShapes.Blend(k_p.DisabledTextColor, k_back, 0.35)
+    End Function
+
     Protected Overrides Sub OnPaint(k_e As PaintEventArgs)
         Try
             If UpdateHeightIfNeeded() Then Return
@@ -962,7 +999,8 @@ Public NotInheritable Class KBotRibbon
 
             PaintTabs(k_g, k_p)
             For Each k_pinnedButton As KBotRibbonButton In _pinned
-                If Not k_pinnedButton.Bounds.IsEmpty Then PaintButton(k_g, k_p, k_pinnedButton)
+                ' The pinned buttons stay as they are under a modal window; one switched off then («Istoric») is locked too.
+                If Not k_pinnedButton.Bounds.IsEmpty Then PaintButton(k_g, k_p, k_pinnedButton, _rightEndOnly AndAlso Not k_pinnedButton.Enabled)
             Next
             ' The thin line left of a pinned button that asked for one (slice 0114-02).
             Using k_sepPen As New Pen(k_p.BorderColor)
@@ -1002,11 +1040,11 @@ Public NotInheritable Class KBotRibbon
                     End Using
                 End Using
             End If
-            TextRenderer.DrawText(k_g, k_tab.Text, If(k_isActive, BoldFont(), BodyFont()), k_rect,
-                                  If(k_isActive, k_p.TextColor, k_p.TextDimColor),
+            Dim k_tabColor As Color = If(_rightEndOnly, LockedTextColor(k_p, k_p.SurfaceColor), If(k_isActive, k_p.TextColor, k_p.TextDimColor))
+            TextRenderer.DrawText(k_g, k_tab.Text, If(k_isActive, BoldFont(), BodyFont()), k_rect, k_tabColor,
                                   TextFormatFlags.HorizontalCenter Or TextFormatFlags.VerticalCenter Or TextFormatFlags.NoPadding Or TextFormatFlags.SingleLine)
             If k_isActive Then
-                Using k_brush As New SolidBrush(k_p.AccentColor)
+                Using k_brush As New SolidBrush(If(_rightEndOnly, k_tabColor, k_p.AccentColor))
                     k_g.FillRectangle(k_brush, k_rect.Left + Px(10), k_rect.Bottom - Px(3), k_rect.Width - Px(20), Px(2))
                 End Using
             End If
@@ -1029,7 +1067,8 @@ Public NotInheritable Class KBotRibbon
         Dim k_cx As Integer = _chevronRect.Left + _chevronRect.Width \ 2
         Dim k_cy As Integer = _chevronRect.Top + _chevronRect.Height \ 2
         Dim k_s As Integer = Px(4)
-        Using k_pen As New Pen(k_p.TextDimColor, Math.Max(1.0F, Px(2) / 2.0F))
+        Dim k_chevronColor As Color = If(_rightEndOnly, LockedTextColor(k_p, k_p.SurfaceColor), k_p.TextDimColor)
+        Using k_pen As New Pen(k_chevronColor, Math.Max(1.0F, Px(2) / 2.0F))
             If _collapsed Then
                 k_g.DrawLines(k_pen, New Point() {New Point(k_cx - k_s, k_cy - k_s \ 2), New Point(k_cx, k_cy + k_s \ 2), New Point(k_cx + k_s, k_cy - k_s \ 2)})
             Else
@@ -1051,8 +1090,9 @@ Public NotInheritable Class KBotRibbon
 
     Private Sub PaintGroup(k_g As Graphics, k_p As ThemePalette, k_group As KBotRibbonGroup)
         If k_group.Bounds.IsEmpty Then Return
+        Dim k_locked As Boolean = GroupLocked(k_group)
         For Each k_button As KBotRibbonButton In k_group.Buttons
-            If Not k_button.Bounds.IsEmpty Then PaintButton(k_g, k_p, k_button)
+            If Not k_button.Bounds.IsEmpty Then PaintButton(k_g, k_p, k_button, k_locked)
         Next
         Using k_sepPen As New Pen(k_p.BorderColor)
             For Each k_button As KBotRibbonButton In k_group.Buttons
@@ -1060,7 +1100,8 @@ Public NotInheritable Class KBotRibbon
                 k_g.DrawLine(k_sepPen, k_button.SeparatorX, k_group.Bounds.Top + Px(8), k_button.SeparatorX, k_group.CaptionBounds.Top - Px(2))
             Next
         End Using
-        TextRenderer.DrawText(k_g, k_group.Text, CaptionFont(), k_group.CaptionBounds, k_p.TextDimColor,
+        Dim k_captionColor As Color = If(k_locked, LockedTextColor(k_p, k_p.SurfaceAltColor), k_p.TextDimColor)
+        TextRenderer.DrawText(k_g, k_group.Text, CaptionFont(), k_group.CaptionBounds, k_captionColor,
                               TextFormatFlags.HorizontalCenter Or TextFormatFlags.VerticalCenter Or TextFormatFlags.NoPadding Or
                               TextFormatFlags.SingleLine Or TextFormatFlags.EndEllipsis)
         Using k_pen As New Pen(k_p.BorderColor)
@@ -1068,10 +1109,11 @@ Public NotInheritable Class KBotRibbon
         End Using
     End Sub
 
-    Private Sub PaintButton(k_g As Graphics, k_p As ThemePalette, k_button As KBotRibbonButton)
+    ' k_locked (slice 0113-04): out of reach while a modal window is open -- faded text, grey icon, whatever its Enabled says.
+    Private Sub PaintButton(k_g As Graphics, k_p As ThemePalette, k_button As KBotRibbonButton, k_locked As Boolean)
         Dim k_rect As Rectangle = k_button.Bounds
         Dim k_inner As Rectangle = Rectangle.Inflate(k_rect, -Px(1), -Px(1))
-        If k_button.Enabled Then
+        If k_button.Enabled AndAlso Not k_locked Then
             If ReferenceEquals(k_button, _pressedButton) AndAlso ReferenceEquals(k_button, _hotButton) Then
                 FillRounded(k_g, k_inner, k_p.ButtonPressedColor)
             ElseIf ReferenceEquals(k_button, _hotButton) Then
@@ -1080,6 +1122,7 @@ Public NotInheritable Class KBotRibbon
         End If
 
         Dim k_color As Color = If(k_button.Enabled, If(k_button.ForeColor.IsEmpty, k_p.TextColor, k_button.ForeColor), k_p.DisabledTextColor)
+        If k_locked Then k_color = LockedTextColor(k_p, k_p.SurfaceAltColor)
         If k_button.Large AndAlso Not k_button.DrawSmall Then
             Dim k_icon As Integer = Px(LargeIcon)
             Dim k_lines As List(Of String) = WrapLines(k_button.Text, k_rect.Width - Px(4), 2)
@@ -1092,7 +1135,7 @@ Public NotInheritable Class KBotRibbon
                 k_top = k_rect.Top + Math.Max(Px(2), (k_rect.Height - k_block) \ 2)
             End If
             Dim k_iconRect As New Rectangle(k_rect.Left + (k_rect.Width - k_icon) \ 2, k_top, k_icon, k_icon)
-            DrawIcon(k_g, k_button, k_iconRect)
+            DrawIcon(k_g, k_button, k_iconRect, k_locked)
             Dim k_y As Integer = k_iconRect.Bottom + Px(2)
             For Each k_line As String In k_lines
                 TextRenderer.DrawText(k_g, k_line, BodyFont(), New Rectangle(k_rect.Left + Px(2), k_y, k_rect.Width - Px(4), k_lineH), k_color,
@@ -1103,7 +1146,7 @@ Public NotInheritable Class KBotRibbon
         Else
             Dim k_icon As Integer = Px(SmallIcon)
             Dim k_iconRect As New Rectangle(k_rect.Left + Px(6), k_rect.Top + (k_rect.Height - k_icon) \ 2, k_icon, k_icon)
-            DrawIcon(k_g, k_button, k_iconRect)
+            DrawIcon(k_g, k_button, k_iconRect, k_locked)
             Dim k_textRect As New Rectangle(k_iconRect.Right + Px(6), k_rect.Top, k_rect.Right - k_iconRect.Right - Px(8), k_rect.Height)
             TextRenderer.DrawText(k_g, k_button.Text, BodyFont(), k_textRect, k_color,
                                   TextFormatFlags.Left Or TextFormatFlags.VerticalCenter Or TextFormatFlags.NoPadding Or
@@ -1119,16 +1162,18 @@ Public NotInheritable Class KBotRibbon
         End Using
     End Sub
 
-    Private Shared Sub DrawIcon(k_g As Graphics, k_button As KBotRibbonButton, k_rect As Rectangle)
+    Private Shared Sub DrawIcon(k_g As Graphics, k_button As KBotRibbonButton, k_rect As Rectangle, k_locked As Boolean)
         If k_button.Image Is Nothing Then Return
         Dim k_mode As InterpolationMode = k_g.InterpolationMode
         k_g.InterpolationMode = InterpolationMode.HighQualityBicubic
         k_g.PixelOffsetMode = PixelOffsetMode.HighQuality
         Try
-            If k_button.Enabled Then
+            If k_button.Enabled AndAlso Not k_locked Then
                 k_g.DrawImage(k_button.Image, k_rect)
             Else
-                Dim k_matrix As New ColorMatrix() With {.Matrix33 = 0.4F}
+                ' Disabled: see-through. Locked under a modal window (slice 0113-04): see-through AND grey.
+                Dim k_matrix As ColorMatrix = If(k_locked, GreyMatrix(), New ColorMatrix())
+                k_matrix.Matrix33 = 0.4F
                 Using k_attrs As New ImageAttributes()
                     k_attrs.SetColorMatrix(k_matrix)
                     k_g.DrawImage(k_button.Image, k_rect, 0, 0, k_button.Image.Width, k_button.Image.Height, GraphicsUnit.Pixel, k_attrs)
@@ -1138,6 +1183,16 @@ Public NotInheritable Class KBotRibbon
             k_g.InterpolationMode = k_mode
         End Try
     End Sub
+
+    ' Every channel of the result is the brightness of the source (the usual luminance weights).
+    Private Shared Function GreyMatrix() As ColorMatrix
+        Return New ColorMatrix(New Single()() {
+            New Single() {0.299F, 0.299F, 0.299F, 0F, 0F},
+            New Single() {0.587F, 0.587F, 0.587F, 0F, 0F},
+            New Single() {0.114F, 0.114F, 0.114F, 0F, 0F},
+            New Single() {0F, 0F, 0F, 1.0F, 0F},
+            New Single() {0F, 0F, 0F, 0F, 1.0F}})
+    End Function
 
     ' ---- Fly-out (slice 0114-24) ------------------------------------------------------------
 
@@ -1332,7 +1387,7 @@ Public NotInheritable Class KBotRibbon
             If Not k_pinnedButton.Bounds.IsEmpty AndAlso k_pinnedButton.Bounds.Contains(k_point) Then Return k_pinnedButton
         Next
         If _collapsed Then Return Nothing
-        Dim k_active As KBotRibbonTab = ActiveTab()
+        Dim k_active As KBotRibbonTab = If(_rightEndOnly, Nothing, ActiveTab())
         If k_active IsNot Nothing Then
             For Each k_group As KBotRibbonGroup In k_active.Groups
                 Dim k_found As KBotRibbonButton = ButtonInGroup(k_group, k_point)
@@ -1353,6 +1408,7 @@ Public NotInheritable Class KBotRibbon
     End Function
 
     Private Function TabAt(k_point As Point) As KBotRibbonTab
+        If _rightEndOnly Then Return Nothing
         For Each k_tab As KBotRibbonTab In _tabs
             If Not k_tab.Bounds.IsEmpty AndAlso k_tab.Bounds.Contains(k_point) Then Return k_tab
         Next
@@ -1367,7 +1423,7 @@ Public NotInheritable Class KBotRibbon
             Dim k_button As KBotRibbonButton = ButtonAt(k_e.Location)
             If k_button IsNot Nothing AndAlso Not k_button.Enabled Then k_button = Nothing
             Dim k_tab As KBotRibbonTab = TabAt(k_e.Location)
-            Dim k_chevron As Boolean = _chevronRect.Contains(k_e.Location)
+            Dim k_chevron As Boolean = Not _rightEndOnly AndAlso _chevronRect.Contains(k_e.Location)
 
             Dim k_changed As Boolean = Not ReferenceEquals(k_button, _hotButton) OrElse
                                        Not ReferenceEquals(k_tab, _hotTab) OrElse k_chevron <> _hotChevron
@@ -1416,7 +1472,7 @@ Public NotInheritable Class KBotRibbon
             If KBotDesignTime.IsDesignTime(Me) OrElse k_e.Button <> MouseButtons.Left Then Return
             EnsureLayout()
             _tooltip?.HideNow()
-            If _chevronRect.Contains(k_e.Location) Then
+            If Not _rightEndOnly AndAlso _chevronRect.Contains(k_e.Location) Then
                 Collapsed = Not _collapsed
                 Return
             End If

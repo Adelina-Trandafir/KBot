@@ -81,12 +81,6 @@ Public Interface INomenclatoareApi
     ''' <summary>Adds or updates one partner and its codes; returns its id.</summary>
     Function SavePartenerAsync(request As PartenerSaveRequest, ct As CancellationToken) As Task(Of Integer)
 
-    ''' <summary>
-    ''' Slice 0093-01: adds to the unit's <c>Parteneri</c> the rows of <paramref name="k_partners"/> (read from the unit's Access file) that it does not have
-    ''' yet; the ones it has are left as they are. At most 1000 rows per call.
-    ''' </summary>
-    Function PreiaParteneriAccessAsync(k_idUnitate As Integer, k_partners As IReadOnlyList(Of AccessPartner),
-                                       ct As CancellationToken) As Task(Of PartenerPreluare)
 
     ''' <summary>Deletes a partner no document uses (the server refuses the others with a 409).</summary>
     Function DeletePartenerAsync(idPartener As Integer, ct As CancellationToken) As Task

@@ -6,14 +6,40 @@ Imports KBot.Domain
 
 ''' <summary>SLICE-AV08-10 — fereastra modală care găzduiește editorul și ribbonul notei manuale.</summary>
 Public Class NotaManualaForm
+    Implements IPopupCaptionContext
+
+    ' Slice 0113-05: what the note works on, shown on the application's caption bar while the window is maximised.
+    Private ReadOnly _captionSubunit As Integer?
+    Private ReadOnly _captionYear As Integer?
+
     Public Sub New()
         InitializeComponent()
     End Sub
 
     Public Sub New(api As INotaManualaApi, gate As ReauthGate, sid As Integer, an As Integer, idOper As Integer?)
         Me.New()
+        _captionSubunit = sid
+        _captionYear = an
         notaManualaView.Configureaza(api, gate, sid, an, idOper)
     End Sub
+
+    Private ReadOnly Property CaptionYear As Integer? Implements IPopupCaptionContext.CaptionYear
+        Get
+            Return _captionYear
+        End Get
+    End Property
+
+    Private ReadOnly Property CaptionSs As String Implements IPopupCaptionContext.CaptionSs
+        Get
+            Return String.Empty   ' the one of the subunit
+        End Get
+    End Property
+
+    Private ReadOnly Property CaptionSubunitId As Integer? Implements IPopupCaptionContext.CaptionSubunitId
+        Get
+            Return _captionSubunit
+        End Get
+    End Property
 
     Public ReadOnly Property Salvat As Boolean
         Get

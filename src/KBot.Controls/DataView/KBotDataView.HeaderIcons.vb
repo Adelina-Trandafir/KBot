@@ -146,6 +146,11 @@ Partial Class KBotDataView
         If col.HeaderRightIcon IsNot Nothing Then total += col.HeaderRightIconSizePx.Width + gap
         Dim filtru As Size = FilterIconSizeFor(col)
         If filtru.Width > 0 Then total += filtru.Width + gap
+        ' Slice ME01-40: a side that holds an icon is inset by HeaderIconPad, while the measuring pass counts only the smaller HeaderTextPad
+        ' on each side (see ComputeHeaderCellLayout); without the difference the title loses those pixels and is cut with an ellipsis.
+        Dim k_sideExtra As Integer = Math.Max(0, ScaleDpi(KBotDataColumn.HeaderIconPad) - ScaleDpi(KBotDataColumn.HeaderTextPad))
+        If col.HeaderLeftIcon IsNot Nothing Then total += k_sideExtra
+        If col.HeaderRightIcon IsNot Nothing OrElse filtru.Width > 0 Then total += k_sideExtra
         Return total
     End Function
 

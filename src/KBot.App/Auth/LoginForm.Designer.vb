@@ -29,6 +29,7 @@ Partial Class LoginForm
         txtPass = New Controls.KBotTextField()
         chkRememberPassword = New CheckBox()
         btnContinue = New Button()
+        btnToken = New Button()
         lblUnit = New Label()
         cboUnit = New Controls.KBotComboBox()
         btnBack = New Button()
@@ -58,18 +59,20 @@ Partial Class LoginForm
         tlpBody.Controls.Add(txtPass, 0, 7)
         tlpBody.Controls.Add(chkRememberPassword, 0, 8)
         tlpBody.Controls.Add(btnContinue, 0, 9)
-        tlpBody.Controls.Add(lblUnit, 0, 10)
-        tlpBody.Controls.Add(cboUnit, 0, 11)
-        tlpBody.Controls.Add(btnBack, 0, 12)
-        tlpBody.Controls.Add(btnLogin, 1, 12)
-        tlpBody.Controls.Add(ntfError, 0, 13)
+        tlpBody.Controls.Add(btnToken, 0, 10)
+        tlpBody.Controls.Add(lblUnit, 0, 11)
+        tlpBody.Controls.Add(cboUnit, 0, 12)
+        tlpBody.Controls.Add(btnBack, 0, 13)
+        tlpBody.Controls.Add(btnLogin, 1, 13)
+        tlpBody.Controls.Add(ntfError, 0, 14)
         tlpBody.Dock = DockStyle.Fill
         tlpBody.GrowStyle = TableLayoutPanelGrowStyle.FixedSize
         tlpBody.Location = New Point(1, 69)
         tlpBody.Margin = New Padding(4, 5, 4, 5)
         tlpBody.Name = "tlpBody"
         tlpBody.Padding = New Padding(40, 13, 40, 17)
-        tlpBody.RowCount = 15
+        tlpBody.RowCount = 16
+        tlpBody.RowStyles.Add(New RowStyle())
         tlpBody.RowStyles.Add(New RowStyle())
         tlpBody.RowStyles.Add(New RowStyle())
         tlpBody.RowStyles.Add(New RowStyle())
@@ -85,7 +88,7 @@ Partial Class LoginForm
         tlpBody.RowStyles.Add(New RowStyle())
         tlpBody.RowStyles.Add(New RowStyle())
         tlpBody.RowStyles.Add(New RowStyle(SizeType.Percent, 100.0F))
-        tlpBody.Size = New Size(516, 829)
+        tlpBody.Size = New Size(516, 902)
         tlpBody.TabIndex = 0
         tlpBody.Tag = "Card"
         '
@@ -223,16 +226,32 @@ Partial Class LoginForm
         tips.SetToolTipText(btnContinue, "Verifică utilizatorul și parola, apoi trece la alegerea unității.")
         btnContinue.UseVisualStyleBackColor = True
         '
+        ' btnToken
+        '
+        tlpBody.SetColumnSpan(btnToken, 2)
+        btnToken.Dock = DockStyle.Fill
+        btnToken.FlatStyle = FlatStyle.Flat
+        btnToken.Font = New Font("Segoe UI Semibold", 10.0F)
+        btnToken.Location = New Point(44, 541)
+        btnToken.Margin = New Padding(4, 0, 4, 10)
+        btnToken.Name = "btnToken"
+        btnToken.Size = New Size(428, 63)
+        btnToken.TabIndex = 10
+        btnToken.Text = "Intră cu token"
+        tips.SetToolTipHeader(btnToken, "Intră cu token")
+        tips.SetToolTipText(btnToken, "Intră cu certificatul de pe tokenul ANAF, fără utilizator și parolă." & vbLf & "Tokenul se înrolează o dată din Setări ▸ Autentificare.")
+        btnToken.UseVisualStyleBackColor = True
+        '
         ' lblUnit
         '
         lblUnit.AutoSize = True
         tlpBody.SetColumnSpan(lblUnit, 2)
         lblUnit.Dock = DockStyle.Top
-        lblUnit.Location = New Point(44, 551)
+        lblUnit.Location = New Point(44, 624)
         lblUnit.Margin = New Padding(4, 10, 4, 5)
         lblUnit.Name = "lblUnit"
         lblUnit.Size = New Size(428, 22)
-        lblUnit.TabIndex = 10
+        lblUnit.TabIndex = 11
         lblUnit.Text = "Selectați unitatea"
         '
         ' cboUnit
@@ -241,11 +260,11 @@ Partial Class LoginForm
         tlpBody.SetColumnSpan(cboUnit, 2)
         cboUnit.Enabled = False
         cboUnit.Font = New Font("Segoe UI", 10.0F)
-        cboUnit.Location = New Point(44, 583)
+        cboUnit.Location = New Point(44, 656)
         cboUnit.Margin = New Padding(4, 5, 4, 20)
         cboUnit.Name = "cboUnit"
         cboUnit.Size = New Size(428, 42)
-        cboUnit.TabIndex = 11
+        cboUnit.TabIndex = 12
         tips.SetToolTipHeader(cboUnit, "Unitate")
         tips.SetToolTipText(cboUnit, "Unitatea (baza de date) în care vei lucra." & vbLf & "Se poate schimba doar reluând autentificarea.")
         '
@@ -255,11 +274,11 @@ Partial Class LoginForm
         btnBack.Enabled = False
         btnBack.FlatStyle = FlatStyle.Flat
         btnBack.Font = New Font("Segoe UI", 9.0F)
-        btnBack.Location = New Point(44, 645)
+        btnBack.Location = New Point(44, 718)
         btnBack.Margin = New Padding(4, 0, 9, 0)
         btnBack.Name = "btnBack"
         btnBack.Size = New Size(205, 63)
-        btnBack.TabIndex = 12
+        btnBack.TabIndex = 13
         btnBack.Text = "Înapoi"
         tips.SetToolTipHeader(btnBack, "Înapoi")
         tips.SetToolTipText(btnBack, "Revino la utilizator și parolă, fără să te autentifici.")
@@ -271,11 +290,11 @@ Partial Class LoginForm
         btnLogin.Enabled = False
         btnLogin.FlatStyle = FlatStyle.Flat
         btnLogin.Font = New Font("Segoe UI Semibold", 10.0F)
-        btnLogin.Location = New Point(267, 645)
+        btnLogin.Location = New Point(267, 718)
         btnLogin.Margin = New Padding(9, 0, 4, 0)
         btnLogin.Name = "btnLogin"
         btnLogin.Size = New Size(205, 63)
-        btnLogin.TabIndex = 13
+        btnLogin.TabIndex = 14
         btnLogin.Text = "Autentificare"
         tips.SetToolTipHeader(btnLogin, "Autentificare")
         tips.SetToolTipText(btnLogin, "Intră în aplicație cu unitatea aleasă.")
@@ -286,11 +305,11 @@ Partial Class LoginForm
         ntfError.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
         ntfError.BackColor = Color.Transparent
         tlpBody.SetColumnSpan(ntfError, 2)
-        ntfError.Location = New Point(44, 718)
+        ntfError.Location = New Point(44, 791)
         ntfError.Margin = New Padding(4, 10, 4, 5)
         ntfError.Name = "ntfError"
         ntfError.Size = New Size(428, 67)
-        ntfError.TabIndex = 14
+        ntfError.TabIndex = 15
         ntfError.TabStop = False
         ntfError.Visible = False
         '
@@ -314,7 +333,7 @@ Partial Class LoginForm
         '
         AutoScaleDimensions = New SizeF(144.0F, 144.0F)
         AutoScaleMode = AutoScaleMode.Dpi
-        ClientSize = New Size(518, 900)
+        ClientSize = New Size(518, 973)
         Controls.Add(tlpBody)
         Controls.Add(capBar)
         FormBorderStyle = FormBorderStyle.None
@@ -348,6 +367,7 @@ Partial Class LoginForm
     Friend WithEvents txtPass As Global.KBot.Controls.KBotTextField
     Friend WithEvents chkRememberPassword As CheckBox
     Friend WithEvents btnContinue As Button
+    Friend WithEvents btnToken As Button
     Friend WithEvents lblUnit As Label
     Friend WithEvents cboUnit As Global.KBot.Controls.KBotComboBox
     Friend WithEvents btnBack As Button

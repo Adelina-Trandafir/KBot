@@ -325,6 +325,8 @@ Public Class KBotDataView
             ' puține rânduri, deci măsurătoarea veche nu mai e valabilă.
             InvalidateHeaderHeight()
             InvalidateContent()
+            ' Slice DGV0-05: in the designer a percent grid shows computed widths, so a new Width needs a new preview.
+            If UsesPercentWidths() AndAlso KBotDesignTime.IsDesignTime(Me) Then LayoutChanged()
         Catch ex As Exception
             GlobalErrorLog.Write("KBotDataView.OnColumnWidthChanged", ex)
         End Try
@@ -448,7 +450,7 @@ Public Class KBotDataView
 
     ''' <summary>Golește toate rândurile (și selecția).</summary>
     Public Sub ClearRows()
-        If CellTooltipTableProvider IsNot Nothing Then CancelCellTooltip()
+        CancelCellTooltip()
         _rows.Clear()
         _currentRowIndex = -1
         RecomputeDerived()

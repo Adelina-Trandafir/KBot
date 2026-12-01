@@ -48,6 +48,7 @@ Public Class MainForm
         _views("publicare") = viewPublish
         _views("unice") = viewOnce
         _views("sursa") = viewSource
+        _views("triggere") = viewTriggers
         _views("login") = viewLogin
         _views("vercon-reports") = viewVerconReports
         _views("mf-import") = viewMfImport

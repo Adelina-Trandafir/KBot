@@ -30,7 +30,7 @@
        AssemblyVersion: ține-l STABIL. Incrementează doar la o schimbare de interfață care
        rupe compatibilitatea și, când o faci, livrează setul COMPLET, niciodată parțial. -->
   <PropertyGroup>
-    <FileVersion>1.1.5.6</FileVersion>
+    <FileVersion>1.1.5.9</FileVersion>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
   </PropertyGroup>
 
@@ -176,6 +176,90 @@
   <!-- Slice 0086: every partial file of a form / control nests under its main file in Solution
        Explorer (DependentUpon). A new partial «Name.Part.vb» gets its own entry here. -->
   <ItemGroup>
+    <Compile Update="Avacont\Configurari\SablonSalarii\Views\SablonSalariiView.Links.vb">
+      <DependentUpon>SablonSalariiView.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\Configurari\SablonSalarii\Views\SablonSalariiView.Lists.vb">
+      <DependentUpon>SablonSalariiView.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\Configurari\SablonSalarii\Views\SablonSalariiView.Partners.vb">
+      <DependentUpon>SablonSalariiView.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\Configurari\SablonSalarii\Views\SablonSalariiView.Retentions.vb">
+      <DependentUpon>SablonSalariiView.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\Configurari\Sabloane\Views\SabloaneForm.Ribbon.vb">
+      <DependentUpon>SabloaneForm.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\Configurari\SablonOperatii\Views\SablonOperatiiView.Ribbon.vb">
+      <DependentUpon>SablonOperatiiView.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\Configurari\SablonSalarii\Views\SablonSalariiView.Ribbon.vb">
+      <DependentUpon>SablonSalariiView.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\IntroducereDate\Operatii\OperatiiSabloaneForm.Ribbon.vb">
+      <DependentUpon>OperatiiSabloaneForm.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\IntroducereDate\Salarii\Views\SalariiPage.Grids.vb">
+      <DependentUpon>SalariiPage.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\IntroducereDate\Salarii\Views\SalariiPage.Arbore.vb">
+      <DependentUpon>SalariiPage.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\IntroducereDate\Salarii\Views\SalariiPage.Documente.vb">
+      <DependentUpon>SalariiPage.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\IntroducereDate\Salarii\Views\SalariiPage.Operatii.vb">
+      <DependentUpon>SalariiPage.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\IntroducereDate\Salarii\Views\SalariiPage.Calcul.vb">
+      <DependentUpon>SalariiPage.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\IntroducereDate\Salarii\Views\SalariiPage.Salvare.vb">
+      <DependentUpon>SalariiPage.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\IntroducereDate\Salarii\Views\SalariiPage.Ribbon.vb">
+      <DependentUpon>SalariiPage.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\IntroducereDate\Operatii\OperatiiDiversePage.Ribbon.vb">
+      <DependentUpon>OperatiiDiversePage.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\IntroducereDate\Operatii\FacturiPlatiPage.Cont.vb">
+      <DependentUpon>FacturiPlatiPage.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\IntroducereDate\Operatii\FacturiPlatiPage.Ribbon.vb">
+      <DependentUpon>FacturiPlatiPage.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\Configurari\SablonOperatii\Views\SablonOperatiiView.UsedLines.vb">
+      <DependentUpon>SablonOperatiiView.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Auth\LoginForm.Token.vb">
+      <DependentUpon>LoginForm.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Setari\Views\SetariAutentificareView.Token.vb">
+      <DependentUpon>SetariAutentificareView.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Update="KBotForm\KbotForm.Chrome.vb">
       <DependentUpon>KbotForm.vb</DependentUpon>
     </Compile>
@@ -202,6 +286,14 @@
 		  <DependentUpon>AvacontMain.vb</DependentUpon>
 	  </Compile>
       <Compile Update="Avacont\AvacontMain.Navigation.vb">
+        <DependentUpon>AvacontMain.vb</DependentUpon>
+      </Compile>
+      <Compile Update="Avacont\AvacontMain.Modal.vb">
+        <SubType>Code</SubType>
+        <DependentUpon>AvacontMain.vb</DependentUpon>
+      </Compile>
+      <Compile Update="Avacont\AvacontMain.Maximized.vb">
+        <SubType>Code</SubType>
         <DependentUpon>AvacontMain.vb</DependentUpon>
       </Compile>
       <Compile Update="Avacont\AvacontMain.Switcher.vb">
@@ -262,6 +354,46 @@
     </Compile>
     <Compile Update="Avacont\IntroducereDate\Operatii\NotaManualaForm.Designer.vb">
       <DependentUpon>NotaManualaForm.vb</DependentUpon>
+    </Compile>
+    <Compile Update="Views\Comune\Nomenclatoare\ParteneriForm.Beneficiari.vb">
+      <DependentUpon>ParteneriForm.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Views\Comune\Nomenclatoare\ParteneriForm.Views.vb">
+      <DependentUpon>ParteneriForm.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Views\Comune\Nomenclatoare\ParteneriForm.Anaf.vb">
+      <DependentUpon>ParteneriForm.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Views\Comune\Nomenclatoare\ParteneriForm.CodFiscal.vb">
+      <DependentUpon>ParteneriForm.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="EFactura\Views\FacturiCumparare\FacturiCumparareContarePage.Cont.vb">
+      <DependentUpon>FacturiCumparareContarePage.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Views\Comune\Nomenclatoare\ParteneriForm.Coduri.vb">
+      <DependentUpon>ParteneriForm.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Views\Comune\Nomenclatoare\ParteneriForm.Conturi.vb">
+      <DependentUpon>ParteneriForm.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Views\Comune\Nomenclatoare\ParteneriForm.Solduri.vb">
+      <DependentUpon>ParteneriForm.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Views\Comune\Nomenclatoare\ParteneriForm.Tutorial.vb">
+      <DependentUpon>ParteneriForm.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\Nomenclatoare\ClasificatiiForm.Tutorial.vb">
+      <DependentUpon>ClasificatiiForm.vb</DependentUpon>
+      <SubType>Code</SubType>
     </Compile>
     <Compile Update="Avacont\ModificareDate\Operatii\Views\ModificareOperatiiForm.Designer.vb">
       <DependentUpon>ModificareOperatiiForm.vb</DependentUpon>

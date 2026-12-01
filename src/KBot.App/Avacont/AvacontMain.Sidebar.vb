@@ -67,12 +67,14 @@ Partial Public Class AvacontMain
     ''' <summary>
     ''' The panel is hidden only while a macheta (a page, or the list of angajamente) is on screen and the setting says it is behind
     ''' the machete; the macheta then takes the whole width. With none on screen (the opening page) it is shown, and always when
-    ''' the setting is off.
+    ''' the setting is off. A page marked <see cref="IKeepsSidebar"/> keeps the panel beside it whatever the setting says.
     ''' </summary>
     Private Sub ApplySidebarPlacement()
         Try
-            Dim k_onMacheta As Boolean = (_page IsNot Nothing AndAlso Not _page.IsDisposed) OrElse _baseIsShell
-            Dim k_visible As Boolean = Not (AppSettings.Current.SidebarBehindPages AndAlso k_onMacheta)
+            Dim k_onPage As Boolean = _page IsNot Nothing AndAlso Not _page.IsDisposed
+            Dim k_onMacheta As Boolean = k_onPage OrElse _baseIsShell
+            Dim k_keeps As Boolean = k_onPage AndAlso TypeOf _page Is IKeepsSidebar   ' slice AV02-08
+            Dim k_visible As Boolean = Not (AppSettings.Current.SidebarBehindPages AndAlso k_onMacheta AndAlso Not k_keeps)
             ' Behind the machete the fold button has no purpose (the panel shows only when no macheta is on screen): it is not
             ' shown and the panel is unfolded, without touching what the operator saved; with the setting off, the saved fold comes back.
             Dim k_behind As Boolean = AppSettings.Current.SidebarBehindPages

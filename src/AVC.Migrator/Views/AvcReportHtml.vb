@@ -51,6 +51,11 @@ Friend NotInheritable Class AvcReportData
     Public Property RunAt As DateTime?
     Public Property JournalFolder As String = String.Empty
     Public ReadOnly Property Written As New List(Of AvcWritten)()
+
+    ''' <summary>The heading of the outcome section (slice AV19-03: «Pregătire furnizori» reuses the report).</summary>
+    Public Property RunTitle As String = "Rezultatul migrării"
+    ''' <summary>The heading of the blocking findings, without the count.</summary>
+    Public Property BlockingTitle As String = "Blocaje — opresc migrarea"
 End Class
 
 ''' <summary>
@@ -179,7 +184,7 @@ Friend NotInheritable Class AvcReportHtml
 
     Private Shared Sub AppendRun(k_page As StringBuilder, k_data As AvcReportData)
         k_page.AppendLine("<div class=""card"">")
-        k_page.Append("<h2 class=""").Append(k_data.OutcomeClass).AppendLine(""">Rezultatul migrării</h2>")
+        k_page.Append("<h2 class=""").Append(k_data.OutcomeClass).Append(""">").Append(Encode(k_data.RunTitle)).AppendLine("</h2>")
         k_page.Append("<p>").Append(Encode(k_data.Outcome))
         If k_data.RunAt.HasValue Then k_page.Append(" <span class=""hint"">(").Append(k_data.RunAt.Value.ToString("dd.MM.yyyy HH:mm:ss", CultureInfo.InvariantCulture)).Append(")</span>")
         k_page.AppendLine("</p>")
@@ -208,7 +213,7 @@ Friend NotInheritable Class AvcReportHtml
 
     Private Shared Sub AppendFindings(k_page As StringBuilder, k_data As AvcReportData,
                                       k_blocking As List(Of Finding), k_warnings As List(Of Finding), k_info As List(Of Finding))
-        AppendGroup(k_page, "blocking", $"Blocaje — opresc migrarea ({k_blocking.Count})", k_blocking,
+        AppendGroup(k_page, "blocking", $"{k_data.BlockingTitle} ({k_blocking.Count})", k_blocking,
                     If(k_data.WasVerified, "Niciun blocaj.", "Nu s-a făcut încă verificarea pe server."))
         AppendGroup(k_page, "warning", $"Atenționări — de citit înainte ({k_warnings.Count})", k_warnings, "Nicio atenționare.")
         AppendGroup(k_page, "info", $"Informații ({k_info.Count})", k_info, "Nicio informație.")

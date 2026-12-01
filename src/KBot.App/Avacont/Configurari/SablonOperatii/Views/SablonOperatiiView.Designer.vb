@@ -55,7 +55,6 @@ Partial Class SablonOperatiiView
         gridLinii = New KBotDataView()
         tlySubsol = New KBotTableLayoutPanel()
         lblStare = New Label()
-        btnSalveaza = New Button()
         tlyMain.SuspendLayout()
         pnlCard.SuspendLayout()
         tlyBody.SuspendLayout()
@@ -77,7 +76,7 @@ Partial Class SablonOperatiiView
         tlyMain.Name = "tlyMain"
         tlyMain.RowCount = 2
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 93F))
+        tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 45F))
         tlyMain.Size = New Size(1500, 900)
         tlyMain.TabIndex = 0
         ' 
@@ -441,11 +440,9 @@ Partial Class SablonOperatiiView
         ' tlySubsol
         ' 
         tlySubsol.AutoFitToTheme = False
-        tlySubsol.ColumnCount = 2
+        tlySubsol.ColumnCount = 1
         tlySubsol.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlySubsol.ColumnStyles.Add(New ColumnStyle())
         tlySubsol.Controls.Add(lblStare, 0, 0)
-        tlySubsol.Controls.Add(btnSalveaza, 1, 0)
         tlySubsol.Dock = DockStyle.Fill
         tlySubsol.Location = New Point(0, 807)
         tlySubsol.Margin = New Padding(0)
@@ -466,20 +463,6 @@ Partial Class SablonOperatiiView
         lblStare.Size = New Size(1276, 81)
         lblStare.TabIndex = 0
         lblStare.TextAlign = ContentAlignment.MiddleLeft
-        ' 
-        ' btnSalveaza
-        ' 
-        btnSalveaza.Anchor = AnchorStyles.Right
-        btnSalveaza.AutoSize = False
-        btnSalveaza.FlatStyle = FlatStyle.Flat
-        btnSalveaza.Location = New Point(1349, 9)
-        btnSalveaza.Margin = New Padding(0)
-        btnSalveaza.Name = "btnSalveaza"
-        btnSalveaza.Padding = New Padding(3, 9, 3, 9)
-        btnSalveaza.Size = New Size(143, 74)
-        btnSalveaza.TabIndex = 1
-        btnSalveaza.Text = "Salvează"
-        btnSalveaza.UseVisualStyleBackColor = True
         ' 
         ' SablonOperatiiView
         ' 
@@ -518,5 +501,4 @@ Partial Class SablonOperatiiView
     Friend WithEvents gridLinii As KBotDataView
     Friend WithEvents tlySubsol As KBotTableLayoutPanel
     Friend WithEvents lblStare As Label
-    Friend WithEvents btnSalveaza As Button
 End Class

@@ -2,7 +2,7 @@
 
 Owner-drawn tree: nodes with expanders, checkboxes/radios, left+right icons, a rich-text caption, an optional header band with a search bar, an optional footer band, a collapse button with a hover flyout, and a TreeListView mode that turns rows into columns.
 
-`Tree/` — `AdvancedTreeControl.vb` + 23 partials (`.API`, `.Properties`, `.Painting`, `.Overrides`, `.Events`, `.Theming`, `.Header`, `.Footer`, `.Search`, `.ColFilter`, `.ListMode`, `.Keyboard`, `.Drag`, `.Dpi`, `.Paddings`, `.ButtonHover`, `.ButtonTips`, `.DesignerNodes`, `.NodeInspector`, `.TreeItem`, `.Popup`(+`.Table`, `.Branching`)), plus `TreeNodeDefinition` (+ collection), `ColumnDef`, `TreeNodeFlyout`, `TreeImageKeyConverter`, `TooltipTableModel`, `TreeLogger`, `NodeDebugInfo`, `FrmNodeDebug`. `Control` · partial · Toolbox · `IThemedControl`, `IDpiScaledControl` Conventions: [C1..C9](../CONTROLS.md). Status: designer surface **screen-verified 2026-08-08** (slice 0027); the footer + collapse pass (0027-02) is code-green and was never seen on screen. Harness: `AdvancedTreePlaygroundTest`, `AdvancedTreeVisualTest`.
+`Tree/` contains the partial `AdvancedTreeControl`, `TreeNodeDefinition` (+ collection), `ColumnDef`, `TreeNodeFlyout`, `TreeImageKeyConverter`, `TreeLogger`, `NodeDebugInfo` and `FrmNodeDebug`. `Control` · Toolbox · `IThemedControl`, `IDpiScaledControl`. Conventions [C1..C9](../CONTROLS.md). The designer surface was verified on screen on 2026-08-08 (slice 0027). Harnesses include `AdvancedTreePlaygroundTest` and `AdvancedTreeVisualTest`.
 
 Imported from TREEVIEW_VBA with the Access bridge cut (host form, `TrimiteMesajAccess`, the `/frm /acc /idt /log` arguments, the `SET_CHECKBOX||NodeID||State` string API). What is left is the reusable control with native events.
 
@@ -52,8 +52,9 @@ For trees where the position of a row is NOT the operator's choice (a receipt ch
 ## TreeListView mode
 `TreeListView = False` (master switch), `DynamicColumns = True` (columns resolved per node from `TreeItem.ColHeaderText`) or `False` + `ColumnsLevel = -1` (one static band at that level), `ConfigureListMode(columns As IEnumerable(Of ColumnDef))`. `ColumnDef` = `Name`, `Header`, `Width`, `ColType` (`Text|Number|Date|Boolean`), `Align`, `Format`, plus header styling (`HeaderBackColor`, `HeaderForeColor`, `HeaderBold`, `HeaderItalic`, `HeaderUnderline`, `HeaderAlign` with `ColAlign_Inherit`). Column lines: `ColumnSeparatorColor/Width`, `ColumnHeaderSeparatorColor/Width`.
 
-## Node tooltips (legacy, separate from `KBotToolTip`)
-`TooltipShow = True`, `TooltipDelayMs = 600`, `TooltipBackColor` / `TooltipForeColor` (also `TT_BackColor` / `TT_ForeColor`), `TooltipShowOnlyOnLeftIcon`, `TooltipShowOnlyOnRightIcon`, `TooltipPopupHandle`, `TooltipTableModel` (the table layout). The header/footer BUTTONS use `ButtonTooltip: KBotToolTip` instead (C8), with `HeaderSearchIconTooltip`, `HeaderRightIconTooltip`, `FooterLeftIconTooltip`, `FooterRightIconTooltip`.
+## Tooltips
+
+`KBotToolTip` renders text and XML tables from `TreeItem.Tooltip`. The tree owns hover tracking and exposes `TooltipShow = True`, `TooltipDelayMs = 600`, `AutoHideTooltipMs`, `TooltipBackColor` / `TooltipForeColor` (also `TT_BackColor` / `TT_ForeColor`), `TooltipShowOnlyOnLeftIcon`, `TooltipShowOnlyOnRightIcon` and `TooltipPopupHandle`. The header and footer buttons use `ButtonTooltip` with `HeaderSearchIconTooltip`, `HeaderRightIconTooltip`, `FooterLeftIconTooltip` and `FooterRightIconTooltip` (C8).
 
 ## Other
 - Drag: `DragEnabled = False`, `DragHighlightColor`, `DragForbiddenColor`, `DraggedItem`. **The control moves nothing by itself** — it raises the three events and the host does the restructuring.
@@ -68,7 +69,6 @@ For trees where the position of a row is NOT the operator's choice (a receipt ch
 - The side the collapse button sits on belongs to it: that end icon is **neither drawn nor clickable** (`FooterCollapseButtonPosition = Left` hides `FooterLeftIcon`).
 - With `HostOwnsWidth` (a docked/anchored host) the control does **not** write `Width` — it flips state and raises `CollapsedChanged`, and the host moves the splitter. Writing `Width` against a docking parent only flickers. `MainForm.tree_CollapsedChanged` also has to drop `Panel1MinSize` for the duration: a min size set for dragging vetoes the programmatic collapse too.
 - The TreeListView column band is hover-blind on purpose (`ReservedRightIconWidth`) — a whole-control geometry must not re-lay out under the cursor.
-- Node tooltips use the legacy in-control popup, not `KBotToolTip`. Only the band buttons were migrated.
 - Vertical scrolling only for the node area; no virtualization — every visible node is walked on paint.
 - No built-in sorting (the header sort buttons are still a placeholder `MsgBox` at the host level), no in-place node editing, no node reordering by the control.
 - Multi-select (0061) is **one root deep and one tree wide**: no group across two roots, no group carried between two trees, and no rubber-band selection. The drop preview does not scroll the tree to show a ghost that fell outside the viewport.

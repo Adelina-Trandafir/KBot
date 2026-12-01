@@ -144,22 +144,17 @@ Public Module KBotRichText
 
     ' „#RRGGBB", „RRGGBB" sau un nume cunoscut de .NET. Ce nu se înțelege NU aruncă: o culoare
     ' scrisă greșit într-un tooltip nu are voie să oprească formularul care-l arată.
-    Private Function ParseColor(value As String, fallback As Color) As Color
+    Friend Function ParseColor(p_value As String, p_fallback As Color) As Color
         Try
-            Dim v As String = If(value, String.Empty).Trim()
-            If v.Length = 0 Then Return fallback
+            Dim v As String = If(p_value, String.Empty).Trim()
+            If v.Length = 0 Then Return p_fallback
             If Not v.StartsWith("#", StringComparison.Ordinal) AndAlso
                Regex.IsMatch(v, "^[0-9A-Fa-f]{6}$") Then v = "#" & v
-            If v.StartsWith("#", StringComparison.Ordinal) Then
-                If v.Length <> 7 Then Return fallback
-                Return Color.FromArgb(Convert.ToInt32(v.Substring(1, 2), 16),
-                                      Convert.ToInt32(v.Substring(3, 2), 16),
-                                      Convert.ToInt32(v.Substring(5, 2), 16))
-            End If
+            If v.StartsWith("#", StringComparison.Ordinal) Then Return ColorTranslator.FromHtml(v)
             Dim named As Color = Color.FromName(v)
-            Return If(named.IsKnownColor, named, fallback)
+            Return If(named.IsKnownColor, named, p_fallback)
         Catch
-            Return fallback
+            Return p_fallback
         End Try
     End Function
 

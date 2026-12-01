@@ -87,7 +87,24 @@ Partial Public Class ApiClient
         Public Property anterior As List(Of FpFacturaWire)
         Public Property plati As List(Of FpPlataWire)
         Public Property numarop As Integer
-        Public Property contiban As String
+        Public Property idcont As Integer?
+        Public Property conturi As List(Of FpContWire)
+        Public Property codurile As List(Of FpCodWire)
+        Public Property coduri As FpCodWire
+    End Class
+
+    ' Slice AV19-01.
+    Private NotInheritable Class FpContWire
+        Public Property idcont As Integer
+        Public Property iban As String
+        Public Property banca As String
+    End Class
+
+    Private NotInheritable Class FpCodWire
+        Public Property idlegind As Integer
+        Public Property codang As String
+        Public Property codind As String
+        Public Property iban As String
     End Class
 
     Private NotInheritable Class OpLinieRequest
@@ -142,6 +159,8 @@ Partial Public Class ApiClient
         Public Property idnota As Integer?
         Public Property nota_noua As Boolean?
         Public Property protectie As Boolean
+        Public Property idlegind As Integer?
+        Public Property idcont As Integer?
         Public Property confirmari_receptie As List(Of Integer)
         Public Property confirmari As List(Of String)
         Public Property idsubunitate As Integer
@@ -297,7 +316,14 @@ Partial Public Class ApiClient
             If k_payload Is Nothing Then Return New FacturiPartener()
             Return New FacturiPartener() With {
                 .Curent = MapFpFacturi(k_payload.curent), .Anterior = MapFpFacturi(k_payload.anterior), .NumarOP = k_payload.numarop,
-                .ContIban = If(k_payload.contiban, String.Empty),
+                .IdCont = k_payload.idcont, .IdLegInd = k_payload.coduri?.idlegind,
+                .Conturi = If(k_payload.conturi, New List(Of FpContWire)()).Select(
+                    Function(k_c) New PlataCont() With {
+                        .IdCont = k_c.idcont, .Iban = If(k_c.iban, String.Empty), .Banca = If(k_c.banca, String.Empty)}).ToList(),
+                .Coduri = If(k_payload.codurile, New List(Of FpCodWire)()).Select(
+                    Function(k_c) New PlataCodAngajament() With {
+                        .IdLegInd = k_c.idlegind, .CodAng = If(k_c.codang, String.Empty), .CodInd = If(k_c.codind, String.Empty),
+                        .Iban = If(k_c.iban, String.Empty)}).ToList(),
                 .Plati = If(k_payload.plati, New List(Of FpPlataWire)()).Select(
                     Function(k_p) New PlataOrdin() With {
                         .IdOP = k_p.idop, .NrOP = k_p.nrop, .DataOP = OpDate(k_p.dataop), .Valoare = k_p.valoare, .Explicatie = If(k_p.explicatie, String.Empty),
@@ -320,6 +346,7 @@ Partial Public Class ApiClient
                 .idsablonp = If(k_cerere.IdSablonP > 0, CType(k_cerere.IdSablonP, Integer?), Nothing),
                 .numarnc = k_cerere.NumarNC, .idnota = k_cerere.IdNota, .nota_noua = k_cerere.NotaNoua,
                 .protectie = k_cerere.Protectie, .confirmari_receptie = k_cerere.ConfirmariReceptie, .confirmari = k_cerere.Confirmari,
+                .idlegind = k_cerere.IdLegInd, .idcont = k_cerere.IdCont,
                 .dataop = k_cerere.DataOP.ToString(OpIso, CultureInfo.InvariantCulture), .explicatieop = k_cerere.ExplicatieOP,
                 .noi = k_cerere.Noi.Select(Function(k_f) New FpNouaRequest() With {
                     .numar = k_f.Numar, .data = k_f.Data.ToString(OpIso, CultureInfo.InvariantCulture), .suma = k_f.Suma, .fel = k_f.Fel,

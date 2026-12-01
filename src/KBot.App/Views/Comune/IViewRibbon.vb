@@ -15,6 +15,7 @@ End Enum
 ''' slice 0114-15). The buttons themselves are made in the designer of <c>AvacontMain</c> with their keys; the view only says which
 ''' of them it wants now and what each one does. The window shows or hides the buttons while the view is on screen and sets the
 ''' group's caption. A view that has no ribbon buttons does not implement this.
+''' Slice 0113-02: a modal window (<c>KBotModalForm</c>) implements it the same way; its buttons are in the group while it is open.
 ''' </summary>
 Public Interface IViewRibbon
 

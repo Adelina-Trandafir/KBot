@@ -32,17 +32,23 @@ Partial Class OnceQueryView
         btnView = New KBotButton()
         btnRun = New KBotButton()
         btnStatus = New KBotButton()
-        tlyMid = New KBotTableLayoutPanel()
+        splitMain = New SplitContainer()
         txtSql = New KBotSqlBox()
-        tlyBottom = New KBotTableLayoutPanel()
+        splitBottom = New SplitContainer()
         logBox = New KBotLogBox()
         gridHist = New AdminDataView()
         lblState = New Label()
         CType(gridHist, ComponentModel.ISupportInitialize).BeginInit()
         tlyMain.SuspendLayout()
         tlyBar.SuspendLayout()
-        tlyMid.SuspendLayout()
-        tlyBottom.SuspendLayout()
+        CType(splitMain, ComponentModel.ISupportInitialize).BeginInit()
+        splitMain.Panel1.SuspendLayout()
+        splitMain.Panel2.SuspendLayout()
+        splitMain.SuspendLayout()
+        CType(splitBottom, ComponentModel.ISupportInitialize).BeginInit()
+        splitBottom.Panel1.SuspendLayout()
+        splitBottom.Panel2.SuspendLayout()
+        splitBottom.SuspendLayout()
         SuspendLayout()
         '
         ' tlyMain
@@ -51,18 +57,16 @@ Partial Class OnceQueryView
         tlyMain.ColumnCount = 1
         tlyMain.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlyMain.Controls.Add(tlyBar, 0, 0)
-        tlyMain.Controls.Add(tlyMid, 0, 1)
-        tlyMain.Controls.Add(tlyBottom, 0, 2)
-        tlyMain.Controls.Add(lblState, 0, 3)
+        tlyMain.Controls.Add(splitMain, 0, 1)
+        tlyMain.Controls.Add(lblState, 0, 2)
         tlyMain.Dock = DockStyle.Fill
         tlyMain.Location = New Point(0, 0)
         tlyMain.Margin = New Padding(0)
         tlyMain.Name = "tlyMain"
         tlyMain.Padding = New Padding(8)
-        tlyMain.RowCount = 4
+        tlyMain.RowCount = 3
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 44F))
-        tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 40F))
-        tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 60F))
+        tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 28F))
         tlyMain.Size = New Size(900, 560)
         tlyMain.TabIndex = 0
@@ -154,27 +158,28 @@ Partial Class OnceQueryView
         tips.SetToolTipHeader(btnStatus, "Istoric")
         tips.SetToolTipText(btnStatus, "Citește din nou de pe server lista interogărilor unice rulate (din registrul Interogari_Unice).")
         '
-        ' tlyMid
+        ' splitMain: the query text on top, the strip with the log and the history under it (moved with the mouse)
         '
-        tlyMid.AutoFitToTheme = False
-        tlyMid.ColumnCount = 1
-        tlyMid.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyMid.Controls.Add(txtSql, 0, 0)
-        tlyMid.Dock = DockStyle.Fill
-        tlyMid.Location = New Point(0, 0)
-        tlyMid.Margin = New Padding(0)
-        tlyMid.Name = "tlyMid"
-        tlyMid.RowCount = 1
-        tlyMid.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyMid.Size = New Size(900, 560)
-        tlyMid.TabIndex = 9
+        splitMain.Dock = DockStyle.Fill
+        splitMain.Location = New Point(0, 0)
+        splitMain.Margin = New Padding(0)
+        splitMain.Name = "splitMain"
+        splitMain.Orientation = Orientation.Horizontal
+        splitMain.Panel1.Controls.Add(txtSql)
+        splitMain.Panel1MinSize = 80
+        splitMain.Panel2.Controls.Add(splitBottom)
+        splitMain.Panel2MinSize = 80
+        splitMain.Size = New Size(884, 460)
+        splitMain.SplitterDistance = 180
+        splitMain.SplitterWidth = 6
+        splitMain.TabIndex = 9
         '
         ' txtSql
         '
         txtSql.AcceptsTab = True
         txtSql.Dock = DockStyle.Fill
         txtSql.Location = New Point(0, 0)
-        txtSql.Margin = New Padding(0, 0, 0, 6)
+        txtSql.Margin = New Padding(0)
         txtSql.MaxLength = 100000
         txtSql.Name = "txtSql"
         txtSql.Size = New Size(600, 200)
@@ -183,28 +188,26 @@ Partial Class OnceQueryView
         tips.SetToolTipHeader(txtSql, "Textul interogării")
         tips.SetToolTipText(txtSql, "Instrucțiuni separate prin ;. Numele de tabele NU se calificează: fiecare bază rulează pe ea însăși." & vbLf & "DELIMITER, DROP DATABASE și DROP SCHEMA sunt refuzate. Cel mult 100.000 de octeți (peste 30.000 se urcă ca fișier pe server)." & vbLf & "Scrieți-o ca să nu strice dacă rulează de două ori (IF EXISTS, WHERE pe ce rămâne de reparat).")
         '
-        ' tlyBottom
+        ' splitBottom: log | history of the unique queries (moved with the mouse)
         '
-        tlyBottom.AutoFitToTheme = False
-        tlyBottom.ColumnCount = 2
-        tlyBottom.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 42F))
-        tlyBottom.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 58F))
-        tlyBottom.Controls.Add(logBox, 0, 0)
-        tlyBottom.Controls.Add(gridHist, 1, 0)
-        tlyBottom.Dock = DockStyle.Fill
-        tlyBottom.Location = New Point(0, 0)
-        tlyBottom.Margin = New Padding(0)
-        tlyBottom.Name = "tlyBottom"
-        tlyBottom.RowCount = 1
-        tlyBottom.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyBottom.Size = New Size(900, 560)
-        tlyBottom.TabIndex = 12
+        splitBottom.Dock = DockStyle.Fill
+        splitBottom.Location = New Point(0, 0)
+        splitBottom.Margin = New Padding(0)
+        splitBottom.Name = "splitBottom"
+        splitBottom.Panel1.Controls.Add(logBox)
+        splitBottom.Panel1MinSize = 120
+        splitBottom.Panel2.Controls.Add(gridHist)
+        splitBottom.Panel2MinSize = 120
+        splitBottom.Size = New Size(884, 270)
+        splitBottom.SplitterDistance = 370
+        splitBottom.SplitterWidth = 6
+        splitBottom.TabIndex = 12
         '
         ' logBox
         '
         logBox.Dock = DockStyle.Fill
         logBox.Location = New Point(0, 0)
-        logBox.Margin = New Padding(0, 0, 0, 6)
+        logBox.Margin = New Padding(0)
         logBox.Name = "logBox"
         logBox.Size = New Size(884, 150)
         logBox.TabIndex = 13
@@ -311,8 +314,14 @@ Partial Class OnceQueryView
         CType(gridHist, ComponentModel.ISupportInitialize).EndInit()
         tlyMain.ResumeLayout(False)
         tlyBar.ResumeLayout(False)
-        tlyMid.ResumeLayout(False)
-        tlyBottom.ResumeLayout(False)
+        splitMain.Panel1.ResumeLayout(False)
+        splitMain.Panel2.ResumeLayout(False)
+        CType(splitMain, ComponentModel.ISupportInitialize).EndInit()
+        splitMain.ResumeLayout(False)
+        splitBottom.Panel1.ResumeLayout(False)
+        splitBottom.Panel2.ResumeLayout(False)
+        CType(splitBottom, ComponentModel.ISupportInitialize).EndInit()
+        splitBottom.ResumeLayout(False)
         ResumeLayout(False)
     End Sub
 
@@ -324,9 +333,9 @@ Partial Class OnceQueryView
     Friend WithEvents btnView As KBotButton
     Friend WithEvents btnRun As KBotButton
     Friend WithEvents btnStatus As KBotButton
-    Friend WithEvents tlyMid As KBotTableLayoutPanel
+    Friend WithEvents splitMain As SplitContainer
     Friend WithEvents txtSql As KBotSqlBox
-    Friend WithEvents tlyBottom As KBotTableLayoutPanel
+    Friend WithEvents splitBottom As SplitContainer
     Friend WithEvents logBox As KBotLogBox
     Friend WithEvents gridHist As AdminDataView
     Friend WithEvents lblState As Label
