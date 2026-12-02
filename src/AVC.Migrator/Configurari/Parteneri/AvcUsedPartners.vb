@@ -1,7 +1,6 @@
 Imports System.Data.OleDb
 Imports System.Globalization
 Imports KBot.Common
-Imports KBot.Migrator
 
 ''' <summary>
 ''' Slice AV19-04: the partner codes the Access files of the ticked units USE (plan <c>PLAN_FURNIZORI.md</c> §6.2). Only these enter
@@ -74,9 +73,31 @@ Friend NotInheritable Class AvcUsedPartners
         Return If(IsScholar(k_idUnitate, k_code), AvcBurseStep.ScholarType, k_accessType)
     End Function
 
+    Friend Sub VisitReadState(p_state As AvcReadState)
+        Dim used = _used
+        Dim scholars = _scholarKeys
+        Dim missing = MissingTables
+        p_state.Value("folosiți", used)
+        p_state.Value("burse", scholars)
+        p_state.Value("tabele-lipsă", missing)
+        If p_state.IsLoading Then
+            _used.UnionWith(used)
+            _scholarKeys.AddRange(scholars)
+            _scholars.UnionWith(scholars.Select(Function(p_item) KeyOf(p_item.Unit, p_item.Code)))
+            MissingTables.AddRange(missing)
+        End If
+    End Sub
+
+    Friend Shared Function LoadReadState(p_state As AvcReadState) As AvcUsedPartners
+        Dim used As New AvcUsedPartners()
+        used.VisitReadState(p_state)
+        Return used
+    End Function
+
     ''' <summary>The used codes of the ticked units, read once per reading of the files. Access I/O: logs and rethrows.</summary>
     Public Shared Function [Of](k_context As AvcContext) As AvcUsedPartners
         If k_context.Used IsNot Nothing Then Return k_context.Used
+        If k_context.IsRestoredRead Then Throw New InvalidOperationException("Citirea salvată nu conține codurile partenerilor folosiți. Citiți din nou unitățile.")
         Try
             Dim k_result As New AvcUsedPartners()
             For Each k_unit In k_context.Units

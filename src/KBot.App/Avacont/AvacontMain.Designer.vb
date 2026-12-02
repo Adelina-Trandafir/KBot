@@ -107,6 +107,7 @@ Partial Class AvacontMain
         Dim btnOperatiiStatRedenumeste As New Controls.KBotRibbonButton()
         Dim btnOperatiiStatSterge As New Controls.KBotRibbonButton()
         Dim btnOperatiiDocAdauga As New Controls.KBotRibbonButton()
+        Dim btnOperatiiBurseImporta As New Controls.KBotRibbonButton()
         Dim btnOperatiiOpModifica As New Controls.KBotRibbonButton()
         Dim btnOperatiiOpSterge As New Controls.KBotRibbonButton()
         Dim btnOperatiiDocSterge As New Controls.KBotRibbonButton()
@@ -574,6 +575,13 @@ Partial Class AvacontMain
         btnOperatiiDocSterge.ToolTipText = "Șterge documentul de pe ecran, cu operațiile lui."
         btnOperatiiDocSterge.Visible = False
         ribbon.RightGroup.Buttons.Add(btnOperatiiDocSterge)
+        btnOperatiiBurseImporta.Image = My.Resources.Resources.folder_open
+        btnOperatiiBurseImporta.Key = "operatii_burse_importa"
+        btnOperatiiBurseImporta.Text = "Importă Excel"
+        btnOperatiiBurseImporta.ToolTipHeader = "Importă burse din Excel"
+        btnOperatiiBurseImporta.ToolTipText = "Alegeți un fișier Excel cu burse, câte o foaie pe bancă. Dacă un singur rând are CNP, IBAN sau sumă greșită, nu se importă nimic."
+        btnOperatiiBurseImporta.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnOperatiiBurseImporta)
         ribbon.SelectedTabIndex = 2
         ribbon.Size = New Size(1920, 184)
         ribbon.TabIndex = 1

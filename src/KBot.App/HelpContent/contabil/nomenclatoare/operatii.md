@@ -4,10 +4,10 @@ title: Operații contabile - operații diverse, facturi și plăți, salarii
 part: contabil
 order: 46
 parent: contabil.nomenclatoare
-screens: OperatiiSabloaneForm, OperatiiDiversePage, FacturiPlatiPage, SalariiPage, SalariiStatNouForm, SalariiDocumentForm
-keywords: operații diverse, facturi, plăți, ordin de plată, OP, factură nouă, notă contabilă, introducere operații, OP9, OPuri, salarii, stat de salarii, ștat, ANG, VA, PC, PN, rețineri, plată card, numerar, arbore state, stat nou, redenumire stat, ștergere stat, document de salarii, document nou, modifică document, șterge document
+screens: OperatiiSabloaneForm, OperatiiDiversePage, FacturiPlatiPage, SalariiPage, SalariiStatNouForm, SalariiDocumentForm, BursePage, BurseImportForm
+keywords: operații diverse, facturi, plăți, ordin de plată, OP, factură nouă, notă contabilă, introducere operații, OP9, OPuri, salarii, stat de salarii, ștat, ANG, VA, PC, PN, rețineri, plată card, numerar, arbore state, stat nou, redenumire stat, ștergere stat, document de salarii, document nou, modifică document, șterge document, burse, bursa, import Excel, beneficiari burse, elevi, titular cont
 ---
-<!-- slice: AV02-03, AV02-04, 0000-176, AV02-05, 0000-177, 0000-178, AV02-06, 0000-180, AV02-09, 0000-191, AV03-04, 0000-195, AV03-12, 0000-196, AV03-06, 0000-197 -->
+<!-- slice: AV02-03, AV02-04, 0000-176, AV02-05, 0000-177, 0000-178, AV02-06, 0000-180, AV02-09, 0000-191, AV03-04, 0000-195, AV03-12, 0000-196, AV03-06, 0000-197, AV20-08 -->
 Din ribbon, fila **Introducere date › Introducere Date › Operații** se deschide fereastra **«Operații contabile»**, în care înregistrezi operațiile contabile pornind de la șabloane.
 Ca și **«Șabloane»**, se deschide peste fereastra principală și lucrează în **anul** ales în bara de titlu în clipa deschiderii.
 Partenerul se alege dintr-o listă în care poți și **scrie** ca să o restrângi. În bara de titlu a ferestrei apare **«Sursă/Sector»**, fără «Toate»: aici lucrezi pe **o singură sursă** odată, ca să nu vezi aceiași parteneri de mai multe ori. Fereastra se deschide pe sursa aleasă în fereastra principală, iar dacă acolo e «Toate», pe **02A**. Când alegi altă sursă, paginile se citesc din nou pentru ea (și te întreabă dacă salvezi ce ai lăsat necompletat); subunitatea este cea a sursei alese.
@@ -176,3 +176,27 @@ Aceeași casetă, cu datele documentului. Operațiile lui vin **bifate**, cu sum
 - Dacă documentul rămâne fără nicio operație, folosește «Șterge document».
 
 Modificarea este **refuzată în întregime** când documentul este într-o lună închisă sau când o operație atinsă este plătită ori are ordonanțare (la o schimbare a datelor de sus sunt atinse toate). Se pot modifica documentele din anul de lucru.
+
+## Burse
+<!-- slice: AV20-08 -->
+
+Pagina **«Burse»** (a patra din bara verticală) arată bursele pe luni și pe bănci. Deocamdată **doar le citești și le imporți**; operațiile contabile ale burselor se înregistrează într-un pas următor.
+
+- **Luni** (stânga sus): lunile anului de lucru, cu numărul de burse, câte au operații contabile și totalul. Implicit se deschide ultima lună; un clic pe altă lună o deschide.
+- **Băncile lunii** (stânga jos): fiecare bancă cu burse în luna aleasă, cu câte burse și ce sumă **nu au încă operații**.
+- **Beneficiari** (dreapta): rândurile băncii alese — titular, copil, CNP, IBAN și suma —, cu totalul jos.
+
+### Importul din Excel
+Butonul **«Importă Excel»** din ribbonul ferestrei principale (în dreapta, lângă «Închide») deschide fereastra de import.
+
+1. Scrii **luna** (două cifre) și **anul** (patru cifre) ale burselor din fișier.
+2. Alegi fișierul **.xlsx**. Fiecare **foaie** este o **bancă**; foile ascunse nu apar.
+3. Prima linie a fiecărei foi trebuie să aibă coloanele: **Nr. Crt., Nume si prenume copil, Clasa, Tip bursa, Cont IBAN, Nume si prenume titular cont, CNP Titular, Suma** (în orice ordine). O foaie căreia îi lipsește o coloană nu se poate importa; fereastra spune care.
+4. Bifezi foile de importat. **«Convenție»** înseamnă un singur ordin de plată, pe contul băncii, nu câte unul pe beneficiar. Coloana **«Total»** este suma foii: compar-o cu totalul din fișier.
+5. **«Importă»**.
+
+Se citesc rândurile care au **nume de copil sau de titular**; rândul de total al fișierului nu are niciunul și se sare, la fel rândurile cu suma zero. Numele rămân cum sunt scrise în fișier.
+
+**Importul se face în întregime sau deloc.** Dacă **un singur rând** are CNP-ul invalid, IBAN-ul greșit (un IBAN românesc are 24 de caractere; spațiile din el se ignoră) sau suma care nu e număr cu cel mult două zecimale, **nu se importă nimic** și un mesaj spune clar «IMPORTUL NU S-A FĂCUT», cu foaia, rândul, coloana și motivul fiecărei greșeli. Corectezi fișierul și îl imporți din nou.
+
+Același fișier importat a doua oară **nu adaugă din nou** rândurile care sunt deja în lună (se recunosc după CNP, nume copil, IBAN, sumă și tipul bursei); la sfârșit mesajul spune câte burse noi au intrat și câte erau deja.

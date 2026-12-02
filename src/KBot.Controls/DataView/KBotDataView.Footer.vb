@@ -92,6 +92,7 @@ Partial Class KBotDataView
 
     ' The column may leave some rows out of its aggregate (AggregateRowFilter).
     Private Shared Function CountsInAggregate(col As KBotDataColumn, k_row As KBotDataRow) As Boolean
+        If k_row Is Nothing OrElse k_row.IsDraft Then Return False
         Return col.AggregateRowFilter Is Nothing OrElse col.AggregateRowFilter.Invoke(k_row)
     End Function
 

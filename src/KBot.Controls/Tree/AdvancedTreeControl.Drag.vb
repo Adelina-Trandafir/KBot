@@ -21,12 +21,8 @@ Imports System.Windows.Forms
 ''' <c>MouseUp</c> nu mai ajunge la control după o tragere, deci <c>ClickDelayTimer</c> nu mai
 ''' pornește și aruncarea nu se mai citește ȘI ca un clic.</para>
 '''
-''' <para><b>Nimic nu se mișcă singur.</b> Controlul NU mută nodul: ridică
-''' <see cref="NodeDropped"/> și atât. Arborele de asociere e o proiecție a datelor de pe server —
-''' dacă frunza s-ar muta local, ecranul ar arăta o legătură pe care nimeni nu a scris-o încă.</para>
-'''
-''' <para><b>Implicit e stins.</b> <see cref="DragEnabled"/> = False, deci cele nouă vederi care
-''' folosesc deja arborele nu capătă un comportament nou fără să-l ceară.</para>
+''' <para><see cref="DragEnabled"/> transmite aruncarea către gazdă prin <see cref="NodeDropped"/>.
+''' <see cref="RepositionByDND"/> permite mutarea directă în același arbore. Ambele opțiuni sunt oprite implicit.</para>
 ''' </summary>
 Partial Public Class AdvancedTreeControl
 
@@ -52,8 +48,10 @@ Partial Public Class AdvancedTreeControl
     ''' să citească la fel și acum.</para>
     ''' </summary>
     Private Shared _draggedGroup As List(Of TreeItem) = Nothing
+    Private Shared _dragOwner As AdvancedTreeControl = Nothing
     Private _dropTarget As TreeItem = Nothing
     Private _dropAllowed As Boolean = False
+    Private _dropPlacement As TreeRepositionPlacement
     Private _dropMotiv As String = String.Empty
 
     ' Ce țintă e „în etichetă" acum. Fără el, fiecare pixel de mișcare peste același rând ar
@@ -70,7 +68,7 @@ Partial Public Class AdvancedTreeControl
 
     Private _dragEnabled As Boolean = False
     <Category("K-BOT: DND")>
-    <Description("Permite tragerea unui nod peste altul. Controlul nu mută nimic singur — doar ridică evenimentele.")>
+    <Description("Permite tragerea gestionată de formular prin evenimentele de aruncare.")>
     <DefaultValue(False)>
     Public Property DragEnabled As Boolean
         Get
@@ -79,13 +77,18 @@ Partial Public Class AdvancedTreeControl
         Set(value As Boolean)
             If _dragEnabled = value Then Return
             _dragEnabled = value
-            ' AllowDrop e ce face controlul să primească DragOver/DragDrop. Se pune aici, nu în
-            ' constructor: un arbore care nu trage nu are de ce să fie țintă de aruncare pentru
-            ' altcineva (un fișier tras din Explorer, de pildă).
-            If Not KBotDesignTime.IsDesignTime(Me) Then Me.AllowDrop = value
+            UpdateDragDropRegistration()
             If Not value Then CancelDrag()
         End Set
     End Property
+
+    Private Sub UpdateDragDropRegistration()
+        If Not KBotDesignTime.IsDesignTime(Me) Then AllowDrop = _dragEnabled OrElse _repositionByDND
+    End Sub
+
+    Private Function CanReceiveHostDrag() As Boolean
+        Return _dragEnabled AndAlso (_dragOwner Is Nothing OrElse _dragOwner._dragEnabled)
+    End Function
 
     ''' <summary>
     ''' Culoarea chenarului de pe rândul peste care se poate arunca.
@@ -167,8 +170,8 @@ Partial Public Class AdvancedTreeControl
     Public Event NodeDragOver(sender As Object, e As TreeDragOverEventArgs)
 
     ''' <summary>
-    ''' Nodul a fost aruncat pe o țintă care a răspuns «da». Controlul NU mută nimic — gazda
-    ''' decide ce înseamnă mutarea și reîncarcă arborele când datele s-au schimbat.
+    ''' Nodul a fost aruncat pe o țintă care a răspuns «da». Pentru această aruncare,
+    ''' gazda decide ce înseamnă mutarea și reîncarcă arborele când datele s-au schimbat.
     ''' </summary>
     Public Event NodeDropped(sender As Object, e As TreeDropEventArgs)
 
@@ -191,7 +194,7 @@ Partial Public Class AdvancedTreeControl
 
     ''' <summary>Reține de unde s-ar putea porni o tragere. Nu pornește nimic încă.</summary>
     Friend Sub ArmDrag(it As TreeItem, p As Point, buton As MouseButtons)
-        If Not _dragEnabled OrElse buton <> MouseButtons.Left Then
+        If Not (_dragEnabled OrElse _repositionByDND) OrElse buton <> MouseButtons.Left Then
             _dragCandidate = Nothing
             Return
         End If
@@ -204,7 +207,7 @@ Partial Public Class AdvancedTreeControl
     ''' restul lui <c>OnMouseMove</c> nu mai are ce căuta: bucla modală s-a terminat abia acum).
     ''' </summary>
     Friend Function MaybeBeginDrag(p As Point, buton As MouseButtons) As Boolean
-        If Not _dragEnabled Then Return False
+        If Not (_dragEnabled OrElse _repositionByDND) Then Return False
         If _dragCandidate Is Nothing Then Return False
         If (buton And MouseButtons.Left) <> MouseButtons.Left Then
             _dragCandidate = Nothing
@@ -217,6 +220,7 @@ Partial Public Class AdvancedTreeControl
 
         Dim it As TreeItem = _dragCandidate
         _dragCandidate = Nothing
+        If _repositionByDND AndAlso (it.IsLoader OrElse it.IsDropGhost) Then Return False
 
         ' Apăsarea a devenit tragere, deci strângerea grupului la un rând NU se mai face: exact
         ' asta e gestul prin care se trag mai multe deodată (vezi .MultiSelect).
@@ -240,11 +244,13 @@ Partial Public Class AdvancedTreeControl
         _dropAllowed = False
         _dropMotiv = String.Empty
         _draggedGroup = grup
+        _dragOwner = Me
         Try
             ' Bucla modală a sistemului. Se întoarce abia la aruncare, la ESC sau la pierderea
             ' ferestrei — toate trei ies pe același drum, prin CancelDrag de mai jos.
             Me.DoDragDrop(it, DragDropEffects.Move)
         Finally
+            _dragOwner = Nothing
             _draggedGroup = Nothing
             CancelDrag()
         End Try
@@ -261,6 +267,7 @@ Partial Public Class AdvancedTreeControl
         _dragCandidate = Nothing
         _dropTarget = Nothing
         _dropAllowed = False
+        _dropPlacement = TreeRepositionPlacement.Child
         _dropMotiv = String.Empty
         _dropTipTinta = Nothing
         _butonTooltip?.HideNow()
@@ -332,48 +339,55 @@ Partial Public Class AdvancedTreeControl
         Return False
     End Function
 
-    Protected Overrides Sub OnDragOver(drgevent As DragEventArgs)
+    Protected Overrides Sub OnDragOver(p_drgevent As DragEventArgs)
         Try
-            MyBase.OnDragOver(drgevent)
-            drgevent.Effect = DragDropEffects.None
-            If Not _dragEnabled Then Return
+            MyBase.OnDragOver(p_drgevent)
+            p_drgevent.Effect = DragDropEffects.None
+            Dim reposition As Boolean = _repositionByDND AndAlso _dragOwner Is Me
+            If Not reposition AndAlso Not CanReceiveHostDrag() Then Return
+            If reposition AndAlso (_dragSource Is Nothing OrElse ItemDinDate(p_drgevent.Data) IsNot _dragSource) Then Return
 
-            Dim surse As List(Of TreeItem) = ItemsDinDate(drgevent.Data)
+            Dim surse As List(Of TreeItem) = If(reposition, New List(Of TreeItem)(_draggedGroup), ItemsDinDate(p_drgevent.Data))
             If surse.Count = 0 Then
                 ' Nu e un nod de-al nostru: poate un rând dintr-o grilă (slice 0008-02).
-                RaspundeLaTragereExterna(drgevent)
+                RaspundeLaTragereExterna(p_drgevent)
                 Return
             End If
-            Dim sursa As TreeItem = surse(0)
+            Dim sursa As TreeItem = If(reposition AndAlso surse.Contains(_dragSource), _dragSource, surse(0))
 
-            Dim p As Point = Me.PointToClient(New Point(drgevent.X, drgevent.Y))
+            Dim p As Point = Me.PointToClient(New Point(p_drgevent.X, p_drgevent.Y))
             ' Cursorul poate sta chiar pe un rând-fantomă pus de previzualizare. Fantoma nu e un
             ' nod al datelor, dar locul ei înseamnă «rădăcina asta» — vezi partiala .DropPreview.
             Dim tinta As TreeItem = RandReal(HitTestItem(p))
 
             ' Un nod nu se poate arunca pe el însuși — nici pe vreunul din grupul care se trage.
-            If EstePrintre(surse, tinta) Then tinta = Nothing
+            If Not reposition AndAlso EstePrintre(surse, tinta) Then tinta = Nothing
 
             Dim permis As Boolean = False
             Dim motiv As String = String.Empty
+            Dim placement As TreeRepositionPlacement = If(reposition, RepositionPlacementAt(tinta, p.Y), TreeRepositionPlacement.Child)
             If tinta IsNot Nothing Then
-                Dim args As New TreeDragOverEventArgs(sursa, tinta)
-                args.SetSources(surse)
-                RaiseEvent NodeDragOver(Me, args)
-                permis = args.Allow
-                motiv = If(args.Motiv, String.Empty)
+                Dim canReposition As Boolean = reposition AndAlso GetRepositionNodes(surse, tinta, placement, motiv).Count > 0
+                If Not reposition OrElse canReposition Then
+                    Dim args As New TreeDragOverEventArgs(sursa, tinta) With {.Allow = canReposition, .Placement = placement}
+                    args.SetSources(surse)
+                    RaiseEvent NodeDragOver(Me, args)
+                    permis = args.Allow
+                    motiv = If(args.Motiv, String.Empty)
+                End If
             End If
 
-            If tinta IsNot _dropTarget OrElse permis <> _dropAllowed Then
+            If tinta IsNot _dropTarget OrElse permis <> _dropAllowed OrElse placement <> _dropPlacement Then
                 _dropTarget = tinta
                 _dropAllowed = permis
+                _dropPlacement = placement
                 _dropMotiv = motiv
                 Me.Invalidate()
             Else
                 _dropMotiv = motiv
             End If
 
-            drgevent.Effect = If(permis, DragDropEffects.Move, DragDropEffects.None)
+            p_drgevent.Effect = If(permis, DragDropEffects.Move, DragDropEffects.None)
             ArataMotivulRefuzului(tinta, permis)
         Catch ex As Exception
             GlobalErrorLog.Write("AdvancedTreeControl.OnDragOver", ex)
@@ -428,20 +442,42 @@ Partial Public Class AdvancedTreeControl
         End Try
     End Sub
 
-    Protected Overrides Sub OnDragDrop(drgevent As DragEventArgs)
+    Protected Overrides Sub OnDragDrop(p_drgevent As DragEventArgs)
         Try
-            MyBase.OnDragDrop(drgevent)
+            MyBase.OnDragDrop(p_drgevent)
+            If _repositionByDND AndAlso _dragOwner Is Me Then
+                p_drgevent.Effect = DragDropEffects.None
+                Dim p As Point = PointToClient(New Point(p_drgevent.X, p_drgevent.Y))
+                Dim target As TreeItem = RandReal(HitTestItem(p))
+                Dim placement = RepositionPlacementAt(target, p.Y)
+                Dim allowed As Boolean = _dropAllowed AndAlso target Is _dropTarget AndAlso
+                    placement = _dropPlacement AndAlso
+                    _dragSource IsNot Nothing AndAlso ItemDinDate(p_drgevent.Data) Is _dragSource
+                CancelDrag()
+                If Not allowed Then Return
+
+                Dim previousSelectionCount As Integer = SelectedNodeCount
+                Dim result As TreeRepositionedEventArgs = RepositionNodes(_draggedGroup, target, placement)
+                If result Is Nothing Then Return
+
+                p_drgevent.Effect = DragDropEffects.Move
+                Dim selectionChanged As Boolean = (SelectedNodeCount <> previousSelectionCount)
+                RaiseEvent NodesRepositioned(Me, result)
+                If selectionChanged Then AnuntaSelectia()
+                Return
+            End If
+
             ' Din obiectul de date, nu din câmp: la o tragere între doi arbori, ținta n-a
             ' pornit tragerea și n-are ce să aibă în `_dragSource`.
-            Dim surse As List(Of TreeItem) = ItemsDinDate(drgevent.Data)
+            Dim surse As List(Of TreeItem) = ItemsDinDate(p_drgevent.Data)
             Dim tinta As TreeItem = _dropTarget
-            Dim permis As Boolean = _dropAllowed
+            Dim permis As Boolean = _dropAllowed AndAlso CanReceiveHostDrag()
             CancelDrag()
 
             If surse.Count = 0 Then
                 ' Slice 0008-02: aruncare din alt control.
                 If permis AndAlso tinta IsNot Nothing Then
-                    RaiseEvent ExternalDropped(Me, New TreeExternalDragEventArgs(tinta, drgevent.Data))
+                    RaiseEvent ExternalDropped(Me, New TreeExternalDragEventArgs(tinta, p_drgevent.Data))
                 End If
                 Return
             End If
@@ -515,6 +551,14 @@ Partial Public Class AdvancedTreeControl
             Dim latime As Integer = Math.Max(1, Me.Width - If(_vScroll.Visible, _vScroll.Width, 0) - SX(2))
             Dim r As New Rectangle(SX(1), y, latime - SX(2), _itemHeight - 1)
             Dim culoare As Color = If(_dropAllowed, DragHighlightColor, DragForbiddenColor)
+
+            If _dropPlacement <> TreeRepositionPlacement.Child Then
+                Dim lineY As Integer = If(_dropPlacement = TreeRepositionPlacement.Before, r.Top, r.Bottom)
+                Using marker As New Pen(culoare, Math.Max(1, SY(2)))
+                    g.DrawLine(marker, r.Left, lineY, r.Right, lineY)
+                End Using
+                Return
+            End If
 
             ' Un văl subțire sub chenar: la 150% un chenar de un pixel se pierde pe un rând înalt.
             Using umplere As New SolidBrush(Color.FromArgb(40, culoare))
@@ -605,6 +649,9 @@ Public NotInheritable Class TreeDragOverEventArgs
 
     ''' <summary>Nodul de sub cursor.</summary>
     Public ReadOnly Property Target As AdvancedTreeControl.TreeItem
+
+    ''' <summary>Poziția față de nodul țintă atunci când arborele mută propriile noduri.</summary>
+    Public Property Placement As TreeRepositionPlacement
 
     ''' <summary>
     ''' Implicit False: <b>refuzul e implicitul</b>. O gazdă care uită să răspundă nu lasă să

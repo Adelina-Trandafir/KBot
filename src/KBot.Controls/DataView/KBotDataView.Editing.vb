@@ -369,6 +369,7 @@ Partial Class KBotDataView
             Dim changedKey As String = _editColumnKey
             Dim changedRow As Integer = _editRowIndex
             EndEditState()
+            Dim promoted As Boolean = PromoteManagedDraft(row)
             ' Slice 0017-01: a committed edit can change an aggregated cell -- refresh the
             ' totals band (guarded internally against BeginUpdate batches).
             RecomputeDerived()
@@ -376,7 +377,7 @@ Partial Class KBotDataView
 
             RaiseEvent CellValueChanged(Me, New KBotCellValueEventArgs(
                 changedKey, changedRow, oldValue, args.ProposedValue))
-            If ColumnEditChangesView(changedKey) Then
+            If promoted OrElse ColumnEditChangesView(changedKey) Then
                 DropSelectionIfHidden()
                 LayoutChanged()
             End If

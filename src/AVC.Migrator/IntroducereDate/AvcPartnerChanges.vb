@@ -1,7 +1,6 @@
 Imports System.Globalization
 Imports System.Threading
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ' Slice ME01-36: how the partner of an Access posting side is found in the target. Taken out of the step «Operatii» in slice AV03-10, so that the
@@ -189,7 +188,11 @@ Friend NotInheritable Class AvcPartnerChanges
                 k_progress.Report(k_text)
                 k_dump.WriteComment("Parteneri", k_text)
             Next
-            If ToAdd.Count > 0 Then AvcPartnerAccounts.MarkSingle(k_cn, k_transaction, k_dump)
+            If ToAdd.Count > 0 Then
+                AvcPartnerAccounts.MarkSingle(k_cn, k_transaction, k_dump)
+                ' Slice AV20-01: an added partner with a valid CNP points at its person.
+                AvcPersons.Link(k_cn, k_transaction, k_dump)
+            End If
             Return k_new
         Catch ex As OperationCanceledException
             Throw

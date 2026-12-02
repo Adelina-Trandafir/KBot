@@ -42,7 +42,8 @@ Partial Class SourceQueryView
         btnCheck = New KBotButton()
         btnSync = New KBotButton()
         btnReload = New KBotButton()
-        tlyMid = New KBotTableLayoutPanel()
+        splitContent = New SplitContainer()
+        splitGrids = New SplitContainer()
         gridObj = New AdminDataView()
         gridHist = New AdminDataView()
         logBox = New KBotLogBox()
@@ -52,7 +53,14 @@ Partial Class SourceQueryView
         tlyMain.SuspendLayout()
         tlyPath.SuspendLayout()
         tlyBar.SuspendLayout()
-        tlyMid.SuspendLayout()
+        CType(splitContent, ComponentModel.ISupportInitialize).BeginInit()
+        splitContent.Panel1.SuspendLayout()
+        splitContent.Panel2.SuspendLayout()
+        splitContent.SuspendLayout()
+        CType(splitGrids, ComponentModel.ISupportInitialize).BeginInit()
+        splitGrids.Panel1.SuspendLayout()
+        splitGrids.Panel2.SuspendLayout()
+        splitGrids.SuspendLayout()
         SuspendLayout()
         '
         ' tlyMain
@@ -62,19 +70,17 @@ Partial Class SourceQueryView
         tlyMain.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlyMain.Controls.Add(tlyPath, 0, 0)
         tlyMain.Controls.Add(tlyBar, 0, 1)
-        tlyMain.Controls.Add(tlyMid, 0, 2)
-        tlyMain.Controls.Add(logBox, 0, 3)
-        tlyMain.Controls.Add(lblState, 0, 4)
+        tlyMain.Controls.Add(splitContent, 0, 2)
+        tlyMain.Controls.Add(lblState, 0, 3)
         tlyMain.Dock = DockStyle.Fill
         tlyMain.Location = New Point(0, 0)
         tlyMain.Margin = New Padding(0)
         tlyMain.Name = "tlyMain"
         tlyMain.Padding = New Padding(8)
-        tlyMain.RowCount = 5
+        tlyMain.RowCount = 4
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 44F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 44F))
-        tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 45F))
-        tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 55F))
+        tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 28F))
         tlyMain.Size = New Size(900, 560)
         tlyMain.TabIndex = 0
@@ -237,22 +243,36 @@ Partial Class SourceQueryView
         tips.SetToolTipHeader(btnReload, "Istoric")
         tips.SetToolTipText(btnReload, "Citește din nou de pe server interogările rulate pe AVACONT_SURSA, cu unitățile care le au deja.")
         '
-        ' tlyMid
+        ' splitContent
         '
-        tlyMid.AutoFitToTheme = False
-        tlyMid.ColumnCount = 2
-        tlyMid.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 58F))
-        tlyMid.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 42F))
-        tlyMid.Controls.Add(gridObj, 0, 0)
-        tlyMid.Controls.Add(gridHist, 1, 0)
-        tlyMid.Dock = DockStyle.Fill
-        tlyMid.Location = New Point(0, 0)
-        tlyMid.Margin = New Padding(0)
-        tlyMid.Name = "tlyMid"
-        tlyMid.RowCount = 1
-        tlyMid.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyMid.Size = New Size(884, 200)
-        tlyMid.TabIndex = 12
+        splitContent.Dock = DockStyle.Fill
+        splitContent.Location = New Point(0, 0)
+        splitContent.Margin = New Padding(0, 0, 0, 6)
+        splitContent.Name = "splitContent"
+        splitContent.Orientation = Orientation.Horizontal
+        splitContent.Panel1.Controls.Add(splitGrids)
+        splitContent.Panel2.Controls.Add(logBox)
+        splitContent.Size = New Size(884, 422)
+        splitContent.Panel1MinSize = 80
+        splitContent.Panel2MinSize = 65
+        splitContent.SplitterWidth = 6
+        splitContent.SplitterDistance = 187
+        splitContent.TabIndex = 12
+        '
+        ' splitGrids
+        '
+        splitGrids.Dock = DockStyle.Fill
+        splitGrids.Location = New Point(0, 0)
+        splitGrids.Margin = New Padding(0)
+        splitGrids.Name = "splitGrids"
+        splitGrids.Panel1.Controls.Add(gridObj)
+        splitGrids.Panel2.Controls.Add(gridHist)
+        splitGrids.Size = New Size(884, 187)
+        splitGrids.Panel1MinSize = 120
+        splitGrids.Panel2MinSize = 120
+        splitGrids.SplitterWidth = 6
+        splitGrids.SplitterDistance = 509
+        splitGrids.TabIndex = 0
         '
         ' gridObj
         '
@@ -323,7 +343,7 @@ Partial Class SourceQueryView
         gridObj.Dock = DockStyle.Fill
         gridObj.FillColumnKey = "name"
         gridObj.Location = New Point(0, 0)
-        gridObj.Margin = New Padding(0, 0, 8, 6)
+        gridObj.Margin = New Padding(0)
         gridObj.Name = "gridObj"
         gridObj.ReadOnlyGrid = True
         gridObj.Size = New Size(500, 190)
@@ -390,7 +410,7 @@ Partial Class SourceQueryView
         gridHist.Dock = DockStyle.Fill
         gridHist.FillColumnKey = "name"
         gridHist.Location = New Point(0, 0)
-        gridHist.Margin = New Padding(0, 0, 0, 6)
+        gridHist.Margin = New Padding(0)
         gridHist.Name = "gridHist"
         gridHist.ReadOnlyGrid = True
         gridHist.Size = New Size(370, 190)
@@ -400,7 +420,7 @@ Partial Class SourceQueryView
         '
         logBox.Dock = DockStyle.Fill
         logBox.Location = New Point(0, 0)
-        logBox.Margin = New Padding(0, 0, 0, 6)
+        logBox.Margin = New Padding(0)
         logBox.Name = "logBox"
         logBox.Size = New Size(884, 150)
         logBox.TabIndex = 15
@@ -431,7 +451,14 @@ Partial Class SourceQueryView
         tlyMain.ResumeLayout(False)
         tlyPath.ResumeLayout(False)
         tlyBar.ResumeLayout(False)
-        tlyMid.ResumeLayout(False)
+        splitContent.Panel1.ResumeLayout(False)
+        splitContent.Panel2.ResumeLayout(False)
+        CType(splitContent, ComponentModel.ISupportInitialize).EndInit()
+        splitContent.ResumeLayout(False)
+        splitGrids.Panel1.ResumeLayout(False)
+        splitGrids.Panel2.ResumeLayout(False)
+        CType(splitGrids, ComponentModel.ISupportInitialize).EndInit()
+        splitGrids.ResumeLayout(False)
         ResumeLayout(False)
     End Sub
 
@@ -448,7 +475,8 @@ Partial Class SourceQueryView
     Friend WithEvents btnCheck As KBotButton
     Friend WithEvents btnSync As KBotButton
     Friend WithEvents btnReload As KBotButton
-    Friend WithEvents tlyMid As KBotTableLayoutPanel
+    Friend WithEvents splitContent As SplitContainer
+    Friend WithEvents splitGrids As SplitContainer
     Friend WithEvents gridObj As AdminDataView
     Friend WithEvents gridHist As AdminDataView
     Friend WithEvents logBox As KBotLogBox

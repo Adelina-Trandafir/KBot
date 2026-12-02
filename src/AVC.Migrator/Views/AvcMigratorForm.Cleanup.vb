@@ -1,7 +1,6 @@
 Imports System.Threading
 Imports System.Threading.Tasks
 Imports KBot.Common
-Imports KBot.Migrator
 
 ' Slice AV19-04: «Curatare parteneri» (plan PLAN_FURNIZORI.md §6.3). Same inputs as «Pregatire furnizori»: the DC picked and the ticked
 ' units. The lists are shown in the report window BEFORE anything is asked.

@@ -3,7 +3,6 @@ Imports System.IO
 Imports System.Threading
 Imports System.Threading.Tasks
 Imports KBot.Common
-Imports KBot.Migrator
 
 ' Slice AV19-03: «Pregatire furnizori», the step run before the migration (plan PLAN_FURNIZORI.md §6.1). It works on the DC picked and
 ' the ticked units, does not need «Citeste» / «Verifica», and keeps its own report.

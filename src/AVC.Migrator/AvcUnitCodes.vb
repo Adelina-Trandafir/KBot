@@ -1,6 +1,5 @@
 Imports System.Globalization
 Imports KBot.Common
-Imports KBot.Migrator
 
 ' Slice ME01-45: two tax codes. A test database (000_DEMO) has no data of its own: the files of another unit are moved into it.
 ' The SOURCE code is the one in the unit files (UNIT.CUI): it tells which Access e-invoice messages are the unit's and which Access

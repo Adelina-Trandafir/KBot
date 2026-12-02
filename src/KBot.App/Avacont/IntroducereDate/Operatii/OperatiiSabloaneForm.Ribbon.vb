@@ -42,7 +42,7 @@ Partial Public Class OperatiiSabloaneForm
 
     ' UI boundary (event of a page). Only the page in front owns the buttons.
     Private Sub Page_RibbonStateChanged(sender As Object, e As EventArgs) Handles pageDiverse.RibbonStateChanged, pageFacturi.RibbonStateChanged,
-        pageSalarii.RibbonStateChanged
+        pageSalarii.RibbonStateChanged, pageBurse.RibbonStateChanged
         Try
             If _session Is Nothing OrElse Not ReferenceEquals(sender, ActivePage) Then Return
             RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)

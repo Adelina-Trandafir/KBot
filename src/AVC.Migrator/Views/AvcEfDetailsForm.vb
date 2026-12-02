@@ -1,6 +1,5 @@
 Imports KBot.Common
 Imports KBot.Controls
-Imports KBot.Migrator
 
 ''' <summary>
 ''' Slice ME01-41: every table of the E-Factura step as the last verification saw it: what was read, what the migration brings, what is

@@ -88,7 +88,9 @@ Partial Class KBotDataView
         Try
             _view.Clear()
 
-            For i As Integer = 0 To _rows.Count - 1
+            Dim hasManagedDraft As Boolean = _managedDraftRow IsNot Nothing
+            Dim dataCount As Integer = _rows.Count - If(hasManagedDraft, 1, 0)
+            For i As Integer = 0 To dataCount - 1
                 If _rows(i).IsDraft OrElse RowPassesFilters(i) Then _view.Add(i)
             Next
 
@@ -100,6 +102,7 @@ Partial Class KBotDataView
                (_sortDirection <> KBotSortDirection.None AndAlso Not String.IsNullOrEmpty(_sortKey)) Then
                 SortView()
             End If
+            If hasManagedDraft Then _view.Add(dataCount)
 
             ' Drumul invers, refăcut din zero: un rând filtrat afară rămâne pe -1.
             If _viewOf.Length <> _rows.Count Then ReDim _viewOf(Math.Max(0, _rows.Count - 1))

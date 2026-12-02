@@ -2,7 +2,6 @@ Imports System.Globalization
 Imports System.IO
 Imports System.Threading.Tasks
 Imports KBot.Common
-Imports KBot.Migrator
 
 ' The registry cale.accdb, the DC, the unit grid and the subunits it describes.
 Partial Public Class AvcMigratorForm
@@ -51,23 +50,12 @@ Partial Public Class AvcMigratorForm
                 Return
             End If
 
-            Dim k_password As String
-            Using k_ask As New AvcAdminPasswordForm(_settings.User, _settings.Host)
-                If k_ask.ShowDialog(Me) <> DialogResult.OK Then Return
-                k_password = k_ask.Password
-            End Using
-            Dim k_server As New TargetServer(New TargetConnection(_settings.Host, CUInt(_settings.Port), _settings.User, k_password))
+            Dim k_server = AskServer()
+            If k_server Is Nothing Then Return
 
             SetBusy(True)
             Try
-                Say($"Mă conectez la {k_server.Describe()}...")
-                Try
-                    Dim k_version = Await Task.Run(Function() k_server.TestConnection())
-                    Say($"Conectat la {k_server.Describe()} (MariaDB {k_version}).")
-                Catch ex As Exception
-                    ShowOperationError("AvcMigratorForm.Connect", "Conectarea la server a eșuat. Verificați parola de Admin.", ex)
-                    Return
-                End Try
+                If Not Await TestServerAsync(k_server) Then Return
                 _server = k_server
                 ResetRead()
 
@@ -105,6 +93,25 @@ Partial Public Class AvcMigratorForm
         End Try
     End Sub
 
+    Private Function AskServer() As TargetServer
+        Using dialog As New AvcAdminPasswordForm(_settings.User, _settings.Host)
+            If dialog.ShowDialog(Me) <> DialogResult.OK Then Return Nothing
+            Return New TargetServer(New TargetConnection(_settings.Host, CUInt(_settings.Port), _settings.User, dialog.Password))
+        End Using
+    End Function
+
+    Private Async Function TestServerAsync(p_server As TargetServer) As Task(Of Boolean)
+        Say($"Mă conectez la {p_server.Describe()}...")
+        Try
+            Dim version = Await Task.Run(Function() p_server.TestConnection())
+            Say($"Conectat la {p_server.Describe()} (MariaDB {version}).")
+            Return True
+        Catch ex As Exception
+            ShowOperationError("AvcMigratorForm.Connect", "Conectarea la server a eșuat. Verificați parola de Admin.", ex)
+            Return False
+        End Try
+    End Function
+
     Private Sub CboDc_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cboDc.SelectedIndexChanged
         Try
             If _initializing OrElse _fillingDcs Then Return
@@ -135,15 +142,23 @@ Partial Public Class AvcMigratorForm
     ''' Fills the unit grid, binding each <see cref="CaiUnit"/> to its row's Tag (the ticks are read back from the Tag, never by
     ''' row index, so a re-ordered grid cannot migrate the wrong unit).
     ''' </summary>
-    Private Sub FillUnitList()
+    Private Sub FillUnitList(Optional p_restoring As Boolean = False)
         Dim k_dc = Convert.ToString(cboDc.SelectedItem, CultureInfo.InvariantCulture)
         ResetRead()
-        LoadSubunitState(k_dc)
+        Dim units As IEnumerable(Of CaiUnit) = CaiRegistry.UnitsOf(_units, k_dc)
+        If p_restoring Then
+            _existing.Clear()
+            _subunitsKnown = False
+            Dim comparer = StringComparer.Create(CultureInfo.GetCultureInfo("ro-RO"), True)
+            units = units.OrderBy(Function(p_unit) p_unit.NumeUnitate, comparer)
+        Else
+            LoadSubunitState(k_dc)
+        End If
 
         dgvUnitati.BeginUpdate()
         Try
             dgvUnitati.ClearRows()
-            For Each k_unit In CaiRegistry.UnitsOf(_units, k_dc)
+            For Each k_unit In units
                 Dim k_row = dgvUnitati.AddRow()
                 k_row.Tag = k_unit
                 k_row("bifa") = False
@@ -268,6 +283,7 @@ Partial Public Class AvcMigratorForm
 
     ''' <summary>The units, the DC or the file changed: what was read and verified no longer applies.</summary>
     Private Sub ResetRead()
+        _readSnapshot = Nothing
         _context = Nothing
         _report = Nothing
         _readFindings = New List(Of Finding)()
@@ -339,15 +355,20 @@ Partial Public Class AvcMigratorForm
     End Function
 
     ''' <summary>Re-reads the subunits and shows them on the lines that are now ported, without rebuilding the grid (the ticks stay).</summary>
-    Private Sub RefreshPortedRows(k_dc As String)
-        LoadSubunitState(k_dc)
+    Private Sub RefreshPortedRows(p_dc As String, Optional p_restoring As Boolean = False)
+        LoadSubunitState(p_dc)
         dgvUnitati.BeginUpdate()
         Try
             For Each k_row In dgvUnitati.Rows
                 Dim k_unit = TryCast(k_row.Tag, CaiUnit)
                 If k_unit Is Nothing Then Continue For
                 Dim k_done = PortedSubunit(k_unit)
-                If k_done IsNot Nothing Then ShowPorted(k_row, k_done)
+                If k_done IsNot Nothing Then
+                    ShowPorted(k_row, k_done)
+                ElseIf p_restoring AndAlso _subunitsKnown Then
+                    Dim hasChapter = Not String.IsNullOrWhiteSpace(Convert.ToString(k_row("capitol"), CultureInfo.InvariantCulture))
+                    k_row("stare") = If(hasChapter, "De portat", "De portat (completați capitolul)")
+                End If
             Next
         Finally
             dgvUnitati.EndUpdate()

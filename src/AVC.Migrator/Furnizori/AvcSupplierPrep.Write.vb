@@ -1,7 +1,6 @@
 Imports System.Globalization
 Imports System.Threading
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ' Slice AV19-03: writing a planned run. Unlike the migration it is NOT one transaction: the server data first, then each ANAF request,

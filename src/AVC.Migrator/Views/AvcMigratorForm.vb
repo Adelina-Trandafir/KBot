@@ -1,9 +1,9 @@
 Imports System.Globalization
 Imports System.IO
+Imports System.Text
 Imports System.Threading
 Imports System.Threading.Tasks
 Imports KBot.Common
-Imports KBot.Migrator
 
 ''' <summary>
 ''' The migration console of Avacont, built like KBot.Migrator's: read the registry <c>cale.accdb</c>, pick the DC, tick the
@@ -207,6 +207,7 @@ Public Class AvcMigratorForm
             Say("Citesc fișierele Access ale unităților bifate...")
             Try
                 _report = Nothing
+                _readSnapshot = Nothing
                 _steps = AvcCatalog.Create()
                 _context = New AvcContext(k_dc, k_ticked)
                 _context.EfReceivedFile = ResolveEfReceivedFile()
@@ -218,6 +219,7 @@ Public Class AvcMigratorForm
                 _steps = _steps.Where(Function(k_s) k_s.Applies).ToList()
                 FillSteps()
                 ShowFindings()
+                _readSnapshot = New AvcReadSnapshot(_context, k_stepsNow, _readFindings, _reportFindingsAt, txtRegistru.Text.Trim())
                 For Each k_finding In _readFindings
                     AppendLog("EROARE CITIRE", k_finding.Message)
                 Next
@@ -225,6 +227,7 @@ Public Class AvcMigratorForm
                        "Citirea nu a reușit complet — vezi constatările."))
             Catch ex As Exception
                 _context = Nothing
+                _readSnapshot = Nothing
                 ShowOperationError("AvcMigratorForm.ReadSource", "Fișierele nu au putut fi citite.", ex)
             End Try
         Catch ex As Exception
@@ -319,6 +322,31 @@ Public Class AvcMigratorForm
         rtbConstatari.ScrollToCaret()
     End Sub
 
+    ' SLICE-ME08-02
+    Private Sub RtbConstatari_TextChanged(p_sender As Object, p_e As EventArgs) Handles rtbConstatari.TextChanged
+        btnSalveazaConstatari.Enabled = rtbConstatari.TextLength > 0
+    End Sub
+
+    Private Sub BtnSalveazaConstatari_Click(p_sender As Object, p_e As EventArgs) Handles btnSalveazaConstatari.Click
+        Dim findingsText = rtbConstatari.Text
+        If findingsText.Length = 0 Then Return
+
+        Try
+            Using dialog As New SaveFileDialog() With {
+                .Title = "Salvați constatările",
+                .DefaultExt = "txt",
+                .Filter = "Fișier text (*.txt)|*.txt",
+                .FileName = $"avc_constatari_{DateTime.Now:yyyyMMdd_HHmmss}.txt"
+            }
+                If dialog.ShowDialog(Me) <> DialogResult.OK Then Return
+                File.WriteAllText(dialog.FileName, findingsText, New UTF8Encoding(False))
+                lblStare.Text = "Constatări salvate în " & dialog.FileName
+            End Using
+        Catch ex As Exception
+            ShowOperationError("AvcMigratorForm.SaveFindings", "Constatările nu au putut fi salvate.", ex)
+        End Try
+    End Sub
+
     Private Shared Function GroupTitle(k_group As FindingClass) As String
         Select Case k_group
             Case FindingClass.Blocant : Return "Blocaje (opresc migrarea):"
@@ -339,12 +367,22 @@ Public Class AvcMigratorForm
         If _busy Then Return
         Try
             If _context Is Nothing Then
-                KBotMessage.Show("Apăsați întâi «Citește unitățile bifate», ca să se încarce fișierele Access.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Information)
+                KBotMessage.Show("Citiți unitățile bifate sau încărcați o citire salvată.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Information)
                 Return
             End If
-            FillContextFromServer()
 
+            Dim server = _server
+            If server Is Nothing Then
+                server = AskServer()
+                If server Is Nothing Then Return
+            End If
             SetBusy(True)
+            If _server Is Nothing Then
+                If Not Await TestServerAsync(server) Then Return
+                _server = server
+            End If
+            If _context.IsRestoredRead AndAlso Not _subunitsKnown Then RefreshPortedRows(_context.Dc, p_restoring:=True)
+            FillContextFromServer()
             Say("Verific serverul și datele citite...")
             Try
                 _report = Nothing
@@ -375,6 +413,7 @@ Public Class AvcMigratorForm
 
     ''' <summary>«Raport HTML» is available once something was read (it shows the verification) or a migration ran, and not while one runs.</summary>
     Private Sub RefreshReportButton()
+        btnSalveazaCitire.Enabled = Not _busy AndAlso _readSnapshot IsNot Nothing
         BtnRaportHTML.Enabled = Not _busy AndAlso (_reportFindings IsNot Nothing OrElse _wasRun OrElse _supplierReport IsNot Nothing)
         btnRanduri.Enabled = RowsAvailable()
         btnTabele.Enabled = TablesAvailable()

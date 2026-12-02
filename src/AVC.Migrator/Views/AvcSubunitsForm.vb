@@ -1,6 +1,5 @@
 Imports System.Globalization
 Imports KBot.Common
-Imports KBot.Migrator
 
 ''' <summary>
 ''' The subunits of the unit database (the one the DC names), ported from the registry: one line per unit of the DC (<c>cale.accdb</c>

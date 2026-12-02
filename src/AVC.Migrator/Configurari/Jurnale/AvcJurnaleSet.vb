@@ -1,5 +1,4 @@
 Imports KBot.Common
-Imports KBot.Migrator
 
 ''' <summary>One journal of the Access <c>Jurnale</c> of one unit.</summary>
 Friend NotInheritable Class AvcJurnalRow

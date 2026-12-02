@@ -22,12 +22,13 @@ Dacă la generare ceva lipsește (o clasificație, de exemplu) sau ziua are pest
 avertismentul apare sus, de la început.
 
 ## Beneficiari
-<!-- slice: 0049, 0049-02, AV19-01, 0000-202 -->
+<!-- slice: 0049, 0049-02, AV19-01, 0000-202, AV19-05, 0000-204 -->
 
 - Lista din stânga: beneficiarii ordonanțării. Pentru cel ales vezi și completezi **denumirea,
   codul fiscal, contul IBAN și banca**. Contul se alege din lista conturilor partenerului (banca vine odată cu el)
   sau se scrie. La o ordonanțare generată din recepție se propune contul **implicit** al partenerului (sau singurul);
   dacă are mai multe și niciunul implicit, îl alegi.
+- **Plătit către** — apare când furnizorul beneficiarului are **beneficiari ai plății** trecuți în «Parteneri» (de exemplu o poprire). Primul rând este emitentul facturii, apoi vin beneficiarii lui. Nimic nu se alege singur; alegerea schimbă **denumirea, codul fiscal și conturile oferite**, iar contul și banca se aleg din nou.
 - **Partener** — partenerul din nomenclator care corespunde beneficiarului; completează codul
   fiscal și contul, dacă sunt goale.
 - Grila: rândurile de plată ale beneficiarului (clasificație, explicație, recepții, plăți

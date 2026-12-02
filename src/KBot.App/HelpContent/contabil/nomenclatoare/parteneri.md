@@ -62,7 +62,7 @@ Vederea **«Beneficiari»** ține cazul popririi: facturile unui furnizor se pot
   facturii, apoi vin beneficiarii lui. Nimic nu se alege singur; alegerea schimbă denumirea, codul fiscal și conturile oferite.
 
 ## Lista și tabelul «Coduri angajament»
-<!-- slice: 0087, 0093, 0000-14, 0113, 0121-03, AV01-08, AV01-10, 0093-03, 0000-148, 0093-06, 0000-192, AV19-01, 0000-202, AV19-05, 0000-203 -->
+<!-- slice: 0087, 0093, 0000-14, 0113, 0121-03, AV01-08, AV01-10, 0093-03, 0000-148, 0093-06, 0000-192, AV19-01, 0000-202, AV19-05, 0000-203, AV19-07, 0000-204 -->
 
 - **Capul listei**: **lupa** caută (de la 3 caractere) după o parte din cod, din denumire sau din **codul fiscal** (cu sau fără «RO»). Lista arată partenerii care apar pe un document (DDF sau
   ORD); **iconița din dreapta capului** deschide un meniu cu cinci alegeri, care adaugă în listă și alți parteneri: **«Arată partenerii
@@ -82,7 +82,7 @@ Vederea **«Beneficiari»** ține cazul popririi: facturile unui furnizor se pot
   (titlul spune anul). Un rând are contul, soldul inițial debitor și creditor și rulajele cumulate debitor și creditor.
   **«+»** din subsol adaugă un rând: alegi contul din listă (planul de conturi al tuturor subunităților, cu
   denumirea lui; când sunt mai multe subunități apare și capitolul), apoi tastezi sumele direct în tabel; sumele
-  sunt numere cu două zecimale, cel puțin zero. **✕** scoate rândul. Un cont poate apărea o singură dată la un
+  sunt numere cu două zecimale; pot fi și negative. **✕** scoate rândul. Un cont poate apărea o singură dată la un
   partener. Tabelul se salvează odată cu partenerul, la **«Salvare»**.
 - **«Salvare»** scrie denumirea și adresa și la același furnizor din **alte unități**, adică la
   partenerii cu același cod fiscal, ca să nu rămână în alte locuri din K-BOT datele vechi. Codul partenerului, ascunderea și restul rămân ale fiecărei unități.

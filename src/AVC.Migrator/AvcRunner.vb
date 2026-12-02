@@ -2,7 +2,6 @@ Imports System.Globalization
 Imports System.IO
 Imports System.Threading
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ''' <summary>
@@ -75,10 +74,13 @@ Friend NotInheritable Class AvcRunner
     Public Shared Function Verify(k_context As AvcContext, k_steps As IReadOnlyList(Of AvcStep), Optional k_progress As IProgress(Of AvcProgressInfo) = Nothing) As VerificationReport
         Try
             RequireTarget(k_context)
+            k_context.PlannedUnits.Clear()
+            k_context.PlannedClassifications.Clear()
             k_context.PlannedSubunits.Clear()
             k_context.PlannedAccounts.Clear()
             k_context.PlannedJournals.Clear()
             k_context.PlannedOperations.Clear()
+            k_context.PlannedOrders.Clear()
             k_context.PlannedPartners.Clear()
             k_context.SalaryTemplate.Clear()
             k_context.PlannedPayroll.Clear()

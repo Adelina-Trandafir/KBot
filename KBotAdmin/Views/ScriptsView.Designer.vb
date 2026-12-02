@@ -32,7 +32,9 @@ Partial Class ScriptsView
         lblCommand = New Label()
         lblState = New Label()
         tlyMain = New KBotTableLayoutPanel()
-        tlyMid = New KBotTableLayoutPanel()
+        splitContent = New SplitContainer()
+        splitLists = New SplitContainer()
+        tlySelection = New KBotTableLayoutPanel()
         gridScripts = New AdminDataView()
         splSide = New SplitContainer()
         lblNotesHead = New Label()
@@ -40,7 +42,15 @@ Partial Class ScriptsView
         gridSwitches = New AdminDataView()
         logBox = New KBotLogBox()
         tlyMain.SuspendLayout()
-        tlyMid.SuspendLayout()
+        CType(splitContent, ComponentModel.ISupportInitialize).BeginInit()
+        splitContent.Panel1.SuspendLayout()
+        splitContent.Panel2.SuspendLayout()
+        splitContent.SuspendLayout()
+        CType(splitLists, ComponentModel.ISupportInitialize).BeginInit()
+        splitLists.Panel1.SuspendLayout()
+        splitLists.Panel2.SuspendLayout()
+        splitLists.SuspendLayout()
+        tlySelection.SuspendLayout()
         CType(gridScripts, ComponentModel.ISupportInitialize).BeginInit()
         CType(splSide, ComponentModel.ISupportInitialize).BeginInit()
         splSide.Panel1.SuspendLayout()
@@ -117,40 +127,67 @@ Partial Class ScriptsView
         tlyMain.AutoFitToTheme = False
         tlyMain.ColumnCount = 1
         tlyMain.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyMain.Controls.Add(tlyMid, 0, 0)
-        tlyMain.Controls.Add(lblCommand, 0, 1)
-        tlyMain.Controls.Add(logBox, 0, 2)
-        tlyMain.Controls.Add(lblState, 0, 3)
+        tlyMain.Controls.Add(splitContent, 0, 0)
+        tlyMain.Controls.Add(lblState, 0, 1)
         tlyMain.Dock = DockStyle.Fill
         tlyMain.Location = New Point(0, 0)
         tlyMain.Margin = New Padding(0)
         tlyMain.Name = "tlyMain"
         tlyMain.Padding = New Padding(8)
-        tlyMain.RowCount = 4
+        tlyMain.RowCount = 2
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 84F))
-        tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 195F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 42F))
         tlyMain.Size = New Size(1350, 840)
         tlyMain.TabIndex = 0
         '
-        ' tlyMid
+        ' splitContent
         '
-        tlyMid.AutoFitToTheme = False
-        tlyMid.ColumnCount = 3
-        tlyMid.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50F))
-        tlyMid.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 12F))
-        tlyMid.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50F))
-        tlyMid.Controls.Add(gridScripts, 0, 0)
-        tlyMid.Controls.Add(splSide, 2, 0)
-        tlyMid.Dock = DockStyle.Fill
-        tlyMid.Location = New Point(8, 8)
-        tlyMid.Margin = New Padding(0, 0, 0, 9)
-        tlyMid.Name = "tlyMid"
-        tlyMid.RowCount = 1
-        tlyMid.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyMid.Size = New Size(1334, 494)
-        tlyMid.TabIndex = 1
+        splitContent.Dock = DockStyle.Fill
+        splitContent.FixedPanel = FixedPanel.Panel2
+        splitContent.Location = New Point(0, 0)
+        splitContent.Margin = New Padding(0, 0, 0, 9)
+        splitContent.Name = "splitContent"
+        splitContent.Orientation = Orientation.Horizontal
+        splitContent.Panel1.Controls.Add(tlySelection)
+        splitContent.Panel2.Controls.Add(logBox)
+        splitContent.Size = New Size(1334, 773)
+        splitContent.Panel1MinSize = 311
+        splitContent.Panel2MinSize = 90
+        splitContent.SplitterWidth = 9
+        splitContent.SplitterDistance = 578
+        splitContent.TabIndex = 1
+        '
+        ' tlySelection
+        '
+        tlySelection.AutoFitToTheme = False
+        tlySelection.ColumnCount = 1
+        tlySelection.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
+        tlySelection.Controls.Add(splitLists, 0, 0)
+        tlySelection.Controls.Add(lblCommand, 0, 1)
+        tlySelection.Dock = DockStyle.Fill
+        tlySelection.Location = New Point(0, 0)
+        tlySelection.Margin = New Padding(0)
+        tlySelection.Name = "tlySelection"
+        tlySelection.RowCount = 2
+        tlySelection.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
+        tlySelection.RowStyles.Add(New RowStyle(SizeType.Absolute, 84F))
+        tlySelection.Size = New Size(1334, 578)
+        tlySelection.TabIndex = 0
+        '
+        ' splitLists
+        '
+        splitLists.Dock = DockStyle.Fill
+        splitLists.Location = New Point(0, 0)
+        splitLists.Margin = New Padding(0, 0, 0, 9)
+        splitLists.Name = "splitLists"
+        splitLists.Panel1.Controls.Add(gridScripts)
+        splitLists.Panel2.Controls.Add(splSide)
+        splitLists.Size = New Size(1334, 494)
+        splitLists.Panel1MinSize = 180
+        splitLists.Panel2MinSize = 180
+        splitLists.SplitterWidth = 12
+        splitLists.SplitterDistance = 661
+        splitLists.TabIndex = 1
         '
         ' gridScripts
         '
@@ -291,7 +328,7 @@ Partial Class ScriptsView
         logBox.Dock = DockStyle.Fill
         logBox.HideSelection = False
         logBox.Location = New Point(8, 595)
-        logBox.Margin = New Padding(0, 0, 0, 9)
+        logBox.Margin = New Padding(0)
         logBox.Name = "logBox"
         logBox.ReadOnly = True
         logBox.ScrollBars = RichTextBoxScrollBars.ForcedBoth
@@ -309,19 +346,29 @@ Partial Class ScriptsView
         Name = "ScriptsView"
         Size = New Size(1350, 840)
         tlyMain.ResumeLayout(False)
-        tlyMid.ResumeLayout(False)
+        tlySelection.ResumeLayout(False)
         CType(gridScripts, ComponentModel.ISupportInitialize).EndInit()
         splSide.Panel1.ResumeLayout(False)
         splSide.Panel2.ResumeLayout(False)
         CType(splSide, ComponentModel.ISupportInitialize).EndInit()
         splSide.ResumeLayout(False)
+        splitContent.Panel1.ResumeLayout(False)
+        splitContent.Panel2.ResumeLayout(False)
+        CType(splitContent, ComponentModel.ISupportInitialize).EndInit()
+        splitContent.ResumeLayout(False)
+        splitLists.Panel1.ResumeLayout(False)
+        splitLists.Panel2.ResumeLayout(False)
+        CType(splitLists, ComponentModel.ISupportInitialize).EndInit()
+        splitLists.ResumeLayout(False)
         CType(gridSwitches, ComponentModel.ISupportInitialize).EndInit()
         ResumeLayout(False)
     End Sub
 
     Friend WithEvents tips As KBotToolTip
     Friend WithEvents tlyMain As KBotTableLayoutPanel
-    Friend WithEvents tlyMid As KBotTableLayoutPanel
+    Friend WithEvents splitContent As SplitContainer
+    Friend WithEvents splitLists As SplitContainer
+    Friend WithEvents tlySelection As KBotTableLayoutPanel
     Friend WithEvents gridScripts As AdminDataView
     Friend WithEvents splSide As SplitContainer
     Friend WithEvents lblNotesHead As Label

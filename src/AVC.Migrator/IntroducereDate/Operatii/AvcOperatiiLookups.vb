@@ -1,6 +1,5 @@
 Imports System.Globalization
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ' What the posting rows of Access point at, found in the target (slice AV02-01). A file of its own since slice AV03-10: the pay-roll step reads the
@@ -111,6 +110,10 @@ Friend NotInheritable Class AvcOperatiiLookups
                 For Each k_pair In k_preview.PlannedSubunits
                     k_result.Subunits.TryAdd(k_pair.Key, (CType(Nothing, Integer?), k_pair.Value.SursaSector))
                     If k_pair.Value.ParinteUnitateAccess > 0 Then k_result.UnitateParinte.TryAdd(k_pair.Key, k_pair.Value.ParinteUnitateAccess)
+                Next
+                ' slice ME01-46: a classification the step «Unități și clasificații» adds is found by its number (placeholder id 0 here)
+                For Each k_pair In k_preview.PlannedClassifications
+                    k_result.Clasificatii.TryAdd(Key2(k_pair.Key.IdUnitate, k_pair.Key.IdClsfAcc.ToString(CultureInfo.InvariantCulture)), 0)
                 Next
                 For Each k_account In k_preview.PlannedAccounts
                     k_result.Conturi.TryAdd(k_account.Simbol, Nothing)

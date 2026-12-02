@@ -28,6 +28,7 @@ Public Class MainForm
         InitializeComponent()
         Icon = AdminIcon.Value
         capBar.IconImage = AdminIcon.Small()
+        treeDb.FooterRightIcon = AdminIcons.Get("sync")   ' embedded in KBotAdmin.vbproj, so it cannot be set in the designer
         notify.Icon = AdminIcon.Value
         notify.Visible = True
         _client = k_client
@@ -35,6 +36,8 @@ Public Class MainForm
         AddHandler _context.StatusChanged, AddressOf OnStatusChanged
         AddHandler _context.BusyChanged, AddressOf OnBusyChanged
         AddHandler _context.RefreshRequested, AddressOf OnRefreshRequested
+        AddHandler _context.SelectionRequested, AddressOf OnSelectionRequested
+        ListenToServerWork()
 
         _views("comenzi") = viewCommands
         _views("sincronizare") = viewSync
@@ -51,6 +54,7 @@ Public Class MainForm
         _views("triggere") = viewTriggers
         _views("login") = viewLogin
         _views("vercon-reports") = viewVerconReports
+        _views("vercon-sfp") = viewVerconSfp
         _views("mf-import") = viewMfImport
         _views("inventory-compare") = viewInventoryCompare
         _views("demo") = viewDemo
@@ -116,6 +120,10 @@ Public Class MainForm
             If e.Cancel OrElse _exiting Then Return
             If e.CloseReason = CloseReason.UserClosing AndAlso busy.Running AndAlso
                Not UiRun.Confirm("O operație rulează încă pe server. Închid programul oricum?", "KBotAdmin") Then
+                e.Cancel = True
+                Return
+            End If
+            If e.CloseReason = CloseReason.UserClosing AndAlso Not viewVerconSfp.CanDiscard() Then
                 e.Cancel = True
                 Return
             End If
@@ -263,6 +271,7 @@ Public Class MainForm
     Private Sub ViewScripts_CloseProgramQuery(ByRef k_allowed As Boolean) Handles viewScripts.CloseProgramQuery
         Try
             If busy.Running AndAlso Not UiRun.Confirm("O operație rulează încă pe server. Închid programul oricum?", "KBotAdmin") Then k_allowed = False
+            If k_allowed AndAlso Not viewVerconSfp.CanDiscard() Then k_allowed = False
         Catch ex As Exception
             k_allowed = False
             GlobalErrorLog.Write("MainForm.ViewScripts_CloseProgramQuery", ex)
@@ -283,6 +292,7 @@ Public Class MainForm
     Private Sub MnuExit_Click(k_sender As Object, e As EventArgs) Handles mnuExit.Click
         Try
             If busy.Running AndAlso Not UiRun.Confirm("O operație rulează încă pe server. Închid programul oricum?", "KBotAdmin") Then Return
+            If Not viewVerconSfp.CanDiscard() Then Return
             _exiting = True
             notify.Visible = False
             Close()
@@ -386,12 +396,43 @@ Public Class MainForm
         busy.Running = k_busy
     End Sub
 
+    ''' <summary>Slice ME09-03: the page «Tabele» moved to another database (a link, or the way back): the tree shows it chosen. The page does its own reading; nothing is notified.</summary>
+    Private Sub OnSelectionRequested(k_db As String)
+        Try
+            Dim k_tag As String = If(k_db.Length = 0, AllKey, DbTagPrefix & k_db)
+            Dim k_node As AdvancedTreeControl.TreeItem = FindByTag(treeDb.Items, k_tag)
+            If k_node Is Nothing Then Return
+            Dim k_was As Boolean = _loading
+            _loading = True   ' the selection is a result here, not a click: TakeSelection must not run
+            Try
+                treeDb.SelectAndReveal(k_node)
+            Finally
+                _loading = k_was
+            End Try
+        Catch ex As Exception
+            GlobalErrorLog.Write("MainForm.OnSelectionRequested", ex)
+        End Try
+    End Sub
+
+    Private Shared Function FindByTag(k_items As IEnumerable(Of AdvancedTreeControl.TreeItem), k_tag As String) As AdvancedTreeControl.TreeItem
+        For Each k_item As AdvancedTreeControl.TreeItem In k_items
+            If String.Equals(Convert.ToString(k_item.Tag, CultureInfo.InvariantCulture), k_tag, StringComparison.Ordinal) Then Return k_item
+            Dim k_found As AdvancedTreeControl.TreeItem = FindByTag(k_item.Children, k_tag)
+            If k_found IsNot Nothing Then Return k_found
+        Next
+        Return Nothing
+    End Function
+
     Private Async Sub OnRefreshRequested()
         Try
             Await RefreshAllAsync()
         Catch ex As Exception
             GlobalErrorLog.Write("MainForm.OnRefreshRequested", ex)
         End Try
+    End Sub
+
+    Private Sub TreeDb_FooterRightIconClicked(e As MouseEventArgs) Handles treeDb.FooterRightIconClicked
+        OnRefreshRequested()   ' already wrapped: logs and swallows
     End Sub
 
     ' ------------------------------------------------------------------

@@ -1,4 +1,3 @@
-Imports KBot.Migrator
 
 ' Slice ME01-40: the Access rows behind the errors and warnings. The reader (AvcAccessReader) copies every row it reads; a step
 ' attaches those rows to the finding at the very place where it refuses (or questions) them. The window «Randuri cu probleme» shows them.
@@ -23,18 +22,37 @@ End Class
 ''' <summary>One Access row exactly as read: the value of every column of its table (Access NULL is <see cref="DBNull.Value"/>).</summary>
 Friend NotInheritable Class AvcSourceRow
 
+    Private ReadOnly _table As AvcSourceTable
     Private ReadOnly _values As Object()
+    Private _original As AvcSourceRow
 
     Public Sub New(k_table As AvcSourceTable, k_values As Object())
-        Table = k_table
+        _table = k_table
         _values = k_values
     End Sub
 
+    Public Sub New()
+    End Sub
+
+    Friend Sub RestoreReference(p_row As AvcSourceRow)
+        _original = p_row
+    End Sub
+
+    Friend ReadOnly Property Original As AvcSourceRow
+        Get
+            Return If(_original, Me)
+        End Get
+    End Property
+
     Public ReadOnly Property Table As AvcSourceTable
+        Get
+            Return Original._table
+        End Get
+    End Property
 
     ''' <summary>The value of the column at <paramref name="k_index"/> of <see cref="AvcSourceTable.Columns"/>.</summary>
     Public Function ValueAt(k_index As Integer) As Object
-        Return _values(k_index)
+        Return Original._values(k_index)
     End Function
 
 End Class
@@ -70,7 +88,8 @@ Friend NotInheritable Class AvcFindingRows
         End If
         Dim k_seen As New HashSet(Of AvcSourceRow)(k_list)
         For Each k_source In k_sources
-            If k_source IsNot Nothing AndAlso k_seen.Add(k_source) Then k_list.Add(k_source)
+            Dim original = k_source?.Original
+            If original IsNot Nothing AndAlso k_seen.Add(original) Then k_list.Add(original)
         Next
         Return k_finding
     End Function

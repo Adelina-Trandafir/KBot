@@ -1,4 +1,3 @@
-Imports KBot.Migrator
 
 ''' <summary>
 ''' Everything one read, one verification or one run needs. Built by the form, consumed unchanged by <see cref="AvcRunner"/>
@@ -113,6 +112,11 @@ Friend NotInheritable Class AvcContext
     ''' <summary>IdUnitate ▸ the subunit the run will CREATE for it; filled by the subunits step's verification so the steps after it know the unit gets one.</summary>
     Public ReadOnly Property PlannedSubunits As New Dictionary(Of Integer, AvcSubunit)()
 
+    Friend Property IsRestoredRead As Boolean
+
+    ''' <summary>The full Access partner list seen during the read, available to the steps when a saved reading is restored.</summary>
+    Friend Property ReadAccessPartners As Dictionary(Of String, AvcPartnerRow)
+
     ''' <summary>Slice AV19-04: the partner codes the unit files use, once read (<see cref="AvcUsedPartners.Of"/>).</summary>
     Friend Property Used As AvcUsedPartners
 
@@ -122,6 +126,15 @@ Friend NotInheritable Class AvcContext
 
     ''' <summary>Slice ME01-41: the operations (Access unit and <c>IdOperatie</c>) the verified step «Operatii» will write, so the payments step does not report them as missing.</summary>
     Public ReadOnly Property PlannedOperations As New HashSet(Of (IdUnitate As Integer, IdOperatie As Integer))()
+
+    ''' <summary>Slice AV20-05: the orders of payment (Access unit and <c>IDOP</c>) the verified step «Plati» will write, so the scholarships step does not report them as missing.</summary>
+    Public ReadOnly Property PlannedOrders As New HashSet(Of (IdUnitate As Integer, IdOp As Integer))()
+
+    ''' <summary>Slice ME01-46: the units (Access <c>IdUnitate</c>) the verified step «Unități și clasificații» will add to <c>Unitati</c>, so the steps after it do not report them as missing.</summary>
+    Public ReadOnly Property PlannedUnits As New HashSet(Of Integer)()
+
+    ''' <summary>Slice ME01-46: the classifications (Access unit and <c>IDClsf</c>) that step will add, with the key (<c>ClsfX</c>) and the subchapter the target will hold for each.</summary>
+    Public ReadOnly Property PlannedClassifications As New Dictionary(Of (IdUnitate As Integer, IdClsfAcc As Long), (ClsfX As String, Form As String))()
 
     ''' <summary>Slice ME01-41: "IdUnitate|CodPartener" of the partners the verified steps of this run will add to <c>Parteneri</c>.</summary>
     Public ReadOnly Property PlannedPartners As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)

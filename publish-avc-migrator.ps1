@@ -59,11 +59,6 @@ try {
     dotnet publish $proj -c $Configuration -o $out --nologo @pubArgs
     if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed for $proj ($LASTEXITCODE)" }
 
-    # KBot.Migrator is referenced as a library only (bundled into the exe): its own exe/config files are not part of the package
-    foreach ($f in 'KBot.Migrator.exe', 'KBot.Migrator.deps.json', 'KBot.Migrator.runtimeconfig.json', 'KBot.Migrator.pdb') {
-        $p = Join-Path $out $f
-        if (Test-Path $p) { Remove-Item $p -Force }
-    }
     # the referenced projects' .pdb files are not bundled and not needed (AVC.Migrator's own is embedded)
     Get-ChildItem $out -File -Filter '*.pdb' | Remove-Item -Force
 }

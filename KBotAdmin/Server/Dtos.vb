@@ -510,12 +510,15 @@ Public Class TriggerDbState
     Public Property Revision As Integer?
     Public Property AppliedAt As String = String.Empty
 
-    ''' <summary>True when every generated trigger is there and current, and nothing is left over.</summary>
-    Public ReadOnly Property UpToDate As Boolean
-        Get
-            Return [Error] = String.Empty AndAlso Missing = 0 AndAlso Stale = 0 AndAlso Extra = 0 AndAlso Ok > 0
-        End Get
-    End Property
+    ''' <summary>True when the triggers were compared with the server's own (the «Verifică» read); False when the numbers come from the journal tables.</summary>
+    Public Property Checked As Boolean
+
+    ''' <summary>Decided by the server: the last clean «Aplică» reached the newest revision (from the journal), or, once checked, every generated trigger is there and current.</summary>
+    Public Property UpToDate As Boolean
+End Class
+
+Public Class TriggersCheckResult
+    Public Property Dbs As New List(Of TriggerDbState)()
 End Class
 
 Public Class TriggersStateResult

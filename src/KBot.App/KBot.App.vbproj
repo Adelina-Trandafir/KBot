@@ -248,6 +248,10 @@
       <DependentUpon>FacturiPlatiPage.vb</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
+    <Compile Update="Avacont\IntroducereDate\Burse\BursePage.Ribbon.vb">
+      <DependentUpon>BursePage.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Update="Avacont\Configurari\SablonOperatii\Views\SablonOperatiiView.UsedLines.vb">
       <DependentUpon>SablonOperatiiView.vb</DependentUpon>
       <SubType>Code</SubType>

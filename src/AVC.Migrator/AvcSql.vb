@@ -1,7 +1,6 @@
 Imports System.Globalization
 Imports System.Text.RegularExpressions
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ''' <summary>Small SQL and value helpers every step uses (the KBot.Migrator ones are not public).</summary>

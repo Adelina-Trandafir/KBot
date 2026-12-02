@@ -73,6 +73,8 @@ Public NotInheritable Class DeploymentPublisher
     Private Shared Function Execute(k_settings As AdminSettings, k_plan As DeploymentPlan, k_action As String,
                                     k_onLine As Action(Of String), Optional k_paths As IReadOnlyList(Of String) = Nothing) As JsonElement
         Dim k_stage As String = String.Empty
+        Dim k_failure As Exception = Nothing
+        ServerWork.Begin()
         Try
             Using k_ssh As New SshSession(k_settings)
                 k_ssh.Connect()
@@ -146,7 +148,11 @@ Public NotInheritable Class DeploymentPublisher
             End Using
         Catch ex As Exception
             GlobalErrorLog.Write("DeploymentPublisher.Execute", ex)
-            Throw New ApplicationException(ex.Message & If(k_stage = String.Empty, String.Empty, vbCrLf & "Zona temporară: " & k_stage), ex)
+            Dim k_stopped As New ApplicationException(ex.Message & If(k_stage = String.Empty, String.Empty, vbCrLf & "Zona temporară: " & k_stage), ex)
+            k_failure = k_stopped
+            Throw k_stopped
+        Finally
+            ServerWork.Done(k_failure)
         End Try
     End Function
 End Class

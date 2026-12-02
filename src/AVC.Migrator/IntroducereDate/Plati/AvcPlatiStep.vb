@@ -1,7 +1,6 @@
 Imports System.Globalization
 Imports System.Threading
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ''' <summary>
@@ -83,6 +82,11 @@ Partial Friend NotInheritable Class AvcPlatiStep
         _accessPartners = Nothing
     End Sub
 
+    Friend Overrides Sub VisitReadState(p_state As AvcReadState, p_context As AvcContext)
+        p_state.Value(NameOf(_set), _set)
+        p_state.PartnerRows(NameOf(_accessPartners), _accessPartners)
+    End Sub
+
     Public Overrides Sub ReadAccess(k_context As AvcContext)
         _set = AvcPlatiReader.Read(k_context)
         _accessPartners = AvcOperatiiReader.ReadAllPartners(k_context)
@@ -134,8 +138,32 @@ Partial Friend NotInheritable Class AvcPlatiStep
                     $"Unitățile {String.Join(", ", k_plan.FaraSubunitate.Select(Function(k_uid) k_context.UnitLabel(k_uid)))} au nevoie de subunități. Bifați pasul «Subunități» în aceeași migrare sau creați-le înainte."))
             End If
             k_plan.Refused.AddFindings(k_findings, k_context, "TZ_PlatiFacturi")
+            If _set.NumberedFromRange.Count > 0 Then
+                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.REZUMAT, FindingClass.Atentie, "TZ_OPuri", "NrOP",
+                                           "ordine fără număr în Access care primesc numărul din intervalul documentului operației lor (regula specială: «NumarDocument» = «primul - ultimul», " &
+                                           "cu atâtea numere cât ordine are operația, în ordinea IDOP)", _set.NumberedFromRange.Sum(Function(k_n) k_n.Sources.Count - 1)).
+                    WithDetail(String.Join(vbLf, _set.NumberedFromRange.Select(Function(k_n) k_n.Text))),
+                    _set.NumberedFromRange.SelectMany(Function(k_n) k_n.Sources)))
+            End If
+            If k_plan.OpuriFaraOperatie > 0 Then
+                If Not OperIsNullable(k_cn, k_db) Then
+                    k_findings.Add(New Finding(Finding.COLOANA_OBLIGATORIE, FindingClass.Blocant, "TZ_OPuri", "IdOper",
+                        $"{k_plan.OpuriFaraOperatie} ordine de plată nu au operație în Access, iar «TZ_OPuri».«IdOper» din «{k_db}» nu acceptă gol. " &
+                        "Rulați sql/AVACONT/IntroducereDate/Operatii/ME01_46_opuri_fara_operatie.sql pe AVACONT_SURSA și sincronizați schema."))
+                Else
+                    k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Informativ, "TZ_OPuri", "IdOper",
+                        "ordine de plată fără operație contabilă în Access; se aduc ca atare, fără operație", k_plan.OpuriFaraOperatie))
+                End If
+            End If
+            If k_plan.AlocariFaraEvidentiere.Count > 0 Then
+                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.REZUMAT, FindingClass.Atentie, "TZ_PlatiFacturi", "IdEvidentiere",
+                                           "alocări de plăți ale căror operație de evidențiere (Access «IdFactura») nu mai există în «Oper»: NU se aduc; legăturile se refac în K-BOT", k_plan.AlocariFaraEvidentiere.Count).
+                    WithDetail(String.Join(vbLf, k_plan.AlocariFaraEvidentiere.Select(Function(k_a) k_a.What))),
+                    k_plan.AlocariFaraEvidentiere.Select(Function(k_a) k_a.Source)))
+            End If
             k_plan.Partners.AddFindings(k_findings, k_context, "TZ_OPuri", "ordinele și alocările de plată Access")
             k_context.PlannedPartners.UnionWith(k_plan.Partners.ToAdd.Keys)
+            k_context.PlannedOrders.UnionWith(k_plan.Opuri.Select(Function(k_o) (k_o.Row.IdUnitate, k_o.Row.IdOp)))
             If k_plan.AlocariCuOpAmbiguu > 0 OrElse k_plan.AlocariFaraOp > 0 Then
                 k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.REZUMAT, FindingClass.Atentie, "TZ_PlatiFacturi", "IdOP",
                                            $"{k_plan.AlocariFaraOp} alocări nu găsesc niciun ordin prin operația de plată, {k_plan.AlocariCuOpAmbiguu} găsesc mai multe (ambigue): rămân fără ordin, nimic nu se ghicește."),
@@ -152,6 +180,15 @@ Partial Friend NotInheritable Class AvcPlatiStep
             GlobalErrorLog.Write("AvcPlatiStep.Verify", ex)
             Throw
         End Try
+    End Function
+
+    ' Slice ME01-46: TZ_OPuri.IdOper accepts NULL (an order with no accounting operation).
+    Private Shared Function OperIsNullable(k_cn As MySqlConnection, k_db As String) As Boolean
+        Using k_cmd As New MySqlCommand("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'TZ_OPuri' " &
+                                        "AND COLUMN_NAME = 'IdOper' AND IS_NULLABLE = 'YES'", k_cn)
+            k_cmd.Parameters.AddWithValue("@db", k_db)
+            Return Convert.ToInt64(k_cmd.ExecuteScalar(), CultureInfo.InvariantCulture) > 0
+        End Using
     End Function
 
     ' PlajaComunaOPuri: written only where Access had it ON. In K-BOT ON searches ALL subunits; in Access the range ran only over the units marked in LEGUNIT.
@@ -247,7 +284,7 @@ Partial Friend NotInheritable Class AvcPlatiStep
                 Dim k_opme As AvcRef = Nothing
                 If k_row.IdOpme.HasValue Then k_idOpme.TryGetValue(K2(k_p.IdSubunitate, k_row.IdOpme.Value), k_opme)
                 Dim k_id As AvcRef = k_batch.Insert("TZ_OPuri", $"OP Access {k_row.IdOp}", New Dictionary(Of String, Object)(StringComparer.Ordinal) From {
-                    {"IdOper", k_p.IdOper}, {"IdSubunitate", k_p.IdSubunitate}, {"IdOPME", CType(k_opme, Object)}, {"NrOP", k_row.NrOp.Value}, {"DataOP", k_row.Data.Value}, {"Valoare", k_row.Valoare},
+                    {"IdOper", Opt(k_p.IdOper)}, {"IdSubunitate", k_p.IdSubunitate}, {"IdOPME", CType(k_opme, Object)}, {"NrOP", k_row.NrOp.Value}, {"DataOP", k_row.Data.Value}, {"Valoare", k_row.Valoare},
                     {"Explicatie", k_row.Explicatie}, {"Documente", OptS(k_row.Documente)}, {"IdPartener", PartnerValue(k_p.Partner, k_newPartners)}, {"DenPartener", OptS(k_row.DenPartener)},
                     {"CFPartener", OptS(k_row.CfPartener)}, {"ContBeneficiar", OptS(k_row.ContBeneficiar)}, {"bBIC", OptS(k_row.BBic)}, {"DenUnitate", OptS(k_row.DenUnitate)},
                     {"CFUnitate", OptS(k_row.CfUnitate)}, {"ContUnitate", OptS(k_row.ContUnitate)}, {"pBIC", OptS(k_row.PBic)}, {"CodAngajament", OptS(k_row.CodAngajament)},

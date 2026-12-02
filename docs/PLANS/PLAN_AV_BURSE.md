@@ -1,6 +1,6 @@
 # Plan — «Burse» în fereastra «Operații contabile»
 
-> Planul nu ține evidența progresului. Numărul feliei **nu este încă dat** (în `PLAN_AVACONT.md` bursele sunt etapa 4, dar `AV04-01..04` sunt deja folosite pentru altceva). Diferențele din §5 sunt aprobate; până la numere nu se scrie cod.
+> Planul nu ține evidența progresului. **Felia: `AV20-mm`** (dată de Adelina, 01.12.2026; în `PLAN_AVACONT.md` bursele sunt etapa 4, dar `AV04-01..04` sunt deja folosite pentru altceva). Diferențele din §5 sunt aprobate, inclusiv §5.3 (persoanele fizice, 02.12.2026).
 
 Fișier de probă: `Surse/conturi burse 2023-2024_IAN - macheta.xlsx` (ignorat de Git prin regula `*.xlsx`; datele lui nu se copiază în plan sau în cod). Ce conține:
 - o foaie pe bancă, plus o foaie ascunsă goală;
@@ -93,7 +93,9 @@ Varianta respinsă: câte o operație de plată pe fiecare copil — schimbă co
 |---|---|
 | D5 | Se acceptă **toate** rândurile. Numele se păstrează cum sunt în fișier; la generarea OP-urilor diacriticele se elimină **fără mesaj** (așa e gândit). Serverul are deja `text_op` (diacritice → literă simplă, virgulă → spațiu, tăiere la limită). |
 | D12 | Va trebui să se poată prelucra și fișiere Excel cu structură necunoscută dinainte — **pas ulterior**. |
-| D13 | Fiecare rând primește o amprentă; același rând nu se importă de două ori în aceeași lună / an. `Nr. crt` nu intră în ea (detalii în §5.1). |
+| D13 | Fiecare rând primește o amprentă; același rând nu se importă de două ori în aceeași lună / an. Cheia: **CNP + nume copil + IBAN + sumă + explicație** (02.12.2026; detalii în §5.1). |
+| D14 | La import: `trim` pe IBAN, apoi validare CNP (validatorul de CNP) și IBAN; **un rând greșit blochează tot importul**, cu mesaj prin `KBotMessage` care numește rândurile. MariaDB **nu** verifică IBAN-ul; migrarea nu verifică nimic (§5.4). |
+| D15 | Tipul de bursă / explicația este text liber (§5.4). |
 
 **Aprobate de Adelina (01.12.2026): D1–D4, D6–D11 și amănuntele D13 (§5.1).**
 
@@ -114,13 +116,30 @@ Rămân ca în Access: salvarea cere evidențiere și plată; o lună se închid
 
 ### 5.1 Amprenta rândului (D13)
 
-- Se calculează pe server din: copil, titular, CNP, IBAN, tip bursă / explicație, sumă. **Nu** intră `Nr. crt`, foaia sau clasa.
-- Înainte de calcul: fără diacritice, litere mari, spații unite, IBAN fără spații, suma cu două zecimale. Un fișier corectat doar la diacritice dă același rând.
+- **Cheia (Adelina, 02.12.2026): CNP + nume copil + IBAN + sumă + explicație.** Se calculează pe server. **Nu** intră numele titularului, `Nr. crt`, foaia sau clasa. Același CNP apare legitim pe mai multe rânduri (un părinte cu mai mulți copii); rândurile se deosebesc prin numele copilului, cont, sumă și explicație.
+- **Textul exact** (migratorul `AvcBurseFingerprint` și serverul îl fac la fel): `CNP|COPIL|IBAN|SUMA|EXPLICATIE`, apoi SHA-256, hex cu litere mici (64 de caractere, `TZ_BurseCopii.AmprentaRand`). CNP și IBAN: fără niciun spațiu, litere mari. COPIL și EXPLICATIE: fără diacritice (descompunere Unicode, fără semnele combinate), litere mari, orice șir de spații devine unul. SUMA: două zecimale, cu punct.
+- Înainte de calcul: litere mari, fără diacritice, spații unite, IBAN curățat (§5.4), suma cu două zecimale. Un fișier corectat doar la diacritice dă același rând.
 - Se compară în aceeași subunitate, an și lună.
 - Rânduri identice în același fișier se primesc toate: dacă fișierul are N rânduri cu o amprentă și baza are M, se adaugă N − M (niciodată negativ).
 - De aceea amprenta **nu** are cheie unică în bază (și migrarea primește orice rând din Access). Migratorul o calculează și pentru rândurile aduse.
 - «Tip bursă / explicație» devine legătură obligatorie: fără ea, două burse de aceeași sumă ale aceluiași copil nu se deosebesc.
-- Un rând corectat în fișier (sumă, IBAN, nume) are altă amprentă și intră ca rând nou; cel vechi, dacă e neoperat, se șterge din tabel (D2).
+- Un rând corectat în fișier (nume copil, sumă, IBAN, CNP, explicație) are altă amprentă și intră ca rând nou; cel vechi, dacă e neoperat, se șterge din tabel (D2). O corectură doar la numele titularului nu schimbă amprenta: rândul se consideră deja importat.
+- Doi frați au nume diferite, deci amprente diferite; regula N − M de mai sus rămâne pentru rândurile cu totul identice.
+
+### 5.4 Verificarea CNP și IBAN (Adelina, 02.12.2026)
+
+- **Import:** `trim` pe IBAN (și pe CNP), apoi scoaterea oricărui spațiu din interior (unii pun spațiu după `RO`), **înainte** de validare și de semnare. Se salvează valoarea curățată.
+- CNP: validatorul existent, `utils/persoane.cnp_of` (aceeași regulă ca `vercnp`). IBAN: `utils/partner_accounts.compact` + `is_iban` + `check_digits_ok` (ISO 13616, mod 97); pentru `RO`, și lungimea de 24. De confirmat: dacă un IBAN străin trece doar cu `is_iban` + mod 97.
+- **Un singur rând respins blochează tot importul** (Adelina, 02.12.2026): nu se importă nimic, nici rândurile bune, nici celelalte foi, și nu se scrie nimic în bază (nici luna). Operatorul primește un mesaj de eroare prin `KBotMessage.Show` (nu bandă roșie, nu coloană de erori), care spune clar că **importul nu s-a făcut**, urmat de lista erorilor: foaia, rândul din Excel, ce e greșit (CNP / IBAN) și valoarea. Operatorul corectează fișierul și îl importă din nou. Nu se corectează nimic pe tăcute.
+- **Baza de date nu verifică IBAN-ul** (nicio constrângere în MariaDB). Verificarea este în K-BOT, la **orice adăugare** de rând (import sau scriere de mână), ca să nu mai ajungă date greșite de acum încolo. **Minimum obligatoriu: lungimea** (24 pentru `RO`), după `trim` și scoaterea spațiilor.
+- **Migrarea** aduce rândurile din Access așa cum sunt, fără verificare (regula «primește orice rând»). În `baza2026_BURSE.accdb` sunt 10 IBAN-uri cu altă lungime decât 24 (9 de 23, 1 de 25): greșeli de introducere din Access; apar în raportul migrării, nu se opresc.
+- «Tip bursă / explicație» rămâne **text liber**; ce scrie, se salvează (fără listă fixă).
+
+### 5.5 Modurile de lucru, confirmate de datele reale
+
+- În `baza2026_BURSE.accdb` unele bănci au câte un OP pe copil, altele câte un OP pe bancă; unii folosesc OPME, alții nu. Cele trei moduri din §1.2 (A, B, C) acoperă asta: A = un OP pe bancă, B = un OP pe copil pe aceeași plată, C = câte o operație (evidențiere + plată) și câte un OP pe copil.
+- OPME rămâne **opțional** și pentru burse; formularul OPME nu e portat (§3, MAI TÂRZIU), deci OP-urile se salvează fără OPME.
+- Datele reale au o evidențiere și o plată pe grupul lună + bancă, cu 1–92 de OP-uri pe o plată: confirmă §4.
 
 ### 5.2 Partenerii de burse (`Tip = 3`)
 
@@ -143,6 +162,25 @@ Rămân ca în Access: salvarea cere evidențiere și plată; o lună se închid
 - Sincronizarea cu ANAF îi lasă deoparte pe cei de `Tip` 2 și 3.
 - Lista de furnizori din DDF rămâne doar `Tip = 1`.
 - De văzut: comanda KBotAdmin «Facturi și plăți pe CodFiscal» ia tot ce nu e `Tip = 2`, deci și beneficiarii de burse.
+
+### 5.3 Persoanele fizice (`IdOm`)
+
+**Hotărât (Adelina, 01.12.2026):**
+
+| # | Hotărâre |
+|---|---|
+| P1 | Tabel nou pentru persoanele fizice. Intră **toți partenerii cu CNP valid**, oricare ar fi `Tip`-ul (burse, salarii, transport...). |
+| P2 | Persoana își păstrează rândul în `Parteneri` (`CodPartener` e cerut de datele din Access); `Parteneri.IdOm` trimite la persoană. Operațiile contabile nu se schimbă: trimit tot la `IdPartener`. |
+| P3 | `Tip` rămâne în `Parteneri`: `IdOm` spune că partenerul e om, `Tip` spune ce fel de partener e codul. Tabelul de persoane **nu** ține tip (varianta A): un om poate avea mai multe roluri, iar Access are doar `Tip` 1 / 2 / 3, fără «Transport» sau «Salarii». |
+| P4 | `Parteneri_Conturi` se leagă și de tabelul de persoane. |
+| P5 | Tabelul de persoane stă în baza fiecărei instituții, nu în `AVACONT_COMUN`. |
+| P6 | `IdOm` este cheia unică (primară) a tabelului de persoane, iar **CNP-ul este unic** în el. Partenerii dublați din Access (același CNP pe mai multe coduri) se leagă prin CNP de același `IdOm`. |
+| P7 | Tabelul se numește `Persoane`: `IdOm`, CNP, nume, adresă, `CreatedAt` / `UpdatedAt`. |
+| P8 | `Parteneri.DenumirePartener` rămâne până se mută cititorii (158 de fișiere citesc `Parteneri`), apoi se scoate. |
+| P9 | Un partener fără CNP valid rămâne fără `IdOm` și apare în raportul migrării; nu se inventează CNP-uri și nu se unesc persoane după nume. |
+| P10 | Felia tabelului de persoane: `AV20-01`. |
+
+Consecințe: D3 se face prin tabelul de persoane (persoana se caută după CNP, IBAN-ul rândului se adaugă la conturile ei); tabelul `Tip` / `CodFiscal` din `CLAUDE.md` primește rândul «persoană = partener cu `IdOm`» odată cu tabelul.
 
 ## 6. Date (propunere; se compară cu datele reale înainte de DDL)
 
@@ -217,7 +255,7 @@ Un copil fără rând în `TZ_BurseOper` = neoperat (înlocuiește `tmpBurse`).
 
 ## 9. Ordinea lucrului (numerele le dă Adelina)
 
-1. Tabelele + scoaterea unicității pe `TZ_OPuri` + pasul din `AVC.Migrator`. Înainte de pasul 3 trebuie făcut `Parteneri_Conturi` (`PLAN_PARTENERI_CONTURI.md`).
+1. Tabelul de persoane (§5.3) + tabelele burselor + scoaterea unicității pe `TZ_OPuri` + pasul din `AVC.Migrator`. Înainte de pasul 3 trebuie făcut `Parteneri_Conturi` (`PLAN_PARTENERI_CONTURI.md`), legat și de persoane (P4).
 2. Server: import, luni, bănci, beneficiari; client: pagina (citire) și fereastra de import.
 3. Salvarea (evidențiere, plată, OP, parteneri noi), cele trei moduri; împreună cu ea, alegerile noi din «Parteneri» (§5.2).
 4. Eliminarea beneficiarilor și integrarea cu ștergerile existente.
@@ -225,7 +263,6 @@ Un copil fără rând în `TZ_BurseOper` = neoperat (înlocuiește `tmpBurse`).
 
 ## 10. De verificat / de primit
 
-- Un fișier cu IBAN și CNP completate (în probă sunt goale), ca să se vadă cum sunt scrise.
-- Datele `BURSE_*` dintr-o copie de `baza2026.accdb`: bănci dublate, copii fără legături, operații cu mai multe OP-uri.
+- Primit (02.12.2026): `Surse/RawExport/baza2026_BURSE.accdb` (1646 de copii, 8 bănci, 10 luni) și `demo_excel_burse.xlsx`. **Sunt date diferite, fără legătură între ele**; Excelul este doar un demo de structură (IBAN și CNP goale), așa că forma reală a IBAN-ului și a CNP-ului se vede în Access. De comparat cu baza: coloana `IDBU` din `BURSE_COPII` (completată peste tot, nefolosită în plan), `BURSE_BANCI.IdLuna` (gol).
 - Contul unității (`ContUnitate`) și BIC-ul pe OP: întrebare deschisă încă din `AV02-02`.
 - Schema din `MariaDB_Schema/` la momentul DDL-ului.

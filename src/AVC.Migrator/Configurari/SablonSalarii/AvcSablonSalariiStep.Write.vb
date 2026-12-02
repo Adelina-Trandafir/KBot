@@ -1,7 +1,6 @@
 Imports System.Globalization
 Imports System.Threading
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ' Slice AV04-01: the lookups of the salary templates in one query, and their write in groups of rows.

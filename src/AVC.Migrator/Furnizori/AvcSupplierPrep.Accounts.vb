@@ -1,6 +1,5 @@
 Imports System.Globalization
 Imports System.Threading
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ' Slice AV19-04: a partner that has a supplier does not own accounts any more (operator, 01.12.2026). The accounts written on its row go

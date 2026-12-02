@@ -1,7 +1,6 @@
 Imports System.Globalization
 Imports System.Threading
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ''' <summary>
@@ -95,6 +94,13 @@ Friend NotInheritable Class AvcOperatiiStep
         _planContRows = Nothing
         _special = Nothing
         _templates = Nothing
+    End Sub
+
+    Friend Overrides Sub VisitReadState(p_state As AvcReadState, p_context As AvcContext)
+        p_state.Value(NameOf(_set), _set)
+        p_state.Value(NameOf(_special), _special)
+        p_state.Value(NameOf(_planContRows), _planContRows)
+        p_state.Value(NameOf(_templates), _templates)
     End Sub
 
     Public Overrides Sub ReadAccess(k_context As AvcContext)
@@ -236,7 +242,7 @@ Friend NotInheritable Class AvcOperatiiStep
         If k_op.IdClsfAccess.HasValue Then
             Dim k_clsf As Integer
             If Not k_look.TryClassification(k_op.IdUnitate, k_op.IdClsfAccess.Value, k_clsf) Then
-                k_plan.Omit("Clasificație negăsită în Clasificatii la unitate și la unitatea-părinte (migrată de KBot.Migrator)", k_plan.Describe(k_op), {k_op.SourceRow})
+                k_plan.Omit("Clasificație negăsită în Clasificatii la unitate și la unitatea-părinte (le aduce pasul «Unități și clasificații»)", k_plan.Describe(k_op), {k_op.SourceRow})
                 Return Nothing
             End If
             k_result.IdClsf = k_clsf

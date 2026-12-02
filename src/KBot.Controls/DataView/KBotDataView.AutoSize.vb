@@ -616,7 +616,7 @@ Partial Class KBotDataView
     ' match the viewport exactly and no horizontal scrollbar appears.
     Private Function AutoSizeAvailableWidth() As Integer
         Dim vw As Integer = If(WillVScrollBeVisible() OrElse _reserveVScrollSpace, ScrollBarThicknessPx(), 0)
-        Return Math.Max(0, ClientSize.Width - vw)
+        Return Math.Max(0, ClientSize.Width - vw - RowSelectorWidth())
     End Function
 
     ' The vertical scrollbar depends only on row count and body height (never on column widths).

@@ -75,13 +75,13 @@ Un cont care are **operații**, apare într-un **șablon** sau are **sold iniți
 folosit. Simbolul unui cont folosit nu se mai poate schimba.
 
 ## Soldurile inițiale
-<!-- slice: AV01-04, AV01-06, AV04-01, 0000-185 -->
+<!-- slice: AV01-04, AV01-06, AV04-01, 0000-185, AV19-07, 0000-204 -->
 
 Butonul **«Afișează solduri inițiale»** (în ribbon, în grupul din dreapta, cât timp fereastra este deschisă) schimbă vederea: arborele **și câmpurile contului dispar**, iar în loc apare un
 tabel cu câte un rând pentru fiecare cont din plan: **Simbol Cont, S.I. Debitor, S.I. Creditor, R.P. Debitor, R.P. Creditor**
 (rulajele precedente; mereu debit înaintea creditului). Nu există rând gol de adăugat: conturile vin din plan.
 
-- Tastezi direct în tabel; sumele sunt numere cu două zecimale, cel puțin zero.
+- Tastezi direct în tabel; sumele sunt numere cu două zecimale; pot fi și negative.
 - **Un rând modificat se salvează singur** când treci pe alt rând (și când închizi vederea sau fereastra). Dacă serverul refuză, ești
   adus înapoi pe rând, cu mesajul.
 - **«Ascunde soldurile inițiale»** aduce înapoi arborele și câmpurile.

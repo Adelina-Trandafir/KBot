@@ -372,7 +372,7 @@ Partial Class KBotDataView
         If rowIndex < 0 Then Return
         Dim row As KBotDataRow = _rows(rowIndex)
         Dim isAlt As Boolean = _alternatingRows AndAlso (viewPosition Mod 2 = 1)
-        Dim isSelected As Boolean = (rowIndex = _currentRowIndex)
+        Dim isSelected As Boolean = If(_rowSelectionAnchor Is Nothing, rowIndex = _currentRowIndex, _selectedRows.Contains(row))
 
         ' Fundalul implicit al rândului: normal / alternant, iar dacă e selectat, spălarea
         ' de accent peste fundalul REAL (două variante precalculate => zero alocări aici).
@@ -466,6 +466,7 @@ Partial Class KBotDataView
         ' bottom border leaves that stretch bare).
         Dim lineEnd As Integer = viewW + 1
         If lastCol IsNot Nothing AndAlso (lastCol.CellBorders And KBotBorderSides.Bottom) = 0 Then lineEnd = lastRight
+        DrawRowSelector(g, row, rowIndex, y, isSelected, rowEnabled)
         DrawRowBottomLine(g, y + _rowHeight - 1, lineEnd)
     End Sub
 

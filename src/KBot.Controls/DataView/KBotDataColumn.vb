@@ -119,7 +119,7 @@ Public NotInheritable Class KBotDataColumn
 
     ' Cheia și tipul descriu FORMA datelor: se pot schimba doar pe o grilă fără rânduri.
     Private Sub GuardModelChange(propertyName As String)
-        If Owner IsNot Nothing AndAlso Owner.RowCount > 0 Then
+        If Owner IsNot Nothing AndAlso Owner.HasRowsWithColumnSchema Then
             Throw New InvalidOperationException(
                 $"«{propertyName}» nu se poate schimba cât timp grila are rânduri: valorile celulelor sunt " &
                 "păstrate pe cheia veche și ar rămâne orfane. Golește rândurile întâi (ClearRows).")
@@ -1316,6 +1316,10 @@ Public NotInheritable Class KBotDataColumn
     <Description("True => nicio celulă din coloană nu intră în editare.")>
     <DefaultValue(False)>
     Public Property [ReadOnly] As Boolean = False
+
+    ''' <summary>False exclude datele acestei coloane din copierea și lipirea de rânduri.</summary>
+    <Category("K-BOT: Column"), DefaultValue(True)>
+    Public Property IncludeInRowClipboard As Boolean = True
 
     ''' <summary>Implicit True. False => întreaga coloană e ștearsă (gri) și inertă.</summary>
     <Category("K-BOT")>

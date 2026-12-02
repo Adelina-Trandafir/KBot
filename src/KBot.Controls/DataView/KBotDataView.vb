@@ -398,7 +398,14 @@ Public Class KBotDataView
     ''' <summary>Adaugă un rând gol și îl întoarce ca să-l umple caller-ul.</summary>
     Public Function AddRow() As KBotDataRow
         Dim r As New KBotDataRow()
-        _rows.Add(r)
+        If _managedDraftRow IsNot Nothing Then
+            Dim index As Integer = _rows.Count - 1
+            _rows.Insert(index, r)
+            If _currentRowIndex >= index Then _currentRowIndex += 1
+            If _editRowIndex >= index Then _editRowIndex += 1
+        Else
+            _rows.Add(r)
+        End If
         RecomputeDerived()
         LayoutChanged()
         Return r
@@ -412,7 +419,7 @@ Public Class KBotDataView
     <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
     Public ReadOnly Property Rows As IReadOnlyList(Of KBotDataRow)
         Get
-            Return _rows
+            Return If(_rowsForPasteValidation, _rows)
         End Get
     End Property
 
@@ -421,7 +428,7 @@ Public Class KBotDataView
     <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
     Public ReadOnly Property RowCount As Integer
         Get
-            Return _rows.Count
+            Return Rows.Count
         End Get
     End Property
 
@@ -436,11 +443,22 @@ Public Class KBotDataView
                 Throw New ArgumentOutOfRangeException(NameOf(index), index, "No row at this index.")
             End If
             If _editing Then CancelEdit()
+            Dim row As KBotDataRow = _rows(index)
+            Dim replaceDraft As Boolean = ReferenceEquals(row, _managedDraftRow)
+            If replaceDraft Then _managedDraftRow = Nothing
+            _selectedRows.Remove(row)
+            Dim removedAnchor As Boolean = ReferenceEquals(_rowSelectionAnchor, row)
+            Dim removedLastSelection As Boolean = ReferenceEquals(_lastSelectedRow, row)
+            If ReferenceEquals(_selectorPressedRow, row) Then EndRowSelectorGesture()
             _rows.RemoveAt(index)
+            If replaceDraft Then EnsureManagedDraft()
+            If _showRowSelectors AndAlso _currentRowIndex > index Then _currentRowIndex -= 1
             If _currentRowIndex >= _rows.Count Then _currentRowIndex = _rows.Count - 1
             RecomputeDerived()
             If ShowDataColumnMenus AndAlso IsFiltered AndAlso ViewPositionOf(_currentRowIndex) < 0 Then _currentRowIndex = -1
             LayoutChanged()
+            If removedLastSelection Then _lastSelectedRow = SelectedRows.LastOrDefault()
+            If removedAnchor Then _rowSelectionAnchor = _lastSelectedRow
             RaiseEvent SelectionChanged(Me, EventArgs.Empty)
         Catch ex As Exception
             GlobalErrorLog.Write("KBotDataView.RemoveRowAt", ex)
@@ -451,7 +469,11 @@ Public Class KBotDataView
     ''' <summary>Golește toate rândurile (și selecția).</summary>
     Public Sub ClearRows()
         CancelCellTooltip()
+        EndRowSelectorGesture()
+        ClearRowSelectorSelection()
         _rows.Clear()
+        _managedDraftRow = Nothing
+        EnsureManagedDraft()
         _currentRowIndex = -1
         RecomputeDerived()
         LayoutChanged()
@@ -465,7 +487,7 @@ Public Class KBotDataView
     Public Function GetDirtyRows() As IReadOnlyList(Of KBotDataRow)
         Dim dirty As New List(Of KBotDataRow)()
         For Each r In _rows
-            If r.IsDirty Then dirty.Add(r)
+            If r.IsDirty AndAlso Not r.IsDraft Then dirty.Add(r)
         Next
         Return dirty
     End Function
@@ -492,7 +514,7 @@ Public Class KBotDataView
     <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
     Default Public Property Item(colKey As String, rowIndex As Integer) As Object
         Get
-            Return _rows(rowIndex)(colKey)
+            Return Rows(rowIndex)(colKey)
         End Get
         Set(value As Object)
             _rows(rowIndex)(colKey) = value
@@ -514,7 +536,7 @@ Public Class KBotDataView
     ''' </summary>
     Public Function IsRowEnabled(rowIndex As Integer) As Boolean
         Try
-            Dim row As KBotDataRow = _rows(rowIndex)
+            Dim row As KBotDataRow = Rows(rowIndex)
             _probeRowArgs.Reset(rowIndex, row, BackColor, ForeColor, row.Enabled)
             RaiseEvent RowFormatting(Me, _probeRowArgs)
             Return _probeRowArgs.Enabled
@@ -535,7 +557,7 @@ Public Class KBotDataView
     Public Function IsCellReadOnly(colKey As String, rowIndex As Integer) As Boolean
         Try
             Dim col As KBotDataColumn = Column(colKey)
-            Dim row As KBotDataRow = _rows(rowIndex)
+            Dim row As KBotDataRow = Rows(rowIndex)
             _probeCellArgs.Reset(col, row, rowIndex, row(colKey), String.Empty, BackColor, ForeColor, CellFontFor(col), col.TextAlign, True)
             RaiseEvent CellFormatting(Me, _probeCellArgs)
             Return _probeCellArgs.ReadOnlyCell
@@ -551,7 +573,7 @@ Public Class KBotDataView
             If Not col.Enabled Then Return False
             If Not IsRowEnabled(rowIndex) Then Return False
 
-            Dim row As KBotDataRow = _rows(rowIndex)
+            Dim row As KBotDataRow = Rows(rowIndex)
             Dim value As Object = row(colKey)
             _probeCellArgs.Reset(col, row, rowIndex, value, String.Empty,
                                  BackColor, ForeColor, CellFontFor(col), col.TextAlign, True)
@@ -736,7 +758,9 @@ Public Class KBotDataView
             Return _readOnlyGrid
         End Get
         Set(value As Boolean)
+            If _readOnlyGrid = value Then Return
             _readOnlyGrid = value
+            If _allowRowAdd Then RefreshManagedDraft()
         End Set
     End Property
 

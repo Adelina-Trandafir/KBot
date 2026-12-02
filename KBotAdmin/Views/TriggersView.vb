@@ -19,6 +19,7 @@ Public Class TriggersView
     Private ReadOnly _log As LogSink
     Private _running As Boolean
     Private _showRows As Boolean
+    Private _state As TriggersStateResult
 
     Public Sub New()
         InitializeComponent()
@@ -62,14 +63,63 @@ Public Class TriggersView
             Async Function()
                 _context.Say("Se citește starea triggerelor pe fiecare bază...")
                 Dim k_result As TriggersStateResult = Await _context.Client.CallAsync(Of TriggersStateResult)("triggers-state")
+                _state = k_result
                 FillRevisions(k_result.Revisions)
                 FillDatabases(k_result.Dbs)
-                Dim k_upToDate As Integer = k_result.Dbs.Where(Function(k_d) k_d.UpToDate).Count()
-                lblState.Text = "Revizia " & k_result.Latest.ToString(CultureInfo.InvariantCulture) & ": " &
-                                k_upToDate.ToString(CultureInfo.InvariantCulture) & " din " &
-                                k_result.Dbs.Count.ToString(CultureInfo.InvariantCulture) & " baze au triggerele la zi."
-                _context.Say(lblState.Text)
+                ShowSummary()
             End Function)
+    End Function
+
+    ''' <summary>The line under the grids: how many databases are up to date, and whether it comes from the journal or from the server's own triggers.</summary>
+    Private Sub ShowSummary()
+        If _state Is Nothing Then Return
+        Dim k_upToDate As Integer = _state.Dbs.Where(Function(k_d) k_d.UpToDate).Count()
+        Dim k_checked As Integer = _state.Dbs.Where(Function(k_d) k_d.Checked).Count()
+        lblState.Text = "Revizia " & _state.Latest.ToString(CultureInfo.InvariantCulture) & ": " &
+                        k_upToDate.ToString(CultureInfo.InvariantCulture) & " din " &
+                        _state.Dbs.Count.ToString(CultureInfo.InvariantCulture) & " baze au triggerele la zi" &
+                        If(k_checked = 0, " (după jurnal; «Verifică» citește triggerele reale).",
+                           " (" & k_checked.ToString(CultureInfo.InvariantCulture) & " verificate pe server).")
+        _context.Say(lblState.Text)
+    End Sub
+
+    ' ------------------------------------------------------------------
+    ' The real read (slice ME07-02)
+    ' ------------------------------------------------------------------
+
+    Private Async Sub BtnVerify_Click(k_sender As Object, e As EventArgs) Handles btnVerify.Click
+        Try
+            If _running Then Return
+            Await CheckAsync(_context.DbArgument)
+        Catch ex As Exception
+            GlobalErrorLog.Write("TriggersView.BtnVerify_Click", ex)
+        End Try
+    End Sub
+
+    ''' <summary>Compares the triggers the server has with the generated ones, on one database or on all, and puts the answer in the grid.</summary>
+    Private Async Function CheckAsync(k_db As String) As Task
+        Dim k_result As TriggersCheckResult = Nothing
+        _running = True
+        SetButtons(False)
+        Try
+            _log.Add(KBotLogLevel.Info, "== verificare pe " & k_db & " ==")
+            Await UiRun.Guard("TriggersView.CheckAsync", _context,
+                Async Function()
+                    _context.Say("Se citesc triggerele reale (" & k_db & ")...")
+                    k_result = Await _context.Client.CallStreamAsync(Of TriggersCheckResult)("triggers-check", AddressOf ReadLine, "--db", k_db)
+                End Function)
+        Finally
+            _running = False
+            SetButtons(True)
+        End Try
+        If k_result Is Nothing OrElse _state Is Nothing Then Return
+        For Each k_new As TriggerDbState In k_result.Dbs
+            Dim k_index As Integer = _state.Dbs.FindIndex(Function(k_d) String.Equals(k_d.Db, k_new.Db, StringComparison.OrdinalIgnoreCase))
+            If k_index >= 0 Then _state.Dbs(k_index) = k_new Else _state.Dbs.Add(k_new)
+            If k_new.Error <> String.Empty Then _log.Add(KBotLogLevel.Error, k_new.Db & ": " & k_new.Error)
+        Next
+        FillDatabases(_state.Dbs)
+        ShowSummary()
     End Function
 
     Private Sub FillRevisions(k_revisions As IEnumerable(Of TriggerRevision))
@@ -103,10 +153,12 @@ Public Class TriggersView
                 k_row("db") = k_db.Db
                 k_row("state") = StateText(k_db)
                 k_row("ok") = k_db.Ok
-                k_row("missing") = k_db.Missing
-                k_row("stale") = k_db.Stale
-                k_row("extra") = k_db.Extra
-                k_row("excluded") = k_db.Excluded
+                If k_db.Checked Then   ' only the real read knows these; the journal does not
+                    k_row("missing") = k_db.Missing
+                    k_row("stale") = k_db.Stale
+                    k_row("extra") = k_db.Extra
+                    k_row("excluded") = k_db.Excluded
+                End If
                 If k_db.Revision.HasValue Then k_row("revision") = k_db.Revision.Value
                 k_row("appliedat") = AdminDataView.DateValue(k_db.AppliedAt)
             Next
@@ -117,9 +169,9 @@ Public Class TriggersView
 
     Private Shared Function StateText(k_db As TriggerDbState) As String
         If k_db.Error <> String.Empty Then Return "EROARE: " & k_db.Error
-        If k_db.UpToDate Then Return "la zi"
+        If k_db.UpToDate Then Return If(k_db.Checked, "la zi (verificat)", "la zi (după jurnal)")
         If k_db.Ok = 0 AndAlso k_db.Stale = 0 Then Return "fără triggere"
-        Return "de aplicat"
+        Return If(k_db.Checked, "de aplicat", "în urmă (după jurnal)")
     End Function
 
     ' ------------------------------------------------------------------
@@ -181,6 +233,12 @@ Public Class TriggersView
         End If
         _context.Say(lblState.Text)
         Await LoadStateAsync()
+        ' An «Aplică» that ended with errors: the journal cannot be trusted for those databases, so read their real triggers.
+        If k_result IsNot Nothing Then
+            For Each k_bad As TriggerApplyDb In k_result.Results.Where(Function(k_r) k_r.Errors > 0).ToList()
+                Await CheckAsync(k_bad.Db)
+            Next
+        End If
     End Function
 
     ''' <summary>Runs on the SSH reader thread: one progress line of the server.</summary>
@@ -326,6 +384,7 @@ Public Class TriggersView
     Private Sub SetButtons(k_on As Boolean)
         btnReload.Enabled = k_on
         btnApply.Enabled = k_on
+        btnVerify.Enabled = k_on
         btnDbs.Enabled = k_on
         btnRows.Enabled = k_on
         btnRemove.Enabled = k_on AndAlso _context IsNot Nothing AndAlso Not _context.IsAll

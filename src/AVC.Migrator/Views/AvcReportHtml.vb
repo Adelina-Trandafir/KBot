@@ -1,7 +1,6 @@
 Imports System.Globalization
 Imports System.Net
 Imports System.Text
-Imports KBot.Migrator
 
 ''' <summary>One unit line of the report (the unit grid as it was when the report was made).</summary>
 Friend NotInheritable Class AvcReportUnit
@@ -94,7 +93,7 @@ Friend NotInheritable Class AvcReportHtml
         ".finding.info { border-left-color: $ACCENT$; }",
         ".finding .msg { font-weight: 600; }",
         ".finding .where { color: $DIM$; font-size: 11pt; margin-top: 2px; }",
-        ".finding pre { margin: 8px 0 0; padding: 8px 10px; max-height: 340px; overflow: auto; background: $CARD$; border: 1px solid $BORDER$; font-family: Consolas, monospace; font-size: 11.75pt; white-space: pre-wrap; word-wrap: break-word; }",
+        ".finding pre { margin: 8px 0 0; padding: 8px 10px; max-height: 340px; overflow: auto; overscroll-behavior: contain; background: $CARD$; border: 1px solid $BORDER$; font-family: Consolas, monospace; font-size: 11.75pt; white-space: pre-wrap; word-wrap: break-word; }",
         ".none { color: $SUCCESS$; font-weight: 600; }",
         ".hint { color: $DIM$; }",
         "table { border-collapse: collapse; width: 100%; font-size: 12.5pt; }",
@@ -110,6 +109,22 @@ Friend NotInheritable Class AvcReportHtml
         "  .finding pre { max-height: none; overflow: visible; }",
         "  .finding, tr { page-break-inside: avoid; }",
         "}"})
+
+    ' Slice AV20-02: the wheel over a detail box (a finding's <pre> that scrolls) moves only the box, never the page, also when the box
+    ' is at its top or bottom. The report window is the WinForms WebBrowser (IE11 mode), which ignores overscroll-behavior: ES5 script.
+    Private Const WheelScript As String =
+        "(function () {" &
+        "  function box(k) { while (k && k !== document.body && k !== document) {" &
+        "    if (k.tagName === 'PRE' && k.scrollHeight > k.clientHeight) { return k; } k = k.parentNode; } return null; }" &
+        "  function onWheel(e) {" &
+        "    e = e || window.event; var k = box(e.target || e.srcElement); if (!k) { return; }" &
+        "    var dy = typeof e.deltaY === 'number' ? e.deltaY : -(e.wheelDelta || 0);" &
+        "    if (e.deltaMode === 1) { dy = dy * 16; } else if (e.deltaMode === 2) { dy = dy * k.clientHeight; }" &
+        "    k.scrollTop = k.scrollTop + dy;" &
+        "    if (e.preventDefault) { e.preventDefault(); } e.returnValue = false; }" &
+        "  if (document.addEventListener) { document.addEventListener('wheel', onWheel, { passive: false }); }" &
+        "  else if (document.attachEvent) { document.attachEvent('onmousewheel', onWheel); }" &
+        "})();"
 
     Public Shared Function Create(k_data As AvcReportData) As String
         Dim k_palette = KBot.Theming.ThemeManager.Current.Palette
@@ -139,6 +154,7 @@ Friend NotInheritable Class AvcReportHtml
             AppendSteps(k_page, k_data)
             AppendUnits(k_page, k_data)
         End If
+        k_page.Append("<script>").Append(WheelScript).AppendLine("</script>")
         k_page.AppendLine("</body></html>")
         Return k_page.ToString()
     End Function

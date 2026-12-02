@@ -57,6 +57,8 @@ Public NotInheritable Class AdminClient
     End Property
 
     Public Async Function ConnectAsync() As Task
+        Dim k_failure As Exception = Nothing
+        ServerWork.Begin()
         Try
             Await _gate.WaitAsync().ConfigureAwait(True)
             Try
@@ -69,7 +71,10 @@ Public NotInheritable Class AdminClient
             End Try
         Catch ex As Exception
             GlobalErrorLog.Write("AdminClient.ConnectAsync", ex)
+            k_failure = ex
             Throw
+        Finally
+            ServerWork.Done(k_failure)
         End Try
     End Function
 
@@ -114,6 +119,8 @@ Public NotInheritable Class AdminClient
 
     ''' <summary>Runs one admin_cli verb and returns its <c>data</c> element, or throws AdminException.</summary>
     Public Async Function CallRawAsync(k_verb As String, ParamArray k_args As String()) As Task(Of JsonElement)
+        Dim k_failure As Exception = Nothing
+        ServerWork.Begin()
         Try
             Dim k_command As String = CliCommand(k_verb, k_args)
             Await _gate.WaitAsync().ConfigureAwait(True)
@@ -124,22 +131,35 @@ Public NotInheritable Class AdminClient
                 _gate.Release()
             End Try
             Return ParseEnvelope(k_result)
-        Catch ex As AdminException
-            Throw
         Catch ex As Exception
+            ' A refusal of the server (AdminException) is logged here too, before ErrorWorking goes out.
             GlobalErrorLog.Write("AdminClient.CallRawAsync", ex)
+            k_failure = ex
             Throw
+        Finally
+            ServerWork.Done(k_failure)
         End Try
     End Function
 
     ''' <summary>Runs one admin_cli verb and reads its data as <typeparamref name="T"/>.</summary>
     Public Async Function CallAsync(Of T)(k_verb As String, ParamArray k_args As String()) As Task(Of T)
-        Dim k_data As JsonElement = Await CallRawAsync(k_verb, k_args).ConfigureAwait(True)
+        ' The reading of the answer counts as server work too: a failure to read it ends in ErrorWorking.
+        Dim k_failure As Exception = Nothing
+        ServerWork.Begin()
         Try
-            Return JsonSerializer.Deserialize(Of T)(k_data.GetRawText(), JsonOptions)
-        Catch ex As JsonException
-            GlobalErrorLog.Write("AdminClient.CallAsync", ex)
-            Throw New AdminException("Răspunsul serverului nu a putut fi citit (" & k_verb & ").", ex)
+            Dim k_data As JsonElement = Await CallRawAsync(k_verb, k_args).ConfigureAwait(True)
+            Try
+                Return JsonSerializer.Deserialize(Of T)(k_data.GetRawText(), JsonOptions)
+            Catch ex As JsonException
+                GlobalErrorLog.Write("AdminClient.CallAsync", ex)
+                Throw New AdminException("Răspunsul serverului nu a putut fi citit (" & k_verb & ").", ex)
+            End Try
+        Catch ex As Exception
+            ' Already logged by CallRawAsync or by the JSON catch above.
+            k_failure = ex
+            Throw
+        Finally
+            ServerWork.Done(k_failure)
         End Try
     End Function
 
@@ -148,6 +168,8 @@ Public NotInheritable Class AdminClient
     ''' hands each progress text to <paramref name="k_onLine"/> as it arrives (on a worker thread).
     ''' </summary>
     Public Async Function CallStreamAsync(Of T)(k_verb As String, k_onLine As Action(Of String), ParamArray k_args As String()) As Task(Of T)
+        Dim k_failure As Exception = Nothing
+        ServerWork.Begin()
         Try
             Dim k_command As String = CliCommand(k_verb, k_args)
             Dim k_result As SshResult = Await StreamAsync(k_command,
@@ -156,14 +178,18 @@ Public NotInheritable Class AdminClient
                 End Sub).ConfigureAwait(True)
             Dim k_data As JsonElement = ParseEnvelope(k_result)
             Return JsonSerializer.Deserialize(Of T)(k_data.GetRawText(), JsonOptions)
-        Catch ex As AdminException
-            Throw
         Catch ex As JsonException
             GlobalErrorLog.Write("AdminClient.CallStreamAsync", ex)
-            Throw New AdminException("Răspunsul serverului nu a putut fi citit (" & k_verb & ").", ex)
+            Dim k_unreadable As New AdminException("Răspunsul serverului nu a putut fi citit (" & k_verb & ").", ex)
+            k_failure = k_unreadable
+            Throw k_unreadable
         Catch ex As Exception
+            ' A refusal of the server (AdminException) is logged here too, before ErrorWorking goes out.
             GlobalErrorLog.Write("AdminClient.CallStreamAsync", ex)
+            k_failure = ex
             Throw
+        Finally
+            ServerWork.Done(k_failure)
         End Try
     End Function
 
@@ -172,6 +198,8 @@ Public NotInheritable Class AdminClient
     ''' goes to <paramref name="k_onLine"/> on a worker thread and nothing is accumulated. The answer holds the exit status and the tail of stderr.
     ''' </summary>
     Public Async Function StreamLinesAsync(k_onLine As Action(Of String), k_verb As String, ParamArray k_args As String()) As Task(Of SshResult)
+        Dim k_failure As Exception = Nothing
+        ServerWork.Begin()
         Try
             Dim k_command As String = CliCommand(k_verb, k_args)
             Await _gate.WaitAsync().ConfigureAwait(True)
@@ -182,12 +210,17 @@ Public NotInheritable Class AdminClient
             End Try
         Catch ex As Exception
             GlobalErrorLog.Write("AdminClient.StreamLinesAsync", ex)
+            k_failure = ex
             Throw
+        Finally
+            ServerWork.Done(k_failure)
         End Try
     End Function
 
     ''' <summary>Puts a small file on the server (own SFTP connection, owner-only permissions).</summary>
     Public Async Function UploadBytesAsync(k_bytes As Byte(), k_remotePath As String) As Task
+        Dim k_failure As Exception = Nothing
+        ServerWork.Begin()
         Try
             Await Task.Run(
                 Sub()
@@ -198,12 +231,17 @@ Public NotInheritable Class AdminClient
                 End Sub).ConfigureAwait(True)
         Catch ex As Exception
             GlobalErrorLog.Write("AdminClient.UploadBytesAsync", ex)
+            k_failure = ex
             Throw
+        Finally
+            ServerWork.Done(k_failure)
         End Try
     End Function
 
     ''' <summary>Removes a file this program put on the server (best effort cleanup is the caller's choice).</summary>
     Public Async Function DeleteRemoteAsync(k_remotePath As String) As Task
+        Dim k_failure As Exception = Nothing
+        ServerWork.Begin()
         Try
             Await Task.Run(
                 Sub()
@@ -214,7 +252,10 @@ Public NotInheritable Class AdminClient
                 End Sub).ConfigureAwait(True)
         Catch ex As Exception
             GlobalErrorLog.Write("AdminClient.DeleteRemoteAsync", ex)
+            k_failure = ex
             Throw
+        Finally
+            ServerWork.Done(k_failure)
         End Try
     End Function
 
@@ -223,6 +264,8 @@ Public NotInheritable Class AdminClient
     ''' handler runs on a worker thread.
     ''' </summary>
     Public Async Function StreamAsync(k_commandLine As String, k_onLine As Action(Of String)) As Task(Of SshResult)
+        Dim k_failure As Exception = Nothing
+        ServerWork.Begin()
         Try
             Await _gate.WaitAsync().ConfigureAwait(True)
             Try
@@ -230,11 +273,13 @@ Public NotInheritable Class AdminClient
             Finally
                 _gate.Release()
             End Try
-        Catch ex As AdminException
-            Throw
         Catch ex As Exception
+            ' A refusal (AdminException, no session yet) is logged here too, before ErrorWorking goes out.
             GlobalErrorLog.Write("AdminClient.StreamAsync", ex)
+            k_failure = ex
             Throw
+        Finally
+            ServerWork.Done(k_failure)
         End Try
     End Function
 

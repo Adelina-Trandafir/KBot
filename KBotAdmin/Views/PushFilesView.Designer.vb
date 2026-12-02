@@ -50,9 +50,12 @@ Partial Class PushFilesView
         btnAll = New KBotButton()
         btnNone = New KBotButton()
         lblRoot = New Label()
-        tlyMid = New KBotTableLayoutPanel()
+        splitContent = New SplitContainer()
+        splitFiles = New SplitContainer()
+        splitFilters = New SplitContainer()
         gridFiles = New AdminDataView()
-        tlySide = New KBotTableLayoutPanel()
+        tlyExtensions = New KBotTableLayoutPanel()
+        tlyPatterns = New KBotTableLayoutPanel()
         tlyExtBar = New KBotTableLayoutPanel()
         btnExtAdd = New KBotButton()
         btnExtDel = New KBotButton()
@@ -68,8 +71,20 @@ Partial Class PushFilesView
         CType(gridPat, ComponentModel.ISupportInitialize).BeginInit()
         tlyMain.SuspendLayout()
         tlyBar.SuspendLayout()
-        tlyMid.SuspendLayout()
-        tlySide.SuspendLayout()
+        CType(splitContent, ComponentModel.ISupportInitialize).BeginInit()
+        splitContent.Panel1.SuspendLayout()
+        splitContent.Panel2.SuspendLayout()
+        splitContent.SuspendLayout()
+        CType(splitFiles, ComponentModel.ISupportInitialize).BeginInit()
+        splitFiles.Panel1.SuspendLayout()
+        splitFiles.Panel2.SuspendLayout()
+        splitFiles.SuspendLayout()
+        CType(splitFilters, ComponentModel.ISupportInitialize).BeginInit()
+        splitFilters.Panel1.SuspendLayout()
+        splitFilters.Panel2.SuspendLayout()
+        splitFilters.SuspendLayout()
+        tlyExtensions.SuspendLayout()
+        tlyPatterns.SuspendLayout()
         tlyExtBar.SuspendLayout()
         tlyPatBar.SuspendLayout()
         SuspendLayout()
@@ -82,20 +97,18 @@ Partial Class PushFilesView
         tlyMain.Controls.Add(tlyBar, 0, 0)
         tlyMain.Controls.Add(tlyDebug, 0, 1)
         tlyMain.Controls.Add(lblRoot, 0, 2)
-        tlyMain.Controls.Add(tlyMid, 0, 3)
-        tlyMain.Controls.Add(logBox, 0, 4)
-        tlyMain.Controls.Add(lblState, 0, 5)
+        tlyMain.Controls.Add(splitContent, 0, 3)
+        tlyMain.Controls.Add(lblState, 0, 4)
         tlyMain.Dock = DockStyle.Fill
         tlyMain.Location = New Point(0, 0)
         tlyMain.Margin = New Padding(0)
         tlyMain.Name = "tlyMain"
         tlyMain.Padding = New Padding(8)
-        tlyMain.RowCount = 6
+        tlyMain.RowCount = 5
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 44F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 44F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 24F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 150F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 28F))
         tlyMain.Size = New Size(900, 560)
         tlyMain.TabIndex = 0
@@ -251,22 +264,53 @@ Partial Class PushFilesView
         lblRoot.TabIndex = 8
         lblRoot.TextAlign = ContentAlignment.MiddleLeft
         '
-        ' tlyMid
+        ' splitContent
         '
-        tlyMid.AutoFitToTheme = False
-        tlyMid.ColumnCount = 2
-        tlyMid.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 74.4F))
-        tlyMid.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 25.6F))
-        tlyMid.Controls.Add(gridFiles, 0, 0)
-        tlyMid.Controls.Add(tlySide, 1, 0)
-        tlyMid.Dock = DockStyle.Fill
-        tlyMid.Location = New Point(0, 0)
-        tlyMid.Margin = New Padding(0)
-        tlyMid.Name = "tlyMid"
-        tlyMid.RowCount = 1
-        tlyMid.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyMid.Size = New Size(900, 560)
-        tlyMid.TabIndex = 9
+        splitContent.Dock = DockStyle.Fill
+        splitContent.FixedPanel = FixedPanel.Panel2
+        splitContent.Location = New Point(0, 0)
+        splitContent.Margin = New Padding(0, 0, 0, 6)
+        splitContent.Name = "splitContent"
+        splitContent.Orientation = Orientation.Horizontal
+        splitContent.Panel1.Controls.Add(splitFiles)
+        splitContent.Panel2.Controls.Add(logBox)
+        splitContent.Size = New Size(884, 398)
+        splitContent.Panel1MinSize = 142
+        splitContent.Panel2MinSize = 65
+        splitContent.SplitterWidth = 6
+        splitContent.SplitterDistance = 248
+        splitContent.TabIndex = 9
+        '
+        ' splitFiles
+        '
+        splitFiles.Dock = DockStyle.Fill
+        splitFiles.Location = New Point(0, 0)
+        splitFiles.Margin = New Padding(0)
+        splitFiles.Name = "splitFiles"
+        splitFiles.Panel1.Controls.Add(gridFiles)
+        splitFiles.Panel2.Controls.Add(splitFilters)
+        splitFiles.Size = New Size(884, 248)
+        splitFiles.Panel1MinSize = 145
+        splitFiles.Panel2MinSize = 164
+        splitFiles.SplitterWidth = 6
+        splitFiles.SplitterDistance = 653
+        splitFiles.TabIndex = 0
+        '
+        ' splitFilters
+        '
+        splitFilters.Dock = DockStyle.Fill
+        splitFilters.Location = New Point(0, 0)
+        splitFilters.Margin = New Padding(0)
+        splitFilters.Name = "splitFilters"
+        splitFilters.Orientation = Orientation.Horizontal
+        splitFilters.Panel1.Controls.Add(tlyExtensions)
+        splitFilters.Panel2.Controls.Add(tlyPatterns)
+        splitFilters.Size = New Size(225, 248)
+        splitFilters.Panel1MinSize = 68
+        splitFilters.Panel2MinSize = 68
+        splitFilters.SplitterWidth = 6
+        splitFilters.SplitterDistance = 133
+        splitFilters.TabIndex = 0
         '
         ' gridFiles
         '
@@ -388,26 +432,39 @@ Partial Class PushFilesView
         gridFiles.Size = New Size(600, 300)
         gridFiles.TabIndex = 10
         '
-        ' tlySide
+        ' tlyExtensions
         '
-        tlySide.AutoFitToTheme = False
-        tlySide.ColumnCount = 1
-        tlySide.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlySide.Controls.Add(gridExt, 0, 0)
-        tlySide.Controls.Add(tlyExtBar, 0, 1)
-        tlySide.Controls.Add(gridPat, 0, 2)
-        tlySide.Controls.Add(tlyPatBar, 0, 3)
-        tlySide.Dock = DockStyle.Fill
-        tlySide.Location = New Point(0, 0)
-        tlySide.Margin = New Padding(0)
-        tlySide.Name = "tlySide"
-        tlySide.RowCount = 4
-        tlySide.RowStyles.Add(New RowStyle(SizeType.Percent, 55F))
-        tlySide.RowStyles.Add(New RowStyle(SizeType.Absolute, 36F))
-        tlySide.RowStyles.Add(New RowStyle(SizeType.Percent, 45F))
-        tlySide.RowStyles.Add(New RowStyle(SizeType.Absolute, 36F))
-        tlySide.Size = New Size(900, 560)
-        tlySide.TabIndex = 11
+        tlyExtensions.AutoFitToTheme = False
+        tlyExtensions.ColumnCount = 1
+        tlyExtensions.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
+        tlyExtensions.Controls.Add(gridExt, 0, 0)
+        tlyExtensions.Controls.Add(tlyExtBar, 0, 1)
+        tlyExtensions.Dock = DockStyle.Fill
+        tlyExtensions.Location = New Point(0, 0)
+        tlyExtensions.Margin = New Padding(0)
+        tlyExtensions.Name = "tlyExtensions"
+        tlyExtensions.RowCount = 2
+        tlyExtensions.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
+        tlyExtensions.RowStyles.Add(New RowStyle(SizeType.Absolute, 36F))
+        tlyExtensions.Size = New Size(225, 133)
+        tlyExtensions.TabIndex = 0
+        '
+        ' tlyPatterns
+        '
+        tlyPatterns.AutoFitToTheme = False
+        tlyPatterns.ColumnCount = 1
+        tlyPatterns.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
+        tlyPatterns.Controls.Add(gridPat, 0, 0)
+        tlyPatterns.Controls.Add(tlyPatBar, 0, 1)
+        tlyPatterns.Dock = DockStyle.Fill
+        tlyPatterns.Location = New Point(0, 0)
+        tlyPatterns.Margin = New Padding(0)
+        tlyPatterns.Name = "tlyPatterns"
+        tlyPatterns.RowCount = 2
+        tlyPatterns.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
+        tlyPatterns.RowStyles.Add(New RowStyle(SizeType.Absolute, 36F))
+        tlyPatterns.Size = New Size(225, 109)
+        tlyPatterns.TabIndex = 0
         '
         ' tlyExtBar
         '
@@ -584,7 +641,7 @@ Partial Class PushFilesView
         '
         logBox.Dock = DockStyle.Fill
         logBox.Location = New Point(0, 0)
-        logBox.Margin = New Padding(0, 0, 0, 6)
+        logBox.Margin = New Padding(0)
         logBox.Name = "logBox"
         logBox.Size = New Size(884, 150)
         logBox.TabIndex = 20
@@ -615,8 +672,20 @@ Partial Class PushFilesView
         CType(gridPat, ComponentModel.ISupportInitialize).EndInit()
         tlyMain.ResumeLayout(False)
         tlyBar.ResumeLayout(False)
-        tlyMid.ResumeLayout(False)
-        tlySide.ResumeLayout(False)
+        tlyExtensions.ResumeLayout(False)
+        tlyPatterns.ResumeLayout(False)
+        splitContent.Panel1.ResumeLayout(False)
+        splitContent.Panel2.ResumeLayout(False)
+        CType(splitContent, ComponentModel.ISupportInitialize).EndInit()
+        splitContent.ResumeLayout(False)
+        splitFiles.Panel1.ResumeLayout(False)
+        splitFiles.Panel2.ResumeLayout(False)
+        CType(splitFiles, ComponentModel.ISupportInitialize).EndInit()
+        splitFiles.ResumeLayout(False)
+        splitFilters.Panel1.ResumeLayout(False)
+        splitFilters.Panel2.ResumeLayout(False)
+        CType(splitFilters, ComponentModel.ISupportInitialize).EndInit()
+        splitFilters.ResumeLayout(False)
         tlyExtBar.ResumeLayout(False)
         tlyPatBar.ResumeLayout(False)
         ResumeLayout(False)
@@ -637,9 +706,12 @@ Partial Class PushFilesView
     Friend WithEvents btnAll As KBotButton
     Friend WithEvents btnNone As KBotButton
     Friend WithEvents lblRoot As Label
-    Friend WithEvents tlyMid As KBotTableLayoutPanel
+    Friend WithEvents splitContent As SplitContainer
+    Friend WithEvents splitFiles As SplitContainer
+    Friend WithEvents splitFilters As SplitContainer
     Friend WithEvents gridFiles As AdminDataView
-    Friend WithEvents tlySide As KBotTableLayoutPanel
+    Friend WithEvents tlyExtensions As KBotTableLayoutPanel
+    Friend WithEvents tlyPatterns As KBotTableLayoutPanel
     Friend WithEvents tlyExtBar As KBotTableLayoutPanel
     Friend WithEvents btnExtAdd As KBotButton
     Friend WithEvents btnExtDel As KBotButton

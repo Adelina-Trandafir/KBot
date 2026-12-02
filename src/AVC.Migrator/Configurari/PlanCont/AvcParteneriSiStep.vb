@@ -1,7 +1,6 @@
 Imports System.Globalization
 Imports System.Threading
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ''' <summary>One row of the Access <c>ParteneriSI</c>: the opening balance of one partner on one account (the turnovers RPC / RPD are not migrated).</summary>
@@ -21,12 +20,6 @@ Friend NotInheritable Class AvcParteneriSiRow
     Public ReadOnly Property HasAmounts As Boolean
         Get
             Return SoldDebitor <> 0D OrElse SoldCreditor <> 0D
-        End Get
-    End Property
-
-    Public ReadOnly Property HasNegativeAmount As Boolean
-        Get
-            Return SoldDebitor < 0D OrElse SoldCreditor < 0D
         End Get
     End Property
 End Class
@@ -106,7 +99,7 @@ Friend NotInheritable Class AvcParteneriSiReader
         End Using
     End Sub
 
-    ' Currency / Double to two decimals; empty = 0. A negative one stays negative so the verification can name the row.
+    ' Currency / Double to two decimals; empty = 0. A negative one stays negative: it is migrated as it is (slice AV19-07).
     Private Shared Function Amount(k_value As Object) As Decimal
         If k_value Is Nothing OrElse k_value Is DBNull.Value Then Return 0D
         Try
@@ -180,6 +173,10 @@ Friend NotInheritable Class AvcParteneriSiStep
     Public Overrides Sub Reset()
         MyBase.Reset()
         _set = Nothing
+    End Sub
+
+    Friend Overrides Sub VisitReadState(p_state As AvcReadState, p_context As AvcContext)
+        p_state.Value(NameOf(_set), _set)
     End Sub
 
     Public Overrides Sub ReadAccess(k_context As AvcContext)
@@ -332,12 +329,6 @@ Friend NotInheritable Class AvcParteneriSiStep
         If k_zero > 0 Then
             k_findings.Add(New Finding(AvcKinds.SOLD_PARTENER_INVALID, FindingClass.Informativ, "TZ_Solduri_Parteneri", "SoldDebitor",
                                        "rânduri cu ambele solduri zero; nu se scriu", k_zero))
-        End If
-
-        Dim k_negative = k_withAmounts.Where(Function(k_r) k_r.Row.HasNegativeAmount).ToList()
-        If k_negative.Count > 0 Then
-            k_findings.Add(Linked(k_context, New Finding(AvcKinds.SOLD_PARTENER_INVALID, FindingClass.Blocant, "TZ_Solduri_Parteneri", "SoldDebitor",
-                                       "solduri negative; tabelul le refuză (cel puțin zero)", k_negative.Count).WithDetail(DetailOf(k_context, k_negative)), k_negative))
         End If
 
         Dim k_duplicates = k_withAmounts.GroupBy(Function(k_r) $"{k_r.Row.IdUnitate}|{k_r.Row.SimbolComus}|{k_r.Row.CodPartener.ToUpperInvariant()}").

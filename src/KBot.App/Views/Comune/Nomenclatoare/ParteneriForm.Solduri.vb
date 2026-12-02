@@ -153,7 +153,7 @@ Partial Public Class ParteneriForm
         End If
     End Sub
 
-    ' An amount typed by the operator: empty = 0, two decimals, never negative.
+    ' An amount typed by the operator: empty = 0, two decimals; a negative amount is valid (slice AV19-07).
     Private Shared Function TryAmount(k_text As String, ByRef k_value As Decimal) As Boolean
         Dim k_t As String = If(k_text, String.Empty).Trim()
         If k_t.Length = 0 Then
@@ -163,7 +163,7 @@ Partial Public Class ParteneriForm
         If Not Decimal.TryParse(k_t, NumberStyles.Number, CultureInfo.CurrentCulture, k_value) AndAlso
            Not Decimal.TryParse(k_t, NumberStyles.Number, CultureInfo.InvariantCulture, k_value) Then Return False
         k_value = Math.Round(k_value, 2, MidpointRounding.AwayFromZero)
-        Return k_value >= 0D
+        Return True
     End Function
 
     Private Shared Function CellAmount(k_cell As Object) As Decimal
@@ -191,7 +191,7 @@ Partial Public Class ParteneriForm
                 tips.HideNow()
             Else
                 e.Cancel = True
-                ShowBalanceEditTip("Introduceți o sumă de cel puțin zero.")
+                ShowBalanceEditTip("Introduceți o sumă: un număr.")
             End If
         Catch ex As Exception
             GlobalErrorLog.Write("ParteneriForm.GridSolduri_CellValidating", ex)

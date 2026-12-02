@@ -104,10 +104,13 @@ Public Class DbBrowserView
     ''' </summary>
     Private NotInheritable Class LinkTarget
         Public ReadOnly Table As String
+        ''' <summary>Slice ME09-03: the database of the target table when it is not the one of the open table; empty = the same one.</summary>
+        Public ReadOnly Db As String
         Public ReadOnly Columns As List(Of String)
         Public ReadOnly SourceColumns As List(Of String)
         Public ReadOnly Outgoing As Boolean
-        Public Sub New(k_table As String, k_columns As List(Of String), k_sourceColumns As List(Of String), k_outgoing As Boolean)
+        Public Sub New(k_table As String, k_columns As List(Of String), k_sourceColumns As List(Of String), k_outgoing As Boolean, Optional k_db As String = Nothing)
+            Db = If(k_db, String.Empty)
             Table = k_table
             Columns = k_columns
             SourceColumns = k_sourceColumns
@@ -122,7 +125,7 @@ Public Class DbBrowserView
 
         Public ReadOnly Property Caption As String
             Get
-                Return If(Outgoing, "→ ", "← ") & Table & "." & ColumnsText
+                Return If(Outgoing, "→ ", "← ") & If(Db.Length > 0, Db & ".", String.Empty) & Table & "." & ColumnsText
             End Get
         End Property
     End Class
@@ -148,6 +151,8 @@ Public Class DbBrowserView
     ''' <summary>One view of the rows grid: a table, optionally only the rows where every <see cref="Filters"/> column equals its value. The nodes form a tree (the history).</summary>
     Private NotInheritable Class NavNode
         Public ReadOnly Table As String
+        ''' <summary>Slice ME09-03: the database the table is in when it is NOT the one the page loaded (a link through a foreign key to another database); empty = the loaded one.</summary>
+        Public ReadOnly Db As String = String.Empty
         Public ReadOnly Filters As New List(Of FilterPart)()
         Public ReadOnly Parent As NavNode
         Public ReadOnly Children As New List(Of NavNode)()
@@ -156,13 +161,16 @@ Public Class DbBrowserView
         ''' <summary>The filters on the grid's column headers when this view was last shown (clones), put back after the rows are replaced.</summary>
         Public GridFilters As New List(Of KBotColumnFilter)()
 
-        Public Sub New(k_table As String)
+        Public Sub New(k_table As String, Optional k_db As String = Nothing)
             Table = k_table
+            Db = If(k_db, String.Empty)
         End Sub
 
-        Public Sub New(k_parent As NavNode, k_table As String, k_filters As IEnumerable(Of FilterPart))
+        Public Sub New(k_parent As NavNode, k_table As String, k_filters As IEnumerable(Of FilterPart), Optional k_db As String = Nothing)
             Parent = k_parent
             Table = k_table
+            ' The step stays in the database of its parent unless the link said another one.
+            Db = If(String.IsNullOrEmpty(k_db), k_parent.Db, k_db)
             Filters.AddRange(k_filters)
         End Sub
 
@@ -175,7 +183,7 @@ Public Class DbBrowserView
         ''' <summary>What identifies the view (the cache key and the way to find a step already taken).</summary>
         Public ReadOnly Property Key As String
             Get
-                Return Table & "|" & String.Join(",", Filters.Select(Function(k_f) k_f.Column & "=" & k_f.Json)) & If(SearchJson.Length > 0, "|?" & SearchJson, String.Empty)
+                Return If(Db.Length > 0, Db & ".", String.Empty) & Table & "|" & String.Join(",", Filters.Select(Function(k_f) k_f.Column & "=" & k_f.Json)) & If(SearchJson.Length > 0, "|?" & SearchJson, String.Empty)
             End Get
         End Property
 
@@ -206,13 +214,15 @@ Public Class DbBrowserView
 
         Public ReadOnly Property Caption As String
             Get
-                Return If(HasFilter, Table & "  [" & FilterCaption & "]", Table) & If(SearchJson.Length > 0, "  (căutare pe server)", String.Empty)
+                Return If(Db.Length > 0, Db & ".", String.Empty) & If(HasFilter, Table & "  [" & FilterCaption & "]", Table) & If(SearchJson.Length > 0, "  (căutare pe server)", String.Empty)
             End Get
         End Property
     End Class
 
     Private _context As AdminContext
     Private _loadedDb As String = String.Empty
+    ' Slice ME09-03: True while the page itself moves the main tree to another database (a link, or the way back): the history must survive it.
+    Private _followingLink As Boolean
     Private _tableName As String = String.Empty
     Private _current As DbTableResult
     Private _kinds As New List(Of CellKind)()
@@ -367,11 +377,11 @@ Public Class DbBrowserView
         If k_result Is Nothing OrElse Not String.Equals(k_db, EffectiveDb(), StringComparison.OrdinalIgnoreCase) Then Return
         TableNavLog.Write("TABLES", "database " & k_db & ": " & k_result.Tables.Count.ToString(CultureInfo.InvariantCulture) & " tables, source=" & If(k_cached, "MEMORY", "SERVER") & If(k_force, " (forced)", String.Empty))
         Dim k_keep As String = If(String.Equals(k_db, _loadedDb, StringComparison.OrdinalIgnoreCase), _tableName, String.Empty)
-        If Not String.Equals(k_db, _loadedDb, StringComparison.OrdinalIgnoreCase) Then ClearGrids()
+        If Not String.Equals(k_db, _loadedDb, StringComparison.OrdinalIgnoreCase) AndAlso Not _followingLink Then ClearGrids()
         _loadedDb = k_result.Db
         BuildTree(k_result, k_keep)
         _context.Say("Gata: " & k_result.Tables.Count.ToString(CultureInfo.CurrentCulture) & " tabele în " & k_result.Db & If(k_cached, " (din memorie).", "."))
-        If k_keep = String.Empty Then ShowHint("Alegeți un tabel din arbore.")
+        If k_keep = String.Empty AndAlso Not _followingLink Then ShowHint("Alegeți un tabel din arbore.")
     End Function
 
     ''' <summary>Forgets everything read from one database (its list of tables and every view of its tables): the next use asks the server again.</summary>
@@ -533,7 +543,7 @@ Public Class DbBrowserView
                 Return
             End If
             TableNavLog.Write("TREE", "click on " & k_name & ": a NEW history starts (the one of " & If(_node Is Nothing, "nothing", _node.Caption) & " is dropped)")
-            Await OpenNodeAsync(New NavNode(k_name))
+            Await OpenNodeAsync(New NavNode(k_name, _loadedDb))
         Catch ex As Exception
             GlobalErrorLog.Write("DbBrowserView.OpenFromNode", ex)
         End Try
@@ -543,13 +553,23 @@ Public Class DbBrowserView
     ' One view of one table (from memory when it was read before)
     ' ------------------------------------------------------------------
 
+    ''' <summary>The database a view is read from: its own (a link to another database) or the one the page loaded.</summary>
+    Private Function NodeDb(k_node As NavNode) As String
+        Return If(k_node Is Nothing OrElse k_node.Db.Length = 0, _loadedDb, k_node.Db)
+    End Function
+
+    ''' <summary>The database of the table on screen.</summary>
+    Private Function CurrentDb() As String
+        Return NodeDb(_node)
+    End Function
+
     Private Function CacheKey(k_node As NavNode) As String
-        Return _loadedDb & "|" & k_node.Key
+        Return NodeDb(k_node) & "|" & k_node.Key
     End Function
 
     ''' <summary>The arguments of the server call that reads the rows of a view: its table and, when filtered, the column and the value.</summary>
     Private Function ViewArgs(k_node As NavNode, k_offset As Integer?) As List(Of String)
-        Dim k_args As New List(Of String) From {"--db", _loadedDb, "--table", k_node.Table}
+        Dim k_args As New List(Of String) From {"--db", NodeDb(k_node), "--table", k_node.Table}
         If k_offset.HasValue Then k_args.AddRange({"--offset", k_offset.Value.ToString(CultureInfo.InvariantCulture)})
         k_args.AddRange({"--limit", PageSize.ToString(CultureInfo.InvariantCulture)})
         If k_node.HasFilter Then k_args.AddRange({"--where-json", k_node.WhereJson})
@@ -561,7 +581,25 @@ Public Class DbBrowserView
     ''' Shows a view in the rows grid: from memory when it was read before, else from the server (and then kept). Only when it is shown
     ''' does it become the current node, and a step taken from the current node joins the history (so a failed read leaves the history as it was).
     ''' </summary>
+    ''' <summary>
+    ''' Slice ME09-03: the view to open is in another database than the page shows (a link to AVACONT_COMUN, or the way back to the unit): the main tree
+    ''' selects that database (<c>TOATE BAZELE</c> for the common schema), the list of tables is read, and the history stays. False = it could not be done.
+    ''' </summary>
+    Private Async Function FollowDbAsync(k_db As String) As Task(Of Boolean)
+        If String.IsNullOrEmpty(k_db) OrElse String.Equals(k_db, _loadedDb, StringComparison.OrdinalIgnoreCase) Then Return True
+        TableNavLog.Write("DB", "the view is in " & k_db & ", the page shows " & _loadedDb & ": the main tree selects " & k_db)
+        _followingLink = True
+        Try
+            _context.RequestSelection(If(String.Equals(k_db, CommonDb, StringComparison.OrdinalIgnoreCase), String.Empty, k_db))
+            Await EnsureTreeAsync(False)
+        Finally
+            _followingLink = False
+        End Try
+        Return String.Equals(k_db, _loadedDb, StringComparison.OrdinalIgnoreCase)
+    End Function
+
     Private Async Function OpenNodeAsync(k_node As NavNode) As Task
+        If Not Await FollowDbAsync(NodeDb(k_node)) Then Return
         _request += 1
         Dim k_id As Integer = _request
         Dim k_key As String = CacheKey(k_node)
@@ -811,7 +849,7 @@ Public Class DbBrowserView
                         If(k_cut, " (primele " & QueryLimit.ToString("N0", CultureInfo.CurrentCulture) & "; sunt mai multe)", String.Empty)))
         _queryFacts.Add(New KeyValuePair(Of String, String)("Durată pe server", k_result.ElapsedMs.ToString("N0", CultureInfo.CurrentCulture) & " ms"))
         Dim k_keepSort As Boolean = _queryMode AndAlso String.Equals(_queryId, k_query.Id, StringComparison.Ordinal)
-        _node = New NavNode(QueryCaption(k_query))
+        _node = New NavNode(QueryCaption(k_query), _loadedDb)
         _queryMode = True
         _queryId = k_query.Id
         _lastQuery = k_query
@@ -1370,6 +1408,7 @@ Public Class DbBrowserView
             Dim k_queryValues As IDictionary(Of String, Object) = _lastQueryValues
             TableNavLog.Write("RELOAD", "«Reincarca» pressed; view now: " & If(k_shown Is Nothing, "none", k_shown.Caption))
             ClearCache(EffectiveDb())
+            If k_shown IsNot Nothing AndAlso Not String.Equals(NodeDb(k_shown), EffectiveDb(), StringComparison.OrdinalIgnoreCase) Then ClearCache(NodeDb(k_shown))
             Await EnsureTreeAsync(True)
             ' A query on screen runs again with the same values; it has no history.
             If _queryMode AndAlso k_query IsNot Nothing AndAlso k_queryValues IsNot Nothing Then
@@ -1518,12 +1557,13 @@ Public Class DbBrowserView
     ' Double click on a linked cell: the tables it leads to
     ' ------------------------------------------------------------------
 
+    ''' <summary>True when the database is the one of the table on screen (the tables that point AT it are read only there: another database may hold dozens of them).</summary>
     Private Function InLoadedDb(k_db As String) As Boolean
-        Return String.IsNullOrEmpty(k_db) OrElse String.Equals(k_db, _loadedDb, StringComparison.OrdinalIgnoreCase)
+        Return String.IsNullOrEmpty(k_db) OrElse String.Equals(k_db, CurrentDb(), StringComparison.OrdinalIgnoreCase)
     End Function
 
     Private Shared Sub AddLink(k_list As List(Of LinkTarget), k_link As LinkTarget)
-        If Not k_list.Any(Function(k_l) k_l.Outgoing = k_link.Outgoing AndAlso String.Equals(k_l.Table, k_link.Table, StringComparison.Ordinal) AndAlso
+        If Not k_list.Any(Function(k_l) k_l.Outgoing = k_link.Outgoing AndAlso String.Equals(k_l.Db, k_link.Db, StringComparison.OrdinalIgnoreCase) AndAlso String.Equals(k_l.Table, k_link.Table, StringComparison.Ordinal) AndAlso
                                         k_l.Columns.SequenceEqual(k_link.Columns, StringComparer.Ordinal)) Then k_list.Add(k_link)
     End Sub
 
@@ -1533,8 +1573,9 @@ Public Class DbBrowserView
         Dim k_fks As List(Of DbForeignKey) = Nothing
         If _fkByColumn.TryGetValue(k_column, k_fks) Then
             For Each k_fk As DbForeignKey In k_fks
-                If k_fk.Columns.Count > 0 AndAlso k_fk.Columns.Count = k_fk.RefColumns.Count AndAlso InLoadedDb(k_fk.RefDb) Then
-                    AddLink(k_list, New LinkTarget(k_fk.RefTable, k_fk.RefColumns, k_fk.Columns, True))
+                ' Slice ME09-03: a key that leads out to ANOTHER database (Parteneri.IdFurnizor -> AVACONT_COMUN.Furnizori) is a link too.
+                If k_fk.Columns.Count > 0 AndAlso k_fk.Columns.Count = k_fk.RefColumns.Count Then
+                    AddLink(k_list, New LinkTarget(k_fk.RefTable, k_fk.RefColumns, k_fk.Columns, True, If(InLoadedDb(k_fk.RefDb), Nothing, k_fk.RefDb)))
                 End If
             Next
         End If
@@ -1627,7 +1668,7 @@ Public Class DbBrowserView
             End If
             k_chosen(k_at) = k_part
         Next
-        Dim k_next As New NavNode(k_from, k_target.Table, k_chosen)
+        Dim k_next As New NavNode(k_from, k_target.Table, k_chosen, k_target.Db)
         Dim k_known As NavNode = k_from.Children.FirstOrDefault(Function(k_c) String.Equals(k_c.Key, k_next.Key, StringComparison.Ordinal))
         TableNavLog.Write("LINK", "step " & k_next.Caption & ": " & If(k_known Is Nothing, "NEW step", "the same step was taken before, its node is reused"))
         Await OpenNodeAsync(If(k_known, k_next))
@@ -1644,7 +1685,7 @@ Public Class DbBrowserView
         Dim k_about As String = String.Join(", ", k_known.Select(Function(k_p) k_p.Caption))
         TableNavLog.Write("ASK", k_target.Table & "." & k_column & ": window opens; already chosen " & k_about & "; where=" & k_where)
         Using k_form As New LinkValueForm("Tabele legate", "În " & k_target.Table & " alegeți valoarea pentru " & k_column & vbLf & "(deja alese: " & k_about & ")",
-                                          Function(k_typed As String) FetchValuesAsync(k_target.Table, k_column, k_where, k_typed))
+                                          Function(k_typed As String) FetchValuesAsync(If(k_target.Db.Length > 0, k_target.Db, CurrentDb()), k_target.Table, k_column, k_where, k_typed))
             If k_form.ShowDialog(FindForm()) <> DialogResult.OK Then
                 TableNavLog.Write("ASK", k_target.Table & "." & k_column & ": window closed WITHOUT a value (jump cancelled)")
                 Return Nothing
@@ -1655,8 +1696,8 @@ Public Class DbBrowserView
     End Function
 
     ''' <summary>The values of a column that contain a text (and sit in rows matching <paramref name="k_where"/>), from memory when asked before. Nothing = the call failed (already shown).</summary>
-    Private Async Function FetchValuesAsync(k_table As String, k_column As String, k_where As String, k_typed As String) As Task(Of DbDistinctResult)
-        Dim k_key As String = _loadedDb & "|" & k_table & "|" & k_column & "|" & k_where & "|" & k_typed.ToLowerInvariant()
+    Private Async Function FetchValuesAsync(k_db As String, k_table As String, k_column As String, k_where As String, k_typed As String) As Task(Of DbDistinctResult)
+        Dim k_key As String = k_db & "|" & k_table & "|" & k_column & "|" & k_where & "|" & k_typed.ToLowerInvariant()
         Dim k_result As DbDistinctResult = Nothing
         If _distinctCache.TryGetValue(k_key, k_result) Then
             TableNavLog.Write("FETCH", k_table & "." & k_column & " containing «" & k_typed & "»: " & k_result.Values.Count.ToString(CultureInfo.InvariantCulture) & " values, source=MEMORY")
@@ -1667,7 +1708,7 @@ Public Class DbBrowserView
             Async Function()
                 _context.Say("Se caută în " & k_table & "." & k_column & " valorile care conțin «" & k_typed & "»...")
                 ' «--like=» glued to the text: a text that starts with a dash is not taken for an option.
-                k_result = Await _context.Client.CallAsync(Of DbDistinctResult)("db-distinct", "--db", _loadedDb, "--table", k_table, "--column", k_column,
+                k_result = Await _context.Client.CallAsync(Of DbDistinctResult)("db-distinct", "--db", k_db, "--table", k_table, "--column", k_column,
                                                                                "--where-json", k_where, "--like=" & k_typed,
                                                                                "--limit", LinkValueForm.PickLimit.ToString(CultureInfo.InvariantCulture))
             End Function)
@@ -1782,7 +1823,7 @@ Public Class DbBrowserView
     End Function
 
     Private Async Function OpenFetchedAsync(k_tag As RowTag, k_column As String, k_title As String) As Task
-        Dim k_args As New List(Of String) From {"--db", _loadedDb, "--table", _tableName, "--column", k_column}
+        Dim k_args As New List(Of String) From {"--db", CurrentDb(), "--table", _tableName, "--column", k_column}
         If k_tag.Key <> String.Empty Then
             k_args.AddRange({"--key-json", k_tag.Key})
         Else

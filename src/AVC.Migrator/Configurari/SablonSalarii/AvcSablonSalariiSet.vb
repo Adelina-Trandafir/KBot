@@ -2,7 +2,6 @@ Imports System.Globalization
 Imports System.Text.RegularExpressions
 Imports System.Threading
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ' Slice AV04-01: the rows and the reader of the salary templates, moved out of AvcSablonSalariiStep.vb (file size).
@@ -50,6 +49,8 @@ Friend NotInheritable Class AvcSalSet
     Public ReadOnly Property MissingColumns As New List(Of String)()
     ''' <summary>Rows marked hidden in Access (the soft delete): not migrated.</summary>
     Public Property HiddenRows As Integer
+    ''' <summary>Slice ME01-46: every <c>IDVA</c> the <c>DefaSalariiVA</c> of a unit holds, hidden or under another article too; a virament whose <c>IDVAA</c> is in none of them points at nothing.</summary>
+    Public ReadOnly Property AllRetentions As New HashSet(Of (IdUnitate As Integer, IdVa As Long))()
     ''' <summary>Slice ME01-39: the pay-roll rows Access holds on article 10.03.06 (one text per unit and table); any = the migration stops.</summary>
     Public ReadOnly Property SpecialPayroll As New List(Of (IdUnitate As Integer, Text As String, Sources As List(Of AvcSourceRow)))()
 End Class
@@ -119,6 +120,7 @@ Friend NotInheritable Class AvcSalReader
             If k_tip = "VIRAMENT" Then k_columns.Add("IDVAA")
             CheckColumns(k_reader, k_columns, k_result)
             While k_reader.Read()
+                If k_tip = "RETINERE" Then k_result.AllRetentions.Add((k_idUnitate, AsLong(k_reader.ValueOrMissing(k_idColumn))))
                 Dim k_article As AvcSalArticolRow = Nothing
                 If Not k_byIds.TryGetValue(AsLong(k_reader.ValueOrMissing("IDD")), k_article) Then Continue While
                 If AsFlag(k_reader.ValueOrMissing("Ascuns")) Then

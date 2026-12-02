@@ -1,6 +1,5 @@
 Imports KBot.Common
 Imports KBot.Controls
-Imports KBot.Migrator
 
 ''' <summary>
 ''' Slice ME01-40: the errors and warnings of the last verification and, under the selected one, the Access rows it is about, with every

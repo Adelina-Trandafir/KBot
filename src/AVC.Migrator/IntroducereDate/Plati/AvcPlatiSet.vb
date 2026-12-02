@@ -1,7 +1,7 @@
 Imports System.Data.OleDb
 Imports System.Globalization
+Imports System.Text.RegularExpressions
 Imports KBot.Common
-Imports KBot.Migrator
 
 ' Slice AV02-02 (migration): what the Access tables PlatiFacturi, OPuri and OPME of the ticked units hold, read into memory, plus the two flags that make the setting
 ' PlajaComunaOPuri (the row _OP9 of Scheme, column C6, and LEGUNIT.OP). The history is moved AS IT IS. Slice ME01-44: no amount or number is
@@ -44,6 +44,8 @@ Friend NotInheritable Class AvcOpRow
     Public Property IdOpme As Integer?
     Public Property Oper As Integer?
     Public Property NrOp As Integer?
+    ''' <summary>Slice ME01-46: True when <see cref="NrOp"/> was empty in Access and the special rule gave it (see <c>AvcPlatiReader.FillNumbersFromRange</c>).</summary>
+    Public Property NrOpFromRange As Boolean
     Public Property Data As Date?
     Public Property Valoare As Decimal
     Public Property Documente As String = String.Empty
@@ -104,6 +106,8 @@ Friend NotInheritable Class AvcPlatiSet
     ''' <summary>Slice ME01-44: what cannot be taken from Access as it is. Anything here stops the migration.</summary>
     Public ReadOnly Property BadRows As New List(Of AvcBadRow)()
     Public ReadOnly Property MissingColumns As New List(Of String)()
+    ''' <summary>Slice ME01-46: the orders without a number that got one from the range of their document, one text per operation, with the Access rows behind it.</summary>
+    Public ReadOnly Property NumberedFromRange As New List(Of (Text As String, Sources As List(Of AvcSourceRow)))()
 End Class
 
 ''' <summary>Reads PlatiFacturi, OPuri, OPME and the range flags of every ticked unit's file.</summary>
@@ -133,6 +137,7 @@ Friend NotInheritable Class AvcPlatiReader
                     End If
                     ReadAllocations(k_context.ReadLog, k_cn, k_plati, k_unit.IdUnitate, k_result)
                     ReadOrders(k_context.ReadLog, k_cn, k_opuri, k_unit.IdUnitate, k_result)
+                    FillNumbersFromRange(k_context, k_cn, k_unit.IdUnitate, k_result)
                     Dim k_opme As String = AccessSchema.ResolveTableName(k_cn, "OPME")
                     If k_opme IsNot Nothing Then ReadOpme(k_context.ReadLog, k_cn, k_opme, k_unit.IdUnitate, k_result)
                     ReadRange(k_context.ReadLog, k_cn, k_unit.IdUnitate, k_result)
@@ -198,6 +203,67 @@ Friend NotInheritable Class AvcPlatiReader
                 k_result.Opuri.Add(k_row)
             End While
         End Using
+    End Sub
+
+    Private Shared ReadOnly NumberRange As New Regex("^\s*([0-9]+)\s*-\s*([0-9]+)\s*$", RegexOptions.CultureInvariant)
+
+    ''' <summary>
+    ''' Slice ME01-46, special rule (operator): orders that have NO number but an operation (<c>OPuri.Oper</c> = <c>Oper.IdOperatie</c>) get one when the document of that
+    ''' operation (<c>Oper.IdDocument</c> = <c>Documente.IdDocument</c>) has <c>NumarDocument</c> = «first - last» and the range holds exactly as many numbers
+    ''' (last - first + 1) as <c>OPuri</c> has rows for that operation. The numbers are given in the order of <c>IDOP</c> ASC. Only when EVERY order of the
+    ''' operation has no number; anything else stays as it is (and is refused as before). Access I/O: logs and rethrows.
+    ''' </summary>
+    Private Shared Sub FillNumbersFromRange(k_context As AvcContext, k_cn As OleDbConnection, k_unit As Integer, k_result As AvcPlatiSet)
+        Try
+            Dim k_groups = k_result.Opuri.Where(Function(k_o) k_o.IdUnitate = k_unit AndAlso k_o.Oper.HasValue).GroupBy(Function(k_o) k_o.Oper.Value).
+                Where(Function(k_g) k_g.All(Function(k_o) Not k_o.NrOp.HasValue)).ToList()
+            If k_groups.Count = 0 Then Return
+            Dim k_operTable As String = AccessSchema.ResolveTableName(k_cn, "Oper")
+            Dim k_docTable As String = AccessSchema.ResolveTableName(k_cn, "Documente")
+            If k_operTable Is Nothing OrElse k_docTable Is Nothing Then Return
+
+            Dim k_wanted As New HashSet(Of Integer)(k_groups.Select(Function(k_g) k_g.Key))
+            Dim k_documentOf As New Dictionary(Of Integer, Integer)()
+            Using k_reader = AvcAccessReader.OpenColumns(k_context.ReadLog, k_cn, k_unit, k_operTable, {"IdOperatie", "IdDocument"})
+                While k_reader.Read()
+                    Dim k_id = Int(k_reader.ValueOrMissing("IdOperatie"))
+                    Dim k_doc = Int(k_reader.ValueOrMissing("IdDocument"))
+                    If k_id.HasValue AndAlso k_doc.HasValue AndAlso k_wanted.Contains(k_id.Value) Then k_documentOf(k_id.Value) = k_doc.Value
+                End While
+            End Using
+            Dim k_numberOf As New Dictionary(Of Integer, (Text As String, Source As AvcSourceRow))()
+            Dim k_docsWanted As New HashSet(Of Integer)(k_documentOf.Values)
+            Using k_reader = AvcAccessReader.OpenColumns(k_context.ReadLog, k_cn, k_unit, k_docTable, {"IdDocument", "NumarDocument"})
+                While k_reader.Read()
+                    Dim k_id = Int(k_reader.ValueOrMissing("IdDocument"))
+                    If k_id.HasValue AndAlso k_docsWanted.Contains(k_id.Value) Then k_numberOf(k_id.Value) = (AvcSql.AsText(k_reader.ValueOrMissing("NumarDocument")), k_reader.Row())
+                End While
+            End Using
+
+            For Each k_group In k_groups
+                Dim k_documentId As Integer
+                Dim k_document As (Text As String, Source As AvcSourceRow) = (String.Empty, Nothing)
+                If Not k_documentOf.TryGetValue(k_group.Key, k_documentId) OrElse Not k_numberOf.TryGetValue(k_documentId, k_document) Then Continue For
+                Dim k_match = NumberRange.Match(k_document.Text)
+                If Not k_match.Success Then Continue For
+                Dim k_first As Long = Long.Parse(k_match.Groups(1).Value, CultureInfo.InvariantCulture)
+                Dim k_last As Long = Long.Parse(k_match.Groups(2).Value, CultureInfo.InvariantCulture)
+                Dim k_orders = k_group.OrderBy(Function(k_o) k_o.IdOp).ToList()
+                If k_last < k_first OrElse k_last > Integer.MaxValue OrElse k_last - k_first + 1 <> k_orders.Count Then Continue For
+                For k_index As Integer = 0 To k_orders.Count - 1
+                    k_orders(k_index).NrOp = CInt(k_first) + k_index
+                    k_orders(k_index).NrOpFromRange = True
+                Next
+                Dim k_sources As New List(Of AvcSourceRow) From {k_document.Source}
+                k_sources.AddRange(k_orders.Select(Function(k_o) k_o.SourceRow))
+                k_result.NumberedFromRange.Add(($"unitatea {k_context.UnitLabel(k_unit)}, operația {k_group.Key.ToString(CultureInfo.InvariantCulture)}, documentul «{k_document.Text.Trim()}»: " &
+                                                $"{k_orders.Count.ToString(CultureInfo.InvariantCulture)} ordine (IDOP {k_orders(0).IdOp.ToString(CultureInfo.InvariantCulture)}–{k_orders(k_orders.Count - 1).IdOp.ToString(CultureInfo.InvariantCulture)}) " &
+                                                $"primesc numerele {k_first.ToString(CultureInfo.InvariantCulture)}–{k_last.ToString(CultureInfo.InvariantCulture)}", k_sources))
+            Next
+        Catch ex As Exception
+            GlobalErrorLog.Write("AvcPlatiReader.FillNumbersFromRange", ex)
+            Throw
+        End Try
     End Sub
 
     Private Shared Sub ReadOpme(k_log As AvcReadLog, k_cn As OleDbConnection, k_table As String, k_unit As Integer, k_result As AvcPlatiSet)

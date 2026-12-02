@@ -1,7 +1,6 @@
 Imports System.Globalization
 Imports System.Text
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ''' <summary>

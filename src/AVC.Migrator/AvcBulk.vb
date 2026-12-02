@@ -1,7 +1,6 @@
 Imports System.Text
 Imports System.Threading
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ''' <summary>One row waiting to be written with others: its values by column, and the words that name it when the server refuses it.</summary>

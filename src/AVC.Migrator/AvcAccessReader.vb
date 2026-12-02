@@ -1,6 +1,5 @@
 Imports System.Data.OleDb
 Imports KBot.Common
-Imports KBot.Migrator
 
 ''' <summary>
 ''' Slice ME01-40: the reader every step uses on an Access table. It copies each row as it is read, so «Tabele citite» shows exactly what was

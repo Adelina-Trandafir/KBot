@@ -1,4 +1,3 @@
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ''' <summary>The finding kinds AVC.Migrator adds to the shared ones of <see cref="Finding"/>. ASCII tokens: protocol, not prose.</summary>
@@ -111,6 +110,10 @@ Friend MustInherit Class AvcStep
         AccessRows = -1
         RowsToWrite = -1
         ExistingRows.Clear()
+    End Sub
+
+    ''' <summary>Persists only the data kept by ReadAccess. A step without extra source data has nothing to visit.</summary>
+    Friend Overridable Sub VisitReadState(p_state As AvcReadState, p_context As AvcContext)
     End Sub
 
     ''' <summary>Reads the Access table(s) into memory and sets <see cref="AccessRows"/> / <see cref="RowsToWrite"/>. Access I/O: logs and rethrows.</summary>

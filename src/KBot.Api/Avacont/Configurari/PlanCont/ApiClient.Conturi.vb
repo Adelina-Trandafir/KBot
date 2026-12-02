@@ -103,6 +103,7 @@ Partial Public Class ApiClient
     End Class
 
     Private NotInheritable Class SoldSaveRequest
+        Public Property idsubunitate As Integer
         Public Property idcont As Integer
         Public Property an As Integer
         Public Property sold_debitor As Decimal
@@ -294,14 +295,14 @@ Partial Public Class ApiClient
         End Try
     End Function
 
-    Public Async Function SaveSoldAsync(k_sold As SoldCont, k_an As Integer, ct As CancellationToken) As Task _
+    Public Async Function SaveSoldAsync(k_idSubunitate As Integer, k_sold As SoldCont, k_an As Integer, ct As CancellationToken) As Task _
         Implements IConturiApi.SaveSoldAsync
         Try
             ArgumentNullException.ThrowIfNull(k_sold)
             Await SendNomenclatoareAsync(
                 HttpMethod.Post, $"{AvacontRoot}/conturi/solduri",
                 New SoldSaveRequest() With {
-                    .idcont = k_sold.IdCont, .an = k_an, .sold_debitor = k_sold.SoldDebitor, .sold_creditor = k_sold.SoldCreditor,
+                    .idsubunitate = k_idSubunitate, .idcont = k_sold.IdCont, .an = k_an, .sold_debitor = k_sold.SoldDebitor, .sold_creditor = k_sold.SoldCreditor,
                     .rulaj_debitor = k_sold.RulajDebitor, .rulaj_creditor = k_sold.RulajCreditor},
                 "salvarea soldurilor", ct).ConfigureAwait(False)
         Catch ex As ApiException

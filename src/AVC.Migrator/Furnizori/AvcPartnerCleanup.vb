@@ -1,6 +1,5 @@
 Imports System.Globalization
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ''' <summary>One partner of the server that no Access file of its unit uses.</summary>

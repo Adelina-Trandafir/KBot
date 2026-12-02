@@ -1,4 +1,3 @@
-Imports KBot.Migrator
 
 ' Slices ME01-40 / ME01-41: the buttons «Tabele citite», «Detalii E-Factura» and «Randuri cu probleme», beside «Raport HTML».
 Partial Public Class AvcMigratorForm

@@ -14,6 +14,7 @@ Friend NotInheritable Class AvcCatalog
     ''' </remarks>
     Public Shared Function Create() As List(Of AvcStep)
         Return New List(Of AvcStep) From {
+            New AvcUnitatiStep(),
             New AvcSubunitsStep(),
             New AvcPlanContStep(),
             New AvcParteneriStep(),
@@ -26,6 +27,7 @@ Friend NotInheritable Class AvcCatalog
             New AvcStatSalariiStep(),
             New AvcOperatiiStep(),
             New AvcPlatiStep(),
+            New AvcBurseDateStep(),
             New AvcEFacturaStep()
         }
     End Function

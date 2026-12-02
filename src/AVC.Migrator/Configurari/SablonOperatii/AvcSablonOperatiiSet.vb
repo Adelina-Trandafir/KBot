@@ -1,6 +1,5 @@
 Imports System.Globalization
 Imports KBot.Common
-Imports KBot.Migrator
 
 ' Slice AV04-01: the rows and the reader of the operation templates, moved out of AvcSablonOperatiiStep.vb (file size).
 

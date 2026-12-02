@@ -1,7 +1,6 @@
 Imports System.Globalization
 Imports System.Threading
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ' Slice ME01-36 (migration): the partners that the templates (operations and salaries) name by a fixed code and that «Parteneri» does not have.
@@ -97,6 +96,8 @@ Friend NotInheritable Class AvcPartnerEnsure
                 AvcPartnerAccounts.Write(_context, k_cn, k_transaction, k_dump, k_row, k_item.IdPartener.Value, Nothing)
             Next
             AvcPartnerAccounts.MarkSingle(k_cn, k_transaction, k_dump)
+            ' Slice AV20-01: a created partner with a valid CNP points at its person.
+            AvcPersons.Link(k_cn, k_transaction, k_dump)
         Catch ex As Exception
             GlobalErrorLog.Write("AvcPartnerEnsure.CreateNeeded", ex)
             Throw
@@ -130,6 +131,12 @@ Friend NotInheritable Class AvcPartnerEnsure
         AvcPartnerAccounts.AddBadFinding(k_findings, k_context,
                                           Items.Values.Where(Function(k_i) k_i.Access IsNot Nothing AndAlso k_i.Owners.Any(k_isWritten)).
                                               Select(Function(k_i) k_i.Access))
+        ' Slice AV20-01: the persons of the partners to create (P9: the ones that look like persons without a valid CNP).
+        Dim k_toCreate = Items.Values.Where(Function(k_i) k_i.Access IsNot Nothing AndAlso k_i.Owners.Any(k_isWritten)).ToList()
+        If k_toCreate.Count > 0 Then
+            AvcPersons.AddFindings(k_findings, k_context, k_area,
+                                   k_toCreate.Select(Function(k_i) (Row:=k_i.Access, Type:=AvcUsedPartners.Of(k_context).TypeFor(k_i.IdUnitate, k_i.Code, NotSupplierTip))))
+        End If
         For Each k_pair In Items
             Dim k_item As AvcEnsuredPartner = k_pair.Value
             If k_item.Owners.Any(k_isWritten) Then

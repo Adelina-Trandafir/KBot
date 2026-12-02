@@ -66,19 +66,29 @@ why: Conturile nu sunt obligatorii.
 Scrie, dacă le ai, <b>conturile IBAN</b> ale partenerului, câte unul pe rând, în ultimul rând gol; <b>banca</b> se completează singură. Bifează <b>«Implicit»</b> pe contul propus pe documente. Câmpurile marcate cu * sunt obligatorii. Apoi apasă «Înainte» (săgeata verde cu bară, jos în dreapta, ⇥).
 
 ## Codurile de angajament
-<!-- slice: 000T-10, 000T-13, 0121-03, 000T-14 -->
-target: ParteneriForm.gridCoduri
+<!-- slice: 000T-10, 000T-13, 0121-03, 000T-14, AV19-05, 0000-204 -->
+target: ParteneriForm.navDetalii
+part: item:coduri
 optional: yes
 why: Codurile de angajament le adaugi doar dacă partenerul are anumite angajamente.
-Aici legi partenerul de <b>coduri de angajament</b>, fiecare cu contul lui, ales din conturile de mai sus. Clic în tabel și apasă tasta <b>Insert</b>: apare un rând, pe care îl completezi direct în tabel; <b>«✕»</b> îl scoate.<BR>
+Din lista de sub câmpuri alege <b>«Coduri angajament»</b>. Aici legi <b>furnizorul</b> partenerului de coduri de angajament, fiecare cu contul lui, ales din conturile de mai sus. Clic în tabel și apasă tasta <b>Insert</b>: apare un rând, pe care îl completezi direct în tabel; <b>«✕»</b> îl scoate.<BR>
 <mark>Același cod de angajament cu același cod de indicator nu poate apărea de două ori.</mark> Clasificația se arată doar pentru citire. Apoi apasă «Înainte» (săgeata verde cu bară, jos în dreapta, ⇥).
 
 ## Soldurile inițiale
-<!-- slice: 000T-14 -->
-target: ParteneriForm.gridSolduri
+<!-- slice: 000T-14, AV19-05, AV19-07, 0000-204 -->
+target: ParteneriForm.navDetalii
+part: item:solduri
 optional: yes
 why: Soldurile le completezi doar dacă partenerul are sold sau rulaje de preluat în anul de lucru.
-Aici sunt <b>soldurile inițiale</b> ale partenerului, pe conturi, pentru anul de lucru. Alege un <b>cont</b> în ultimul rând, cel gol, apoi scrie sumele; <b>«✕»</b> scoate un rând. Apoi apasă «Înainte» (săgeata verde cu bară, jos în dreapta, ⇥).
+Din aceeași listă alege <b>«Solduri inițiale»</b>: soldurile partenerului, pe conturi, pentru anul de lucru. Alege un <b>cont</b> în ultimul rând, cel gol, apoi scrie sumele (pot fi și negative); <b>«✕»</b> scoate un rând. Apoi apasă «Înainte» (săgeata verde cu bară, jos în dreapta, ⇥).
+
+## Beneficiarii plății
+<!-- slice: AV19-05, 0000-204 -->
+target: ParteneriForm.navDetalii
+part: item:beneficiari
+optional: yes
+why: Beneficiarii se trec doar când facturile unui furnizor se plătesc altor furnizori (de exemplu o poprire).
+Din aceeași listă alege <b>«Beneficiari»</b>: furnizorii care primesc plata facturilor furnizorului partenerului. Alege furnizorul în ultimul rând, cel gol. Apoi apasă «Înainte» (săgeata verde cu bară, jos în dreapta, ⇥).
 
 ## Partener ascuns
 <!-- slice: 000T-10, 000T-13 -->

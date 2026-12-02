@@ -6,7 +6,7 @@
     <RootNamespace>AVC.Migrator</RootNamespace>
     <AssemblyName>AVC.Migrator</AssemblyName>
     <UseWindowsForms>true</UseWindowsForms>
-    <!-- x64, NOT AnyCPU: the ACE provider is 64-bit only on this estate (same reason as KBot.Migrator). -->
+    <!-- x64, NOT AnyCPU: the ACE provider is 64-bit only on this estate (the ACE provider reader code lives in Core/Access). -->
     <PlatformTarget>x64</PlatformTarget>
     <MyType>WindowsFormsWithCustomSubMain</MyType>
     <StartupObject>AVC.Migrator.Program</StartupObject>
@@ -23,7 +23,7 @@
 
   <!-- publish-avc-migrator.ps1 passes -p:AvcSingleFile=true: ONE small AVC.Migrator.exe (framework-dependent, .NET 8 Desktop
        Runtime on the user's PC) to copy by hand. The RID/single-file settings live HERE, not on the command line, because a
-       command-line -r would also turn the referenced KBot.Migrator into a self-contained exe (NETSDK1151).
+       command-line -r would also turn every referenced exe project into a self-contained exe (NETSDK1151).
        -p:AvcSelfContained=true adds the runtime into the exe (compressed, big) for a PC without the .NET Desktop Runtime. -->
   <PropertyGroup Condition="'$(AvcSingleFile)' == 'true'">
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -44,9 +44,9 @@
   </ItemGroup>
 
   <!-- Reads the AVACONT Access file (baza<year>.accdb) and writes the TZ_ tables of the unit database in MariaDB.
-       Separate executable, on the model of ADE.Migrator / VRC.Migrator: KBot.Migrator is NOT changed. Run order of
-       the estate: KBot.Migrator, then E-Factura, then AVC.Migrator. AccessProvider / AccessSchema / TargetServer /
-       SqlDumpWriter are reused from KBot.Migrator (public classes) rather than copied. -->
+       Separate executable, on the model of ADE.Migrator / VRC.Migrator. Since ME01-46 (02.12.2026) it no longer references
+       KBot.Migrator: AccessProvider / AccessSchema / CaiRegistry / TargetServer / SqlDumpWriter / Finding / the E-Factura importer
+       were moved into Core/ (the old project is deprecated and is left as it was). -->
   <ItemGroup>
     <PackageReference Include="System.Data.OleDb" Version="8.0.0" />
     <PackageReference Include="MySqlConnector" Version="2.6.2" />
@@ -56,7 +56,6 @@
     <ProjectReference Include="..\KBot.Common\KBot.Common.vbproj" />
     <ProjectReference Include="..\KBot.Theming\KBot.Theming.vbproj" />
     <ProjectReference Include="..\KBot.Controls\KBot.Controls.vbproj" />
-    <ProjectReference Include="..\KBot.Migrator\KBot.Migrator.vbproj" />
   </ItemGroup>
 
   <!-- Partial files of a form are plain code, or Visual Studio opens a designer on them. -->
@@ -65,6 +64,11 @@
       <SubType>Code</SubType>
       <DependentUpon>AvcMigratorForm.vb</DependentUpon>
     </Compile>
+    <Compile Update="Views\AvcMigratorForm.ReadSnapshot.vb">
+      <SubType>Code</SubType>
+      <DependentUpon>AvcMigratorForm.vb</DependentUpon>
+    </Compile>
+
     <Compile Update="Views\AvcMigratorForm.Rows.vb">
       <SubType>Code</SubType>
       <DependentUpon>AvcMigratorForm.vb</DependentUpon>

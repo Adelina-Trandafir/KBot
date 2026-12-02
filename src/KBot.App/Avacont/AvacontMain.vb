@@ -555,7 +555,8 @@ Public Class AvacontMain
         ModificareOperatiiForm.KeyExcel, ModificareOperatiiForm.KeyExcelTot, ModificareOperatiiForm.KeyEditeaza, ModificareOperatiiForm.KeyStergeOperatie, ModificareOperatiiForm.KeyStergeDocument,
         SablonRibbon.KeyAdd, SablonRibbon.KeyModify, SablonRibbon.KeySave, SablonRibbon.KeyDiscard,
         OperatiiRibbon.KeySave, OperatiiRibbon.KeyDiscard, OperatiiRibbon.KeyNewStat, OperatiiRibbon.KeyRenameStat, OperatiiRibbon.KeyDeleteStat,
-        OperatiiRibbon.KeyAddDocument, OperatiiRibbon.KeyEditOperation, OperatiiRibbon.KeyDeleteOperation, OperatiiRibbon.KeyDeleteDocument}
+        OperatiiRibbon.KeyAddDocument, OperatiiRibbon.KeyEditOperation, OperatiiRibbon.KeyDeleteOperation, OperatiiRibbon.KeyDeleteDocument,
+        OperatiiRibbon.KeyImportBurse}
 
     Private Shared Function IsContareKey(k_key As String) As Boolean
         Return String.Equals(k_key, KeyContareAdauga, StringComparison.Ordinal) OrElse String.Equals(k_key, KeyContareSalveaza, StringComparison.Ordinal) OrElse

@@ -381,7 +381,7 @@ Public Class PlanContConturiView
         Return k_value.ToString("N2", CultureInfo.CurrentCulture)
     End Function
 
-    ''' <summary>An amount typed by the operator: empty = 0, two decimals, never negative.</summary>
+    ''' <summary>An amount typed by the operator: empty = 0, two decimals; a negative amount is valid (slice AV19-07).</summary>
     Private Shared Function TryAmount(k_text As String, ByRef k_value As Decimal) As Boolean
         Dim k_t As String = If(k_text, String.Empty).Trim()
         If k_t.Length = 0 Then
@@ -391,7 +391,7 @@ Public Class PlanContConturiView
         If Not Decimal.TryParse(k_t, NumberStyles.Number, CultureInfo.CurrentCulture, k_value) AndAlso
            Not Decimal.TryParse(k_t, NumberStyles.Number, CultureInfo.InvariantCulture, k_value) Then Return False
         k_value = Math.Round(k_value, 2, MidpointRounding.AwayFromZero)
-        Return k_value >= 0D
+        Return True
     End Function
 
     Private Shared Sub SelectClsf(k_combo As KBotComboBox, k_cod As String)
@@ -612,16 +612,16 @@ Public Class PlanContConturiView
                 k_problem = "Alegeți felul contului."
                 cboFel.Focus()
             ElseIf Not TryAmount(txtSoldD.Text, k_sold.SoldDebitor) Then
-                k_problem = "Soldul inițial debitor trebuie să fie un număr, cel puțin zero."
+                k_problem = "Soldul inițial debitor trebuie să fie un număr."
                 txtSoldD.Focus()
             ElseIf Not TryAmount(txtSoldC.Text, k_sold.SoldCreditor) Then
-                k_problem = "Soldul inițial creditor trebuie să fie un număr, cel puțin zero."
+                k_problem = "Soldul inițial creditor trebuie să fie un număr."
                 txtSoldC.Focus()
             ElseIf Not TryAmount(txtRulajD.Text, k_sold.RulajDebitor) Then
-                k_problem = "Rulajul cumulat debitor trebuie să fie un număr, cel puțin zero."
+                k_problem = "Rulajul cumulat debitor trebuie să fie un număr."
                 txtRulajD.Focus()
             ElseIf Not TryAmount(txtRulajC.Text, k_sold.RulajCreditor) Then
-                k_problem = "Rulajul cumulat creditor trebuie să fie un număr, cel puțin zero."
+                k_problem = "Rulajul cumulat creditor trebuie să fie un număr."
                 txtRulajC.Focus()
             End If
             If k_problem IsNot Nothing Then
@@ -676,7 +676,8 @@ Public Class PlanContConturiView
         Dim k_stored As SoldCont = Nothing
         _ctx.Solduri.TryGetValue(k_sold.IdCont, k_stored)
         If k_sold.SameAmounts(k_stored) Then Return
-        Await _ctx.Gate.RunAsync(Function() _ctx.Api.SaveSoldAsync(k_sold, _ctx.An, CancellationToken.None)).ConfigureAwait(True)
+        Dim k_idSubunitate As Integer = _ctx.Subunitate.IdSubunitate
+        Await _ctx.Gate.RunAsync(Function() _ctx.Api.SaveSoldAsync(k_idSubunitate, k_sold, _ctx.An, CancellationToken.None)).ConfigureAwait(True)
         _ctx.Solduri(k_sold.IdCont) = k_sold
     End Function
 

@@ -1,6 +1,5 @@
 Imports System.Threading
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ''' <summary>
@@ -65,6 +64,10 @@ Friend NotInheritable Class AvcPlanContStep
     Public Overrides Sub Reset()
         MyBase.Reset()
         _set = Nothing
+    End Sub
+
+    Friend Overrides Sub VisitReadState(p_state As AvcReadState, p_context As AvcContext)
+        p_state.Value(NameOf(_set), _set)
     End Sub
 
     Public Overrides Sub ReadAccess(k_context As AvcContext)

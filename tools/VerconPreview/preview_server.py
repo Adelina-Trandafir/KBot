@@ -12,8 +12,9 @@ PYTHON_DIR = REPO / 'PYTHON'
 sys.path.insert(0, str(PYTHON_DIR))
 
 from flask import Flask, jsonify, request, send_from_directory
-from routes.vercon import food_balance, report_catalog, report_output, report_service
+from routes.vercon import food_balance, report_output, report_service
 from routes.vercon.nomenclatoare import NomError
+from routes.vercon.report_order import document_order
 from demo_data import CTX, DISHES, SELECTION, YEAR, DemoData, DemoSource, fail
 
 UNIT = 'LOCAL_VERCON_DEMO'
@@ -166,42 +167,51 @@ def build_app():
             data.documents[doc_id] = doc
             return jsonify(document=doc)
 
-    def spec_for(name):
-        if name != 'ListaAlimente2015':
+    def spec_for(p_name):
+        if p_name != 'ListaAlimente2015':
             fail('În preview este disponibil raportul Lista de alimente.', 404)
-        return report_catalog.spec_of(name, 'ALIMENTE')
+        return {'id': p_name, 'label': 'Liste de alimente', 'kind': 'food',
+                'types': ['ALIMENTE'], 'group': 'Alimente', 'family': 'lista',
+                'document_required': True, 'filters': ['document'], 'selection_mode': 'liste_la_radacina'}
 
     @app.get('/api/vercon/reports/catalog')
     def catalog():
-        return jsonify(reports=[spec_for('ListaAlimente2015')])
+        report = spec_for('ListaAlimente2015')
+        return jsonify(reports=[report], years=[YEAR], periods=[{'year': YEAR, 'last_movement_month': 12}],
+                       current_year=YEAR, latest_year=YEAR,
+                       tree=[{'id': 'reports:MAGAZIE', 'label': 'MAGAZIE',
+                              'children': [{'id': 'doc:' + report['id'], 'label': 'LISTE DE ALIMENTE'}]}])
 
     @app.get('/api/vercon/reports/<name>/selection')
     def selection(name):
         with mutex:
-            docs = [{'id': row['id'], 'label': f"Lista {row['number']} / {row['date']}"}
-                    for row in data.listing() if not row['annulled']
+            rows = [row for row in data.listing() if not row['annulled']
                     and request.args.get('start', f'{YEAR}-01-01') <= row['date'] <= request.args.get('end', f'{YEAR}-12-31')]
-            return jsonify(spec=spec_for(name), documents=docs)
+            docs = [{'id': row['id'], 'label': f"{row['number']} / {row['date']}"} for row in rows]
+            nodes = [{'id': f"document:{doc['id']}", 'label': doc['label'],
+                      **document_order(row['date'], row['number'])} for row, doc in zip(rows, docs)]
+            return jsonify(spec=spec_for(name), documents=docs, nodes=nodes)
 
     def model_for(name, doc_id):
-        spec_for(name)
+        spec = spec_for(name)
         try:
             params = {'document': doc_id,
-                      'start': date.fromisoformat(request.args.get('start', f'{YEAR}-01-01')),
-                      'end': date.fromisoformat(request.args.get('end', f'{YEAR}-12-31'))}
+                      'start': date.fromisoformat(request.values.get('start', f'{YEAR}-01-01')),
+                      'end': date.fromisoformat(request.values.get('end', f'{YEAR}-12-31'))}
         except ValueError:
             fail('Intervalul raportului este invalid.')
         source = DemoSource(data, params)
         # Use the actual builder and renderers. Only the data source is synthetic.
-        return report_service.build(None, UNIT, dict(CTX), name, params, 'Alimente DEMO', source=source, issuer=ISSUER)
+        return report_service.build(None, UNIT, dict(CTX), name, params, 'Alimente DEMO',
+                                    source=source, issuer=ISSUER, p_spec=spec)
 
     @app.get('/api/vercon/reports/identity')
     def report_identity():
         return jsonify(ISSUER)
 
-    @app.get('/api/vercon/reports/<name>/generate')
+    @app.route('/api/vercon/reports/<name>/generate', methods=['GET', 'POST'])
     def generate(name):
-        doc_id = request.args.get('document', type=int)
+        doc_id = request.values.get('document', type=int)
         if doc_id is None:
             fail('Selectați o singură listă demonstrativă.')
         with mutex:

@@ -1,7 +1,6 @@
 Imports System.Data.OleDb
 Imports System.Linq
 Imports KBot.Common
-Imports KBot.Migrator
 
 ''' <summary>
 ''' Slice ME01-39: the article 10.03.06 (medical leave paid from FNUASS) of the Access salary template. Its template mixes lines that move money out of the account

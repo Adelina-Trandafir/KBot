@@ -1,7 +1,6 @@
 Imports System.Data.OleDb
 Imports System.Globalization
 Imports KBot.Common
-Imports KBot.Migrator
 
 ' Slice AV03-10: what the Access pay-roll tables hold, read into memory exactly as they are: SalariiH (header), Salarii (ANG), SalariiVA, SalariiPC,
 ' SalariiPN (the lines) and SalariiED (the payment lines of the Edusal file). An empty cell stays empty (Nothing); nothing is filled in.

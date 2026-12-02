@@ -1,5 +1,4 @@
 Imports System.Globalization
-Imports KBot.Migrator
 
 ' Slice ME01-44: the data steps lose no Access row without saying it and invent no value. Shared by «Operatii» and «Plati»: a row that
 ' cannot go as it is, and the reading of an amount.

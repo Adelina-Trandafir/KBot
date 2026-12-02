@@ -1,13 +1,13 @@
 Imports System.Globalization
 Imports System.Threading
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ''' <summary>
 ''' Stage 1, step «Parteneri» (slices AV04-01, ME01-43, AV19-04): every partner of the Access <c>Parteneri</c> of each ticked unit that the
 ''' files USE (<see cref="AvcUsedPartners"/>) goes into <c>Parteneri</c>, as it is in Access, its client code included. A new row gets its
-''' supplier (<c>IdFurnizor</c>); a scholarship beneficiary is written with <c>Tip</c> 3.
+''' supplier (<c>IdFurnizor</c>); a scholarship beneficiary is written with <c>Tip</c> 3; a partner with a valid CNP points at its person
+''' (<c>IdOm</c>, slice AV20-01, <see cref="AvcPersons"/>).
 ''' </summary>
 ''' <remarks>
 ''' <para>
@@ -92,6 +92,15 @@ Friend NotInheritable Class AvcParteneriStep
         _used = Nothing
     End Sub
 
+    Friend Overrides Sub VisitReadState(p_state As AvcReadState, p_context As AvcContext)
+        p_state.Value(NameOf(_rows), _rows)
+        p_state.Value(NameOf(_unused), _unused)
+        If p_state.IsLoading Then
+            _used = p_context.Used
+            If _used Is Nothing Then Throw New System.IO.InvalidDataException("Lipsesc codurile partenerilor folosiți.")
+        End If
+    End Sub
+
     Public Overrides Sub ReadAccess(k_context As AvcContext)
         _used = AvcUsedPartners.Of(k_context)
         Dim k_all = AvcOperatiiReader.ReadAllPartners(k_context).Values.
@@ -127,6 +136,7 @@ Friend NotInheritable Class AvcParteneriStep
 
             ' Parteneri.IdUnitate is a foreign key to Unitati.
             Dim k_units As HashSet(Of Integer) = LoadUnits(k_cn)
+            k_units.UnionWith(k_context.PlannedUnits)   ' slice ME01-46: the step «Unități și clasificații» of this run creates them before this one writes
             Dim k_noUnit = _rows.Where(Function(k_r) Not k_units.Contains(k_r.IdUnitate)).ToList()
             If k_noUnit.Count > 0 Then
                 k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.REZUMAT, FindingClass.Blocant, Table, "IdUnitate",
@@ -170,6 +180,9 @@ Friend NotInheritable Class AvcParteneriStep
                                            "parteneri care există deja, cu aceleași date; nu se migrează", k_sorted.Same))
             End If
             AddSupplierFinding(k_context, k_cn, k_findings, k_sorted.News)
+            ' Slice AV20-01: the persons of the new partners, and the ones that look like persons without a valid CNP (P9).
+            AvcPersons.AddFindings(k_findings, k_context, Table,
+                                   k_sorted.News.Select(Function(k_r) (Row:=k_r, Type:=_used.TypeFor(k_r.IdUnitate, k_r.CodPartener, k_r.Tip))))
             ' The steps after this one find them, also when this step is blocked (slice ME08-01: a blocker stops the whole write anyway).
             k_context.PlannedPartners.UnionWith(k_sorted.News.Select(Function(k_r) k_r.IdUnitate.ToString(CultureInfo.InvariantCulture) & "|" & k_r.CodPartener))
             k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Informativ, Table, String.Empty,
@@ -306,10 +319,27 @@ Friend NotInheritable Class AvcParteneriStep
             ' slice ME01-45: the source unit's code already written as the target's is not a difference
             If k_field = CodFiscalField AndAlso String.Equals(k_codes.ForTarget(k_row.CodFiscal), k_target(k_field), StringComparison.Ordinal) Then Continue For
             If Not String.Equals(k_access(k_index), k_target(k_field), StringComparison.Ordinal) Then
-                k_result.Add($"{k_names(k_index)}: în K-BOT «{k_target(k_field)}», în Access «{k_access(k_index)}»")
+                If k_index = k_names.Length - 1 Then
+                    ' slice AV20-02: the hidden flag in words, not as 1 / 0; empty and 0 are both «visible», not a difference
+                    If Visibility(k_target(k_field)) = Visibility(k_access(k_index)) Then Continue For
+                    k_result.Add($"în K-BOT partenerul este {Visibility(k_target(k_field))}, în Access este {Visibility(k_access(k_index))}")
+                Else
+                    k_result.Add($"{k_names(k_index)}: în K-BOT {Shown(k_target(k_field))}, în Access {Shown(k_access(k_index))}")
+                End If
             End If
         Next
         Return k_result
+    End Function
+
+    ' Slice AV20-02: a compared value as the report writes it; an empty one is said, not shown as «».
+    Private Shared Function Shown(k_value As String) As String
+        Return If(String.IsNullOrWhiteSpace(k_value), "necompletat", $"«{k_value}»")
+    End Function
+
+    ' Slice AV20-02: Parteneri.Ascuns in words (empty or 0 = visible, anything else = hidden).
+    Private Shared Function Visibility(k_value As String) As String
+        Dim k_text As String = If(k_value, String.Empty).Trim()
+        Return If(k_text.Length = 0 OrElse k_text = "0", "vizibil", "ascuns")
     End Function
 
     ' The accounts of the partners just inserted: each is found again by (unit, code), then its account is written.
@@ -361,6 +391,8 @@ Friend NotInheritable Class AvcParteneriStep
             Next
             Dim k_written As Integer = AvcBulk.Insert(k_context, k_cn, k_transaction, k_dump, Table, Columns, k_new, "«Parteneri»: parteneri", k_cancel)
             Dim k_accounts As Integer = WriteAccounts(k_context, k_cn, k_transaction, k_dump, k_sorted.News, k_cancel)
+            ' Slice AV20-01: every partner with a valid CNP points at its person; its accounts go to the person.
+            Dim k_persons As Integer = AvcPersons.Link(k_cn, k_transaction, k_dump)
             Dim k_cells = k_sorted.Fills.GroupBy(Function(k_f) k_f.IdPartener).Select(Function(k_g) (Key:=k_g.Key, Value:=k_g.First().Row.CodClient)).ToList()
             Dim k_filled As Integer = AvcBulk.FillEmpty(k_context, k_cn, k_transaction, k_dump, Table, "IdPartener", "CodClient", k_cells,
                                                         "«Parteneri»: coduri de client", k_cancel)
@@ -368,8 +400,10 @@ Friend NotInheritable Class AvcParteneriStep
             k_dump.FlushAll()
             If k_left > 0 Then k_progress.Report($"«{Table}»: {k_left} parteneri existau deja (unitate + cod); {k_filled} au primit codul de client.")
             k_progress.Report($"«{Table}»: {k_written} parteneri noi (confirmate la COMMIT).")
+            k_progress.Report($"«{AvcPersons.Table}»: {k_persons} parteneri legați de persoana lor după CNP (confirmați la COMMIT).")
             Return New List(Of AvcWritten) From {New AvcWritten(Table, k_written), New AvcWritten(AvcPartnerAccounts.Table, k_accounts),
-                                                 New AvcWritten(Table & " (cod client completat)", k_filled)}
+                                                 New AvcWritten(Table & " (cod client completat)", k_filled),
+                                                 New AvcWritten(Table & " (legați de persoane)", k_persons)}
         Catch ex As OperationCanceledException
             Throw
         Catch ex As Exception

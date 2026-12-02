@@ -2,7 +2,6 @@ Imports System.Globalization
 Imports System.Text.RegularExpressions
 Imports System.Threading
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ''' <summary>
@@ -16,7 +15,8 @@ Imports MySqlConnector
 ''' «partner of the operation»: a mark <c>XXX</c> on a line that would be brought stops the migration (slice AV03-11).
 ''' Nothing Access holds is changed on the way (slice ME01-39): an article is LEFT OUT whole and named in the verification when the target would refuse it (no virament,
 ''' an account or partner that is missing ...) or when writing it would mean changing it: a retention whose debit is not the credit of its article, a virament paying a
-''' retention that is not brought, two «CM» lines of the same kind. Article 10.03.06 is the one
+''' retention that is hidden or under another article, two «CM» lines of the same kind. A virament whose retention is gone from Access altogether (slice ME01-46)
+''' is brought with no retention (<c>NULL</c> parent) and named as a warning. Article 10.03.06 is the one
 ''' special case (see <see cref="AvcSal100306"/>). Rows hidden in Access (<c>Ascuns</c>) are not migrated.
 ''' </para>
 ''' <para>
@@ -66,6 +66,9 @@ Partial Friend NotInheritable Class AvcSablonSalariiStep
         Public ReadOnly Property NotBrought As New List(Of String)()
         ''' <summary>Slice ME01-40: the Access rows of <see cref="NotBrought"/>.</summary>
         Public ReadOnly Property NotBroughtSources As New List(Of AvcSourceRow)()
+        ''' <summary>Slice ME01-46: the viraments whose retention (<c>IDVAA</c>) does not exist in Access at all; brought with no retention, to be linked in K-BOT.</summary>
+        Public ReadOnly Property Orphans As New List(Of String)()
+        Public ReadOnly Property OrphanSources As New List(Of AvcSourceRow)()
     End Class
 
     Private _set As AvcSalSet
@@ -115,6 +118,10 @@ Partial Friend NotInheritable Class AvcSablonSalariiStep
     Public Overrides Sub Reset()
         MyBase.Reset()
         _set = Nothing
+    End Sub
+
+    Friend Overrides Sub VisitReadState(p_state As AvcReadState, p_context As AvcContext)
+        p_state.Value(NameOf(_set), _set)
     End Sub
 
     Public Overrides Sub ReadAccess(k_context As AvcContext)
@@ -202,6 +209,14 @@ Partial Friend NotInheritable Class AvcSablonSalariiStep
                                            k_partial.Sum(Function(k_r) k_r.NotBrought.Count)).
                     WithDetail(String.Join(vbLf, k_partial.Select(Function(k_r) $"unitatea {k_context.UnitLabel(k_r.Row.IdUnitate)}, «{k_r.Row.Explicatie}»: {String.Join(", ", k_r.NotBrought)}"))),
                     k_partial.SelectMany(Function(k_r) {k_r.Row.SourceRow}.Concat(k_r.NotBroughtSources))))
+            End If
+            Dim k_orphaned As List(Of Resolved) = k_resolved.Where(Function(k_r) k_r.Orphans.Count > 0).ToList()
+            If k_orphaned.Count > 0 Then
+                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Atentie, "TZ_SablonSalariiLinie", "IdParinte",
+                                           "linii de virament care arată spre o reținere ștearsă din Access; se aduc FĂRĂ reținere (legătura se poate face în K-BOT)",
+                                           k_orphaned.Sum(Function(k_r) k_r.Orphans.Count)).
+                    WithDetail(String.Join(vbLf, k_orphaned.Select(Function(k_r) $"unitatea {k_context.UnitLabel(k_r.Row.IdUnitate)}, «{k_r.Row.Clsf}» {k_r.Row.Explicatie}: {String.Join("; ", k_r.Orphans)}"))),
+                    k_orphaned.SelectMany(Function(k_r) k_r.OrphanSources)))
             End If
             Dim k_clean As List(Of Resolved) = k_resolved.Where(Function(k_r) k_r.Problems.Count = 0).ToList()
             Dim k_left As List(Of Resolved) = k_resolved.Where(Function(k_r) k_r.Problems.Count > 0).ToList()
@@ -338,7 +353,13 @@ Partial Friend NotInheritable Class AvcSablonSalariiStep
             End If
             If k_line.Tip = "VIRAMENT" AndAlso k_line.IdParinteAccess > 0 AndAlso
                Not k_brought.Any(Function(k_l) k_l.Tip = "RETINERE" AndAlso k_l.IdAccess = k_line.IdParinteAccess) Then
-                k_item.Problems.Add($"{k_where}: plătește o reținere care nu se aduce (ascunsă, lipsă sau în alt articol)")
+                If _set.AllRetentions.Contains((k_row.IdUnitate, k_line.IdParinteAccess)) Then
+                    k_item.Problems.Add($"{k_where}: plătește o reținere care nu se aduce (ascunsă sau în alt articol)")
+                Else
+                    ' Slice ME01-46: its retention is gone from Access (deleted there); the line is brought with no retention, to be linked in K-BOT if needed.
+                    k_item.Orphans.Add($"«{k_line.Explicatie}» (PC {k_line.IdAccess.ToString(CultureInfo.InvariantCulture)}, reținerea {k_line.IdParinteAccess.ToString(CultureInfo.InvariantCulture)} nu există)")
+                    k_item.OrphanSources.Add(k_line.SourceRow)
+                End If
             End If
             k_item.Linii.Add(k_resolved)
         Next

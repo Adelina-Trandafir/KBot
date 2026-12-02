@@ -23,12 +23,21 @@ Public NotInheritable Class KBotCellValidatingEventArgs
     ''' <summary>True => commit-ul se abandonează, editorul rămâne deschis.</summary>
     Public Property Cancel As Boolean
 
-    Public Sub New(columnKey As String, rowIndex As Integer, proposedValue As Object)
-        _ColumnKey = columnKey
-        _RowIndex = rowIndex
-        ' „Me.” e OBLIGATORIU: VB e case-insensitive, deci parametrul „proposedValue” ascunde
-        ' proprietatea „ProposedValue”, iar o atribuire nekalificată ar fi un no-op.
-        Me.ProposedValue = proposedValue
+    ''' <summary>Motivul respingerii, afișat atunci când valoarea provine din clipboard.</summary>
+    Public Property ErrorMessage As String
+
+    ''' <summary>True la validarea în cadrul unei lipiri de rânduri.</summary>
+    Public ReadOnly Property IsRowPaste As Boolean
+
+    Public Sub New(p_columnKey As String, p_rowIndex As Integer, p_proposedValue As Object)
+        Me.New(p_columnKey, p_rowIndex, p_proposedValue, False)
+    End Sub
+
+    Friend Sub New(p_columnKey As String, p_rowIndex As Integer, p_proposedValue As Object, p_isRowPaste As Boolean)
+        ColumnKey = p_columnKey
+        RowIndex = p_rowIndex
+        ProposedValue = p_proposedValue
+        IsRowPaste = p_isRowPaste
     End Sub
 
 End Class

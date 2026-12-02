@@ -1,5 +1,7 @@
 # Implementare VERCON v2
 
+### [2026-12-02 — SLICE-VC26-01 — Catalogul rapoartelor VERCON](docs/worklog/SLICE-VC26-01-catalog-rapoarte-vercon.md)
+
 ### [2026-11-26 — SLICE-VC04-07 — Expirarea sesiunii VERCON cu formular deschis](docs/worklog/SLICE-VC04-07-expirarea-sesiunii-vercon.md)
 
 ### [2026-11-26 — SLICE-VC25-03 — Poziția câmpurilor facturii la Adăugare NIR](docs/worklog/SLICE-VC25-03-adaugare-nir-pozitie-factura.md)
@@ -1025,3 +1027,13 @@ La salvare, daca valoarea din antet difera de totalul liniilor cu cel mult 1 leu
 ### [2026-11-09 — SLICE-VC06-42: Înlocuirea și eliminarea asocierilor NIR–eFactura](docs/worklog/SLICE-VC06-42-inlocuire-eliminare-asociere-nir-efactura.md)
 
 ### [2026-11-17 — SLICE-VC16-04: Schimbă / propune număr NIR și validare unică NIR/FCS](docs/worklog/SLICE-VC16-04-schimba-numar-nir.md)
+
+### [2026-12-02 — SLICE-VC16-05: Schimbarea numărului NIR preluat din e-Factura](docs/worklog/SLICE-VC16-05-schimba-numar-nir-efactura.md)
+
+### [2026-12-02 — SLICE-VC16-06: Renumerotarea NIR-ului asociat cu e-Factura](docs/worklog/SLICE-VC16-06-renumerotare-nir-cu-asocieri-efactura.md)
+
+### [2026-12-02 — SLICE-VC16-07: Verificarea numărului NIR la salvare](docs/worklog/SLICE-VC16-07-validare-numar-nir-la-salvare.md)
+
+### [2026-12-02 — SLICE-VC24-05: Casetă de semnătură în antetul Listei de alimente](docs/worklog/SLICE-VC24-05-antet-lista-alimente-semnatura.md)
+
+### [2026-12-02 — SLICE-VC08-25: Păstrarea derulării la selecția unui nod în VERCON](docs/worklog/SLICE-VC08-25-pozitie-derulare-arbori-vercon.md)

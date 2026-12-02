@@ -22,12 +22,14 @@ Public Class OperatiiSabloaneForm
     Private Const KeyDiverse As String = "diverse"
     Private Const KeyFacturi As String = "facturi"
     Private Const KeySalarii As String = "salarii"
+    Private Const KeyBurse As String = "burse"
     ' What the window opens on when the main window says «Toate» (the operator's rule, AV02-06).
     Private Const DefaultSs As String = "02A"
 
     Private _api As IOperatiiApi
     Private _sablonApi As ISablonOperatiiApi
     Private _salariiApi As ISalariiApi
+    Private _burseApi As IBurseApi
     Private _gate As ReauthGate
     Private _session As SessionContext
     Private _idSubunitate As Integer?
@@ -42,6 +44,7 @@ Public Class OperatiiSabloaneForm
     Private _boundDiverse As Boolean
     Private _boundFacturi As Boolean
     Private _boundSalarii As Boolean
+    Private _boundBurse As Boolean
     Private _switching As Boolean
     Private _closeAfterCommit As Boolean
 
@@ -54,19 +57,21 @@ Public Class OperatiiSabloaneForm
     ''' <param name="k_api">The posting API of the two pages of operations.</param>
     ''' <param name="k_sablonApi">The operation templates (the page «Operatii diverse» lists the ones of type A).</param>
     ''' <param name="k_salariiApi">The API of the page «Salarii».</param>
+    ''' <param name="k_burseApi">The API of the page «Burse» (slice AV20-08).</param>
     ''' <param name="k_session">The session: the year of the title bar.</param>
     ''' <param name="k_idSubunitate">The subunit in force in the main window; Nothing = none.</param>
     ''' <param name="k_subunitSs">The sector+source of that subunit (used when the list of subunits is not known).</param>
     ''' <param name="k_subunits">Every subunit of the unit (the pages follow the one of the chosen source); Nothing = not read yet.</param>
     ''' <param name="k_sources">The sectors+sources the window offers (no «Toate»); empty = only the one of the subunit.</param>
     ''' <param name="k_openOperation">Opens the editor of an operation (operation, subunit, year); True = saved. The page «Salarii» uses it.</param>
-    Public Sub New(k_api As IOperatiiApi, k_sablonApi As ISablonOperatiiApi, k_salariiApi As ISalariiApi, k_gate As ReauthGate, k_session As SessionContext,
+    Public Sub New(k_api As IOperatiiApi, k_sablonApi As ISablonOperatiiApi, k_salariiApi As ISalariiApi, k_burseApi As IBurseApi, k_gate As ReauthGate, k_session As SessionContext,
                    Optional k_idSubunitate As Integer? = Nothing, Optional k_subunitSs As String = Nothing,
                    Optional k_subunits As IReadOnlyList(Of SubunitateInfo) = Nothing, Optional k_sources As IEnumerable(Of String) = Nothing,
                    Optional k_openOperation As Func(Of Integer, Integer, Integer, Threading.Tasks.Task(Of Boolean)) = Nothing)
         ArgumentNullException.ThrowIfNull(k_api)
         ArgumentNullException.ThrowIfNull(k_sablonApi)
         ArgumentNullException.ThrowIfNull(k_salariiApi)
+        ArgumentNullException.ThrowIfNull(k_burseApi)
         ArgumentNullException.ThrowIfNull(k_gate)
         ArgumentNullException.ThrowIfNull(k_session)
         InitializeComponent()
@@ -74,6 +79,7 @@ Public Class OperatiiSabloaneForm
         _api = k_api
         _sablonApi = k_sablonApi
         _salariiApi = k_salariiApi
+        _burseApi = k_burseApi
         _gate = k_gate
         _session = k_session
         _idSubunitate = k_idSubunitate
@@ -156,6 +162,10 @@ Public Class OperatiiSabloaneForm
             If _boundSalarii Then Return
             _boundSalarii = True
             pageSalarii.Bind(_salariiApi, _gate, _session, _idSubunitate)
+        ElseIf String.Equals(k_key, KeyBurse, StringComparison.Ordinal) Then
+            If _boundBurse Then Return
+            _boundBurse = True
+            pageBurse.Bind(_burseApi, _gate, _session, _idSubunitate)
         ElseIf String.Equals(k_key, KeyFacturi, StringComparison.Ordinal) Then
             If _boundFacturi Then Return
             _boundFacturi = True
@@ -183,6 +193,7 @@ Public Class OperatiiSabloaneForm
                 _boundDiverse = False
                 _boundFacturi = False
                 _boundSalarii = False
+                _boundBurse = False
                 EnsureBound(_activeKey)
             Finally
                 _switching = False
@@ -199,6 +210,8 @@ Public Class OperatiiSabloaneForm
                     Return pageFacturi
                 Case KeySalarii
                     Return pageSalarii
+                Case KeyBurse
+                    Return pageBurse
                 Case Else
                     Return pageDiverse
             End Select
@@ -208,7 +221,8 @@ Public Class OperatiiSabloaneForm
     Private Sub SetCaption()
         Dim k_year As String = If(_session Is Nothing, String.Empty, " · " & _session.An.ToString(CultureInfo.InvariantCulture))
         Dim k_page As String = If(String.Equals(_activeKey, KeyFacturi, StringComparison.Ordinal), "facturi și plăți",
-                                  If(String.Equals(_activeKey, KeySalarii, StringComparison.Ordinal), "salarii", "operații diverse"))
+                                  If(String.Equals(_activeKey, KeySalarii, StringComparison.Ordinal), "salarii",
+                                     If(String.Equals(_activeKey, KeyBurse, StringComparison.Ordinal), "burse", "operații diverse")))
         capBar.Text = "K-BOT — Operații contabile · " & k_page & k_year
         Text = capBar.Text
     End Sub
@@ -241,6 +255,7 @@ Public Class OperatiiSabloaneForm
         pageDiverse.Visible = String.Equals(k_key, KeyDiverse, StringComparison.Ordinal)
         pageFacturi.Visible = String.Equals(k_key, KeyFacturi, StringComparison.Ordinal)
         pageSalarii.Visible = String.Equals(k_key, KeySalarii, StringComparison.Ordinal)
+        pageBurse.Visible = String.Equals(k_key, KeyBurse, StringComparison.Ordinal)
         SetCaption()
         RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)   ' slice AV02-09: the ribbon follows the page in front
     End Sub

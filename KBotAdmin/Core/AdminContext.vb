@@ -18,6 +18,8 @@ Public NotInheritable Class AdminContext
     Public Event StatusChanged(k_text As String)
     Public Event BusyChanged(k_busy As Boolean)
     Public Event RefreshRequested()
+    ''' <summary>Slice ME09-03: a page asks the main tree to select a database («TOATE BAZELE» for an empty name), without telling the page back.</summary>
+    Public Event SelectionRequested(k_db As String)
 
     Public Sub New(k_client As AdminClient)
         If k_client Is Nothing Then Throw New ArgumentNullException(NameOf(k_client))
@@ -45,6 +47,13 @@ Public NotInheritable Class AdminContext
 
     ''' <summary>The local backup store once the operator has opened it in this run (slice ME02); Nothing until then.</summary>
     Public Property LocalStore As BackupStore
+
+    ''' <summary>The page «Tabele» follows a link to another database: the main tree selects it (empty = «TOATE BAZELE») and the chosen account is dropped.</summary>
+    Public Sub RequestSelection(k_db As String)
+        _selectedDb = If(k_db, String.Empty)
+        SelectedAccount = String.Empty
+        RaiseEvent SelectionRequested(_selectedDb)
+    End Sub
 
     Public ReadOnly Property IsAll As Boolean
         Get

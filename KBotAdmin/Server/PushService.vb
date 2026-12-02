@@ -71,6 +71,8 @@ Public NotInheritable Class PushService
     End Sub
 
     Public Shared Function Scan(k_settings As AdminSettings, k_onLine As Action(Of String)) As PushScan
+        Dim k_failure As Exception = Nothing
+        ServerWork.Begin()
         Try
             Dim k_localRoot As String = k_settings.EffectiveLocalRoot().TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
             If k_localRoot = String.Empty OrElse Not Directory.Exists(k_localRoot) Then
@@ -250,7 +252,10 @@ Public NotInheritable Class PushService
             Return k_result
         Catch ex As Exception
             GlobalErrorLog.Write("PushService.Scan", ex)
+            k_failure = ex
             Throw
+        Finally
+            ServerWork.Done(k_failure)
         End Try
     End Function
 

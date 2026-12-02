@@ -86,16 +86,21 @@ Partial Class KBotDataView
 
     ' Punctul UNIC prin care se schimbă selecția: derulează, repictează și ridică evenimentul
     ' o singură dată, doar la o schimbare reală.
-    Private Sub SetCurrentCell(rowIndex As Integer, colKey As String)
-        If Not _selectable AndAlso rowIndex >= 0 Then Return
-        If rowIndex = _currentRowIndex AndAlso String.Equals(colKey, _currentColumnKey, StringComparison.Ordinal) Then Return
+    Private Sub SetCurrentCell(p_rowIndex As Integer, p_colKey As String,
+                               Optional p_fromSelector As Boolean = False,
+                               Optional p_selectionChanged As Boolean = False)
+        If Not _selectable AndAlso p_rowIndex >= 0 Then Return
+        Dim currentChanged As Boolean = p_rowIndex <> _currentRowIndex OrElse
+                                        Not String.Equals(p_colKey, _currentColumnKey, StringComparison.Ordinal)
+        If Not currentChanged AndAlso Not p_selectionChanged AndAlso (p_fromSelector OrElse _selectedRows.Count = 0) Then Return
         ' Mutarea celulei curente comite editarea deschisă. Dacă handler-ul de validare a
         ' respins valoarea, mutarea NU are loc — editorul rămâne deschis pe celula lui.
-        If _editing AndAlso Not CommitEdit() Then Return
+        If currentChanged AndAlso _editing AndAlso Not CommitEdit() Then Return
+        If Not p_fromSelector Then ClearRowSelectorSelection()
         _escArmed = False
-        _currentRowIndex = rowIndex
-        _currentColumnKey = colKey
-        If rowIndex >= 0 Then EnsureVisible(rowIndex)
+        _currentRowIndex = p_rowIndex
+        _currentColumnKey = p_colKey
+        If currentChanged AndAlso p_rowIndex >= 0 Then EnsureVisible(p_rowIndex)
         Invalidate()
         RaiseEvent SelectionChanged(Me, EventArgs.Empty)
     End Sub
@@ -381,6 +386,7 @@ Partial Class KBotDataView
         Try
             Dim ctrl As Boolean = (e.Modifiers And Keys.Control) = Keys.Control
             Dim shift As Boolean = (e.Modifiers And Keys.Shift) = Keys.Shift
+            If HandleRowSelectorKey(e) Then Return
 
             ' Slice 0010-08: the second Esc in a row (the first one closed the editor) cancels the row; any other key disarms it.
             Dim k_cancelRow As Boolean = _escArmed AndAlso e.KeyCode = Keys.Escape AndAlso RowCanBeCancelled()
@@ -468,6 +474,7 @@ Partial Class KBotDataView
     ''' intrare headless (nu se pot trimite taste fără buclă de mesaje).
     ''' </summary>
     Friend Sub ActivateCell(colKey As String, rowIndex As Integer)
+        If colKey = CheckColumnKey AndAlso _rows(rowIndex).IsDraft Then Return
         If Not IsCellEnabled(colKey, rowIndex) Then Return
         Dim col As KBotDataColumn = Column(colKey)
 
@@ -485,16 +492,18 @@ Partial Class KBotDataView
                 _rows(rowIndex).CaptureBaseline()
                 _rows(rowIndex)(colKey) = newValue
                 _rows(rowIndex).IsDirty = True      ' comutare de operator => „editat”
+                Dim promoted As Boolean = PromoteManagedDraft(_rows(rowIndex))
                 InvalidateRow(rowIndex)
                 RaiseEvent CellValueChanged(Me, New KBotCellValueEventArgs(colKey, rowIndex, oldValue, newValue))
                 ' Slice KE12-03: the tick box the grid itself offers (CheckBoxes) also says so with RowChecked.
                 If String.Equals(colKey, CheckColumnKey, StringComparison.Ordinal) Then RaiseEvent RowChecked(Me, New KBotRowCheckedEventArgs(rowIndex, newValue, 0))
-                If ColumnEditChangesView(colKey) Then AfterViewStateChanged()
+                If promoted OrElse ColumnEditChangesView(colKey) Then AfterViewStateChanged()
 
             Case KBotColumnType.OptionButton
                 Dim oldValue As Object = _rows(rowIndex)(colKey)
                 If ToBool(oldValue) Then Return          ' deja bifată: radio nu se de-bifează
                 SetOptionValue(colKey, rowIndex, True)   ' stinge și surorile din grup
+                If PromoteManagedDraft(_rows(rowIndex)) Then AfterViewStateChanged()
                 RaiseEvent CellValueChanged(Me, New KBotCellValueEventArgs(colKey, rowIndex, oldValue, True))
 
             Case KBotColumnType.Button
@@ -512,6 +521,7 @@ Partial Class KBotDataView
             _escArmed = False
             ' Any press closes the cell tooltip: the operator is working now, not reading.
             CancelCellTooltip()
+            If HandleRowSelectorMouseDown(e) Then Return
 
             ' Slice 0085: a left press on the cell already being edited (its padding, around the
             ' one-line editor) keeps the edit and just moves the caret -- taking focus to the grid
@@ -619,6 +629,7 @@ Partial Class KBotDataView
     Protected Overrides Sub OnMouseMove(e As MouseEventArgs)
         MyBase.OnMouseMove(e)
         Try
+            If HandleRowSelectorMouseMove(e) Then Return
             UpdateButtonHover(e.Location, True)
             ' Banda de subsol: hover-ul butonului de strângere. Cât timp cursorul e acolo, nicio
             ' celulă nu e survolată, deci nici etichetă.
@@ -716,6 +727,7 @@ Partial Class KBotDataView
     Protected Overrides Sub OnMouseUp(e As MouseEventArgs)
         MyBase.OnMouseUp(e)
         Try
+            If HandleRowSelectorMouseUp(e) Then Return
             If _resizingColumn IsNot Nothing Then
                 EndColumnResize()
                 Return
@@ -748,7 +760,10 @@ Partial Class KBotDataView
     Protected Overrides Sub OnMouseCaptureChanged(e As EventArgs)
         MyBase.OnMouseCaptureChanged(e)
         Try
-            If Not Capture Then EndColumnResize()
+            If Not Capture Then
+                EndColumnResize()
+                EndRowSelectorGesture()
+            End If
         Catch ex As Exception
             GlobalErrorLog.Write("KBotDataView.OnMouseCaptureChanged", ex)
         End Try

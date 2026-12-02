@@ -2,7 +2,6 @@ Imports System.Globalization
 Imports System.Text.RegularExpressions
 Imports System.Threading
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ''' <summary>
@@ -143,6 +142,10 @@ Partial Friend NotInheritable Class AvcSablonOperatiiStep
     Public Overrides Sub Reset()
         MyBase.Reset()
         _set = Nothing
+    End Sub
+
+    Friend Overrides Sub VisitReadState(p_state As AvcReadState, p_context As AvcContext)
+        p_state.Value(NameOf(_set), _set)
     End Sub
 
     Public Overrides Sub ReadAccess(k_context As AvcContext)
@@ -298,6 +301,15 @@ Partial Friend NotInheritable Class AvcSablonOperatiiStep
             Dim k_partners As New Dictionary(Of String, Long?)(StringComparer.OrdinalIgnoreCase)
             Dim k_classes As New Dictionary(Of String, ClassRef)(StringComparer.Ordinal)
             PrimeLookups(k_cn, k_transaction, k_partners, k_classes)   ' slice AV04-01: one query for all, not one per line
+            If k_transaction Is Nothing Then
+                ' slice ME01-46: a classification the step «Unități și clasificații» of this run adds (no target id yet)
+                For Each k_planned In k_context.PlannedClassifications
+                    Dim k_plannedKey As String = $"{k_planned.Key.IdUnitate.ToString(CultureInfo.InvariantCulture)}|{k_planned.Key.IdClsfAcc.ToString(CultureInfo.InvariantCulture)}"
+                    Dim k_held As ClassRef = Nothing
+                    If k_classes.TryGetValue(k_plannedKey, k_held) AndAlso k_held IsNot Nothing Then Continue For
+                    k_classes(k_plannedKey) = New ClassRef() With {.Key = k_planned.Value.ClsfX, .Form = k_planned.Value.Form, .IdClsf = 0}
+                Next
+            End If
             Using k_partnerCmd As New MySqlCommand("SELECT `IdPartener` FROM `Parteneri` WHERE `IdUnitate` = @unit AND `CodPartener` = @cod", k_cn, k_transaction)
                 Using k_classCmd As New MySqlCommand("SELECT `ClsfX`, `Subcapitol`, `IDClsf` FROM `Clasificatii` WHERE `IdClsfAcc` = @id AND `IdUnitate` = @unit LIMIT 1", k_cn, k_transaction)
                     k_partnerCmd.Parameters.Add("@unit", MySqlDbType.Int32)
@@ -383,7 +395,11 @@ Partial Friend NotInheritable Class AvcSablonOperatiiStep
                 If k_row.Fel = "E" OrElse k_row.Fel = "P" Then
                     k_item.Fel = k_row.Fel
                 Else
-                    k_item.Problems.Add($"felul «{k_row.Fel}» nu este evidențiere (E) sau plată (P), cum cere o operație cu clasificație")
+                    ' slice AV20-02: the message names the Access column and says what it holds, an empty one included
+                    k_item.Problems.Add($"în Access («DefaNoteA») șablonul are tipul «{k_row.TipAccess}» (operație cu clasificație), " &
+                                        If(String.IsNullOrWhiteSpace(k_row.Fel), "dar coloana «Fel» este goală",
+                                           $"dar coloana «Fel» are «{k_row.Fel}»") &
+                                        "; ea trebuie să fie E (evidențiere) sau P (plată). Completați-o în Access")
                 End If
             Case Else
                 k_item.Problems.Add($"tipul «{k_row.TipAccess}» nu este A, C sau M")
@@ -415,7 +431,7 @@ Partial Friend NotInheritable Class AvcSablonOperatiiStep
             ' Type A: no form; the classification belongs to the line, and so do the flags, which need it.
             k_resolved.Forma = String.Empty
             If k_line.Clsf > 0 AndAlso k_class Is Nothing Then
-                k_item.Problems.Add($"clasificația liniei (IDClsf {k_line.Clsf.ToString(CultureInfo.InvariantCulture)}) nu este în «Clasificatii» (rulați KBot.Migrator, pasul Clasificații)")
+                k_item.Problems.Add($"clasificația liniei (IDClsf {k_line.Clsf.ToString(CultureInfo.InvariantCulture)}) nu este în «Clasificatii» (bifați pasul «Unități și clasificații»)")
             End If
             If Not k_resolved.IdClsf.HasValue Then
                 k_resolved.PA = False

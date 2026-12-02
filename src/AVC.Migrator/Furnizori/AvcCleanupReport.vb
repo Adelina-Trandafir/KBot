@@ -1,4 +1,3 @@
-Imports KBot.Migrator
 
 ''' <summary>Slice AV19-04: the lists of «Curatare parteneri», as the findings the panel and the HTML report show.</summary>
 Friend NotInheritable Class AvcCleanupReport

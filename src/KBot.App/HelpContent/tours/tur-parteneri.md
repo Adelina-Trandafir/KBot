@@ -27,15 +27,22 @@ target: ParteneriForm.gridConturi
 Un partener poate avea mai multe conturi. Scrie IBAN-ul în ultimul rând; banca se completează singură. Bifa «Implicit» alege contul propus pe documente.
 
 ## Coduri angajament
-<!-- slice: 0087, 0093, 0000-20, 0121-03 -->
-target: ParteneriForm.gridCoduri
-Angajamentele furnizorului, legate de codul lui fiscal: clasificația (doar de citit), contul bancar asociat, codul angajamentului și codul indicatorului. ✕ de pe un rând îl scoate. Tabelul se activează după ce codul fiscal e tastat.
+<!-- slice: 0087, 0093, 0000-20, 0121-03, AV19-05, 0000-204 -->
+target: ParteneriForm.navDetalii
+part: item:coduri
+Vederea «Coduri angajament»: angajamentele furnizorului, legate de codul lui fiscal: clasificația (doar de citit), contul bancar asociat, codul angajamentului și codul indicatorului. Semnul + din subsolul tabelului adaugă un rând, pe care îl completezi direct în tabel; ✕ de pe un rând îl scoate. Vederea se activează după ce codul fiscal e tastat.
 
-## Coduri › Adaugă un cod
-<!-- slice: 0087, 0000-23 -->
-target: ParteneriForm.gridCoduri
-part: footer.right
-Semnul + adaugă un rând nou, pe care îl completezi direct în tabel.
+## Solduri inițiale
+<!-- slice: AV19-05, AV19-07, 0000-204 -->
+target: ParteneriForm.navDetalii
+part: item:solduri
+Soldurile partenerului pe conturi, pentru anul de lucru; sumele pot fi și negative.
+
+## Beneficiari
+<!-- slice: AV19-05, 0000-204 -->
+target: ParteneriForm.navDetalii
+part: item:beneficiari
+Furnizorii care primesc plata facturilor furnizorului partenerului (poprirea). Se aleg din furnizorii unității, în ultimul rând gol.
 
 ## Butoanele ferestrei
 <!-- slice: 0087, 0000-20, 0093-06, 0000-192 -->

@@ -1,7 +1,6 @@
 Imports System.Globalization
 Imports System.Threading
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ''' <summary>
@@ -76,6 +75,14 @@ Friend NotInheritable Class AvcBurseStep
         MyBase.Reset()
         _used = Nothing
         _access = Nothing
+    End Sub
+
+    Friend Overrides Sub VisitReadState(p_state As AvcReadState, p_context As AvcContext)
+        p_state.PartnerRows(NameOf(_access), _access)
+        If p_state.IsLoading Then
+            _used = p_context.Used
+            If _used Is Nothing Then Throw New System.IO.InvalidDataException("Lipsesc codurile partenerilor folosiți.")
+        End If
     End Sub
 
     Public Overrides Sub ReadAccess(k_context As AvcContext)

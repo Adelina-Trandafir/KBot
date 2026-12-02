@@ -1,6 +1,5 @@
 Imports System.Globalization
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ''' <summary>
@@ -75,7 +74,7 @@ Friend NotInheritable Class AvcPartnerAccounts
     ''' Server I/O: logs and rethrows.</summary>
     Public Shared Sub MarkSingle(k_cn As MySqlConnection, k_transaction As MySqlTransaction, k_dump As SqlDumpWriter)
         Try
-            Dim k_sql As String = $"UPDATE `{Table}` c JOIN (SELECT MIN(`IdCont`) AS `IdCont` FROM `{Table}` GROUP BY `IdFurnizor`, `IdPartener` " &
+            Dim k_sql As String = $"UPDATE `{Table}` c JOIN (SELECT MIN(`IdCont`) AS `IdCont` FROM `{Table}` GROUP BY `IdFurnizor`, `IdOm`, `IdPartener` " &
                                   "HAVING COUNT(*) = 1 AND MAX(`Implicit`) = 0) u ON u.`IdCont` = c.`IdCont` SET c.`Implicit` = 1"
             Using k_cmd As New MySqlCommand(k_sql, k_cn, k_transaction)
                 k_dump.WriteStatement(Table, k_sql)
@@ -96,7 +95,7 @@ Friend NotInheritable Class AvcPartnerAccounts
             Dim k_list As String = String.Join(",", k_ids.Select(Function(k_id) k_id.ToString(CultureInfo.InvariantCulture)))
             Using k_cmd As New MySqlCommand(
                     $"SELECT p.`IdPartener`, c.`IBAN` FROM `Parteneri` p JOIN `{Table}` c ON c.`IdPartener` = p.`IdPartener` " &
-                    $"OR c.`IdFurnizor` = p.`IdFurnizor` WHERE p.`IdPartener` IN ({k_list})", k_cn, k_transaction)
+                    $"OR c.`IdFurnizor` = p.`IdFurnizor` OR c.`IdOm` = p.`IdOm` WHERE p.`IdPartener` IN ({k_list})", k_cn, k_transaction)
                 Using k_reader = k_cmd.ExecuteReader()
                     While k_reader.Read()
                         Dim k_id As Long = Convert.ToInt64(k_reader.GetValue(0), CultureInfo.InvariantCulture)

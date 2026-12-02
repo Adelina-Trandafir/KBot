@@ -1,12 +1,12 @@
 Imports System.Data.OleDb
 Imports System.Globalization
 Imports KBot.Common
-Imports KBot.Migrator
 
 ' Slice ME01-44: no link between an accounting operation and its received e-invoice is lost. The links are the Access table EFT_O (one row per
 ' invoice and operation, with its amount and classification); the importer brings them into EF_PrimiteOperatii, but it silently leaves aside a
-' row whose invoice does not come, keeps unattached a row without a unit or without its operation, and writes 0 for an empty amount. Access
-' also keeps one invoice number on the operation itself (Oper.IDEFT): it is not copied as a column, so it must be among the links that come.
+' row whose invoice does not come, keeps unattached a row without a unit or without its operation, and writes 0 for an empty amount.
+' The link between an invoice and an operation is EFT_O and nothing else (operator, 02.12.2026): the invoice number Access also keeps on the
+' operation itself (Oper.IDEFT) is neither read nor checked.
 
 ''' <summary>One row of the Access table <c>EFT_O</c>, as far as the checks need it.</summary>
 Friend NotInheritable Class AvcEftLinkRow
@@ -57,7 +57,7 @@ Friend NotInheritable Class AvcEftLinks
 
     ''' <summary>
     ''' The BLOCKING findings: every link of an operation of a ticked unit must be among the ones the import writes (<paramref name="k_written"/>),
-    ''' name an operation and carry an amount; every <c>Oper.IDEFT</c> must be among them too. A written link whose operation is not in Access
+    ''' name an operation and carry an amount. A written link whose operation is not in Access
     ''' <c>Oper</c> is only a WARNING (operator): it arrives with its invoice, amount and Access operation number, without an accounting operation.
     ''' </summary>
     ''' <param name="k_unitBySursa">The ticked units by source, as the importer uses them for a link without a unit.</param>
@@ -97,13 +97,6 @@ Friend NotInheritable Class AvcEftLinks
                     If k_row.SourceRow IsNot Nothing Then k_noOperationSources.Add(k_row.SourceRow)
                 End If
                 If k_row.Suma.Length = 0 Then k_refused.Add("Legături factură – operație fără sumă (ar deveni 0)", k_what, k_row.SourceRow)
-            Next
-
-            For Each k_op In k_set.Operatii.Where(Function(k_o) k_o.IdEft.HasValue)
-                If k_coming.Contains((k_op.IdUnitate, k_op.IdOperatie, k_op.IdEft.Value)) Then Continue For
-                k_refused.Add("Operații cu e-factură în «Oper.IDEFT» a căror legătură nu vine prin «EFT_O»",
-                              $"operația {k_op.IdOperatie.ToString(CultureInfo.InvariantCulture)} (unitatea {k_context.UnitLabel(k_op.IdUnitate)}), IDEFT {Text(k_op.IdEft)}: {k_op.Explicatie}",
-                              k_op.SourceRow)
             Next
 
             Dim k_findings As New List(Of Finding)()

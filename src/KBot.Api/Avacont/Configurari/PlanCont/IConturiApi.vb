@@ -44,8 +44,8 @@ Public Interface IConturiApi
     ''' <summary>The balances and turnovers of the accounts of a subunit for a year; only the accounts that have a stored row.</summary>
     Function GetSolduriAsync(k_idSubunitate As Integer, k_an As Integer, ct As CancellationToken) As Task(Of IReadOnlyList(Of SoldCont))
 
-    ''' <summary>Writes the opening balance and the turnovers of ONE account for a year (replaces the stored row).</summary>
-    Function SaveSoldAsync(k_sold As SoldCont, k_an As Integer, ct As CancellationToken) As Task
+    ''' <summary>Writes the opening balance and the turnovers of ONE account of a subunit for a year (replaces the stored row).</summary>
+    Function SaveSoldAsync(k_idSubunitate As Integer, k_sold As SoldCont, k_an As Integer, ct As CancellationToken) As Task
 
     ''' <summary>The active accounts of every subunit: the list a partner's balances are put on (slice AV01-08).</summary>
     Function GetConturiDisponibileAsync(ct As CancellationToken) As Task(Of IReadOnlyList(Of ContDisponibil))

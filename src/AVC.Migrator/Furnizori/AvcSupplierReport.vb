@@ -1,5 +1,4 @@
 Imports System.Globalization
-Imports KBot.Migrator
 
 ''' <summary>
 ''' Slice AV19-03: what «Pregatire furnizori» tells the operator, as the same findings the verification uses (panel and HTML report):

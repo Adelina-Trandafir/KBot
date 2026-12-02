@@ -1,5 +1,4 @@
 Imports System.Drawing.Drawing2D
-Imports KBot.Migrator
 
 ''' <summary>
 ''' Slice ME01-41: the icons of the column «Ce se intampla» of «Detalii E-Factura»: a filled circle with a check mark (written), two bars

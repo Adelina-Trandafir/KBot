@@ -1,7 +1,6 @@
 Imports System.Globalization
 Imports System.Threading
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ''' <summary>
@@ -11,16 +10,18 @@ Imports MySqlConnector
 ''' </summary>
 ''' <remarks>
 ''' <para>
-''' The account is found by <c>SimbolCont</c> alone, in the target or among the ones the step «Plan de conturi» of the same run writes. A
-''' balance that cannot be written (no account, a negative amount, two Access rows with amounts on the same symbol) stops the migration.
+''' The account is found by <c>SimbolCont</c> alone, in the target or among the ones the step «Plan de conturi» of the same run writes. The
+''' balance is kept per subunit (the subunit of the unit the Access row comes from): two units on one sector+source (LOCAL and POCU, both 02A)
+''' share the account row but each has its own balance on it. A balance that cannot be written (no account, no subunit, two Access rows of
+''' ONE unit with amounts on the same symbol) stops the migration.
 ''' </para>
-''' <para>A balance the target already holds (year + account) is left as it is, and listed when its amounts differ.</para>
+''' <para>A balance the target already holds (year + subunit + account) is left as it is, and listed when its amounts differ.</para>
 ''' </remarks>
 Friend NotInheritable Class AvcSoldContStep
     Inherits AvcStep
 
     Private Const Table As String = "TZ_Solduri_Conturi"
-    Private Shared ReadOnly SoldColumns As String() = {"An", "IdCont", "SoldDebitor", "SoldCreditor"}
+    Private Shared ReadOnly SoldColumns As String() = {"An", "IdSubunitate", "IdCont", "SoldDebitor", "SoldCreditor"}
 
     Private _set As AvcPlanContSet
 
@@ -56,13 +57,17 @@ Friend NotInheritable Class AvcSoldContStep
 
     Public Overrides ReadOnly Property DependsOn As IReadOnlyList(Of String)
         Get
-            Return {"PlanCont"}
+            Return {"PlanCont", "Subunitati"}
         End Get
     End Property
 
     Public Overrides Sub Reset()
         MyBase.Reset()
         _set = Nothing
+    End Sub
+
+    Friend Overrides Sub VisitReadState(p_state As AvcReadState, p_context As AvcContext)
+        p_state.Value(NameOf(_set), _set)
     End Sub
 
     Public Overrides Sub ReadAccess(k_context As AvcContext)
@@ -107,15 +112,25 @@ Friend NotInheritable Class AvcSoldContStep
             For Each k_column In AvcSql.MissingColumns(k_cn, k_db, Table, SoldColumns)
                 k_findings.Add(New Finding(Finding.COLOANA_OBLIGATORIE, FindingClass.Blocant, Table, k_column,
                                            $"Coloana «{k_column}» nu există în «{Table}» din «{k_db}». Rulați sql/AVACONT/Configurari/PlanCont/ME01_46_solduri_conturi_parteneri.sql " &
-                                           "pe AVACONT_SURSA, apoi «Sincronizare schemă» pe baza unității."))
+                                           "și apoi ME01_46_solduri_conturi_subunitate.sql pe AVACONT_SURSA, apoi «Sincronizare schemă» pe baza unității."))
             Next
             If k_findings.Any(Function(f) f.IsBlocking) Then Return k_findings
 
-            AddBad(k_findings, k_context, k_rows.Where(Function(k_r) k_r.HasNegativeAmount).ToList(), "SoldDebitor",
-                   "solduri negative; tabelul le refuză (cel puțin zero)")
-            AddBad(k_findings, k_context, k_rows.GroupBy(Function(k_r) k_r.ComposedSymbol(), StringComparer.OrdinalIgnoreCase).
+            ' The balance goes to the subunit of the unit; the units it comes from must have one (existing, or created by the step «Subunități» of this run).
+            Dim k_map = AvcSubunitStore.UnitMap(k_cn, Nothing)
+            Dim k_without = k_rows.Select(Function(k_r) k_r.IdUnitate).Distinct().
+                Where(Function(k_u) Not k_map.ContainsKey(k_u) AndAlso Not k_context.PlannedSubunits.ContainsKey(k_u)).OrderBy(Function(k_u) k_u).ToList()
+            If k_without.Count > 0 Then
+                k_findings.Add(New Finding(AvcKinds.SUBUNITATE_LIPSA, FindingClass.Blocant, Table, "IdSubunitate",
+                                           $"În «{k_db}» nu sunt încă subunități pentru unitățile: {String.Join(", ", k_without.Select(Function(k_u) k_context.UnitLabel(k_u)))}. " &
+                                           "Bifați pasul «Subunități» și verificați din nou."))
+                Return k_findings
+            End If
+
+            ' One balance per (subunit, account): two rows of the SAME unit on one symbol would become one. Two units on one symbol are two balances.
+            AddBad(k_findings, k_context, k_rows.GroupBy(Function(k_r) (k_r.IdUnitate, k_r.ComposedSymbol().ToUpperInvariant())).
                        Where(Function(k_g) k_g.Count() > 1).SelectMany(Function(k_g) k_g).ToList(), "IdCont",
-                   "rânduri Access cu sold pe același simbol de cont; ar deveni un singur sold, nu se alege și nu se adună")
+                   "rânduri Access ale aceleiași unități cu sold pe același simbol de cont; ar deveni un singur sold, nu se alege și nu se adună")
 
             Dim k_accounts = Accounts(k_cn, Nothing)
             Dim k_planned As New HashSet(Of String)(k_context.PlannedAccounts.Select(Function(k_a) k_a.Simbol), StringComparer.OrdinalIgnoreCase)
@@ -128,8 +143,11 @@ Friend NotInheritable Class AvcSoldContStep
             Dim k_differ As New List(Of (Row As AvcPlanContRow, Text As String))()
             For Each k_row In k_rows
                 Dim k_idCont As Long = 0
+                Dim k_sub As AvcSubunitRef = Nothing
                 Dim k_amounts As (Debit As Decimal, Credit As Decimal) = Nothing
-                If Not k_accounts.TryGetValue(k_row.ComposedSymbol(), k_idCont) OrElse Not k_existing.TryGetValue(k_idCont, k_amounts) Then Continue For
+                ' A subunit planned by this run has no id yet and so no balance yet.
+                If Not k_map.TryGetValue(k_row.IdUnitate, k_sub) Then Continue For
+                If Not k_accounts.TryGetValue(k_row.ComposedSymbol(), k_idCont) OrElse Not k_existing.TryGetValue((k_sub.IdSubunitate, k_idCont), k_amounts) Then Continue For
                 k_held.Add(k_row)
                 If k_amounts.Debit <> k_row.SoldDebitor OrElse k_amounts.Credit <> k_row.SoldCreditor Then
                     k_differ.Add((k_row, $"{Label(k_context, k_row)}: în K-BOT debit {Money(k_amounts.Debit)}, credit {Money(k_amounts.Credit)}; " &
@@ -182,16 +200,16 @@ Friend NotInheritable Class AvcSoldContStep
         Return k_result
     End Function
 
-    ' The account balances the target holds in the year: IdCont to the two amounts.
+    ' The account balances the target holds in the year: (IdSubunitate, IdCont) to the two amounts.
     Private Shared Function ExistingBalances(k_context As AvcContext, k_cn As MySqlConnection, k_transaction As MySqlTransaction) _
-        As Dictionary(Of Long, (Debit As Decimal, Credit As Decimal))
-        Dim k_result As New Dictionary(Of Long, (Debit As Decimal, Credit As Decimal))()
-        Using k_cmd As New MySqlCommand("SELECT `IdCont`, `SoldDebitor`, `SoldCreditor` FROM `TZ_Solduri_Conturi` WHERE `An` = @an",
+        As Dictionary(Of (IdSubunitate As Integer, IdCont As Long), (Debit As Decimal, Credit As Decimal))
+        Dim k_result As New Dictionary(Of (IdSubunitate As Integer, IdCont As Long), (Debit As Decimal, Credit As Decimal))()
+        Using k_cmd As New MySqlCommand("SELECT `IdSubunitate`, `IdCont`, `SoldDebitor`, `SoldCreditor` FROM `TZ_Solduri_Conturi` WHERE `An` = @an",
                                         k_cn, k_transaction)
             k_cmd.Parameters.AddWithValue("@an", k_context.Year)
             Using k_reader = k_cmd.ExecuteReader()
                 While k_reader.Read()
-                    k_result(k_reader.GetInt64(0)) = (k_reader.GetDecimal(1), k_reader.GetDecimal(2))
+                    k_result((k_reader.GetInt32(0), k_reader.GetInt64(1))) = (k_reader.GetDecimal(2), k_reader.GetDecimal(3))
                 End While
             End Using
         End Using
@@ -211,19 +229,26 @@ Friend NotInheritable Class AvcSoldContStep
             ' The chart step wrote its accounts inside this transaction: they are found now.
             Dim k_accounts = Accounts(k_cn, k_transaction)
             Dim k_existing = ExistingBalances(k_context, k_cn, k_transaction)
-            k_dump.WriteComment(Table, "Soldurile inițiale pe conturi din «PlanCont» (SID / SIC), anul mutat; rulajele nu se aduc. Un sold existent nu se atinge.")
+            ' The step «Subunități» wrote its subunits inside this transaction: they are found now.
+            Dim k_map = AvcSubunitStore.UnitMap(k_cn, k_transaction)
+            k_dump.WriteComment(Table, "Soldurile inițiale pe conturi din «PlanCont» (SID / SIC), anul mutat, pe subunitatea unității; rulajele nu se aduc. Un sold existent nu se atinge.")
             Dim k_new As New List(Of AvcBulkRow)()
-            For Each k_row In k_rows.OrderBy(Function(k_r) k_r.ComposedSymbol(), StringComparer.Ordinal)
+            For Each k_row In k_rows.OrderBy(Function(k_r) k_r.ComposedSymbol(), StringComparer.Ordinal).ThenBy(Function(k_r) k_r.IdUnitate)
                 Dim k_idCont As Long = 0
                 If Not k_accounts.TryGetValue(k_row.ComposedSymbol(), k_idCont) Then
                     Throw New InvalidOperationException($"{Label(k_context, k_row)}: contul nu este în «TZ_PlanCont»; soldul nu se poate scrie.")
                 End If
-                If k_existing.ContainsKey(k_idCont) Then Continue For
+                Dim k_sub As AvcSubunitRef = Nothing
+                If Not k_map.TryGetValue(k_row.IdUnitate, k_sub) Then
+                    Throw New InvalidOperationException($"Unitatea {k_context.UnitLabel(k_row.IdUnitate)} nu are subunitate; soldul contului «{k_row.ComposedSymbol()}» nu are unde intra.")
+                End If
+                If k_existing.ContainsKey((k_sub.IdSubunitate, k_idCont)) Then Continue For
                 ' Debit before credit, always.
                 k_new.Add(New AvcBulkRow(Label(k_context, k_row), New Dictionary(Of String, Object)(StringComparer.Ordinal) From {
-                    {"An", k_context.Year}, {"IdCont", k_idCont}, {"SoldDebitor", k_row.SoldDebitor}, {"SoldCreditor", k_row.SoldCreditor}}))
+                    {"An", k_context.Year}, {"IdSubunitate", k_sub.IdSubunitate}, {"IdCont", k_idCont},
+                    {"SoldDebitor", k_row.SoldDebitor}, {"SoldCreditor", k_row.SoldCreditor}}))
             Next
-            ' Two rows with amounts on one symbol are refused by the unique key of the table (year + account), by name.
+            ' Two rows of one unit with amounts on one symbol are refused by the unique key of the table (year + subunit + account), by name.
             Dim k_written As Integer = AvcBulk.Insert(k_context, k_cn, k_transaction, k_dump, Table, SoldColumns, k_new, "«TZ_Solduri_Conturi»: solduri pe conturi", k_cancel)
             k_dump.FlushAll()
             k_progress.Report($"«{Table}»: {k_written} solduri pe conturi (confirmate la COMMIT).")

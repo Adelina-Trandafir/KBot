@@ -91,6 +91,7 @@ O singura lista de pasi, in ordinea rularii. Se migreaza un singur an (2026), de
 | State de salarii | `SalariiH`, `Salarii`, `SalariiVA`, `SalariiPC`, `SalariiPN`, `SalariiED` | `TZ_Salarii`, `TZ_Salarii_Stat`, `TZ_Salarii_Stat_Linii`, `TZ_SalariiEdusal`; documentele si operatiile de salarii primesc cheile lor (`IdSalariiH`, `IdSalarii`, `IdSalariiLinie`) |
 | Operatii contabile | `NoteC`, `Documente`, `Oper`, `Debit`, `Credit` | `TZ_NoteC`, `TZ_Documente`, `TZ_Oper`, `TZ_Debit`, `TZ_Credit` (anul 2026; `CreatedAt` = `DTQ` din Access; id-urile Access in coloanele `*Access`; sablonul `IDA` devine `IdSablon`, iar randul lui (`IdSablonLinie`) este cel cu acelasi cont debit si credit in `DefaNote`; ce nu iese exact ramane gol si apare la verificare; `AngajamentLegal` / `DataAngLeg` si `Simpla` nu se duc) |
 | Plati | `OPME`, `OPuri`, `PlatiFacturi`, `Scheme` / `LEGUNIT` | `TZ_OPME`, `TZ_OPuri`, `TZ_PlatiFacturi`, `TZ_Settings` (`PlajaComunaOPuri`); `PlatiFacturi.OP`, `IDOP`, `ValoareOP`, `CodP` devin `NrOP`, `IdOPAccess`, `ValoareOP`, `IdPartener` (golul ramane gol); `IDEFT` nu se citeste |
+| BurseDate (AV20-05) | `BURSE_LUNI`, `BURSE_BANCI`, `BURSE_COPII`, `BURSE_Oper`, `BURSE_Opuri` | `TZ_BurseLuni`, `TZ_BurseBanci`, `TZ_BurseCopii`, `TZ_BurseOper`, `TZ_BurseOpuri` (script `sql/AV20_03_01_burse.sql` prin «Interogari unice»); dupa `Operatii` si `Plati`; toate randurile ca in Access, fara verificare de IBAN / CNP (doar raportate), `AmprentaRand` calculata (plan `PLAN_AV_BURSE.md` §5.1); an din doua cifre = 20nn |
 
 «Operatii» si «State de salarii» cauta jurnalul numai dupa cod si contul numai dupa `SimbolCont`. Avertismentele «are nevoie de ..., care nu e
 bifat» sunt doar avertismente. Legatura operatiei de sablon cere si scriptul `AV04_01_oper_linie_sablon.sql`, rulat ca «Interogare unica».
@@ -115,7 +116,7 @@ Raman doar atentionari: o nota contabila fara niciun document (nu se migreaza) s
 **Clasificatii:** ale unitatii, apoi ale unitatii-parinte; altfel blocaj. Orice scriere ruleaza in modul strict al serverului: un text prea lung este refuzat, nu taiat.
 
 Verificarea tine cont atat de datele deja existente, cat si de cele pregatite de pasii bifati; la scriere, pasii folosesc cheile din aceeasi
-tranzactie. Puteti rula pasii si separat. Clasificatiile trebuie migrate in prealabil cu `KBot.Migrator`. Un rand care nu se poate migra la
+tranzactie. Puteti rula pasii si separat. Pasul **Unitati si clasificatii** (primul din lista, slice ME01-46) creeaza in `Unitati` unitatea bifata care lipseste (Detalii din `UNIT`, apoi `AlteDetalii`, apoi nume; `CodProgram` din `UNIT`, altfel 0000002510 la sursa 01A si 0000000000 la rest) si aduce din `Clasificatii` (Access) randurile care lipsesc la unitate (cheia `IdUnitate` + `IdClsfAcc`; fara TOTAL si Trim1..4); un rand existent nu se schimba, un rand pe care baza l-ar refuza e lasat pe dinafara si numit. Un rand care nu se poate migra la
 «Operatii» opreste migrarea si este numit. Legaturile facturilor: `EF_PrimiteOperatii.IdOperatie` este mereu `TZ_Oper.IdOper`; numarul din
 Access sta in coloana `IdOperatieAccess` (importul E-Factura din Access il scrie acolo). Ultima instructiune a pasului «Operatii» pune
 `IdOperatie` pentru toate legaturile care au numar Access (operatia se gaseste prin numar Access + unitate), la fiecare rulare, in orice

@@ -1,7 +1,6 @@
 Imports System.Data
 Imports System.Threading
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ''' <summary>How many rows a cleanup deleted, and where its SQL journal is.</summary>

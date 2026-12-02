@@ -1,7 +1,6 @@
 Imports System.Globalization
 Imports System.Text.RegularExpressions
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ' Slice AV01-05: the Access chart of accounts (baza<year>.accdb, table PlanCont) becomes TZ_PlanCont; the opening balances go
@@ -54,12 +53,6 @@ Friend NotInheritable Class AvcPlanContRow
     Public ReadOnly Property HasAmounts As Boolean
         Get
             Return SoldDebitor <> 0D OrElse SoldCreditor <> 0D
-        End Get
-    End Property
-
-    Public ReadOnly Property HasNegativeAmount As Boolean
-        Get
-            Return SoldDebitor < 0D OrElse SoldCreditor < 0D
         End Get
     End Property
 
@@ -456,8 +449,8 @@ Friend NotInheritable Class AvcPlanContReader
                String.Equals(k_text, "True", StringComparison.OrdinalIgnoreCase) OrElse k_text = "1" OrElse k_text = "-1"
     End Function
 
-    ' Currency / Double to two decimals; empty = 0. An unreadable cell is 0 too, but a negative one stays negative so the
-    ' verification can name the row.
+    ' Currency / Double to two decimals; empty = 0. An unreadable cell is 0 too; a negative one stays negative and is
+    ' migrated as it is (slice AV19-07).
     Private Shared Function Amount(k_value As Object) As Decimal
         If k_value Is Nothing OrElse k_value Is DBNull.Value Then Return 0D
         Try

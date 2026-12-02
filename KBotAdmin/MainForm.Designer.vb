@@ -49,6 +49,7 @@ Partial Class MainForm
         Dim rbCopiiLocale As KBotRibbonButton = New KBotRibbonButton()
         Dim rbPublicare As KBotRibbonButton = New KBotRibbonButton()
         Dim rbRapoarte As KBotRibbonButton = New KBotRibbonButton()
+        Dim rbCatalogRapoarte As KBotRibbonButton = New KBotRibbonButton()
         Dim rbImportMf As KBotRibbonButton = New KBotRibbonButton()
         Dim rbInventoryCompare As KBotRibbonButton = New KBotRibbonButton()
         Dim rbScripturi As KBotRibbonButton = New KBotRibbonButton()
@@ -108,6 +109,7 @@ Partial Class MainForm
         viewTriggers = New TriggersView()
         viewLogin = New LoginResetView()
         viewVerconReports = New VerconReportsView()
+        viewVerconSfp = New VerconSfpView()
         viewMfImport = New MfImportView()
         viewInventoryCompare = New InventoryCompareView()
         viewDemo = New DemoCloneView()
@@ -351,6 +353,12 @@ Partial Class MainForm
         rbRapoarte.ToolTipHeader = "Rapoarte VERCON"
         rbRapoarte.ToolTipText = "SQL-ul, antetul și machetele rapoartelor VERCON ale unei unități."
         rgVercon.Buttons.Add(rbRapoarte)
+        rbCatalogRapoarte.Image = AdminIcons.Get("tree_options")
+        rbCatalogRapoarte.Key = "vercon-sfp"
+        rbCatalogRapoarte.Text = "Catalog rapoarte"
+        rbCatalogRapoarte.ToolTipHeader = "Catalog rapoarte VERCON"
+        rbCatalogRapoarte.ToolTipText = "Editează arborele și opțiunile comune ale rapoartelor din VERCON Online. Trage nodurile pentru a le reordona."
+        rgVercon.Buttons.Add(rbCatalogRapoarte)
         rbImportMf.Image = AdminIcons.Get("database")
         rbImportMf.Key = "mf-import"
         rbImportMf.Text = "Import MF din Access"
@@ -489,7 +497,7 @@ Partial Class MainForm
         tlyLeft.Margin = New Padding(0)
         tlyLeft.Name = "tlyLeft"
         tlyLeft.RowCount = 2
-        tlyLeft.RowStyles.Add(New RowStyle(SizeType.Absolute, 36F))
+        tlyLeft.RowStyles.Add(New RowStyle(SizeType.Absolute, 48F))
         tlyLeft.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
         tlyLeft.Size = New Size(292, 512)
         tlyLeft.TabIndex = 0
@@ -512,7 +520,7 @@ Partial Class MainForm
         navMode.Name = "navMode"
         navMode.Orientation = KBotNavOrientation.Horizontal
         navMode.SelectedKey = "baze"
-        navMode.Size = New Size(292, 36)
+        navMode.Size = New Size(292, 48)
         navMode.TabIndex = 0
         tips.SetToolTipHeader(navMode, "Ce arată arborele")
         tips.SetToolTipText(navMode, "Baze date: bazele primele, conturile lor dedesubt." & vbLf & "Utilizatori: conturile primele, bazele lor dedesubt.")
@@ -520,16 +528,18 @@ Partial Class MainForm
         ' treeDb: databases and accounts, no tick boxes, search box always on top (code, name, accounts; no title above it)
         '
         treeDb.Dock = DockStyle.Fill
-        treeDb.FooterVisible = False
+        treeDb.FooterCaption = "Reîncarcă"
+        treeDb.FooterRightIconTooltip = "Reîncarcă" & vbLf & "Citește din nou bazele de date și conturile de pe server."
+        treeDb.FooterVisible = True
         treeDb.HeaderVisible = False
         treeDb.ItemHeight = 22
-        treeDb.Location = New Point(0, 36)
+        treeDb.Location = New Point(0, 48)
         treeDb.Margin = New Padding(0)
         treeDb.Name = "treeDb"
         treeDb.RootExpander = False
         treeDb.SearchDefaultText = "… cod, denumire sau cont (minim 3 caractere) …"
         treeDb.SearchShow = True
-        treeDb.Size = New Size(292, 476)
+        treeDb.Size = New Size(292, 464)
         treeDb.TabIndex = 1
         '
         ' pnlViews
@@ -549,6 +559,7 @@ Partial Class MainForm
         pnlViews.Controls.Add(viewTriggers)
         pnlViews.Controls.Add(viewLogin)
         pnlViews.Controls.Add(viewVerconReports)
+        pnlViews.Controls.Add(viewVerconSfp)
         pnlViews.Controls.Add(viewMfImport)
         pnlViews.Controls.Add(viewInventoryCompare)
         pnlViews.Controls.Add(viewDemo)
@@ -577,6 +588,8 @@ Partial Class MainForm
         viewDemo.Visible = False
         viewVerconReports.Dock = DockStyle.Fill
         viewVerconReports.Visible = False
+        viewVerconSfp.Dock = DockStyle.Fill
+        viewVerconSfp.Visible = False
         viewMfImport.Dock = DockStyle.Fill
         viewMfImport.Visible = False
         viewInventoryCompare.Dock = DockStyle.Fill
@@ -811,6 +824,7 @@ Partial Class MainForm
     Friend WithEvents viewTriggers As TriggersView
     Friend WithEvents viewLogin As LoginResetView
     Friend WithEvents viewVerconReports As VerconReportsView
+    Friend WithEvents viewVerconSfp As VerconSfpView
     Friend WithEvents viewMfImport As MfImportView
     Friend WithEvents viewInventoryCompare As InventoryCompareView
     Friend WithEvents viewDemo As DemoCloneView

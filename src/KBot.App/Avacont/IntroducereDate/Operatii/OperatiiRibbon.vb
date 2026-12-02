@@ -16,8 +16,11 @@ Public NotInheritable Class OperatiiRibbon
     Public Const KeyDeleteOperation As String = "operatii_stat_op_sterge"
     Public Const KeyDeleteDocument As String = "operatii_stat_doc_sterge"
 
+    ' Slice AV20-08: only the «Burse» page has this one.
+    Public Const KeyImportBurse As String = "operatii_burse_importa"
+
     Public Shared ReadOnly Keys As IReadOnlyList(Of String) = {KeyNewStat, KeySave, KeyDiscard, KeyRenameStat, KeyDeleteStat, KeyAddDocument, KeyEditOperation,
-                                                                KeyDeleteOperation, KeyDeleteDocument}
+                                                                KeyDeleteOperation, KeyDeleteDocument, KeyImportBurse}
 
     Private Sub New()
     End Sub
@@ -30,7 +33,7 @@ Public NotInheritable Class OperatiiRibbon
                 Return If(k_canSave, ViewButtonState.Enabled, ViewButtonState.Dimmed)
             Case KeyDiscard
                 Return If(k_canDiscard, ViewButtonState.Enabled, ViewButtonState.Dimmed)
-            Case KeyNewStat, KeyRenameStat, KeyDeleteStat, KeyAddDocument, KeyEditOperation, KeyDeleteOperation, KeyDeleteDocument
+            Case KeyNewStat, KeyRenameStat, KeyDeleteStat, KeyAddDocument, KeyEditOperation, KeyDeleteOperation, KeyDeleteDocument, KeyImportBurse
                 Return ViewButtonState.Hidden
             Case Else
                 Throw New ArgumentException($"Unknown ribbon key '{k_key}'.", NameOf(k_key))

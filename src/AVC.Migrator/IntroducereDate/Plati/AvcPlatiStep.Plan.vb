@@ -19,7 +19,6 @@ Partial Friend NotInheritable Class AvcPlatiStep
         Public ReadOnly Property OpuriAcces As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
         Public ReadOnly Property OpmeAcces As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
         Public ReadOnly Property AlocariAcces As New HashSet(Of String)(StringComparer.Ordinal)
-        Public ReadOnly Property OpPeOper As New HashSet(Of Integer)()
         Public ReadOnly Property Setari As New HashSet(Of Integer)()
         Public Property SubunitatiToate As Integer
     End Class
@@ -67,7 +66,6 @@ Partial Friend NotInheritable Class AvcPlatiStep
                       Sub(k_r) k_result.OpmeAcces(K2(k_r.GetInt32(1), k_r.GetInt32(2))) = k_r.GetInt32(0))
             ReadPairs(k_cn, k_transaction, "SELECT `IdPlata`, `IdAlocareAccess` FROM `TZ_PlatiFacturi` WHERE `IdAlocareAccess` IS NOT NULL",
                       Sub(k_r) k_result.AlocariAcces.Add(K2(k_r.GetInt32(0), k_r.GetInt32(1))))
-            ReadPairs(k_cn, k_transaction, "SELECT `IdOper` FROM `TZ_OPuri`", Sub(k_r) k_result.OpPeOper.Add(k_r.GetInt32(0)))
             ReadPairs(k_cn, k_transaction, "SELECT `IdSubunitate` FROM `TZ_Settings` WHERE `SettingKey` = 'PlajaComunaOPuri' AND `IdSubunitate` IS NOT NULL",
                       Sub(k_r) k_result.Setari.Add(k_r.GetInt32(0)))
             Using k_cmd As New MySqlCommand("SELECT COUNT(*) FROM `TZ_Subunitati`", k_cn, k_transaction)
@@ -85,7 +83,8 @@ Partial Friend NotInheritable Class AvcPlatiStep
     Private NotInheritable Class PlanOp
         Public Property Row As AvcOpRow
         Public Property IdSubunitate As Integer
-        Public Property IdOper As Integer
+        ''' <summary>Nothing = the order has no accounting operation (slice ME01-46).</summary>
+        Public Property IdOper As Integer?
         Public Property Partner As New AvcPartnerAnswer()
     End Class
 
@@ -109,6 +108,10 @@ Partial Friend NotInheritable Class AvcPlatiStep
         Public ReadOnly Property FaraSubunitate As New SortedSet(Of Integer)()
         Public Property AlocariFaraOp As Integer
         Public Property AlocariCuOpAmbiguu As Integer
+        ''' <summary>Slice ME01-46: the orders brought with no accounting operation.</summary>
+        Public Property OpuriFaraOperatie As Integer
+        ''' <summary>Slice ME01-46: the allocations whose evidence operation (Access <c>IdFactura</c>) is not in the unit's <c>Oper</c>; they are not written.</summary>
+        Public ReadOnly Property AlocariFaraEvidentiere As New List(Of (What As String, Source As AvcSourceRow))()
         ''' <summary>Slice ME01-40: the Access rows behind the two allocation counts.</summary>
         Public ReadOnly Property AlocariOpSources As New List(Of AvcSourceRow)()
     End Class
@@ -146,31 +149,38 @@ Partial Friend NotInheritable Class AvcPlatiStep
         Return k_plan
     End Function
 
-    ' Orders: found through the payment operation; one order per operation (TZ_OPuri.IdOper is unique). Returns "unit|operation" ▸ orders.
+    ' Orders: found through the payment operation; one operation may carry many orders (scholarships, AV20-03: TZ_OPuri.IdOper is a plain index). Returns "unit|operation" ▸ orders.
     Private Function PlanOrders(k_look As Lookups, k_context As AvcContext, k_plan As Plan, k_opmeOk As HashSet(Of String)) _
         As Dictionary(Of String, List(Of AvcOpRow))
-        Dim k_seenOper As New HashSet(Of String)(StringComparer.Ordinal)
         Dim k_orderByOper As New Dictionary(Of String, List(Of AvcOpRow))(StringComparer.Ordinal)
+        ' slice ME01-46: the numbers the special rule gave must not repeat one the unit already uses
+        Dim k_taken As New HashSet(Of (IdUnitate As Integer, NrOp As Integer))(
+            _set.Opuri.Where(Function(k_o) k_o.NrOp.HasValue AndAlso Not k_o.NrOpFromRange).Select(Function(k_o) (k_o.IdUnitate, k_o.NrOp.Value)))
         For Each k_row In _set.Opuri
             If Not k_look.Subunits.ContainsKey(k_row.IdUnitate) Then
                 k_plan.FaraSubunitate.Add(k_row.IdUnitate)
                 Continue For
             End If
-            Dim k_what As String = $"OP {If(k_row.NrOp.HasValue, k_row.NrOp.Value.ToString(CultureInfo.InvariantCulture), "?")} (unitatea {k_context.UnitLabel(k_row.IdUnitate)}, {k_row.Explicatie})"
-            If Not k_row.Oper.HasValue OrElse Not k_row.NrOp.HasValue OrElse Not k_row.Data.HasValue Then
-                k_plan.Refused.Add("Ordine de plată fără operație de plată, număr sau dată în Access", k_what, k_row.SourceRow)
+            Dim k_what As String = $"OP {If(k_row.NrOp.HasValue, k_row.NrOp.Value.ToString(CultureInfo.InvariantCulture), "?")}{If(k_row.NrOpFromRange, " (număr din intervalul documentului)", String.Empty)} (unitatea {k_context.UnitLabel(k_row.IdUnitate)}, {k_row.Explicatie})"
+            If Not k_row.NrOp.HasValue OrElse Not k_row.Data.HasValue Then
+                k_plan.Refused.Add("Ordine de plată fără număr sau dată în Access", k_what, k_row.SourceRow)
                 Continue For
             End If
-            Dim k_idOper As Integer
-            If Not k_look.Opers.TryGetValue(K2(k_row.IdUnitate, k_row.Oper.Value), k_idOper) Then
-                k_plan.Refused.Add("Operația de plată a ordinului nu este în «TZ_Oper» (pasul «Operații»)", k_what, k_row.SourceRow)
+            If k_row.NrOpFromRange AndAlso k_taken.Contains((k_row.IdUnitate, k_row.NrOp.Value)) Then
+                k_plan.Refused.Add("Număr dat din intervalul documentului care este deja al altui ordin din unitate", k_what, k_row.SourceRow)
                 Continue For
             End If
-            If Not k_seenOper.Add(K2(k_row.IdUnitate, k_row.Oper.Value)) Then
-                ' the first order of this operation is shown beside the second
-                k_plan.Refused.Add("Mai multe ordine pe aceeași operație de plată (un ordin = o plată)", k_what,
-                                   k_orderByOper(K2(k_row.IdUnitate, k_row.Oper.Value))(0).SourceRow, k_row.SourceRow)
-                Continue For
+            ' slice ME01-46: an order with no operation (Access OPuri.Oper empty) is brought as it is; an order MAY have no accounting operation
+            Dim k_idOper As Integer? = Nothing
+            If k_row.Oper.HasValue Then
+                Dim k_found As Integer
+                If Not k_look.Opers.TryGetValue(K2(k_row.IdUnitate, k_row.Oper.Value), k_found) Then
+                    k_plan.Refused.Add("Operația de plată a ordinului nu este în «TZ_Oper» (pasul «Operații»)", k_what, k_row.SourceRow)
+                    Continue For
+                End If
+                k_idOper = k_found
+            Else
+                k_plan.OpuriFaraOperatie += 1
             End If
             Dim k_sub As Integer = k_look.Subunits(k_row.IdUnitate)
             If k_row.IdOpme.HasValue AndAlso Not k_opmeOk.Contains(K2(k_row.IdUnitate, k_row.IdOpme.Value)) Then
@@ -179,12 +189,10 @@ Partial Friend NotInheritable Class AvcPlatiStep
             Dim k_order As New PlanOp() With {.Row = k_row, .IdSubunitate = k_sub, .IdOper = k_idOper}
             ' An order an earlier run wrote stays as it is: nothing else is looked for.
             If Not k_look.OpuriAcces.ContainsKey(K2(k_sub, k_row.IdOp)) Then
-                If k_look.OpPeOper.Contains(k_idOper) Then
-                    k_plan.Refused.Add("Operația de plată are deja alt ordin în «TZ_OPuri»", k_what, k_row.SourceRow)
-                End If
                 k_order.Partner = ResolvePartner(k_look, k_plan, k_row.IdUnitate, k_row.CodPartener, k_row.IdOp, k_row.SourceRow, k_what)
             End If
             k_plan.Opuri.Add(k_order)
+            If Not k_row.Oper.HasValue Then Continue For   ' no operation: no allocation can reach it through one
             Dim k_list As List(Of AvcOpRow) = Nothing
             If Not k_orderByOper.TryGetValue(K2(k_row.IdUnitate, k_row.Oper.Value), k_list) Then
                 k_list = New List(Of AvcOpRow)()
@@ -217,7 +225,9 @@ Partial Friend NotInheritable Class AvcPlatiStep
                 If k_look.Opers.TryGetValue(K2(k_row.IdUnitate, k_row.IdFactura.Value), k_idEv) Then
                     k_alloc.IdEvidentiere = k_idEv
                 Else
-                    k_plan.Refused.Add("Operația de evidențiere a facturii nu este în «TZ_Oper» (pasul «Operații»)", k_what, k_row.SourceRow)
+                    ' slice ME01-46: the evidence operation was deleted in Access; the allocation is left out and named, the user links it again in K-BOT
+                    k_plan.AlocariFaraEvidentiere.Add((k_what, k_row.SourceRow))
+                    Continue For
                 End If
             End If
             ' the order: through the payment operation, only when it is unique

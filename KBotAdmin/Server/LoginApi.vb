@@ -77,25 +77,34 @@ Public NotInheritable Class LoginApi
     End Function
 
     Private Async Function SendAsync(k_req As HttpRequestMessage) As Task(Of String)
-        k_req.Headers.Add("X-Admin-Token", _apiKey)
-        Dim k_resp As HttpResponseMessage
+        Dim k_failure As Exception = Nothing
+        ServerWork.Begin()
         Try
-            k_resp = Await Http.SendAsync(k_req).ConfigureAwait(True)
-        Catch ex As HttpRequestException
+            k_req.Headers.Add("X-Admin-Token", _apiKey)
+            Dim k_resp As HttpResponseMessage
+            Try
+                k_resp = Await Http.SendAsync(k_req).ConfigureAwait(True)
+            Catch ex As HttpRequestException
+                Throw New AdminException("Serverul API nu răspunde: " & ex.Message, ex)
+            Catch ex As TaskCanceledException
+                Throw New AdminException("Serverul API nu a răspuns la timp.", ex)
+            End Try
+            Using k_resp
+                Dim k_body As String = Await k_resp.Content.ReadAsStringAsync().ConfigureAwait(True)
+                If k_resp.StatusCode = HttpStatusCode.Unauthorized Then Throw New AdminException("Cheia API a fost refuzată de server.")
+                If Not k_resp.IsSuccessStatusCode Then
+                    Throw New AdminException("Serverul a răspuns " & CInt(k_resp.StatusCode).ToString(Globalization.CultureInfo.InvariantCulture) & ": " & ErrorText(k_body))
+                End If
+                Return k_body
+            End Using
+        Catch ex As Exception
+            ' Every failure (no answer, timeout, refusal) is logged here, before ErrorWorking goes out.
             GlobalErrorLog.Write("LoginApi.SendAsync", ex)
-            Throw New AdminException("Serverul API nu răspunde: " & ex.Message, ex)
-        Catch ex As TaskCanceledException
-            GlobalErrorLog.Write("LoginApi.SendAsync", ex)
-            Throw New AdminException("Serverul API nu a răspuns la timp.", ex)
+            k_failure = ex
+            Throw
+        Finally
+            ServerWork.Done(k_failure)
         End Try
-        Using k_resp
-            Dim k_body As String = Await k_resp.Content.ReadAsStringAsync().ConfigureAwait(True)
-            If k_resp.StatusCode = HttpStatusCode.Unauthorized Then Throw New AdminException("Cheia API a fost refuzată de server.")
-            If Not k_resp.IsSuccessStatusCode Then
-                Throw New AdminException("Serverul a răspuns " & CInt(k_resp.StatusCode).ToString(Globalization.CultureInfo.InvariantCulture) & ": " & ErrorText(k_body))
-            End If
-            Return k_body
-        End Using
     End Function
 
     Private Shared Function ErrorText(k_body As String) As String

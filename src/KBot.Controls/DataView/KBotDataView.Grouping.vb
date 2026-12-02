@@ -372,9 +372,17 @@ Partial Class KBotDataView
                 Return
             End If
 
-            BuildGroupTree(nrVedere)
+            Dim hasManagedDraft As Boolean = _managedDraftRow IsNot Nothing AndAlso nrVedere > 0 AndAlso
+                ReferenceEquals(_rows(_view(nrVedere - 1)), _managedDraftRow)
+            BuildGroupTree(nrVedere - If(hasManagedDraft, 1, 0))
             ApplyCollapseDefaults()
             EmitBands(nrVedere)
+            If hasManagedDraft Then
+                Dim y As Integer = _contentHeight
+                _bandOfView(nrVedere - 1) = _bandCount
+                AddBand(KBotGroupBandKind.Data, -1, nrVedere - 1, y, _rowHeight)
+                _contentHeight = y
+            End If
             _bandsDirty = False
         Catch ex As Exception
             ' Boundary: tabloul e citit din pictare, deci o excepție aici ar cădea în bucla de

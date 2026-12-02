@@ -59,7 +59,7 @@ Partial Class KBotDataView
         InvalidateHeaderHeight()
         _frozenLayout.Clear()
         _scrollLayout.Clear()
-        Dim frozenX As Integer = 0
+        Dim frozenX As Integer = RowSelectorWidth()
         Dim scrollX As Integer = 0
         Dim visibleIndex As Integer = 0
 

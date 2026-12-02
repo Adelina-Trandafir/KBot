@@ -24,6 +24,10 @@ Partial Class AvcMigratorForm
     ' --- action ---
     Friend WithEvents tlpActiune As Global.KBot.Controls.KBotTableLayoutPanel
     Friend WithEvents btnStop As System.Windows.Forms.Button
+    Friend WithEvents btnSalveazaCitire As System.Windows.Forms.Button
+    Friend WithEvents pnlCitireActiuni As System.Windows.Forms.Panel
+    Friend WithEvents btnIncarcaCitire As System.Windows.Forms.Button
+
     Friend WithEvents btnCiteste As System.Windows.Forms.Button
     Friend WithEvents btnVerifica As System.Windows.Forms.Button
     Friend WithEvents btnFurnizori As System.Windows.Forms.Button
@@ -35,6 +39,8 @@ Partial Class AvcMigratorForm
     Friend WithEvents grpPasi As System.Windows.Forms.GroupBox
     Friend WithEvents dgvPasi As KBot.Controls.KBotDataView
     Friend WithEvents grpConstatari As System.Windows.Forms.GroupBox
+    Friend WithEvents pnlConstatariActions As System.Windows.Forms.Panel
+    Friend WithEvents btnSalveazaConstatari As System.Windows.Forms.Button
     Friend WithEvents rtbConstatari As System.Windows.Forms.RichTextBox
 
     ' --- log ---
@@ -75,6 +81,9 @@ Partial Class AvcMigratorForm
         BtnCitesteRegistru = New Button()
         lblRegistru = New Label()
         btnCiteste = New Button()
+        btnSalveazaCitire = New Button()
+        pnlCitireActiuni = New Panel()
+        btnIncarcaCitire = New Button()
         txtRegistru = New KBot.Controls.KBotTextField()
         btnRasfoireRegistru = New Button()
         lblDc = New Label()
@@ -91,6 +100,8 @@ Partial Class AvcMigratorForm
         grpPasi = New GroupBox()
         dgvPasi = New KBot.Controls.KBotDataView()
         grpConstatari = New GroupBox()
+        pnlConstatariActions = New Panel()
+        btnSalveazaConstatari = New Button()
         rtbConstatari = New RichTextBox()
         grpLog = New GroupBox()
         rtbLog = New RichTextBox()
@@ -109,11 +120,13 @@ Partial Class AvcMigratorForm
         pnlUnitateSus.SuspendLayout()
         CType(dgvUnitati, ComponentModel.ISupportInitialize).BeginInit()
         tlpUnitateSus.SuspendLayout()
+        pnlCitireActiuni.SuspendLayout()
         tlpActiune.SuspendLayout()
         tlpJos.SuspendLayout()
         grpPasi.SuspendLayout()
         CType(dgvPasi, ComponentModel.ISupportInitialize).BeginInit()
         grpConstatari.SuspendLayout()
+        pnlConstatariActions.SuspendLayout()
         grpLog.SuspendLayout()
         SuspendLayout()
         ' 
@@ -294,7 +307,8 @@ Partial Class AvcMigratorForm
         tlpUnitateSus.Controls.Add(BtnCitesteRegistru, 3, 0)
         tlpUnitateSus.Controls.Add(lblRegistru, 0, 0)
         tlpUnitateSus.Controls.Add(btnCiteste, 8, 0)
-        tlpUnitateSus.Controls.Add(btnCurata, 8, 1)
+        tlpUnitateSus.Controls.Add(btnSalveazaCitire, 7, 1)
+        tlpUnitateSus.Controls.Add(pnlCitireActiuni, 8, 1)
         tlpUnitateSus.Controls.Add(txtRegistru, 1, 0)
         tlpUnitateSus.Controls.Add(btnRasfoireRegistru, 2, 0)
         tlpUnitateSus.Controls.Add(lblDc, 4, 0)
@@ -391,6 +405,40 @@ Partial Class AvcMigratorForm
         tipAvc.SetToolTipHeader(btnCiteste, "Citește unitățile bifate")
         tipAvc.SetToolTipText(btnCiteste, "Citește fișierele Access ale unităților bifate (doar citire) și arată câte rânduri are fiecare pas. Nu atinge serverul.")
         btnCiteste.UseVisualStyleBackColor = True
+        ' 
+        ' btnSalveazaCitire
+        '
+        btnSalveazaCitire.Dock = DockStyle.Right
+        btnSalveazaCitire.Enabled = False
+        btnSalveazaCitire.Location = New Point(1043, 40)
+        btnSalveazaCitire.Margin = New Padding(0, 0, 4, 0)
+        btnSalveazaCitire.Name = "btnSalveazaCitire"
+        btnSalveazaCitire.Size = New Size(164, 40)
+        btnSalveazaCitire.TabIndex = 14
+        btnSalveazaCitire.Text = "Salvează citirea…"
+        btnSalveazaCitire.UseVisualStyleBackColor = True
+        '
+        ' pnlCitireActiuni
+        '
+        pnlCitireActiuni.Controls.Add(btnCurata)
+        pnlCitireActiuni.Controls.Add(btnIncarcaCitire)
+        pnlCitireActiuni.Dock = DockStyle.Fill
+        pnlCitireActiuni.Location = New Point(1211, 40)
+        pnlCitireActiuni.Margin = New Padding(0)
+        pnlCitireActiuni.Name = "pnlCitireActiuni"
+        pnlCitireActiuni.Size = New Size(362, 40)
+        pnlCitireActiuni.TabIndex = 15
+        '
+        ' btnIncarcaCitire
+        '
+        btnIncarcaCitire.Dock = DockStyle.Left
+        btnIncarcaCitire.Location = New Point(0, 0)
+        btnIncarcaCitire.Margin = New Padding(0)
+        btnIncarcaCitire.Name = "btnIncarcaCitire"
+        btnIncarcaCitire.Size = New Size(160, 40)
+        btnIncarcaCitire.TabIndex = 0
+        btnIncarcaCitire.Text = "Încarcă citirea…"
+        btnIncarcaCitire.UseVisualStyleBackColor = True
         ' 
         ' txtRegistru
         ' 
@@ -513,11 +561,11 @@ Partial Class AvcMigratorForm
         ' btnCurata
         '
         btnCurata.Dock = DockStyle.Right
-        btnCurata.Location = New Point(1378, 40)
+        btnCurata.Location = New Point(167, 0)
         btnCurata.Margin = New Padding(0)
         btnCurata.Name = "btnCurata"
         btnCurata.Size = New Size(195, 40)
-        btnCurata.TabIndex = 14
+        btnCurata.TabIndex = 1
         btnCurata.Text = "Curățare parteneri"
         tipAvc.SetToolTipHeader(btnCurata, "Curățare parteneri")
         tipAvc.SetToolTipText(btnCurata, "Listează codurile de partener pe care fișierele Access ale unităților bifate nu le folosesc și nu au rânduri în MariaDB, precum și legăturile de angajament fără furnizor. Șterge numai după ce ați văzut lista și ați confirmat.")
@@ -675,6 +723,7 @@ Partial Class AvcMigratorForm
         ' grpConstatari
         ' 
         grpConstatari.Controls.Add(rtbConstatari)
+        grpConstatari.Controls.Add(pnlConstatariActions)
         grpConstatari.Dock = DockStyle.Fill
         grpConstatari.Location = New Point(768, 4)
         grpConstatari.Margin = New Padding(4)
@@ -684,16 +733,37 @@ Partial Class AvcMigratorForm
         grpConstatari.TabIndex = 1
         grpConstatari.TabStop = False
         grpConstatari.Text = "Constatări (apar după «Citește» și «Verifică»)"
-        ' 
+        '
+        ' pnlConstatariActions
+        '
+        pnlConstatariActions.Controls.Add(btnSalveazaConstatari)
+        pnlConstatariActions.Dock = DockStyle.Top
+        pnlConstatariActions.Location = New Point(4, 26)
+        pnlConstatariActions.Name = "pnlConstatariActions"
+        pnlConstatariActions.Padding = New Padding(0, 0, 0, 4)
+        pnlConstatariActions.Size = New Size(813, 40)
+        pnlConstatariActions.TabIndex = 0
+        '
+        ' btnSalveazaConstatari
+        '
+        btnSalveazaConstatari.Dock = DockStyle.Right
+        btnSalveazaConstatari.Enabled = False
+        btnSalveazaConstatari.Location = New Point(593, 0)
+        btnSalveazaConstatari.Name = "btnSalveazaConstatari"
+        btnSalveazaConstatari.Size = New Size(220, 36)
+        btnSalveazaConstatari.TabIndex = 0
+        btnSalveazaConstatari.Text = "Salvează constatările…"
+        btnSalveazaConstatari.UseVisualStyleBackColor = True
+        '
         ' rtbConstatari
-        ' 
+        '
         rtbConstatari.Dock = DockStyle.Fill
-        rtbConstatari.Location = New Point(4, 26)
+        rtbConstatari.Location = New Point(4, 66)
         rtbConstatari.Margin = New Padding(4)
         rtbConstatari.Name = "rtbConstatari"
         rtbConstatari.ReadOnly = True
-        rtbConstatari.Size = New Size(813, 274)
-        rtbConstatari.TabIndex = 0
+        rtbConstatari.Size = New Size(813, 234)
+        rtbConstatari.TabIndex = 1
         rtbConstatari.Text = ""
         ' 
         ' grpLog
@@ -708,9 +778,9 @@ Partial Class AvcMigratorForm
         grpLog.TabIndex = 4
         grpLog.TabStop = False
         grpLog.Text = "Jurnal de operații și erori"
-        ' 
+        '
         ' rtbLog
-        ' 
+        '
         rtbLog.Dock = DockStyle.Fill
         rtbLog.Location = New Point(4, 26)
         rtbLog.Margin = New Padding(4)
@@ -814,11 +884,14 @@ Partial Class AvcMigratorForm
         CType(dgvUnitati, ComponentModel.ISupportInitialize).EndInit()
         tlpUnitateSus.ResumeLayout(False)
         tlpUnitateSus.PerformLayout()
+        pnlCitireActiuni.ResumeLayout(False)
+
         tlpActiune.ResumeLayout(False)
         tlpJos.ResumeLayout(False)
         grpPasi.ResumeLayout(False)
         CType(dgvPasi, ComponentModel.ISupportInitialize).EndInit()
         grpConstatari.ResumeLayout(False)
+        pnlConstatariActions.ResumeLayout(False)
         grpLog.ResumeLayout(False)
         ResumeLayout(False)
     End Sub

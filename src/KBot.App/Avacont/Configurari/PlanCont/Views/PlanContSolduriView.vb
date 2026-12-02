@@ -112,7 +112,7 @@ Public Class PlanContSolduriView
 
     ' ── Typing ──────────────────────────────────────────────────────────────────
 
-    ''' <summary>An amount typed by the operator: empty = 0, two decimals, never negative.</summary>
+    ''' <summary>An amount typed by the operator: empty = 0, two decimals; a negative amount is valid (slice AV19-07).</summary>
     Private Shared Function TryAmount(k_text As String, ByRef k_value As Decimal) As Boolean
         Dim k_t As String = If(k_text, String.Empty).Trim()
         If k_t.Length = 0 Then
@@ -122,7 +122,7 @@ Public Class PlanContSolduriView
         If Not Decimal.TryParse(k_t, NumberStyles.Number, CultureInfo.CurrentCulture, k_value) AndAlso
            Not Decimal.TryParse(k_t, NumberStyles.Number, CultureInfo.InvariantCulture, k_value) Then Return False
         k_value = Math.Round(k_value, 2, MidpointRounding.AwayFromZero)
-        Return k_value >= 0D
+        Return True
     End Function
 
     Private Shared Function ToDecimal(k_cell As Object) As Decimal
@@ -141,7 +141,7 @@ Public Class PlanContSolduriView
                 RaiseEvent StatusMessage(String.Empty)
             Else
                 e.Cancel = True
-                RaiseEvent StatusMessage("Introduceți o sumă: un număr, cel puțin zero.")
+                RaiseEvent StatusMessage("Introduceți o sumă: un număr.")
             End If
         Catch ex As Exception
             GlobalErrorLog.Write("PlanContSolduriView.Grid_CellValidating", ex)
@@ -206,9 +206,10 @@ Public Class PlanContSolduriView
                 .IdCont = k_idCont,
                 .SoldDebitor = ToDecimal(gridSolduri(ColSid, k_index)), .SoldCreditor = ToDecimal(gridSolduri(ColSic, k_index)),
                 .RulajDebitor = ToDecimal(gridSolduri(ColRpd, k_index)), .RulajCreditor = ToDecimal(gridSolduri(ColRpc, k_index))}
+            Dim k_idSubunitate As Integer = _ctx.Subunitate.IdSubunitate
             SetBusy(True)
             Try
-                Await _ctx.Gate.RunAsync(Function() _ctx.Api.SaveSoldAsync(k_sold, _ctx.An, CancellationToken.None)).ConfigureAwait(True)
+                Await _ctx.Gate.RunAsync(Function() _ctx.Api.SaveSoldAsync(k_idSubunitate, k_sold, _ctx.An, CancellationToken.None)).ConfigureAwait(True)
             Finally
                 If Not IsDisposed Then SetBusy(False)
             End Try

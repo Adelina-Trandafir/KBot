@@ -1,7 +1,6 @@
 Imports System.Data.OleDb
 Imports System.Globalization
 Imports KBot.Common
-Imports KBot.Migrator
 
 ' Slice AV02-01 (migration): what the Access tables NoteC, Documente, Oper, Debit and Credit of the ticked units hold, read into memory (one unit file has some hundreds of operations).
 
@@ -41,8 +40,6 @@ Friend NotInheritable Class AvcOperRow
     Public Property Idx As Integer?
     ''' <summary>Slice AV04-01: the template the operation was made from (<c>Oper.IDA</c> = <c>DefaNoteA.IDA</c>); Nothing = none.</summary>
     Public Property Ida As Integer?
-    ''' <summary>Slice ME01-44: <c>Oper.IDEFT</c>, the received e-invoice noted on the operation; only checked against <c>EFT_O</c>.</summary>
-    Public Property IdEft As Integer?
     Public Property DataOperatie As Date?
     Public Property Explicatie As String = String.Empty
     Public Property CodJurnal As String = String.Empty
@@ -193,7 +190,7 @@ Friend NotInheritable Class AvcOperatiiReader
                 End If
                 k_result.Operatii.Add(New AvcOperRow() With {
                     .IdUnitate = k_unit, .IdOperatie = k_id.Value, .IdDocument = Pos(k_reader.ValueOrMissing("IdDocument")), .IdClsfAccess = Pos(k_reader.ValueOrMissing("IDClsf")),
-                    .Idx = Pos(k_reader.ValueOrMissing("IDX")), .Ida = Pos(k_reader.ValueOrMissing("IDA")), .IdEft = Pos(k_reader.ValueOrMissing("IDEFT")), .DataOperatie = Dat(k_reader.ValueOrMissing("DataOperatie")),
+                    .Idx = Pos(k_reader.ValueOrMissing("IDX")), .Ida = Pos(k_reader.ValueOrMissing("IDA")), .DataOperatie = Dat(k_reader.ValueOrMissing("DataOperatie")),
                     .Explicatie = AvcSql.AsText(k_reader.ValueOrMissing("Explicatie")), .CodJurnal = AvcSql.AsText(k_reader.ValueOrMissing("CodJurnal")),
                     .Tip = AvcSql.AsText(k_reader.ValueOrMissing("Tip")), .Fel = AvcSql.AsText(k_reader.ValueOrMissing("Fel")), .Comp = AvcSql.AsText(k_reader.ValueOrMissing("Comp")),
                     .Cfpp = Yes(k_reader.ValueOrMissing("CFPP")), .Chelt = Yes(k_reader.ValueOrMissing("Chelt")), .Ordonantare = Yes(k_reader.ValueOrMissing("Ordonantare")),
@@ -206,6 +203,12 @@ Friend NotInheritable Class AvcOperatiiReader
 
     ''' <summary>Slice ME01-36: the Access partners of every ticked unit that has a unit file ("IdUnitate|CodPartener"). Access I/O: logs and rethrows.</summary>
     Public Shared Function ReadAllPartners(k_context As AvcContext) As Dictionary(Of String, AvcPartnerRow)
+        If k_context.IsRestoredRead Then
+            If k_context.ReadAccessPartners Is Nothing Then
+                Throw New InvalidOperationException("Citirea salvată nu conține partenerii Access. Citiți din nou unitățile.")
+            End If
+            Return k_context.ReadAccessPartners
+        End If
         Try
             Dim k_set As New AvcOperatiiSet()
             For Each k_unit In k_context.Units
@@ -214,6 +217,7 @@ Friend NotInheritable Class AvcOperatiiReader
                     ReadPartners(k_context.ReadLog, k_cn, k_unit.IdUnitate, k_set)
                 End Using
             Next
+            If k_context.ReadLog.CurrentStep.Length > 0 Then k_context.ReadAccessPartners = k_set.Parteneri
             Return k_set.Parteneri
         Catch ex As Exception
             GlobalErrorLog.Write("AvcOperatiiReader.ReadAllPartners", ex)

@@ -1,6 +1,5 @@
 Imports System.Globalization
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ''' <summary>
@@ -86,6 +85,7 @@ Friend NotInheritable Class AvcSupplierLink
             If AvcSql.MissingColumns(k_cn, k_db, AvcPartnerAccounts.Table, AvcPartnerAccounts.TableColumns).Count > 0 Then
                 k_missing.Add($"tabelul «{AvcPartnerAccounts.Table}» cu titularul pe furnizor din «{k_db}» ({AvcPartnerAccounts.SqlFile})")
             End If
+            k_missing.AddRange(AvcPersons.MissingStructure(k_cn, k_db))   ' slice AV20-01
             If k_missing.Count = 0 Then Return String.Empty
             Return "Lipsesc din bază: " & String.Join("; ", k_missing) & "."
         Catch ex As Exception

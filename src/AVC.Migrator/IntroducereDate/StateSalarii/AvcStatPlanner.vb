@@ -162,7 +162,7 @@ Friend NotInheritable Class AvcStatPlanner
         If k_row.IdClsfAccess > 0 AndAlso _target.Lookups.TryClassification(k_row.IdUnitate, k_row.IdClsfAccess, k_idClsf) Then
             k_result.IdClsf = k_idClsf
         Else
-            _plan.Refuse("Clasificația rândului ANG lipsește sau nu este în Clasificatii (KBot.Migrator)", k_what, k_row.SourceRow)
+            _plan.Refuse("Clasificația rândului ANG lipsește sau nu este în Clasificatii (pasul «Unități și clasificații»)", k_what, k_row.SourceRow)
             k_ok = False
         End If
         k_ok = CheckSides(k_result, k_what, k_pending) AndAlso k_ok
@@ -306,7 +306,7 @@ Friend NotInheritable Class AvcStatPlanner
             If k_row.IdClsfAccess > 0 AndAlso _target.Lookups.TryClassification(k_row.IdUnitate, k_row.IdClsfAccess, k_idClsf) Then
                 k_result.IdClsf = k_idClsf
             Else
-                _plan.Refuse("Clasificația plății EDUSAL lipsește sau nu este în Clasificatii (KBot.Migrator)", k_what, k_row.SourceRow)
+                _plan.Refuse("Clasificația plății EDUSAL lipsește sau nu este în Clasificatii (pasul «Unități și clasificații»)", k_what, k_row.SourceRow)
                 k_ok = False
             End If
             Dim k_line As AvcStatPlanRow = Nothing

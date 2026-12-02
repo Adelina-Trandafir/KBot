@@ -1,5 +1,29 @@
 # VERCON — status (registru separat, ca ADECHIT_STATUS)
 
+## SLICE-VC26-01 — Catalogul rapoartelor VERCON — 02.12.2026
+
+**IMPLEMENTAT LOCAL.** Catalog comun în `VC_SFP` și `VC_SFP_OPTIUNI`, editor cu drag-and-drop și salvare în lot în pagina **KBOTADMIN → VERCON → Catalog rapoarte** și selecția listelor de alimente direct la rădăcină în **Rapoarte** online. Buildul și proba acestei revizii sunt în așteptare. [Worklog VC26-01](../docs/worklog/SLICE-VC26-01-catalog-rapoarte-vercon.md).
+
+## SLICE-VC08-25 — Păstrarea derulării la selecția unui nod în VERCON — 02.12.2026
+
+**IMPLEMENTAT LOCAL.** Arborii din **Lista de alimente** și **Stocuri** păstrează poziția verticală la selectarea unui nod, prin actualizare în același control. Proba în aplicație și publicarea sunt în așteptare. [Worklog VC08-25](../docs/worklog/SLICE-VC08-25-pozitie-derulare-arbori-vercon.md).
+
+## SLICE-VC24-05 — Casetă de semnătură în antetul Listei de alimente — 02.12.2026
+
+**IMPLEMENTAT LOCAL.** Subunitatea apare în stânga, sub datele unității. În dreapta, chenarul **Sef de compartiment** lasă spațiu pentru semnătură. Proba vizuală și publicarea sunt în așteptare. [Worklog VC24-05](../docs/worklog/SLICE-VC24-05-antet-lista-alimente-semnatura.md).
+
+## SLICE-VC16-07 — Verificarea numărului NIR la salvare — 02.12.2026
+
+**IMPLEMENTAT LOCAL.** Fereastra **Schimbă număr NIR** verifică valoarea introdusă numai la salvare. **Propune Număr** completează câmpul la cerere. Proba în aplicație și publicarea sunt în așteptare. [Worklog VC16-07](../docs/worklog/SLICE-VC16-07-validare-numar-nir-la-salvare.md).
+
+## SLICE-VC16-06 — Renumerotarea NIR-ului asociat cu e-Factura — 02.12.2026
+
+**IMPLEMENTAT LOCAL.** Comanda **Schimbă număr NIR** funcționează și pentru asocierile cu e-Factura pe rânduri. Salvarea actualizează versiunea NIR-ului și versiunea din asocierile sale valide în aceeași tranzacție. Proba în aplicație și publicarea sunt în așteptare. [Worklog VC16-06](../docs/worklog/SLICE-VC16-06-renumerotare-nir-cu-asocieri-efactura.md).
+
+## SLICE-VC16-05 — Schimbarea numărului NIR preluat din e-Factura — 02.12.2026
+
+**IMPLEMENTAT LOCAL.** Comanda **Schimbă număr NIR** este disponibilă și pentru NIR-urile preluate direct din e-Factura. Legătura cu factura se păstrează la salvare. NIR-urile asociate pe poziții rămân blocate pentru renumerotare. Proba în aplicație și publicarea sunt în așteptare. [Worklog VC16-05](../docs/worklog/SLICE-VC16-05-schimba-numar-nir-efactura.md).
+
 ## SLICE-VC04-07 — Expirarea sesiunii VERCON cu formular deschis — 26.11.2026
 
 **IMPLEMENTAT LOCAL.** Cererea periodică verifică dacă sesiunea este valabilă și prelungește doar rezervarea gestiunii. Sesiunea poate expira după intervalul configurat de inactivitate chiar cu formularul deschis. Proba în aplicație și publicarea sunt în așteptare. [Worklog VC04-07](../docs/worklog/SLICE-VC04-07-expirarea-sesiunii-vercon.md).

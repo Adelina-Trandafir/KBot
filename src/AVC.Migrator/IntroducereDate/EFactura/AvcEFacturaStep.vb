@@ -2,7 +2,6 @@ Imports System.Globalization
 Imports System.IO
 Imports System.Threading
 Imports KBot.Common
-Imports KBot.Migrator
 Imports MySqlConnector
 
 ''' <summary>
@@ -81,6 +80,16 @@ Friend NotInheritable Class AvcEFacturaStep
     End Function
 
     Private Function BuildOptions(k_context As AvcContext) As EfImportOptions
+        If k_context.IsRestoredRead Then
+            Dim missing = k_context.Units.Where(Function(p_unit) Not p_unit.HasUnitFile).
+                Select(Function(p_unit) AvcContext.LabelOf(p_unit, p_unit.IdUnitate)).ToList()
+            If missing.Count > 0 Then
+                Throw New FileNotFoundException("E-Factura are nevoie de fișierele Access ale unităților: " & String.Join(", ", missing))
+            End If
+            If Not File.Exists(k_context.EfReceivedFile) Then
+                Throw New FileNotFoundException("E-Factura are nevoie de fișierul Access de facturi primite.", k_context.EfReceivedFile)
+            End If
+        End If
         Dim k_options As New EfImportOptions(k_context.Server, k_context.TargetDatabase, k_context.CommonDatabase) With {
             .AccessPassword = k_context.AccessPassword,
             .IssuedFile = _issuedFile,
@@ -107,6 +116,12 @@ Friend NotInheritable Class AvcEFacturaStep
     End Function
 
     ' ── read ────────────────────────────────────────────────────────────────────
+
+    Friend Overrides Sub VisitReadState(p_state As AvcReadState, p_context As AvcContext)
+        p_state.Value(NameOf(_issuedFile), _issuedFile)
+        p_state.Value(NameOf(_operations), _operations)
+        p_state.Value(NameOf(_eftLinks), _eftLinks)
+    End Sub
 
     ''' <summary>Checks that both Access files exist and counts the received invoices; the rows themselves are read by the importer, in the verification and in the write.</summary>
     Public Overrides Sub ReadAccess(k_context As AvcContext)

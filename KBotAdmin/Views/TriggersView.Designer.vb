@@ -48,9 +48,12 @@ Partial Class TriggersView
         tips = New KBotToolTip(components)
         tlyMain = New KBotTableLayoutPanel()
         tlyBar = New KBotTableLayoutPanel()
+        splitRev = New SplitContainer()
+        splitDetails = New SplitContainer()
         btnReload = New KBotButton()
         btnApply = New KBotButton()
         btnRemove = New KBotButton()
+        btnVerify = New KBotButton()
         btnDbs = New KBotButton()
         btnRows = New KBotButton()
         gridRev = New AdminDataView()
@@ -65,6 +68,14 @@ Partial Class TriggersView
         tlyMain.SuspendLayout()
         tlyBar.SuspendLayout()
         pnlLower.SuspendLayout()
+        CType(splitRev, ComponentModel.ISupportInitialize).BeginInit()
+        splitRev.Panel1.SuspendLayout()
+        splitRev.Panel2.SuspendLayout()
+        splitRev.SuspendLayout()
+        CType(splitDetails, ComponentModel.ISupportInitialize).BeginInit()
+        splitDetails.Panel1.SuspendLayout()
+        splitDetails.Panel2.SuspendLayout()
+        splitDetails.SuspendLayout()
         SuspendLayout()
         '
         ' tlyMain
@@ -73,30 +84,59 @@ Partial Class TriggersView
         tlyMain.ColumnCount = 1
         tlyMain.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlyMain.Controls.Add(tlyBar, 0, 0)
-        tlyMain.Controls.Add(gridRev, 0, 1)
-        tlyMain.Controls.Add(pnlLower, 0, 2)
-        tlyMain.Controls.Add(logBox, 0, 3)
-        tlyMain.Controls.Add(lblState, 0, 4)
+        tlyMain.Controls.Add(splitRev, 0, 1)
+        tlyMain.Controls.Add(lblState, 0, 2)
         tlyMain.Dock = DockStyle.Fill
         tlyMain.Location = New Point(0, 0)
         tlyMain.Margin = New Padding(0)
         tlyMain.Name = "tlyMain"
         tlyMain.Padding = New Padding(8)
-        tlyMain.RowCount = 5
+        tlyMain.RowCount = 3
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 44F))
-        tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 32F))
-        tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 40F))
-        tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 28F))
+        tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 28F))
         tlyMain.Size = New Size(900, 560)
         tlyMain.TabIndex = 0
         '
+        ' splitRev
+        '
+        splitRev.Dock = DockStyle.Fill
+        splitRev.Location = New Point(0, 0)
+        splitRev.Margin = New Padding(0, 0, 0, 6)
+        splitRev.Name = "splitRev"
+        splitRev.Orientation = Orientation.Horizontal
+        splitRev.Panel1.Controls.Add(gridRev)
+        splitRev.Panel2.Controls.Add(splitDetails)
+        splitRev.Size = New Size(884, 466)
+        splitRev.Panel1MinSize = 65
+        splitRev.Panel2MinSize = 136
+        splitRev.SplitterWidth = 6
+        splitRev.SplitterDistance = 147
+        splitRev.TabIndex = 7
+        '
+        ' splitDetails
+        '
+        splitDetails.Dock = DockStyle.Fill
+        splitDetails.Location = New Point(0, 0)
+        splitDetails.Margin = New Padding(0)
+        splitDetails.Name = "splitDetails"
+        splitDetails.Orientation = Orientation.Horizontal
+        splitDetails.Panel1.Controls.Add(pnlLower)
+        splitDetails.Panel2.Controls.Add(logBox)
+        splitDetails.Size = New Size(884, 313)
+        splitDetails.Panel1MinSize = 65
+        splitDetails.Panel2MinSize = 65
+        splitDetails.SplitterWidth = 6
+        splitDetails.SplitterDistance = 182
+        splitDetails.TabIndex = 0
+        '
         ' tlyBar
         '
         tlyBar.AutoFitToTheme = False
-        tlyBar.ColumnCount = 6
+        tlyBar.ColumnCount = 7
         tlyBar.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 140F))
         tlyBar.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 220F))
+        tlyBar.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 120F))
         tlyBar.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 120F))
         tlyBar.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 110F))
         tlyBar.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 160F))
@@ -104,8 +144,9 @@ Partial Class TriggersView
         tlyBar.Controls.Add(btnReload, 0, 0)
         tlyBar.Controls.Add(btnApply, 1, 0)
         tlyBar.Controls.Add(btnRemove, 2, 0)
-        tlyBar.Controls.Add(btnDbs, 3, 0)
-        tlyBar.Controls.Add(btnRows, 4, 0)
+        tlyBar.Controls.Add(btnVerify, 3, 0)
+        tlyBar.Controls.Add(btnDbs, 4, 0)
+        tlyBar.Controls.Add(btnRows, 5, 0)
         tlyBar.Dock = DockStyle.Fill
         tlyBar.Location = New Point(0, 0)
         tlyBar.Margin = New Padding(0)
@@ -125,7 +166,7 @@ Partial Class TriggersView
         btnReload.TabIndex = 2
         btnReload.Text = "Reîncarcă"
         tips.SetToolTipHeader(btnReload, "Reîncarcă")
-        tips.SetToolTipText(btnReload, "Citește din nou starea triggerelor pe fiecare bază și reviziile schemei. Dacă structura bazei SURSA s-a schimbat de la ultima revizie, se notează una nouă, cu slice-ul care a adus schimbarea.")
+        tips.SetToolTipText(btnReload, "Citește din nou starea din jurnal pentru fiecare bază și reviziile schemei (rapid; triggerele reale se citesc cu «Verifică»). Dacă structura bazei SURSA s-a schimbat de la ultima revizie, se notează una nouă, cu slice-ul care a adus schimbarea.")
         '
         ' btnApply
         '
@@ -151,6 +192,18 @@ Partial Class TriggersView
         btnRemove.Text = "Scoate"
         tips.SetToolTipHeader(btnRemove, "Scoate")
         tips.SetToolTipText(btnRemove, "Scoate toate triggerele jurnalului din baza aleasă în arbore (o singură bază). Ce s-a scris deja în jurnal rămâne.")
+        '
+        ' btnVerify
+        '
+        btnVerify.Dock = DockStyle.Fill
+        btnVerify.Location = New Point(0, 0)
+        btnVerify.Margin = New Padding(0, 2, 6, 6)
+        btnVerify.Name = "btnVerify"
+        btnVerify.Size = New Size(114, 36)
+        btnVerify.TabIndex = 13
+        btnVerify.Text = "Verifică"
+        tips.SetToolTipHeader(btnVerify, "Verifică")
+        tips.SetToolTipText(btnVerify, "Citește triggerele reale de pe server și le compară cu cele generate, pe baza aleasă în arbore sau pe toate. Durează; starea afișată la deschidere vine din jurnal, nu din triggerele reale. După o aplicare cu erori, verificarea se face singură pe bazele cu erori.")
         '
         ' btnDbs
         '
@@ -258,7 +311,7 @@ Partial Class TriggersView
         gridRev.Dock = DockStyle.Fill
         gridRev.FillColumnKey = "slices"
         gridRev.Location = New Point(0, 0)
-        gridRev.Margin = New Padding(0, 0, 0, 6)
+        gridRev.Margin = New Padding(0)
         gridRev.Name = "gridRev"
         gridRev.ReadOnlyGrid = True
         gridRev.Size = New Size(884, 160)
@@ -270,7 +323,7 @@ Partial Class TriggersView
         pnlLower.Controls.Add(gridDb)
         pnlLower.Dock = DockStyle.Fill
         pnlLower.Location = New Point(0, 0)
-        pnlLower.Margin = New Padding(0, 0, 0, 6)
+        pnlLower.Margin = New Padding(0)
         pnlLower.Name = "pnlLower"
         pnlLower.Size = New Size(884, 200)
         pnlLower.TabIndex = 8
@@ -512,7 +565,7 @@ Partial Class TriggersView
         '
         logBox.Dock = DockStyle.Fill
         logBox.Location = New Point(0, 0)
-        logBox.Margin = New Padding(0, 0, 0, 6)
+        logBox.Margin = New Padding(0)
         logBox.Name = "logBox"
         logBox.Size = New Size(884, 130)
         logBox.TabIndex = 11
@@ -544,15 +597,26 @@ Partial Class TriggersView
         tlyMain.ResumeLayout(False)
         tlyBar.ResumeLayout(False)
         pnlLower.ResumeLayout(False)
+        splitRev.Panel1.ResumeLayout(False)
+        splitRev.Panel2.ResumeLayout(False)
+        CType(splitRev, ComponentModel.ISupportInitialize).EndInit()
+        splitRev.ResumeLayout(False)
+        splitDetails.Panel1.ResumeLayout(False)
+        splitDetails.Panel2.ResumeLayout(False)
+        CType(splitDetails, ComponentModel.ISupportInitialize).EndInit()
+        splitDetails.ResumeLayout(False)
         ResumeLayout(False)
     End Sub
 
     Friend WithEvents tips As KBotToolTip
     Friend WithEvents tlyMain As KBotTableLayoutPanel
     Friend WithEvents tlyBar As KBotTableLayoutPanel
+    Friend WithEvents splitRev As SplitContainer
+    Friend WithEvents splitDetails As SplitContainer
     Friend WithEvents btnReload As KBotButton
     Friend WithEvents btnApply As KBotButton
     Friend WithEvents btnRemove As KBotButton
+    Friend WithEvents btnVerify As KBotButton
     Friend WithEvents btnDbs As KBotButton
     Friend WithEvents btnRows As KBotButton
     Friend WithEvents gridRev As AdminDataView

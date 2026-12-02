@@ -1,5 +1,4 @@
 Imports System.Drawing.Drawing2D
-Imports KBot.Migrator
 
 ''' <summary>
 ''' Slice ME01-40: the icons of the column «Tip» of «Randuri cu probleme»: an error is a filled circle with a cross, a warning a filled

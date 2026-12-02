@@ -28,6 +28,10 @@ Friend NotInheritable Class AvcReadLog
 
     Private ReadOnly _tables As New List(Of AvcReadTable)()
 
+    Friend Sub RestoreTable(p_table As AvcReadTable)
+        _tables.Add(p_table)
+    End Sub
+
     ''' <summary>Set by <see cref="AvcRunner"/>: the title of the step that is reading now; empty when none is.</summary>
     Public Property CurrentStep As String = String.Empty
 
