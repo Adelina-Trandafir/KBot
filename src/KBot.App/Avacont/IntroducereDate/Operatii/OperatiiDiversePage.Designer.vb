@@ -34,10 +34,9 @@ Partial Class OperatiiDiversePage
         dtpData = New KBotDatePicker()
         cmbPartener = New KBotComboBox()
         txtSuma = New KBotTextBox()
-        tlyPagina = New KBotTableLayoutPanel()
-        tlyStanga = New KBotTableLayoutPanel()
+        splitPagina = New SplitContainer()
         treeSabloane = New AdvancedTreeControl()
-        tlyDreapta = New KBotTableLayoutPanel()
+        splitOperatie = New SplitContainer()
         tlyAntet = New KBotTableLayoutPanel()
         lblNota = New KBotLabel()
         lblNrDoc = New KBotLabel()
@@ -48,9 +47,14 @@ Partial Class OperatiiDiversePage
         gridLinii = New KBotDataView()
         tlyJos = New KBotTableLayoutPanel()
         lblStare = New KBotLabel()
-        tlyPagina.SuspendLayout()
-        tlyStanga.SuspendLayout()
-        tlyDreapta.SuspendLayout()
+        CType(splitPagina, ComponentModel.ISupportInitialize).BeginInit()
+        splitPagina.Panel1.SuspendLayout()
+        splitPagina.Panel2.SuspendLayout()
+        splitPagina.SuspendLayout()
+        CType(splitOperatie, ComponentModel.ISupportInitialize).BeginInit()
+        splitOperatie.Panel1.SuspendLayout()
+        splitOperatie.Panel2.SuspendLayout()
+        splitOperatie.SuspendLayout()
         tlyAntet.SuspendLayout()
         CType(gridLinii, ComponentModel.ISupportInitialize).BeginInit()
         tlyJos.SuspendLayout()
@@ -163,36 +167,22 @@ Partial Class OperatiiDiversePage
         tips.SetToolTipHeader(txtSuma, "Suma")
         tips.SetToolTipText(txtSuma, "Se copiază pe fiecare linie a operației; o puteți schimba apoi pe rând. Liniile cu suma zero nu se înregistrează.")
         txtSuma.VerticalScrollBarPadding = New Padding(0)
-        ' 
-        ' tlyPagina
-        ' 
-        tlyPagina.ColumnCount = 2
-        tlyPagina.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 480F))
-        tlyPagina.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyPagina.Controls.Add(tlyStanga, 0, 0)
-        tlyPagina.Controls.Add(tlyDreapta, 1, 0)
-        tlyPagina.Dock = DockStyle.Fill
-        tlyPagina.Location = New Point(0, 0)
-        tlyPagina.Margin = New Padding(0)
-        tlyPagina.Name = "tlyPagina"
-        tlyPagina.RowCount = 1
-        tlyPagina.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyPagina.Size = New Size(1685, 900)
-        tlyPagina.TabIndex = 0
-        ' 
-        ' tlyStanga
-        ' 
-        tlyStanga.ColumnCount = 1
-        tlyStanga.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyStanga.Controls.Add(treeSabloane, 0, 0)
-        tlyStanga.Dock = DockStyle.Fill
-        tlyStanga.Location = New Point(0, 0)
-        tlyStanga.Margin = New Padding(0)
-        tlyStanga.Name = "tlyStanga"
-        tlyStanga.RowCount = 1
-        tlyStanga.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyStanga.Size = New Size(480, 900)
-        tlyStanga.TabIndex = 1
+        '
+        ' splitPagina
+        '
+        splitPagina.Dock = DockStyle.Fill
+        splitPagina.FixedPanel = FixedPanel.Panel1
+        splitPagina.Location = New Point(0, 0)
+        splitPagina.Margin = New Padding(0)
+        splitPagina.Name = "splitPagina"
+        splitPagina.Panel1.Controls.Add(treeSabloane)
+        splitPagina.Panel2.Controls.Add(splitOperatie)
+        splitPagina.Size = New Size(1685, 900)
+        splitPagina.Panel1MinSize = 220
+        splitPagina.Panel2MinSize = 850
+        splitPagina.SplitterWidth = 6
+        splitPagina.SplitterDistance = 480
+        splitPagina.TabIndex = 0
         ' 
         ' treeSabloane
         ' 
@@ -211,35 +201,34 @@ Partial Class OperatiiDiversePage
         treeSabloane.SearchShow = True
         treeSabloane.Size = New Size(474, 900)
         treeSabloane.TabIndex = 3
-        ' 
-        ' tlyDreapta
-        ' 
-        tlyDreapta.ColumnCount = 1
-        tlyDreapta.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyDreapta.Controls.Add(tlyAntet, 0, 0)
-        tlyDreapta.Controls.Add(gridLinii, 0, 1)
-        tlyDreapta.Controls.Add(tlyJos, 0, 2)
-        tlyDreapta.Dock = DockStyle.Fill
-        tlyDreapta.Location = New Point(480, 0)
-        tlyDreapta.Margin = New Padding(0)
-        tlyDreapta.Name = "tlyDreapta"
-        tlyDreapta.RowCount = 3
-        tlyDreapta.RowStyles.Add(New RowStyle(SizeType.Absolute, 209F))
-        tlyDreapta.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyDreapta.RowStyles.Add(New RowStyle(SizeType.Absolute, 36F))
-        tlyDreapta.Size = New Size(1205, 900)
-        tlyDreapta.TabIndex = 4
+        '
+        ' splitOperatie
+        '
+        splitOperatie.Dock = DockStyle.Fill
+        splitOperatie.FixedPanel = FixedPanel.Panel1
+        splitOperatie.Location = New Point(0, 0)
+        splitOperatie.Margin = New Padding(0)
+        splitOperatie.Name = "splitOperatie"
+        splitOperatie.Orientation = Orientation.Horizontal
+        splitOperatie.Panel1.Controls.Add(tlyAntet)
+        splitOperatie.Panel2.Controls.Add(gridLinii)
+        splitOperatie.Panel2.Controls.Add(tlyJos)
+        splitOperatie.Size = New Size(1199, 900)
+        splitOperatie.Panel1MinSize = 168
+        splitOperatie.Panel2MinSize = 170
+        splitOperatie.SplitterWidth = 6
+        splitOperatie.SplitterDistance = 209
+        splitOperatie.TabIndex = 0
         ' 
         ' tlyAntet
         ' 
         tlyAntet.AutoFitToTheme = False
-        tlyAntet.ColumnCount = 6
-        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 170F))
-        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 230F))
-        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 250F))
-        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 210F))
-        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 210F))
-        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
+        tlyAntet.ColumnCount = 5
+        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 16F))
+        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 21F))
+        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 23F))
+        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 20F))
+        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 20F))
         tlyAntet.Controls.Add(lblNota, 0, 0)
         tlyAntet.Controls.Add(lblNrDoc, 1, 0)
         tlyAntet.Controls.Add(lblFelDoc, 2, 0)
@@ -436,8 +425,8 @@ Partial Class OperatiiDiversePage
         tlyJos.ColumnCount = 1
         tlyJos.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlyJos.Controls.Add(lblStare, 0, 0)
-        tlyJos.Dock = DockStyle.Fill
-        tlyJos.Location = New Point(0, 864)
+        tlyJos.Dock = DockStyle.Bottom
+        tlyJos.Location = New Point(0, 649)
         tlyJos.Margin = New Padding(0)
         tlyJos.Name = "tlyJos"
         tlyJos.RowCount = 1
@@ -461,13 +450,18 @@ Partial Class OperatiiDiversePage
         ' 
         AutoScaleDimensions = New SizeF(144F, 144F)
         AutoScaleMode = AutoScaleMode.Dpi
-        Controls.Add(tlyPagina)
+        Controls.Add(splitPagina)
         Margin = New Padding(4)
         Name = "OperatiiDiversePage"
         Size = New Size(1685, 900)
-        tlyPagina.ResumeLayout(False)
-        tlyStanga.ResumeLayout(False)
-        tlyDreapta.ResumeLayout(False)
+        splitPagina.Panel1.ResumeLayout(False)
+        splitPagina.Panel2.ResumeLayout(False)
+        CType(splitPagina, ComponentModel.ISupportInitialize).EndInit()
+        splitPagina.ResumeLayout(False)
+        splitOperatie.Panel1.ResumeLayout(False)
+        splitOperatie.Panel2.ResumeLayout(False)
+        CType(splitOperatie, ComponentModel.ISupportInitialize).EndInit()
+        splitOperatie.ResumeLayout(False)
         tlyAntet.ResumeLayout(False)
         CType(gridLinii, ComponentModel.ISupportInitialize).EndInit()
         tlyJos.ResumeLayout(False)
@@ -475,10 +469,9 @@ Partial Class OperatiiDiversePage
     End Sub
 
     Friend WithEvents tips As KBotToolTip
-    Friend WithEvents tlyPagina As KBotTableLayoutPanel
-    Friend WithEvents tlyStanga As KBotTableLayoutPanel
+    Friend WithEvents splitPagina As SplitContainer
     Friend WithEvents treeSabloane As AdvancedTreeControl
-    Friend WithEvents tlyDreapta As KBotTableLayoutPanel
+    Friend WithEvents splitOperatie As SplitContainer
     Friend WithEvents tlyAntet As KBotTableLayoutPanel
     Friend WithEvents lblNota As KBotLabel
     Friend WithEvents lblNrDoc As KBotLabel

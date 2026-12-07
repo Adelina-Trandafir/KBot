@@ -8,7 +8,7 @@ Imports KBot.Theming
 ''' Slice 0000-23: the caption bar as seen by the help.
 ''' <list type="bullet">
 ''' <item><see cref="IKBotHelpParts"/> -- parts <c>icon</c>, <c>title</c>, <c>unit</c> (the unit
-''' selector), <c>year</c>, <c>ss</c> (slice 0097-03), <c>options</c>, <c>theme</c>, <c>help</c>,
+''' selector), <c>year</c>, <c>ss</c> (slice 0097-03; empty on the application's bar since 0113-07), <c>subunit</c> (slice 0113-07), <c>options</c>, <c>theme</c>, <c>help</c>,
 ''' <c>minimize</c>, <c>maximize</c>, <c>close</c>. All are drawn without the mouse: no demo.</item>
 ''' <item><see cref="IKBotCaptureRedaction"/> -- the unit selector always (it shows a unit's name),
 ''' and the part of the title that is sensitive.</item>
@@ -35,6 +35,7 @@ Partial Public NotInheritable Class KBotCaptionBar
             Case "unit" : Return If(Sel(SelectorUnit).Visible, Sel(SelectorUnit).Rect, Rectangle.Empty)
             Case "year" : Return If(Sel(SelectorYear).Visible, Sel(SelectorYear).Rect, Rectangle.Empty)
             Case "ss" : Return If(Sel(SelectorSector).Visible, Sel(SelectorSector).Rect, Rectangle.Empty)
+            Case "subunit" : Return If(Sel(SelectorSubunit).Visible, Sel(SelectorSubunit).Rect, Rectangle.Empty)   ' slice 0113-07
             Case "options" : Return If(_showOptionsButton, OptionButtonRect(), Rectangle.Empty)
             Case "theme" : Return If(_showThemeButton, ThemeButtonRect(), Rectangle.Empty)
             Case "help" : Return HelpButtonBounds

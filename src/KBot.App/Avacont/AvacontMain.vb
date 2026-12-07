@@ -116,6 +116,7 @@ Public Class AvacontMain
             If DirectorMode.IsActive(_session) Then ShowShell() Else ShowHome()
             SyncRibbon(Me, EventArgs.Empty)
             ApplyAppTabs()
+            RefreshToSign()   ' slice 0114-31: «Documente de semnat» shows only when there are some
             Activate()
         Catch ex As Exception
             ' UI boundary (Shown): log and swallow.
@@ -177,6 +178,8 @@ Public Class AvacontMain
             Select Case e.Key
                 Case "sumar_parteneri"
                     _kbot.OpenSumarPartners()
+                Case KeySumarDescarcaLista
+                    _kbot.DescarcaListaSumarDinRibbon()
                 Case "rezervari_repara", "rezervari_grafic", "rezervari_adauga", "receptii_reface", "receptii_asociere", "ddf_repara_program", "notecab_trimite", "plati_leaga_ord"
                     _kbot.RunViewRibbonButton(e.Key)
                 Case "plan_cont_solduri", "plan_cont_excel", ClasificatiiBugetView.KeyAdd, "clasificatii_salveaza", "clasificatii_verifica", "clasificatii_access", "clasificatii_sterge"
@@ -203,8 +206,12 @@ Public Class AvacontMain
                     If CurrentPage Is Nothing Then _kbot.RunViewRibbonButton(e.Key) Else TryCast(CurrentPage, FacturiCumparareForm)?.RunRezervare()
                 Case "pagina_angajamente"
                     _kbot.OpenRegistered(KbotForm.MachetaAngajamente, Sub() ShowShell())
+                Case KbotForm.MachetaSumarAngajamente
+                    ' Slice 0097-14: the list of the active angajamente next to K-BOT, a page of the main window (KbotForm.SumarAngajamente.vb). Tab «Angajamente», group «Navigare».
+                    _kbot.OpenRegistered(KbotForm.MachetaSumarAngajamente, AddressOf _kbot.DeschideSumarAngajamente)
                 Case DirectorMode.RibbonKeyToSign
                     _kbot.DeschideDirectorDeSemnat()
+                    RefreshToSign()   ' slice 0114-31: signing may have emptied the list
                 Case "pagina_inchide"
                     CloseCurrent()
                 Case KeyNavigationHistory
@@ -229,6 +236,8 @@ Public Class AvacontMain
                     _kbot.DeschideOperatiiSabloane()
                 Case KbotForm.MachetaNotaManuala
                     Await _kbot.DeschideNotaManualaAsync()
+                Case KbotForm.MachetaTransportCadre
+                    Await _kbot.DeschideTransportCadreAsync()
                 Case "efactura_vanzare", "efactura_cumparare", "efactura_vercon"
                     ' the ribbon key is the key of the macheta
                     _kbot.OpenRegistered(e.Key, Sub() _kbot.RunEFacturaCommand(e.Key))
@@ -251,8 +260,9 @@ Public Class AvacontMain
                     _kbot.DescarcaExtraseDinRibbon()
                 Case KeyGrupeEditeaza
                     _kbot.DeschideEditorulGrupe()
-                Case "unitate_conturi", "unitate_date"
-                    _kbot.RunUnitCommand(e.Key)
+                Case KeyAdaugaAngajament
+                    ' Slice 0114-31: one button, the popup under it chooses FOREXE or K-BOT (AvacontMain.Adauga.vb).
+                    OpenAdaugaPopup()
                 Case Else
                     ' These entries work on the shell's own views and tree: it must be what is on screen.
                     If ShellEntries.Contains(e.Key) AndAlso Not ShowShell() Then Return
@@ -385,13 +395,19 @@ Public Class AvacontMain
         Try
             If IsDisposed OrElse Not IsHandleCreated Then Return
             If InvokeRequired Then
-                BeginInvoke(New Action(AddressOf ApplyAppTabs))
+                BeginInvoke(New Action(AddressOf ApplyServerState))
             Else
-                ApplyAppTabs()
+                ApplyServerState()
             End If
         Catch ex As Exception
             GlobalErrorLog.Write("AvacontMain.ServerSettings_Changed", ex)
         End Try
+    End Sub
+
+    ' What the server says about the open unit: the tabs it has data for, and (slice 0114-31) whether documents wait for the signature.
+    Private Sub ApplyServerState()
+        ApplyAppTabs()
+        RefreshToSign()
     End Sub
 
     ' The director's ribbon (DirectorMode): only the buttons of DirectorMode.RibbonKeys stay; every tab left with none, and every
@@ -402,20 +418,21 @@ Public Class AvacontMain
             If Not DirectorMode.IsActive(_session) Then
                 ' Slice 0124-06: an accountant / proxy also finds documents addressed to them; their ribbon stays whole, the one
                 ' button (hidden in the designer) is shown.
+                ' Slice 0114-31: only while there are documents waiting (RefreshToSign).
                 If DirectorForm.AreListaDeSemnat(_session) Then
                     Dim k_own As KBotRibbonButton = ribbon.FindButton(DirectorMode.RibbonKeyToSign)
-                    If k_own IsNot Nothing AndAlso Not k_own.Visible Then
-                        k_own.Visible = True
+                    If k_own IsNot Nothing AndAlso k_own.Visible <> _hasToSign Then
+                        k_own.Visible = _hasToSign
                         ribbon.InvalidateLayout()
                     End If
                 End If
                 Return
             End If
             Dim k_changed As Boolean
-            ' The one button that exists for a director only (it is hidden in the designer).
+            ' The one button that exists for a director only (it is hidden in the designer); slice 0114-31: shown only while there are documents.
             Dim k_sign As KBotRibbonButton = ribbon.FindButton(DirectorMode.RibbonKeyToSign)
-            If k_sign IsNot Nothing AndAlso Not k_sign.Visible Then
-                k_sign.Visible = True
+            If k_sign IsNot Nothing AndAlso k_sign.Visible <> _hasToSign Then
+                k_sign.Visible = _hasToSign
                 k_changed = True
             End If
             For Each k_tab As KBotRibbonTab In ribbon.Tabs
@@ -537,6 +554,8 @@ Public Class AvacontMain
     ' them it wants, in what state, and what each one does. More buttons for the same or another view go into the same group the same way.
 
     Private Const KeySumarParteneri As String = "sumar_parteneri"
+    ' Slice 0097-15: the manual download of the list of the active angajamente (the «Sumar» view with no angajament selected).
+    Friend Const KeySumarDescarcaLista As String = "sumar_descarca_lista"
     ' The button of the view «Recepții» of the received invoices window (the ribbon belongs to the shell: the view tells it what to show through IViewRibbon).
     Friend Const KeyReceptieActiune As String = "ef_receptie_actiune"
     ' Slice 02EF-12: the page Receptii <> EFactura opens the reservation window with the values of the reception.
@@ -545,7 +564,7 @@ Public Class AvacontMain
     Friend Const KeyReceptieOrd As String = "ef_receptie_ord"
 
     ' Every button of the view group, with the view that owns it (the keys are the ones written in the designer).
-    Private Shared ReadOnly ViewGroupKeys As String() = {KeySumarParteneri,
+    Private Shared ReadOnly ViewGroupKeys As String() = {KeySumarParteneri, KeySumarDescarcaLista,
         "rezervari_repara", "rezervari_grafic", "rezervari_adauga", "receptii_reface", "receptii_asociere", "ddf_repara_program",
         "notecab_trimite", "plan_cont_solduri", "plan_cont_excel", KeyReceptieActiune, KeyReceptieRezervare, KeyReceptieOrd,
         KeyContareAdauga, KeyContareSalveaza, KeyContareRenunta, KeyContareSalveazaCa, KeyContareAscunde, KeyContareStergePlata,
@@ -556,7 +575,8 @@ Public Class AvacontMain
         SablonRibbon.KeyAdd, SablonRibbon.KeyModify, SablonRibbon.KeySave, SablonRibbon.KeyDiscard,
         OperatiiRibbon.KeySave, OperatiiRibbon.KeyDiscard, OperatiiRibbon.KeyNewStat, OperatiiRibbon.KeyRenameStat, OperatiiRibbon.KeyDeleteStat,
         OperatiiRibbon.KeyAddDocument, OperatiiRibbon.KeyEditOperation, OperatiiRibbon.KeyDeleteOperation, OperatiiRibbon.KeyDeleteDocument,
-        OperatiiRibbon.KeyImportBurse}
+        OperatiiRibbon.KeyImportBurse, OperatiiRibbon.KeyEliminaBurse,
+        SetariUnitateView.KeyAnaf, SetariUnitateView.KeySave}
 
     Private Shared Function IsContareKey(k_key As String) As Boolean
         Return String.Equals(k_key, KeyContareAdauga, StringComparison.Ordinal) OrElse String.Equals(k_key, KeyContareSalveaza, StringComparison.Ordinal) OrElse
@@ -586,7 +606,15 @@ Public Class AvacontMain
             Dim k_state As ViewButtonState = ViewButtonState.Hidden
             Dim k_text As String = String.Empty
             If String.Equals(k_key, KeySumarParteneri, StringComparison.Ordinal) Then
-                If k_sumar Then k_state = If(_kbot.CanAssociatePartners, ViewButtonState.Enabled, ViewButtonState.Dimmed)
+                ' Only the normal «Sumar» view (an angajament selected) has it; with the list of angajamente on screen it is not shown (slice 0097-15).
+                If k_sumar AndAlso Not _kbot.SumarShowsOverview Then k_state = If(_kbot.CanAssociatePartners, ViewButtonState.Enabled, ViewButtonState.Dimmed)
+            ElseIf String.Equals(k_key, KeySumarDescarcaLista, StringComparison.Ordinal) Then
+                ' The «Sumar» view with the list on screen, or the window «Sumar Angajamente» (modal: it answers through IViewRibbon).
+                If k_view IsNot Nothing AndAlso k_view.RibbonKeys.Contains(k_key) Then
+                    k_state = k_view.RibbonButtonState(k_key)
+                ElseIf k_sumar AndAlso _kbot.SumarShowsOverview Then
+                    k_state = ViewButtonState.Enabled
+                End If
             ElseIf String.Equals(k_key, KeyReceptieActiune, StringComparison.Ordinal) AndAlso k_primite IsNot Nothing Then
                 If k_receptii Then
                     k_state = If(k_primite.ReceptiiActionEnabled, ViewButtonState.Enabled, ViewButtonState.Dimmed)

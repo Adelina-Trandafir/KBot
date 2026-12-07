@@ -13,8 +13,10 @@ Imports KBot.Theming
 ''' (<see cref="SalariiPage"/>, Salarii2015); the last two are read the first time they are shown.
 ''' Before the other page takes over, and before the window closes, the page in front settles what it has pending (the question of unsaved work); Cancel keeps the
 ''' operator where they are. The window follows the year of the title bar as it was when it opened (it is modal). Slice AV02-06: its own title bar carries the
-''' «Sursa/Sector» selector (no «Toate»: a partner is kept once per sector+source, so the pages work on ONE). It opens on the source of the main window, or on 02A when
+''' source selector (no «Toate»: a partner is kept once per sector+source, so the pages work on ONE). It opens on the source of the main window, or on 02A when
 ''' the main window says «Toate»; the subunit of the pages is the one of that source (the main window's subunit when it belongs to it).
+''' Slice 0113-07 (operator, 06.12.2026): the bar lists the SUBUNITS (every active one whose source the window offers), not the sources; «Sursa/Sector»
+''' is concealed and the choice of a subunit puts its source in force.
 ''' </summary>
 Public Class OperatiiSabloaneForm
     Implements IPopupCaptionContext, IKeepsMinimumWidth
@@ -103,12 +105,30 @@ Public Class OperatiiSabloaneForm
         End If
         If Not _sources.Any(Function(k_s) String.Equals(k_s, k_start, StringComparison.OrdinalIgnoreCase)) Then _sources.Insert(0, k_start)
         _currentSs = _sources.First(Function(k_s) String.Equals(k_s, k_start, StringComparison.OrdinalIgnoreCase))
-        capBar.SetSelectorItems(KBotCaptionBar.SelectorSector, _sources.Select(Function(k_s) New KeyValuePair(Of String, String)(k_s, k_s)), _currentSs)
+        ' Slice 0113-07: the bar lists SUBUNITS, not sources; «Sursa/Sector» stays concealed (the subunit's source is the one in force).
+        capBar.SetSelectorConcealed(KBotCaptionBar.SelectorSector, True)
         ResolveSubunit()
+        ShowSubunits()
+    End Sub
+
+    ' The subunits the window offers: the active ones whose source it offers (no «Toate»: the pages work on ONE subunit and its source). The one
+    ' in force is shown; none yet (a source with several subunits and no default one) = an empty box until the operator picks.
+    Private Function OfferedSubunits() As List(Of SubunitateInfo)
+        If _subunits Is Nothing Then Return New List(Of SubunitateInfo)()
+        Return _subunits.Where(Function(k_u) k_u.Activ AndAlso Not String.IsNullOrEmpty(k_u.SursaSector) AndAlso
+            _sources.Any(Function(k_s) String.Equals(k_s, k_u.SursaSector, StringComparison.OrdinalIgnoreCase))).ToList()
+    End Function
+
+    Private Sub ShowSubunits()
+        Dim k_offered As List(Of SubunitateInfo) = OfferedSubunits()
+        Dim k_key As String = If(_idSubunitate.HasValue AndAlso k_offered.Any(Function(k_u) k_u.IdSubunitate = _idSubunitate.Value),
+                                 _idSubunitate.Value.ToString(CultureInfo.InvariantCulture), Nothing)
+        capBar.SetSelectorItems(KBotCaptionBar.SelectorSubunit,
+            k_offered.Select(Function(k_u) New KeyValuePair(Of String, String)(k_u.IdSubunitate.ToString(CultureInfo.InvariantCulture), PopupPeriod.ChoiceText(k_u))), k_key)
     End Sub
 
     ' Slice 0113-05: what the window works on, shown on the application's caption bar while the window is maximised (the
-    ' source selector itself is taken from the window's own bar, where it can be picked).
+    ' subunit selector itself is taken from the window's own bar, where it can be picked).
     Private ReadOnly Property CaptionYear As Integer? Implements IPopupCaptionContext.CaptionYear
         Get
             Return If(_session Is Nothing, Nothing, CType(_session.An, Integer?))
@@ -180,15 +200,21 @@ Public Class OperatiiSabloaneForm
     ' UI boundary (event handler): the page in front settles its pending work first; on Cancel the selector stays where it is (it never moves by itself).
     Private Async Sub CapBar_SelectorChanged(sender As Object, e As CaptionSelectorChangedEventArgs) Handles capBar.SelectorChanged
         Try
-            If _session Is Nothing OrElse _switching OrElse Not String.Equals(e.Selector, KBotCaptionBar.SelectorSector, StringComparison.Ordinal) OrElse
-               String.Equals(e.Key, _currentSs, StringComparison.OrdinalIgnoreCase) Then Return
+            If _session Is Nothing OrElse _switching OrElse Not String.Equals(e.Selector, KBotCaptionBar.SelectorSubunit, StringComparison.Ordinal) Then Return
+            Dim k_id As Integer
+            If Not Integer.TryParse(e.Key, NumberStyles.Integer, CultureInfo.InvariantCulture, k_id) Then Return
+            If _idSubunitate.HasValue AndAlso _idSubunitate.Value = k_id Then Return
+            Dim k_new As SubunitateInfo = OfferedSubunits().FirstOrDefault(Function(k_u) k_u.IdSubunitate = k_id)
+            If k_new Is Nothing Then Return
             _switching = True
             Try
                 If Not Await ActivePage.CommitAsync().ConfigureAwait(True) Then Return
                 If IsDisposed Then Return
-                _currentSs = e.Key
-                ResolveSubunit()   ' before the selector moves: whoever listens to the bar reads the new subunit (slice 0113-05)
-                capBar.SetSelectorKey(KBotCaptionBar.SelectorSector, e.Key)
+                ' Slice 0113-07: the subunit and its source are in force before the selector moves: whoever listens to the bar reads the new subunit (slice 0113-05).
+                _currentSs = k_new.SursaSector
+                _subunitSs = _currentSs
+                _idSubunitate = k_new.IdSubunitate
+                capBar.SetSelectorKey(KBotCaptionBar.SelectorSubunit, e.Key)
                 ' Every page reads again for the new source: the one in front now, the others when they are shown.
                 _boundDiverse = False
                 _boundFacturi = False

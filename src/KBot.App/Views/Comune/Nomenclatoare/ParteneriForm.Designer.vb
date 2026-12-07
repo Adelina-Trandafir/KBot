@@ -23,6 +23,7 @@ Partial Class ParteneriForm
         Dim KBotNavItem3 As KBotNavItem = New KBotNavItem()
         Dim KBotNavItem4 As KBotNavItem = New KBotNavItem()
         tips = New KBotToolTip(components)
+        filterMenu = New KBotDropDownMenu(components)
         txtCod = New KBotTextField()
         txtCodFiscal = New KBotTextField()
         txtAdresa = New KBotTextField()
@@ -178,7 +179,7 @@ Partial Class ParteneriForm
         tree.HeaderIconSize = New Size(18, 18)
         tree.HeaderLeftIcon = My.Resources.Resources.folder_open
         tree.HeaderRightIcon = My.Resources.Resources.settings__1_
-        tree.HeaderRightIconTooltip = "Opțiunile listei:" & vbLf & "arată partenerii fără activitate, cu sold inițial, cu angajamente," & vbLf & "partenerii interni sau beneficiarii de burse."
+        tree.HeaderRightIconTooltip = "Filtrează lista: Furnizori, Parteneri sau Persoane fizice."
         tree.HeaderVisible = True
         tree.Location = New Point(0, 0)
         tree.Margin = New Padding(0)
@@ -419,6 +420,7 @@ Partial Class ParteneriForm
     End Sub
 
     Friend WithEvents tips As KBotToolTip
+    Private WithEvents filterMenu As KBotDropDownMenu
     Friend WithEvents tlyMain As KBotTableLayoutPanel
     Friend WithEvents capBar As KBotCaptionBar
     Friend WithEvents pnlCard As Panel

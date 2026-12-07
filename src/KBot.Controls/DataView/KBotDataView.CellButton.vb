@@ -97,6 +97,7 @@ Partial Class KBotDataView
     ' The wash drawn over the face while the mouse is on it: the column's own colour, or for the standard delete button the error colour of the theme.
     Private Function ButtonHoverColorFor(col As KBotDataColumn) As Color
         If col.ButtonKind = KBotButtonKind.Delete Then Return _cDeleteHover
+        If col.ButtonKind = KBotButtonKind.Sync Then Return _cSyncHover
         Return col.ButtonHoverBackColor
     End Function
 
@@ -259,7 +260,12 @@ Partial Class KBotDataView
         If k_content.Width <= 0 OrElse k_content.Height <= 0 Then Return
 
         Dim k_image As Image = col.EffectiveButtonImage
-        Dim k_imageSize As Size = ButtonImageSize(k_image, k_content)
+        ' Slice 0097-15: the picture of the synchronise button never passes 24 logical px, however high the row or wide the column.
+        Dim k_fit As Rectangle = k_content
+        If col.ButtonKind = KBotButtonKind.Sync Then
+            k_fit = New Rectangle(k_content.Left, k_content.Top, Math.Min(k_content.Width, ScaleDpi(24)), Math.Min(k_content.Height, ScaleDpi(24)))
+        End If
+        Dim k_imageSize As Size = ButtonImageSize(k_image, k_fit)
         Dim k_textW As Integer = If(String.IsNullOrEmpty(k_caption), 0,
                                     TextRenderer.MeasureText(k_caption, k_font).Width)
         Dim k_gap As Integer = If(k_imageSize.Width > 0 AndAlso k_textW > 0, ScaleDpi(ButtonImageGap), 0)

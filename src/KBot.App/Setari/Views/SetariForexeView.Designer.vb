@@ -18,8 +18,19 @@ Partial Class SetariForexeView
     <System.Diagnostics.DebuggerStepThrough()>
     Private Sub InitializeComponent()
         components = New ComponentModel.Container()
+        Dim KBotNavItem1 As KBotNavItem = New KBotNavItem()
+        Dim KBotNavItem2 As KBotNavItem = New KBotNavItem()
+        Dim KBotNavItem3 As KBotNavItem = New KBotNavItem()
+        Dim KBotNavItem4 As KBotNavItem = New KBotNavItem()
+        Dim KBotNavItem5 As KBotNavItem = New KBotNavItem()
         tips = New KBotToolTip(components)
-        tlyBody = New KBotTableLayoutPanel()
+        navPagini = New KBotNavList()
+        tlyPaginaStare = New KBotTableLayoutPanel()
+        tlyPaginaBrowser = New KBotTableLayoutPanel()
+        pnlPagina = New Panel()
+        tlyPaginaInternet = New KBotTableLayoutPanel()
+        tlyPaginaAvansat = New KBotTableLayoutPanel()
+        tlyPaginaFoldere = New KBotTableLayoutPanel()
         lblTitluStare = New Label()
         tlyStare = New KBotTableLayoutPanel()
         lblConexiuneCaption = New Label()
@@ -73,7 +84,12 @@ Partial Class SetariForexeView
         lblIstoricLuna = New Label()
         btnStergeLuna = New Button()
         lblIstoricHint = New Label()
-        tlyBody.SuspendLayout()
+        CType(navPagini, ComponentModel.ISupportInitialize).BeginInit()
+        tlyPaginaStare.SuspendLayout()
+        tlyPaginaBrowser.SuspendLayout()
+        tlyPaginaInternet.SuspendLayout()
+        tlyPaginaAvansat.SuspendLayout()
+        tlyPaginaFoldere.SuspendLayout()
         tlyStare.SuspendLayout()
         tlyCertificat.SuspendLayout()
         tlyBrowser.SuspendLayout()
@@ -83,48 +99,154 @@ Partial Class SetariForexeView
         tlyIstoric.SuspendLayout()
         SuspendLayout()
         '
-        ' tlyBody
+        ' navPagini (slice 0114-32: Starea | Browser | Internet | Avansat | Foldere)
         '
-        tlyBody.AutoScroll = True
-        tlyBody.ColumnCount = 1
-        tlyBody.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyBody.Controls.Add(lblTitluStare, 0, 0)
-        tlyBody.Controls.Add(tlyStare, 0, 1)
-        tlyBody.Controls.Add(lblTitluCertificat, 0, 2)
-        tlyBody.Controls.Add(tlyCertificat, 0, 3)
-        tlyBody.Controls.Add(lblTitluBrowser, 0, 4)
-        tlyBody.Controls.Add(tlyBrowser, 0, 5)
-        tlyBody.Controls.Add(lblTitluViteza, 0, 6)
-        tlyBody.Controls.Add(tlyViteza, 0, 7)
-        tlyBody.Controls.Add(lblTitleTests, 0, 8)
-        tlyBody.Controls.Add(tlyTests, 0, 9)
-        tlyBody.Controls.Add(lblTitluFoldere, 0, 10)
-        tlyBody.Controls.Add(tlyFoldere, 0, 11)
-        tlyBody.Controls.Add(lblTitluIstoric, 0, 12)
-        tlyBody.Controls.Add(tlyIstoric, 0, 13)
-        tlyBody.Dock = DockStyle.Fill
-        tlyBody.Location = New Point(0, 0)
-        tlyBody.Margin = New Padding(0)
-        tlyBody.Name = "tlyBody"
-        tlyBody.Padding = New Padding(24, 18, 24, 18)
-        tlyBody.RowCount = 15
-        tlyBody.RowStyles.Add(New RowStyle())
-        tlyBody.RowStyles.Add(New RowStyle())
-        tlyBody.RowStyles.Add(New RowStyle())
-        tlyBody.RowStyles.Add(New RowStyle())
-        tlyBody.RowStyles.Add(New RowStyle())
-        tlyBody.RowStyles.Add(New RowStyle())
-        tlyBody.RowStyles.Add(New RowStyle())
-        tlyBody.RowStyles.Add(New RowStyle())
-        tlyBody.RowStyles.Add(New RowStyle())
-        tlyBody.RowStyles.Add(New RowStyle())
-        tlyBody.RowStyles.Add(New RowStyle())
-        tlyBody.RowStyles.Add(New RowStyle())
-        tlyBody.RowStyles.Add(New RowStyle())
-        tlyBody.RowStyles.Add(New RowStyle())
-        tlyBody.RowStyles.Add(New RowStyle(SizeType.Absolute, 20F))
-        tlyBody.Size = New Size(960, 840)
-        tlyBody.TabIndex = 0
+        navPagini.Dock = DockStyle.Top
+        navPagini.ItemCornerRadius = 8
+        navPagini.ItemPadding = New Padding(6)
+        KBotNavItem1.Image = My.Resources.Resources.butonforexebug2022
+        KBotNavItem1.Key = "stare"
+        KBotNavItem1.Text = "Starea"
+        KBotNavItem2.Image = My.Resources.Resources.Sekkyumu_Developpers_Web_Browser_32
+        KBotNavItem2.Key = "browser"
+        KBotNavItem2.Text = "Browser"
+        KBotNavItem3.Image = My.Resources.Resources.FX_REFRESH_32
+        KBotNavItem3.Key = "internet"
+        KBotNavItem3.Text = "Internet"
+        KBotNavItem4.Image = My.Resources.Resources.settings__1_
+        KBotNavItem4.Key = "avansat"
+        KBotNavItem4.Text = "Avansat"
+        KBotNavItem5.Image = My.Resources.Resources.folder_open
+        KBotNavItem5.Key = "foldere"
+        KBotNavItem5.Text = "Foldere"
+        navPagini.Items.Add(KBotNavItem1)
+        navPagini.Items.Add(KBotNavItem2)
+        navPagini.Items.Add(KBotNavItem3)
+        navPagini.Items.Add(KBotNavItem4)
+        navPagini.Items.Add(KBotNavItem5)
+        navPagini.Location = New Point(0, 0)
+        navPagini.Margin = New Padding(0)
+        navPagini.Name = "navPagini"
+        navPagini.Orientation = KBotNavOrientation.Horizontal
+        navPagini.SelectedKey = Nothing
+        navPagini.Size = New Size(960, 60)
+        navPagini.TabIndex = 0
+        '
+        ' tlyPaginaStare: the state of the robot and the remembered certificate
+        '
+        tlyPaginaStare.AutoScroll = True
+        tlyPaginaStare.ColumnCount = 1
+        tlyPaginaStare.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
+        tlyPaginaStare.Controls.Add(lblTitluStare, 0, 0)
+        tlyPaginaStare.Controls.Add(tlyStare, 0, 1)
+        tlyPaginaStare.Controls.Add(lblTitluCertificat, 0, 2)
+        tlyPaginaStare.Controls.Add(tlyCertificat, 0, 3)
+        tlyPaginaStare.Dock = DockStyle.Fill
+        tlyPaginaStare.Location = New Point(0, 60)
+        tlyPaginaStare.Margin = New Padding(0)
+        tlyPaginaStare.Name = "tlyPaginaStare"
+        tlyPaginaStare.Padding = New Padding(24, 18, 24, 18)
+        tlyPaginaStare.RowCount = 5
+        tlyPaginaStare.RowStyles.Add(New RowStyle())
+        tlyPaginaStare.RowStyles.Add(New RowStyle())
+        tlyPaginaStare.RowStyles.Add(New RowStyle())
+        tlyPaginaStare.RowStyles.Add(New RowStyle())
+        tlyPaginaStare.RowStyles.Add(New RowStyle(SizeType.Absolute, 20F))
+        tlyPaginaStare.Size = New Size(960, 780)
+        tlyPaginaStare.TabIndex = 1
+        '
+        ' tlyPaginaBrowser: the options of the browser and, under them, the page «Pagina FOREXE» (advanced options only)
+        '
+        tlyPaginaBrowser.ColumnCount = 1
+        tlyPaginaBrowser.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
+        tlyPaginaBrowser.Controls.Add(lblTitluBrowser, 0, 0)
+        tlyPaginaBrowser.Controls.Add(tlyBrowser, 0, 1)
+        tlyPaginaBrowser.Controls.Add(pnlPagina, 0, 2)
+        tlyPaginaBrowser.Dock = DockStyle.Fill
+        tlyPaginaBrowser.Location = New Point(0, 60)
+        tlyPaginaBrowser.Margin = New Padding(0)
+        tlyPaginaBrowser.Name = "tlyPaginaBrowser"
+        tlyPaginaBrowser.Padding = New Padding(24, 18, 24, 18)
+        tlyPaginaBrowser.RowCount = 3
+        tlyPaginaBrowser.RowStyles.Add(New RowStyle())
+        tlyPaginaBrowser.RowStyles.Add(New RowStyle())
+        tlyPaginaBrowser.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
+        tlyPaginaBrowser.Size = New Size(960, 780)
+        tlyPaginaBrowser.TabIndex = 2
+        tlyPaginaBrowser.Visible = False
+        '
+        ' pnlPagina (the page «Pagina FOREXE», built at the first click on the tab «Browser»)
+        '
+        pnlPagina.Dock = DockStyle.Fill
+        pnlPagina.Location = New Point(28, 340)
+        pnlPagina.Margin = New Padding(0)
+        pnlPagina.Name = "pnlPagina"
+        pnlPagina.Size = New Size(904, 400)
+        pnlPagina.TabIndex = 2
+        '
+        ' tlyPaginaInternet: the speed of the internet and the waits
+        '
+        tlyPaginaInternet.AutoScroll = True
+        tlyPaginaInternet.ColumnCount = 1
+        tlyPaginaInternet.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
+        tlyPaginaInternet.Controls.Add(lblTitluViteza, 0, 0)
+        tlyPaginaInternet.Controls.Add(tlyViteza, 0, 1)
+        tlyPaginaInternet.Dock = DockStyle.Fill
+        tlyPaginaInternet.Location = New Point(0, 60)
+        tlyPaginaInternet.Margin = New Padding(0)
+        tlyPaginaInternet.Name = "tlyPaginaInternet"
+        tlyPaginaInternet.Padding = New Padding(24, 18, 24, 18)
+        tlyPaginaInternet.RowCount = 3
+        tlyPaginaInternet.RowStyles.Add(New RowStyle())
+        tlyPaginaInternet.RowStyles.Add(New RowStyle())
+        tlyPaginaInternet.RowStyles.Add(New RowStyle(SizeType.Absolute, 20F))
+        tlyPaginaInternet.Size = New Size(960, 780)
+        tlyPaginaInternet.TabIndex = 3
+        tlyPaginaInternet.Visible = False
+        '
+        ' tlyPaginaAvansat: «Proba si reincarcare» (with its header text) and «Istoric (avansat)»
+        '
+        tlyPaginaAvansat.AutoScroll = True
+        tlyPaginaAvansat.ColumnCount = 1
+        tlyPaginaAvansat.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
+        tlyPaginaAvansat.Controls.Add(lblTitleTests, 0, 0)
+        tlyPaginaAvansat.Controls.Add(tlyTests, 0, 1)
+        tlyPaginaAvansat.Controls.Add(lblTitluIstoric, 0, 2)
+        tlyPaginaAvansat.Controls.Add(tlyIstoric, 0, 3)
+        tlyPaginaAvansat.Dock = DockStyle.Fill
+        tlyPaginaAvansat.Location = New Point(0, 60)
+        tlyPaginaAvansat.Margin = New Padding(0)
+        tlyPaginaAvansat.Name = "tlyPaginaAvansat"
+        tlyPaginaAvansat.Padding = New Padding(24, 18, 24, 18)
+        tlyPaginaAvansat.RowCount = 5
+        tlyPaginaAvansat.RowStyles.Add(New RowStyle())
+        tlyPaginaAvansat.RowStyles.Add(New RowStyle())
+        tlyPaginaAvansat.RowStyles.Add(New RowStyle())
+        tlyPaginaAvansat.RowStyles.Add(New RowStyle())
+        tlyPaginaAvansat.RowStyles.Add(New RowStyle(SizeType.Absolute, 20F))
+        tlyPaginaAvansat.Size = New Size(960, 780)
+        tlyPaginaAvansat.TabIndex = 4
+        tlyPaginaAvansat.Visible = False
+        '
+        ' tlyPaginaFoldere: the folders the robot reads and writes
+        '
+        tlyPaginaFoldere.AutoScroll = True
+        tlyPaginaFoldere.ColumnCount = 1
+        tlyPaginaFoldere.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
+        tlyPaginaFoldere.Controls.Add(lblTitluFoldere, 0, 0)
+        tlyPaginaFoldere.Controls.Add(tlyFoldere, 0, 1)
+        tlyPaginaFoldere.Dock = DockStyle.Fill
+        tlyPaginaFoldere.Location = New Point(0, 60)
+        tlyPaginaFoldere.Margin = New Padding(0)
+        tlyPaginaFoldere.Name = "tlyPaginaFoldere"
+        tlyPaginaFoldere.Padding = New Padding(24, 18, 24, 18)
+        tlyPaginaFoldere.RowCount = 3
+        tlyPaginaFoldere.RowStyles.Add(New RowStyle())
+        tlyPaginaFoldere.RowStyles.Add(New RowStyle())
+        tlyPaginaFoldere.RowStyles.Add(New RowStyle(SizeType.Absolute, 20F))
+        tlyPaginaFoldere.Size = New Size(960, 780)
+        tlyPaginaFoldere.TabIndex = 5
+        tlyPaginaFoldere.Visible = False
         '
         ' lblTitluStare
         '
@@ -872,11 +994,25 @@ Partial Class SetariForexeView
         '
         AutoScaleDimensions = New SizeF(144F, 144F)
         AutoScaleMode = AutoScaleMode.Dpi
-        Controls.Add(tlyBody)
+        Controls.Add(tlyPaginaStare)
+        Controls.Add(tlyPaginaBrowser)
+        Controls.Add(tlyPaginaInternet)
+        Controls.Add(tlyPaginaAvansat)
+        Controls.Add(tlyPaginaFoldere)
+        Controls.Add(navPagini)
         Name = "SetariForexeView"
         Size = New Size(960, 840)
-        tlyBody.ResumeLayout(False)
-        tlyBody.PerformLayout()
+        CType(navPagini, ComponentModel.ISupportInitialize).EndInit()
+        tlyPaginaStare.ResumeLayout(False)
+        tlyPaginaStare.PerformLayout()
+        tlyPaginaBrowser.ResumeLayout(False)
+        tlyPaginaBrowser.PerformLayout()
+        tlyPaginaInternet.ResumeLayout(False)
+        tlyPaginaInternet.PerformLayout()
+        tlyPaginaAvansat.ResumeLayout(False)
+        tlyPaginaAvansat.PerformLayout()
+        tlyPaginaFoldere.ResumeLayout(False)
+        tlyPaginaFoldere.PerformLayout()
         tlyStare.ResumeLayout(False)
         tlyStare.PerformLayout()
         tlyCertificat.ResumeLayout(False)
@@ -895,7 +1031,13 @@ Partial Class SetariForexeView
     End Sub
 
     Friend WithEvents tips As KBotToolTip
-    Friend WithEvents tlyBody As KBotTableLayoutPanel
+    Friend WithEvents navPagini As KBotNavList
+    Friend WithEvents tlyPaginaStare As KBotTableLayoutPanel
+    Friend WithEvents tlyPaginaBrowser As KBotTableLayoutPanel
+    Friend WithEvents pnlPagina As Panel
+    Friend WithEvents tlyPaginaInternet As KBotTableLayoutPanel
+    Friend WithEvents tlyPaginaAvansat As KBotTableLayoutPanel
+    Friend WithEvents tlyPaginaFoldere As KBotTableLayoutPanel
     Friend WithEvents lblTitluStare As Label
     Friend WithEvents tlyStare As KBotTableLayoutPanel
     Friend WithEvents lblConexiuneCaption As Label

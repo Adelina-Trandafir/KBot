@@ -150,7 +150,9 @@ Partial Class KBotDataView
                 Return
             End If
 
-            HideButtonTip()
+            ' Slice 0097-15: this runs on EVERY mouse move; a label of a group header band (key «grp:») is not the header's to take down
+            ' (it would be hidden and shown again at each move, and never get to appear).
+            If _tipButonCurent Is Nothing OrElse Not _tipButonCurent.StartsWith("grp:", StringComparison.Ordinal) Then HideButtonTip()
         Catch ex As Exception
             GlobalErrorLog.Write("KBotDataView.RefreshHeaderTip", ex)
         End Try
@@ -181,6 +183,8 @@ Partial Class KBotDataView
     Private Function ColumnAtHeaderPoint(pt As Point) As KBotDataColumn
         Dim bandH As Integer = HeaderBandHeight()
         If bandH <= 0 OrElse pt.Y < 0 OrElse pt.Y >= bandH Then Return Nothing
+        ' Slice DGV0-12: a group cell has no title tip.
+        If IsOnHeaderGroupCell(pt) Then Return Nothing
 
         For Each cl In _frozenLayout
             If pt.X >= cl.X AndAlso pt.X < cl.X + cl.Column.WidthPx Then Return cl.Column

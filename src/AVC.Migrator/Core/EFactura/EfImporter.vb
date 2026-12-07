@@ -57,9 +57,11 @@ Partial Public NotInheritable Class EfImporter
     Private _classificationsCreated As Dictionary(Of (Integer, Integer), (IdClsf As Integer, Unit As Integer, Code As String, Denumire As String, Rows As Integer))
     Private _classificationsPlanned As Dictionary(Of (Integer, Integer), (Unit As Integer, Code As String, Denumire As String, Rows As Integer))
     Private _classificationNotCreated As Dictionary(Of (Integer, Integer), String)
-    ' ... the EFT_O rows behind each unresolved (Access id, unit), first 10 each, and how many EFT_O rows got their unit from their Sursa
+    ' ... the EFT_O rows behind each unresolved (Access id, unit), every one, and how many EFT_O rows got their unit from their Sursa
     Private _classificationProblemRows As Dictionary(Of (Integer, Integer), List(Of String))
     Private _unitsFromSursa As Dictionary(Of String, Integer)
+    ' Slice AV22-01: the operations of the target as (Access operation number, Access unit) -> TZ_Oper.IdOper; a link is written only with the key of its operation
+    Private _operationKeys As Dictionary(Of (Integer, Integer), Integer)
     Private _umKnown As HashSet(Of String)
     Private _umUsed As Dictionary(Of String, Integer)
     ' Slice 00EF-38: received invoices read in this pass, and the ones already in the target before it (those are never linked here)
@@ -91,7 +93,6 @@ Partial Public NotInheritable Class EfImporter
                 Return report
             End If
             Pass(False, report, k_token)
-            report.Flush()
             Return report
         Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
             GlobalErrorLog.Write("EfImporter.Verify", ex)
@@ -106,7 +107,6 @@ Partial Public NotInheritable Class EfImporter
         Try
             If Not _options.AnythingSelected Then Throw New InvalidOperationException("Nu a fost bifat nimic de importat.")
             Pass(True, report, k_token, result)
-            report.Flush()
             Return result
         Catch ex As Exception When Not TypeOf ex Is OperationCanceledException
             GlobalErrorLog.Write("EfImporter.Run", ex)
@@ -162,6 +162,7 @@ Partial Public NotInheritable Class EfImporter
                 _classificationPairs = LoadClassificationPairs(cnUnit, txUnit)
                 _classificationsByCode = LoadClassificationCodes(cnUnit, txUnit)
                 _accessClassifications = LoadAccessClassifications(k_report)
+                _operationKeys = LoadOperationKeys(cnUnit, txUnit)
                 If TableExists(cnUnit, "EF_Primite", txUnit) Then _receivedBefore = LoadTargetIntKeys(cnUnit, txUnit, "EF_Primite", "IdPrimita")
                 If accessReceived IsNot Nothing Then _target = EfTargetMatch.Load(accessReceived, cnUnit, txUnit, _options.UnitCui)
             End If
@@ -175,8 +176,10 @@ Partial Public NotInheritable Class EfImporter
                 If isLinks Then ReportLinkRewrite(k_write, k_report, cnUnit, txUnit)
                 If isLinks Then ReplaceClashingLinks(source, k_write, k_report, cnUnit, txUnit)
                 If isLinks Then PrepareClassifications(source, k_write, k_report, cnUnit, txUnit)
+                ' Slice AV22-01: a link needs its operation (foreign key); one that has none stops the write and is named. Only the write pass: the verification of a run that
+                ' also migrates the operations runs before they exist (the step reports it from the Access operations).
+                If isLinks AndAlso k_write Then CheckLinkOperations(source, k_report)
                 CopyTable(spec, source, k_write, k_report, cnUnit, txUnit, plans, totalSteps, k_token)
-                If isLinks AndAlso k_write AndAlso Not k_report.HasBlocking Then PointLinksAtOperations(cnUnit, txUnit)
             Next
 
             If _options.DoPrimite AndAlso accessReceived IsNot Nothing Then
@@ -245,6 +248,7 @@ Partial Public NotInheritable Class EfImporter
         _classificationNotCreated = New Dictionary(Of (Integer, Integer), String)()
         _classificationProblemRows = New Dictionary(Of (Integer, Integer), List(Of String))()
         _unitsFromSursa = New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
+        _operationKeys = New Dictionary(Of (Integer, Integer), Integer)()
         _umKnown = New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
         _umUsed = New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
         _linkInvoices = New List(Of EfLinkInvoice)()
@@ -297,7 +301,7 @@ Partial Public NotInheritable Class EfImporter
         If _umKnown.Count = 0 Then Return
         For Each pair In _umUsed.OrderBy(Function(p) p.Key, StringComparer.OrdinalIgnoreCase)
             If pair.Key.Length = 0 OrElse _umKnown.Contains(pair.Key) Then Continue For
-            k_report.AddLimited(EfSeverity.Warning, "EF_FacturiLinii", "UM necunoscută",
+            k_report.Add(EfSeverity.Warning, "EF_FacturiLinii",
                 $"unitatea de măsură «{pair.Key}» ({pair.Value} linii) nu este în EF_UM; ANAF poate refuza factura.")
         Next
     End Sub
@@ -784,10 +788,16 @@ Partial Public NotInheritable Class EfImporter
         s.ExtraSourceColumns.Add("IdUnitate")
         s.Columns.Add(Col("IdOperatiePrimita", "IDEFTO", EfKind.Whole, k_required:=True))
         s.Columns.Add(Col("IdPrimita", "IDEFT", EfKind.Whole, k_required:=True))
-        ' sql/00EF_66: IdOperatie is the key of the operation (TZ_Oper.IdOper), set after the copy; the number Access held goes to IdOperatieAccess.
-        s.Columns.Add(New EfColumn("IdOperatie", Nothing, EfKind.Whole) With {.Compute = Function(r As AccessTableReader) As Object
-                                                                                  Return 0
-                                                                              End Function})
+        ' sql/00EF_66 + AV22-01: IdOperatie is the key of the operation (TZ_Oper.IdOper), found here by Access number + unit; the number Access held goes to IdOperatieAccess.
+        ' 0 only in the verification, which writes nothing: the write pass has stopped before the copy when a link has no operation (CheckLinkOperations).
+        s.Columns.Add(New EfColumn("IdOperatie", Nothing, EfKind.Whole) With {
+            .Compute = Function(r As AccessTableReader) As Object
+                           Dim k_operation = ToInt(r.ValueOrMissing("IdOperatie"))
+                           Dim k_unit = RowUnit(r, False)
+                           Dim k_key As Integer = 0
+                           If k_operation.HasValue AndAlso k_unit.HasValue Then _operationKeys.TryGetValue((k_operation.Value, k_unit.Value), k_key)
+                           Return k_key
+                       End Function})
         s.Columns.Add(Col("IdOperatieAccess", "IdOperatie", EfKind.Whole, k_default:=0))
         s.Columns.Add(New EfColumn("IdClsf", Nothing, EfKind.Whole) With {
             .Compute = Function(r As AccessTableReader) As Object
@@ -901,7 +911,7 @@ Partial Public NotInheritable Class EfImporter
             k_rowsOf = New List(Of String)()
             _classificationProblemRows(k_problemKey) = k_rowsOf
         End If
-        If k_rowsOf.Count < 10 Then k_rowsOf.Add(k_where)
+        k_rowsOf.Add(k_where)
         Dim k_known As (Matches As Integer, Rows As Integer) = (0, 0)
         _classificationProblems.TryGetValue(k_problemKey, k_known)
         _classificationProblems(k_problemKey) = (k_matches, k_known.Rows + 1)
@@ -944,21 +954,21 @@ Partial Public NotInheritable Class EfImporter
             End If
             Dim k_rowsText As List(Of String) = Nothing
             If _classificationProblemRows.TryGetValue(k_pair.Key, k_rowsText) AndAlso k_rowsText.Count > 0 Then
-                k_text &= " Rânduri EFT_O: " & String.Join("; ", k_rowsText) & If(k_pair.Value.Rows > k_rowsText.Count, $"; … și încă {k_pair.Value.Rows - k_rowsText.Count}.", ".")
+                k_text &= " Rânduri EFT_O: " & String.Join("; ", k_rowsText) & "."
             End If
-            k_report.AddLimited(EfSeverity.Blocking, k_area, "clasificație nerezolvată", k_text)
+            k_report.Add(EfSeverity.Blocking, k_area, k_text)
         Next
     End Sub
 
     ''' <summary>Slice ME01-34: the classifications created from Access (write pass) or that will be (verification).</summary>
     Private Sub ReportClassificationsCreated(k_report As EfImportReport)
         For Each k_pair In _classificationsCreated.OrderBy(Function(p) p.Key.Item2).ThenBy(Function(p) p.Key.Item1)
-            k_report.AddLimited(EfSeverity.Warning, "EF_PrimiteOperatii", "clasificație creată din Access",
+            k_report.Add(EfSeverity.Warning, "EF_PrimiteOperatii",
                 $"clasificația Access {k_pair.Key.Item1} lipsea din Clasificatii și a fost creată din Access: Clsf «{k_pair.Value.Code}» ({k_pair.Value.Denumire}), unitatea {k_pair.Value.Unit}, " &
                 $"IDClsf {k_pair.Value.IdClsf}; {k_pair.Value.Rows} rânduri EFT_O.")
         Next
         For Each k_pair In _classificationsPlanned.OrderBy(Function(p) p.Key.Item2).ThenBy(Function(p) p.Key.Item1)
-            k_report.AddLimited(EfSeverity.Warning, "EF_PrimiteOperatii", "clasificație de creat din Access",
+            k_report.Add(EfSeverity.Warning, "EF_PrimiteOperatii",
                 $"clasificația Access {k_pair.Key.Item1} lipsește din Clasificatii și SE VA CREA din Access la scriere: Clsf «{k_pair.Value.Code}» ({k_pair.Value.Denumire}), unitatea {k_pair.Value.Unit}; " &
                 $"{k_pair.Value.Rows} rânduri EFT_O.")
         Next
@@ -1078,7 +1088,7 @@ Partial Public NotInheritable Class EfImporter
             Dim k_unit As String = If(k_pair.Key.Item2 = 0, "fără unitate", $"unitatea {k_pair.Key.Item2}")
             Dim k_entries As List(Of AccessClsf) = Nothing
             Dim k_code As String = If(_accessClassifications.TryGetValue(k_pair.Key.Item1, k_entries), k_entries(0).Code, "?")
-            k_report.AddLimited(EfSeverity.Info, "EF_PrimiteOperatii", "clasificație găsită după Clsf",
+            k_report.Add(EfSeverity.Info, "EF_PrimiteOperatii",
                 $"clasificația Access {k_pair.Key.Item1}, {k_unit}: nu are pereche unică (IdClsfAcc + IdUnitate) în Clasificatii; s-a legat după Clsf «{k_code}» de IDClsf {k_pair.Value.IdClsf} " &
                 $"({k_pair.Value.Rows} rânduri EFT_O).")
         Next
@@ -1245,9 +1255,9 @@ Partial Public NotInheritable Class EfImporter
             Return $" Propunere: în MariaDB, Clsf «{k_code}» este {k_pool(0).Describe()}, «{k_pool(0).Denumire}»; singura cu acest cod" & If(k_unit <> 0, $" la unitatea {k_unit}.", ".")
         End If
         If k_pool.Count = 0 Then
-            Return $" Propunere: Clsf «{k_code}» nu există la unitatea {k_unit}, ci la: {String.Join("; ", k_all.Take(6).Select(Function(k_c) k_c.Describe()))}; sau se creează din Access (denumire «{k_name}») prin transferul nomenclatorului Clasificatii din KBot.Migrator."
+            Return $" Propunere: Clsf «{k_code}» nu există la unitatea {k_unit}, ci la: {String.Join("; ", k_all.Select(Function(k_c) k_c.Describe()))}; sau se creează din Access (denumire «{k_name}») prin transferul nomenclatorului Clasificatii din KBot.Migrator."
         End If
-        Return $" Nu există o propunere unică: {k_pool.Count} clasificații în MariaDB au Clsf «{k_code}»: {String.Join("; ", k_pool.Take(6).Select(Function(k_c) k_c.Describe()))}."
+        Return $" Nu există o propunere unică: {k_pool.Count} clasificații în MariaDB au Clsf «{k_code}»: {String.Join("; ", k_pool.Select(Function(k_c) k_c.Describe()))}."
     End Function
 
     Private Function ReceivedNoteSpec() As EfTableSpec
@@ -1332,23 +1342,60 @@ Partial Public NotInheritable Class EfImporter
     End Sub
 
     ''' <summary>
-    ''' After the copy: every link that has an Access number gets the key of its operation (IdOperatie = TZ_Oper.IdOper; the operation is found by Access number + unit).
-    ''' Without the TZ_ tables (operations not migrated yet) the links stay at 0 and the migration of the operations sets them.
+    ''' Slice AV22-01: the operations of the target by (Access operation number, Access unit of its subunit) -> <c>TZ_Oper.IdOper</c>. Empty when the TZ_ tables are not there
+    ''' (operations not migrated yet): then every link is without its operation and the write stops, naming them.
     ''' </summary>
-    Private Sub PointLinksAtOperations(k_cn As MySqlConnection, k_tx As MySqlTransaction)
-        For Each table In {"TZ_Oper", "TZ_Documente", "TZ_NoteC", "TZ_Subunitati"}
-            If Not TableExists(k_cn, table, k_tx) Then
-                _say("EF_PrimiteOperatii: operațiile contabile nu sunt migrate încă; legăturile se leagă la migrarea operațiilor.")
-                Return
-            End If
+    Private Function LoadOperationKeys(k_cn As MySqlConnection, k_tx As MySqlTransaction) As Dictionary(Of (Integer, Integer), Integer)
+        Dim k_keys As New Dictionary(Of (Integer, Integer), Integer)()
+        If k_cn Is Nothing Then Return k_keys
+        For Each k_table In {"TZ_Oper", "TZ_Documente", "TZ_NoteC", "TZ_Subunitati"}
+            If Not TableExists(k_cn, k_table, k_tx) Then Return k_keys
         Next
-        Using cmd As New MySqlCommand(
-            "UPDATE `EF_PrimiteOperatii` e JOIN (SELECT o.`IdOper`, o.`IdOperatieAccess`, s.`IdUnitateAccess` FROM `TZ_Oper` o " &
+        Using k_cmd As New MySqlCommand(
+            "SELECT o.`IdOper`, o.`IdOperatieAccess`, s.`IdUnitateAccess` FROM `TZ_Oper` o " &
             "JOIN `TZ_Documente` d ON d.`IdDocument` = o.`IdDocument` JOIN `TZ_NoteC` n ON n.`IdNota` = d.`IdNota` JOIN `TZ_Subunitati` s ON s.`IdSubunitate` = n.`IdSubunitate` " &
-            "WHERE o.`IdOperatieAccess` IS NOT NULL AND s.`IdUnitateAccess` IS NOT NULL) m ON e.`IdOperatieAccess` = m.`IdOperatieAccess` AND e.`IdUnitate` = m.`IdUnitateAccess` " &
-            "SET e.`IdOperatie` = m.`IdOper` WHERE e.`IdOperatie` <> m.`IdOper`", k_cn, k_tx)
-            _say($"EF_PrimiteOperatii: {cmd.ExecuteNonQuery().ToString(CultureInfo.InvariantCulture)} legături au primit cheia operației (IdOperatie = TZ_Oper.IdOper).")
+            "WHERE o.`IdOperatieAccess` IS NOT NULL AND s.`IdUnitateAccess` IS NOT NULL", k_cn, k_tx)
+            Using k_reader = k_cmd.ExecuteReader()
+                While k_reader.Read()
+                    k_keys.TryAdd((k_reader.GetInt32(1), k_reader.GetInt32(2)), k_reader.GetInt32(0))
+                End While
+            End Using
         End Using
+        Return k_keys
+    End Function
+
+    ''' <summary>
+    ''' Slice AV22-01 (operator, 03.12.2026): <c>EF_PrimiteOperatii.IdOperatie</c> is a foreign key to <c>TZ_Oper</c>, and a link without its operation has no meaning. BEFORE the
+    ''' EFT_O rows are copied, every row of a kept invoice that cannot be tied to an operation of the target is a BLOCKING finding that names the row: no operation number, no unit
+    ''' (its own or from its Sursa), or no operation with that number and unit in <c>TZ_Oper</c>. Nothing is written then (the copy does not run while something is blocking).
+    ''' </summary>
+    Private Sub CheckLinkOperations(k_source As OleDbConnection, k_report As EfImportReport)
+        Dim k_table As String = AccessSchema.ResolveTableName(k_source, "EFT_O")
+        If k_table Is Nothing Then Return
+        Dim k_area As String = "EF_PrimiteOperatii"
+        Dim k_missing As Integer = 0
+        Using k_reader = AccessSchema.OpenKeyReader(k_source, k_table, New String() {"IDEFTO", "IDEFT", "IdOperatie", "IdUnitate", "Sursa", "Suma"})
+            While k_reader.Read()
+                Dim k_parent = ToInt(k_reader.ValueOrMissing("IDEFT"))
+                If Not k_parent.HasValue OrElse Not _receivedIds.Contains(k_parent.Value) Then Continue While
+                Dim k_operation = ToInt(k_reader.ValueOrMissing("IdOperatie"))
+                Dim k_unit = RowUnit(k_reader, False)
+                If Not k_operation.HasValue OrElse k_operation.Value = 0 Then
+                    k_report.Add(EfSeverity.Blocking, k_area,
+                        $"{DescribeRow(k_reader)}: rândul EFT_O nu are număr de operație, iar fără operație legătura nu se scrie. Nimic nu s-a scris.")
+                ElseIf Not k_unit.HasValue Then
+                    k_report.Add(EfSeverity.Blocking, k_area,
+                        $"{DescribeRow(k_reader)}: rândul EFT_O nu are unitate (nici din Sursa lui nu rezultă una), deci operația nu se poate găsi. Nimic nu s-a scris.")
+                ElseIf Not _operationKeys.ContainsKey((k_operation.Value, k_unit.Value)) Then
+                    k_missing += 1
+                    k_report.Add(EfSeverity.Blocking, k_area,
+                        $"{DescribeRow(k_reader)}: operația {k_operation.Value}, unitatea {k_unit.Value} nu există în TZ_Oper. Nimic nu s-a scris.")
+                End If
+            End While
+        End Using
+        If k_missing > 0 AndAlso _operationKeys.Count = 0 Then
+            k_report.Add(EfSeverity.Blocking, k_area, "TZ_Oper nu are nicio operație migrată din Access: rulați întâi pasul «Operații», apoi «E-Factura».")
+        End If
     End Sub
 
     Friend Shared Function ColumnExists(k_cn As MySqlConnection, k_table As String, k_column As String, k_tx As MySqlTransaction) As Boolean
@@ -1431,7 +1478,7 @@ Partial Public NotInheritable Class EfImporter
                         Continue While
                     End If
                     If decision.Kind = EfRowKind.Block Then
-                        k_report.AddLimited(EfSeverity.Blocking, area, "rând respins", decision.Text)
+                        k_report.Add(EfSeverity.Blocking, area, decision.Text)
                         TraceRow(plan, reader, EfRowFate.Blocked, decision.Text)
                         Continue While
                     End If
@@ -1459,10 +1506,10 @@ Partial Public NotInheritable Class EfImporter
                     If issue.Kind <> EfIssueKind.None Then k_notes.Add($"{column.Target}: {issue.Text}")
                     If issue.Kind = EfIssueKind.Blocking Then
                         rowOk = False
-                        k_report.AddLimited(EfSeverity.Blocking, area, "valoare: " & column.Target,
+                        k_report.Add(EfSeverity.Blocking, area,
                             $"{k_spec.KeySource} = {Convert.ToString(reader.ValueOrMissing(k_spec.KeySource), CultureInfo.InvariantCulture)}: {column.Target}: {issue.Text}")
                     ElseIf issue.Kind = EfIssueKind.Warning Then
-                        k_report.AddLimited(EfSeverity.Warning, area, "rotunjit: " & column.Target,
+                        k_report.Add(EfSeverity.Warning, area,
                             $"{k_spec.KeySource} = {Convert.ToString(reader.ValueOrMissing(k_spec.KeySource), CultureInfo.InvariantCulture)}: {column.Target}: {issue.Text}")
                     End If
                 Next
@@ -1660,7 +1707,7 @@ Partial Public NotInheritable Class EfImporter
                 Dim k_parsed As List(Of EfCpvReader.LineCpv) = EfCpvReader.Read(k_bytes)
                 If k_parsed Is Nothing Then
                     k_unreadable += 1
-                    k_report.AddLimited(EfSeverity.Warning, k_area, "CPV: XML necitit",
+                    k_report.Add(EfSeverity.Warning, k_area,
                         $"mesajul {k_sol.Trim()}: din EF.XML nu s-a putut citi factura; liniile ei rămân fără CPV (necitit).")
                     Continue While
                 End If

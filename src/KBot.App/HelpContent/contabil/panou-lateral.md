@@ -71,13 +71,13 @@ nu se mai arată. Ținând mouse-ul pe un rând vezi data și ora întregi. List
 **«Nicio acțiune încă»**.
 
 ## Informații
-<!-- slice: 0115 -->
+<!-- slice: 0115, 0113-07 -->
 
 | Rândul | Ce arată |
 |--------|----------|
 | **Operator** | utilizatorul conectat |
 | **Rol** | rolul tău pe unitate |
-| **Baza și perioada** | baza de date a unității, anul și sursa/sectorul alese |
+| **Baza și perioada** | baza de date a unității, anul și subunitatea (cu sursa/sectorul ei) alese |
 | **FOREXE** | **Conectat** (cu numele certificatului), cu verde, sau **Neconectat**, cu portocaliu |
 | **Activitate robot** | ce face robotul acum sau «În așteptare» |
 | **Token E-Factura** | starea tokenului ANAF al unității: valabil până la o dată (verde), de reînnoit curând sau inexistent (portocaliu), expirat (roșu) — [Tokenul ANAF](topic:contabil.efactura.token) |

@@ -162,7 +162,7 @@ Public Class BurseImportForm
                     Function() _api.ImportaBurseAsync(k_request, CancellationToken.None)).ConfigureAwait(True)
                 If IsDisposed Then Return
                 Rezultat = k_result
-                KBotMessage.Show(Me, Summary(k_result), Titlu, MessageBoxButtons.OK, MessageBoxIcon.Information)
+                OperatorLog.Write("BurseImportForm", Titlu, Summary(k_result))   ' informative: goes to the log, not to the operator
                 DialogResult = DialogResult.OK
                 Close()
             Catch ex As BurseImportRefuzatException

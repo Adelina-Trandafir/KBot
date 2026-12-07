@@ -29,8 +29,12 @@ Partial Public Class SablonOperatiiView
 
     ' Type M: the selected node is one that carries the «+». Type A: its only node is the first row (which adds on a click, so it does not stay
     ' selected): «Adauga» stands whenever no operation is selected.
+    ' Slice 0113-07: with «Toate» type A has a root per subunit (no first row that adds): «Adauga» stands on any selected node, and adds to the subunit of that node.
     Private Function CanAddHere() As Boolean
-        If Not IsTypeM() Then Return SelectedTemplate() Is Nothing
+        If Not IsTypeM() Then
+            If ToateMode() Then Return tree.SelectedNode IsNot Nothing
+            Return SelectedTemplate() Is Nothing
+        End If
         Dim k_node As AdvancedTreeControl.TreeItem = tree.SelectedNode
         Return k_node IsNot Nothing AndAlso _addTargets.ContainsKey(k_node)
     End Function
@@ -41,7 +45,12 @@ Partial Public Class SablonOperatiiView
             If RibbonState(k_key) <> ViewButtonState.Enabled Then Return
             Select Case k_key
                 Case SablonRibbon.KeyAdd
-                    If IsTypeM() Then AddUnderNode(tree.SelectedNode) Else AddTemplate(String.Empty)
+                    If IsTypeM() Then
+                        AddUnderNode(tree.SelectedNode)
+                    Else
+                        UseRootOf(tree.SelectedNode)   ' slice 0113-07: with «Toate», the subunit of the selected node
+                        AddTemplate(String.Empty)
+                    End If
                 Case SablonRibbon.KeyModify
                     OperationMenu_ItemClicked(SelectedTemplate(), MenuModify)
                 Case SablonRibbon.KeySave
@@ -58,6 +67,7 @@ Partial Public Class SablonOperatiiView
     Private Sub AddUnderNode(k_node As AdvancedTreeControl.TreeItem)
         Dim k_keys As List(Of String) = Nothing
         If k_node Is Nothing OrElse Not _addTargets.TryGetValue(k_node, k_keys) OrElse k_keys.Count = 0 Then Return
+        UseRootOf(k_node)   ' slice 0113-07: with «Toate», the new operation belongs to the subunit the node hangs under
         If k_keys.Count = 1 Then
             AddTemplate(k_keys(0))
             Return

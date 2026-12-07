@@ -33,6 +33,7 @@ Partial Public Class KBotDataView
             If Not _showHeader Then Return False
             If KBotDesignTime.IsDesignTime(Me) Then Return False
             If location.Y < 0 OrElse location.Y >= HeaderBandHeight() Then Return False
+            If IsOnHeaderGroupCell(location) Then Return False
 
             Dim col As KBotDataColumn = ColumnAtX(location.X)
             If col Is Nothing Then Return False

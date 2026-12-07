@@ -41,7 +41,7 @@ Partial Class NotaManualaView
         cmbTipOperatie = New KBotComboBox()
         cmbCompartiment = New KBotComboBox()
         lblClsf = New Label()
-        cmbClsf = New KBotComboBox()
+        cmbClsf = New ClasificatiiCombo()
         KBotTableLayoutPanel1 = New KBotTableLayoutPanel()
         BtnIesire = New KBotButton()
         BtnOperatieNoua = New KBotButton()
@@ -418,10 +418,7 @@ Partial Class NotaManualaView
         cmbClsf.AccessibleName = "Clasificație"
         pnlAntet.SetColumnSpan(cmbClsf, 2)
         cmbClsf.Dock = DockStyle.Fill
-        cmbClsf.DropDownWidth = 520
-        cmbClsf.Editable = True
-        cmbClsf.FindAsYouType = True
-        cmbClsf.FindInItemOrder = True
+        cmbClsf.KeepItemOrder = True
         cmbClsf.Location = New Point(580, 102)
         cmbClsf.Margin = New Padding(4)
         cmbClsf.Name = "cmbClsf"
@@ -677,7 +674,7 @@ Partial Class NotaManualaView
     Private lblCompartiment As Label
     Private WithEvents cmbCompartiment As KBotComboBox
     Private lblClsf As Label
-    Private WithEvents cmbClsf As KBotComboBox
+    Private WithEvents cmbClsf As ClasificatiiCombo
     Private lblExplicatie As Label
     Private WithEvents cmbExplicatie As KBotComboBox
     Private WithEvents chkCfpp As CheckBox

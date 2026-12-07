@@ -145,8 +145,21 @@ Friend NotInheritable Class AvcContext
     ''' </summary>
     Public ReadOnly Property SalaryTemplate As New Dictionary(Of (IdUnitate As Integer, Fel As String, Id As Long), AvcSalTemplateRef)()
 
+    ''' <summary>
+    ''' Slice ME10-01: what the verification of «Șabloane de salarii» knows about EVERY Access template row, by (unit, ANG / VA / PC / PN, Access
+    ''' key): its article and why it is not brought. Printed by the findings of the pay-roll step.
+    ''' </summary>
+    Public ReadOnly Property SalaryRowNotes As New Dictionary(Of (IdUnitate As Integer, Fel As String, Id As Long), AvcSalRowNote)()
+
     ''' <summary>Slice AV03-10: the pay rolls and rows the verified step «State de salarii» will write, for the verification of «Operații».</summary>
     Public ReadOnly Property PlannedPayroll As New AvcPayrollKeys()
+
+    ''' <summary>
+    ''' Slice ME01-48: the operation templates (Access unit and <c>IDA</c>) the verified step «Sabloane operatii» will write, each with the Access ids
+    ''' (<c>DefaNote.ID</c>) of its lines, so the verification of «Operatii» does not report them as missing from the target. Filled by that step's
+    ''' verification only; the write of «Operatii» reads the target and never this set.
+    ''' </summary>
+    Public ReadOnly Property PlannedTemplates As New Dictionary(Of (IdUnitate As Integer, Ida As Long), HashSet(Of Long))()
 
     ''' <summary>The year the opening balances and turnovers belong to (the <c>An</c> of the <c>TZ_</c> rows).</summary>
     Public ReadOnly Property Year As Integer

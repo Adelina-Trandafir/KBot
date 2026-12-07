@@ -1,5 +1,6 @@
 Option Strict On
 Imports System.ComponentModel
+Imports System.Diagnostics
 Imports System.Drawing
 Imports System.Windows.Forms
 Imports KBot.Common
@@ -7,19 +8,23 @@ Imports KBot.Theming
 
 ''' <summary>
 ''' The COLUMN MENU of a <see cref="KBotDataView"/> -- the counterpart of the arrow in the header
-''' of an Access datasheet, with THREE TABS chosen from a horizontal <see cref="KBotNavList"/>
-''' (slice 0030):
+''' of an Access datasheet, with TWO VIEWS (slice 0030; no nav bar since DGV0-15):
 '''
 ''' <list type="number">
-''' <item><description><b>Sortare</b> (<see cref="KBotFilterPopupSortView"/>) -- ascending /
-''' descending, plus «reseteaza sortarea»;</description></item>
-''' <item><description><b>Filtrare</b> (<see cref="KBotFilterPopupFilterView"/>) -- the list of
-''' tickable values with «(Selecteaza tot)» and a search box, the CONDITIONS submenu («Filtre
-''' text / numerice / de data») and «Sterge filtrul»;</description></item>
-''' <item><description><b>Grupare</b> (<see cref="KBotFilterPopupGroupView"/>) -- the level
-''' options of slice 0029 for THIS column, plus the grid's hierarchy of levels. The tab shows only
-''' when the grid has <see cref="KBotDataView.EnableGrouping"/> on.</description></item>
+''' <item><description><b>The filter</b> (<see cref="KBotFilterPopupFilterView"/>) -- the list of
+''' tickable values with «(Selecteaza tot)» and a search box with the CONDITIONS button («Filtre
+''' text / numerice / de data») at its left; «Sterge» (only when the column has a filter) and OK
+''' in the command bar. This is the view the menu opens on;</description></item>
+''' <item><description><b>The grouping</b> (<see cref="KBotFilterPopupGroupView"/>) -- the level
+''' options of slice 0029 for THIS column, plus the grid's hierarchy of levels. Reached with the
+''' toggle at the left of the title band (a <see cref="KBotButton"/> with <c>IsToggleButton</c>);
+''' it exists only when the grid has <see cref="KBotDataView.EnableGrouping"/> on.</description></item>
 ''' </list>
+'''
+''' <para><b>Sorting is not here any more</b> (slice DGV0-15): a click on the header sorts (slice DGV0-13).
+''' <b>Where the menu opens</b> (slice DGV0-15): when the column can group, the menu starts at the TOP of
+''' the header and covers it, as if it replaced it -- its title band shows the column's name on the
+''' header's colours, as tall as the header; otherwise it hangs under the header and has no band.</para>
 '''
 ''' <para><b>Each tab is a view of its own.</b> Until this split the three tabs were three
 ''' Panels stacked in one designer file, and this class held the behaviour of all of them. Now
@@ -31,13 +36,11 @@ Imports KBot.Theming
 ''' inside a UserControl: open the conditions submenu and the modal operand dialog, which need
 ''' the popup's own window hidden and its deactivation suppressed.</para>
 '''
-''' <para><b>Three ways of handing a decision over, and the difference matters:</b></para>
+''' <para><b>Two ways of handing a decision over, and the difference matters:</b></para>
 ''' <list type="bullet">
 ''' <item><description><b>The FILTER is handed over at OK.</b> The filter tab works on a COPY
 ''' (<see cref="KBotColumnFilter.Clone"/>) and <see cref="FilterAccepted"/> is raised only at OK;
 ''' «Anuleaza» and Esc leave nothing behind.</description></item>
-''' <item><description><b>SORTING applies at once AND closes the menu</b> -- it is a command, not
-''' a choice to confirm, exactly as in Access.</description></item>
 ''' <item><description><b>GROUPING applies at once but does NOT close the menu.</b> It is a
 ''' command too (the grid rearranges on the spot), only it has seven options: a tab that closed
 ''' at the first tick would have to be reopened six times.</description></item>
@@ -52,13 +55,24 @@ Partial Friend NotInheritable Class KBotFilterPopup
     ''' <summary>The window never goes below this, however short the active tab is.</summary>
     Private Const MinHeight As Integer = 160
 
+    ' Slice DGV0-15: the roll-down. The menu grows from RollStartHeight to its height in RollMs
+    ' (ease-out); the content is already laid out at the final size and only the window is cut.
+    Private Const RollMs As Integer = 150
+    Private Const RollStartHeight As Integer = 4
+
+    ' The designer's width: under a column the menu is as wide as the column, never narrower than this.
+    Private ReadOnly _minWidth As Integer
+    Private _openedBelow As Boolean = True    ' False when it had to open ABOVE the anchor (no roll-down then)
+    Private _rolling As Boolean = False
+    Private _rollFull As Integer
+    Private ReadOnly _rollWatch As New Stopwatch()
+
     ' ── What the menu is for ─────────────────────────────────────────────────
     Private ReadOnly _columnKey As String
     Private ReadOnly _columnCaption As String
     Private ReadOnly _valueType As KBotValueType
     Private ReadOnly _distinctValues As New List(Of String)()  ' handed to the filter tab when it is created
     Private ReadOnly _currentFilter As KBotColumnFilter
-    Private ReadOnly _currentSort As KBotSortDirection
 
     ' The .NET format of the condition dialog's date fields (only read on a DateTime column):
     ' the column's own format, so the field shows the same hour/second/millisecond the cell does.
@@ -93,9 +107,6 @@ Partial Friend NotInheritable Class KBotFilterPopup
     ''' </summary>
     Friend Event FilterAccepted As EventHandler(Of KBotFilterAcceptedEventArgs)
 
-    ''' <summary>The operator asked for a sort. It applies at once and the menu closes.</summary>
-    Friend Event SortRequested As EventHandler(Of KBotSortRequestedEventArgs)
-
     ''' <summary>
     ''' The operator changed the column's grouping. It applies at once but the menu STAYS open --
     ''' see the class summary.
@@ -105,7 +116,7 @@ Partial Friend NotInheritable Class KBotFilterPopup
     ''' <summary>
     ''' Builds the menu for a column: the displayed caption, the type of the values, the distinct
     ''' values (already formatted, in sort order), the current filter (<c>Nothing</c> = none) and
-    ''' the column's sort direction. The grid is optional: without it the menu has no grouping tab.
+    ''' the column's sort direction (no tab shows it any more, slice DGV0-15; the parameter stays for the callers). The grid is optional: without it the menu has no grouping tab.
     ''' <paramref name="dateOperandFormat"/> is the format of the condition dialog's date fields
     ''' (see <see cref="KBotColumnFormat.DateOperandFormat"/>); Nothing = the culture's short date.
     ''' </summary>
@@ -114,10 +125,16 @@ Partial Friend NotInheritable Class KBotFilterPopup
                    currentSort As KBotSortDirection, Optional grid As KBotDataView = Nothing,
                    Optional dateOperandFormat As String = Nothing)
         InitializeComponent()
+        _minWidth = Width
 
         ' A menu, not a dialog: it already has the menu shadow (CS_DROPSHADOW, in CreateParams
         ' below), so the window shadow of the base (slice 0069) would only double it.
         BorderlessShadow = False
+
+        ' The menu sets its own height (AdjustHeight). The base fit of a themed form would then
+        ' stretch it to the content demand, and a list asks for ALL its rows: the cap of
+        ' KBotFilterMenuLayout.MaxListRows and the list's scrollbar would be lost (slice DGV0-11).
+        AutoFitToTheme = False
 
         _columnKey = columnKey
         _columnCaption = If(columnCaption, String.Empty)
@@ -125,16 +142,24 @@ Partial Friend NotInheritable Class KBotFilterPopup
         _grid = grid
         If distinctValues IsNot Nothing Then _distinctValues.AddRange(distinctValues)
         _currentFilter = currentFilter
-        _currentSort = currentSort
         _dateOperandFormat = dateOperandFormat
 
-        ' The grouping tab exists only if the grid offers it (KBotDataView.EnableGrouping).
-        navFile.SetItemVisible("grupare", HasGrouping)
-        navFile.SetItemVisible("filtrare", HasFiltering)
-        If Not HasFiltering Then navFile.SelectedKey = "sortare"
+        ' Slice DGV0-15: no nav bar. The grouping view exists only if the grid offers it
+        ' (KBotDataView.EnableGrouping); then the top of the window is a HEADER BAND -- a picture of the
+        ' grid's own header, with the grouping toggle at its right (ShowBelow fills it) -- and without
+        ' grouping there is no band at all: the window starts with the filter. AdjustHeight measures the
+        ' frame after a layout, so a hidden band takes no height.
+        Dim k_band As Boolean = HasGrouping
+        pnlHeader.Visible = k_band
+        ApplyFrame(k_band)
+        btnGrouping.Enabled = HasFiltering         ' a column that cannot filter has nothing to go back to
+        btnGrouping.ToggleValue = Not HasFiltering ' (set before _built: no event yet)
+
+        ' «Sterge» only when the column HAS a filter to clear.
+        btnClear.Visible = HasFiltering AndAlso _currentFilter IsNot Nothing AndAlso _currentFilter.IsActive
 
         _built = True
-        ActivateView(navFile.SelectedKey)
+        ActivateView(If(HasFiltering, "filtrare", "grupare"))
     End Sub
 
     ''' <summary>The key of the column the menu was opened for.</summary>
@@ -144,7 +169,7 @@ Partial Friend NotInheritable Class KBotFilterPopup
         End Get
     End Property
 
-    ''' <summary>The tab open now: «sortare», «filtrare» or «grupare».</summary>
+    ''' <summary>The tab open now: «filtrare» or «grupare».</summary>
     Friend ReadOnly Property FilaCurenta As String
         Get
             Return _activeKey
@@ -172,6 +197,17 @@ Partial Friend NotInheritable Class KBotFilterPopup
         End Get
     End Property
 
+    ''' <summary>
+    ''' Slice DGV0-15: the menu hangs from the header of the grid, so its corners are square (the
+    ''' rounded ones of Windows 11 would leave a notch against the header). Windows has no "top
+    ''' corners only": the bottom ones go square too.
+    ''' </summary>
+    Protected Overrides ReadOnly Property SquareCorners As Boolean
+        Get
+            Return True
+        End Get
+    End Property
+
     Protected Overrides ReadOnly Property CreateParams As CreateParams
         Get
             Dim cp As CreateParams = MyBase.CreateParams
@@ -187,27 +223,27 @@ Partial Friend NotInheritable Class KBotFilterPopup
 
     ''' <summary>
     ''' The SEMANTIC colours of the frame, the ones the generic per-type rules cannot know: the
-    ''' menu border (the form's margin), the line under the navigation and the surface the frame
-    ''' sits on. Each tab colours its own content in its <c>ApplyTheme</c>; the two command
-    ''' buttons and the nav bar come from <c>ThemeManager.Apply</c>, through
+    ''' menu border (the form's margin), the header band's colour and the surface the frame sits on. Each view colours its own content in its
+    ''' <c>ApplyTheme</c>; the two command buttons come from <c>ThemeManager.Apply</c>, through
     ''' <see cref="KBotThemedForm"/>.
     ''' </summary>
     Protected Overrides Sub OnThemeChanged()
         Try
             Dim p As ThemePalette = ThemeManager.Current.Palette
-            BackColor = p.BorderColor                ' the 1px frame = the form's Padding
+            BackColor = p.BorderColor
+            pnlFrame.BackColor = p.BorderColor       ' the 1px frame = the padding of pnlFrame
             pnlBody.BackColor = p.SurfaceAltColor
             viewHost.BackColor = p.SurfaceAltColor
             pnlCommands.BackColor = p.SurfaceAltColor
-            navFile.BackColor = p.SurfaceAltColor
-            ButtonStyles.ApplyTrans(btnCancel, ThemeManager.Current)
+            ButtonStyles.ApplyTrans(btnClear, ThemeManager.Current)
             ButtonStyles.ApplyTrans(btnOk, ThemeManager.Current)
-            btnCancel.Padding = Padding.Empty
+            btnClear.ForeColor = p.ErrorColor         ' the warning colour of the scheme, as «Sterge filtrul» had
+            btnClear.Padding = Padding.Empty
             btnOk.Padding = Padding.Empty
 
-            ' The separator is a PANEL, not a label: the generic Label rule sets
-            ' BackColor = Transparent, i.e. a 1px line that no longer shows at all.
-            sepNav.BackColor = p.BorderColor
+            ' Behind the header picture (and behind the toggle's rounded corners): the header's own colour.
+            pnlHeader.BackColor = If(_grid IsNot Nothing, _grid.HeaderBackResolved(), p.SurfaceAltColor)
+            pnlHeader.Invalidate()
 
             ' A scheme may ask for other air around the text (Modern: 12,8,12,8) and another
             ' font, and the designer authored everything on Classic. The tab re-measures its
@@ -223,12 +259,41 @@ Partial Friend NotInheritable Class KBotFilterPopup
     ' THE TABS
     ' ══════════════════════════════════════════════════════════════════════════
 
-    Private Sub NavFile_SelectionChanged(key As String) Handles navFile.SelectionChanged
+    ' The grouping toggle: down = the grouping view, up = back to the filter.
+    Private Sub BtnGrouping_ToggleValueChanged(sender As Object, e As EventArgs) Handles btnGrouping.ToggleValueChanged
         Try
             If Not _built Then Return
-            ActivateView(key)
+            ActivateView(If(btnGrouping.ToggleValue, "grupare", "filtrare"))
         Catch ex As Exception
-            GlobalErrorLog.Write("KBotFilterPopup.NavFile_SelectionChanged", ex)
+            GlobalErrorLog.Write("KBotFilterPopup.BtnGrouping_ToggleValueChanged", ex)
+        End Try
+    End Sub
+
+    ' The frame is 1px on every side, except that under the header band it has no top edge: the band runs
+    ' edge to edge and ends in the header's own baseline.
+    Private Sub ApplyFrame(k_band As Boolean)
+        pnlFrame.Padding = If(k_band, New Padding(1, 0, 1, 1), New Padding(1))
+    End Sub
+
+    ' The toggle is a square of 24 LOGICAL px at the RIGHT end of the band, centred on its height.
+    Private Sub PlaceGroupingToggle()
+        Dim k_side As Integer = Math.Max(16, CInt(Math.Round(24 * DeviceDpi / 96.0)))
+        Dim k_x As Integer = ClientSize.Width - k_side - Math.Max(4, CInt(Math.Round(8 * DeviceDpi / 96.0)))
+        Dim k_y As Integer = (pnlHeader.Height - k_side) \ 2
+        btnGrouping.Size = New Size(k_side, k_side)
+        btnGrouping.Location = New Point(Math.Max(0, Math.Min(k_x, ClientSize.Width - k_side)),
+                                         Math.Max(0, Math.Min(k_y, pnlHeader.Height - k_side)))
+    End Sub
+
+    ' The header band is PAINTED by the grid (KBotDataView.PaintMenuHeader): the column's caption on the header's own
+    ' fill, as if only that column's header had grown. Nothing of the neighbouring columns shows in it.
+    Private Sub PnlHeader_Paint(sender As Object, e As PaintEventArgs) Handles pnlHeader.Paint
+        Try
+            If _grid Is Nothing Then Return
+            _grid.PaintMenuHeader(e.Graphics, pnlHeader.ClientRectangle, _columnKey)
+        Catch ex As Exception
+            ' Paint boundary: log and swallow.
+            GlobalErrorLog.Write("KBotFilterPopup.PnlHeader_Paint", ex)
         End Try
     End Sub
 
@@ -237,8 +302,8 @@ Partial Friend NotInheritable Class KBotFilterPopup
     Private Sub ActivateView(key As String)
         Try
             Dim group As Boolean = String.Equals(key, "grupare", StringComparison.Ordinal) AndAlso HasGrouping
-            Dim sort As Boolean = String.Equals(key, "sortare", StringComparison.Ordinal)
-            _activeKey = If(group, "grupare", If(sort OrElse Not HasFiltering, "sortare", "filtrare"))
+            _activeKey = If(group OrElse Not HasFiltering, "grupare", "filtrare")
+            btnGrouping.ToggleValue = String.Equals(_activeKey, "grupare", StringComparison.Ordinal)   ' same value = no event
 
             Dim view As IKBotFilterMenuView = ViewFor(_activeKey)
             Dim previous As IKBotFilterMenuView = _activeView
@@ -279,14 +344,9 @@ Partial Friend NotInheritable Class KBotFilterPopup
     Private Function CreateView(key As String) As IKBotFilterMenuView
         Try
             Select Case key
-                Case "sortare"
-                    Dim v As New KBotFilterPopupSortView(_valueType, _currentSort)
-                    AddHandler v.SortRequested, AddressOf SortView_SortRequested
-                    Return v
                 Case "filtrare"
                     Dim v As New KBotFilterPopupFilterView(_columnKey, _columnCaption, _valueType,
                                                            _distinctValues, _currentFilter)
-                    AddHandler v.ClearRequested, AddressOf FilterView_ClearRequested
                     AddHandler v.ConditionMenuRequested, AddressOf FilterView_ConditionMenuRequested
                     AddHandler v.ContentChanged, AddressOf View_ContentChanged
                     Return v
@@ -335,6 +395,7 @@ Partial Friend NotInheritable Class KBotFilterPopup
     ''' </summary>
     Private Sub AdjustHeight()
         If _activeView Is Nothing Then Return
+        EndRollDown()      ' a re-measure during the roll-down: the window is whole first
         Dim wanted As Integer = _activeView.RequiredHeight()
         If wanted <= 0 Then Return
         PerformLayout()
@@ -353,14 +414,40 @@ Partial Friend NotInheritable Class KBotFilterPopup
     ''' Opens the menu under a rectangle inside the host (client coordinates) -- the filter icon
     ''' that was pressed. When it does not fit below or to the right, it flips over the other two
     ''' sides of the icon, like any system menu.
+    '''
+    ''' <para>Slice DGV0-15: with <paramref name="columnRect"/> (the column's whole header, client
+    ''' coordinates) the menu hangs from the column instead of the icon: its left edge on the
+    ''' column's left edge, as wide as the column (never narrower than the designer's width),
+    ''' directly under the header, and it ROLLS DOWN. Without it the old placement stays.</para>
+    '''
+    ''' <para>Second pass: when the menu has the grouping tab it starts at the TOP of the header and
+    ''' covers it, as if it replaced it; with the filter tab alone it hangs under the header, as in
+    ''' the first pass.</para>
     ''' </summary>
-    Friend Sub ShowBelow(anchor As Control, anchorRect As Rectangle)
+    Friend Sub ShowBelow(anchor As Control, anchorRect As Rectangle, Optional columnRect As Rectangle = Nothing)
         Try
             ArgumentNullException.ThrowIfNull(anchor)
+            Dim k_underColumn As Boolean = Not columnRect.IsEmpty
+            Dim k_hang As Rectangle = If(k_underColumn, columnRect, anchorRect)
+
+            Dim k_overlay As Boolean = k_underColumn AndAlso HasGrouping
+
+            ' Slice DGV0-15: the header band is as tall as the header it covers. Without a column
+            ' (the old placement under the funnel) it is a plain strip with the toggle at its right.
+            If k_overlay Then pnlHeader.Height = If(columnRect.Height > 0, columnRect.Height, 42)
+            pnlHeader.Visible = HasGrouping
+            ApplyFrame(HasGrouping)
+
+            If k_underColumn Then
+                Dim k_area As Rectangle = Screen.FromControl(anchor).WorkingArea
+                Width = Math.Min(Math.Max(_minWidth, columnRect.Width), k_area.Width)
+            End If
             AdjustHeight()
 
-            Dim top As Point = anchor.PointToScreen(New Point(anchorRect.Left, anchorRect.Top))
-            Location = LocationRelativeTo(top, anchorRect)
+            Dim top As Point = anchor.PointToScreen(New Point(k_hang.Left, k_hang.Top))
+            Location = LocationRelativeTo(top, k_hang, k_underColumn, k_overlay)
+
+            If HasGrouping Then PlaceGroupingToggle()
 
             Dim before As Integer = Height
             Show(anchor.FindForm())
@@ -369,10 +456,13 @@ Partial Friend NotInheritable Class KBotFilterPopup
             ' the scheme's measure -- on Modern the menu can come out taller than the one placed
             ' two lines above. Re-checked once: a menu that runs under the bottom edge of the
             ' screen cannot be read to the end.
-            If Height <> before Then Location = LocationRelativeTo(top, anchorRect)
+            If Height <> before Then Location = LocationRelativeTo(top, k_hang, k_underColumn, k_overlay)
 
             Activate()
             If _activeView IsNot Nothing Then _activeView.Activated()
+
+            ' Last, so nothing above measures a window that is already half open.
+            If k_underColumn AndAlso _openedBelow Then BeginRollDown()
         Catch ex As Exception
             ' Entry point (window creation, screen geometry) => log and RE-THROW.
             GlobalErrorLog.Write("KBotFilterPopup.ShowBelow", ex)
@@ -382,13 +472,74 @@ Partial Friend NotInheritable Class KBotFilterPopup
 
     ' The menu's top-left corner relative to the pressed icon (SCREEN coordinates). When it does
     ' not fit below or to the right, it flips over the other two sides of the icon.
-    Private Function LocationRelativeTo(topScreen As Point, anchorRect As Rectangle) As Point
-        Dim at As New Point(topScreen.X, topScreen.Y + anchorRect.Height)
+    ' Slice DGV0-15: under a column (k_leftAligned) the left edge stays on the column and, when the
+    ' menu does not fit to the right, the whole menu slides left until it does; otherwise its right
+    ' edge goes to the icon's right edge, as before. _openedBelow records whether it fits below.
+    Private Function LocationRelativeTo(topScreen As Point, anchorRect As Rectangle, Optional k_leftAligned As Boolean = False, Optional k_overlay As Boolean = False) As Point
+        Dim at As New Point(topScreen.X, topScreen.Y + If(k_overlay, 0, anchorRect.Height))
         Dim area As Rectangle = Screen.FromPoint(at).WorkingArea
-        If at.X + Width > area.Right Then at.X = Math.Max(area.Left, topScreen.X + anchorRect.Width - Width)
-        If at.Y + Height > area.Bottom Then at.Y = Math.Max(area.Top, topScreen.Y - Height)
+        If at.X + Width > area.Right Then
+            at.X = If(k_leftAligned,
+                      Math.Max(area.Left, area.Right - Width),
+                      Math.Max(area.Left, topScreen.X + anchorRect.Width - Width))
+        End If
+        _openedBelow = True
+        If at.Y + Height > area.Bottom Then
+            ' Overlay: there is no "above the header" to flip to -- the menu slides up until it fits.
+            at.Y = If(k_overlay, Math.Max(area.Top, area.Bottom - Height), Math.Max(area.Top, topScreen.Y - Height))
+            _openedBelow = False
+        End If
         Return at
     End Function
+
+    ' ══════════════════════════════════════════════════════════════════════════
+    ' ROLL-DOWN (slice DGV0-15)
+    ' ══════════════════════════════════════════════════════════════════════════
+
+    ' The window is cut, not re-laid-out: layout is suspended, so the tabs keep the size they
+    ' have at full height and the growing window simply shows more of them, top first -- like a
+    ' blind coming down. At the end the layout resumes once, on the real size.
+    Private Sub BeginRollDown()
+        _rollFull = Height
+        If _rollFull <= RollStartHeight Then Return
+        _rolling = True
+        SuspendLayout()
+        pnlBody.SuspendLayout()
+        Height = RollStartHeight
+        _rollWatch.Restart()
+        rollTimer.Start()
+    End Sub
+
+    ' Safe to call at any time: nothing happens when no roll-down is running.
+    Private Sub EndRollDown()
+        If Not _rolling Then Return
+        _rolling = False
+        rollTimer.Stop()
+        _rollWatch.Stop()
+        Height = _rollFull
+        pnlBody.ResumeLayout(True)
+        ResumeLayout(True)
+    End Sub
+
+    Private Sub RollTimer_Tick(sender As Object, e As EventArgs) Handles rollTimer.Tick
+        Try
+            If Not _rolling Then
+                rollTimer.Stop()
+                Return
+            End If
+            Dim k_t As Double = Math.Min(1.0R, _rollWatch.ElapsedMilliseconds / CDbl(RollMs))
+            If k_t >= 1.0R Then
+                EndRollDown()
+                Return
+            End If
+            Dim k_ease As Double = 1.0R - Math.Pow(1.0R - k_t, 3)      ' ease-out: fast start, soft landing
+            Height = Math.Max(RollStartHeight, CInt(_rollFull * k_ease))
+        Catch ex As Exception
+            ' Timer handler = UI boundary: log and swallow; the window must not stay half open.
+            GlobalErrorLog.Write("KBotFilterPopup.RollTimer_Tick", ex)
+            EndRollDown()
+        End Try
+    End Sub
 
     Protected Overrides Sub OnDeactivate(e As EventArgs)
         Try
@@ -439,17 +590,6 @@ Partial Friend NotInheritable Class KBotFilterPopup
     ' WHAT THE TABS ASK FOR
     ' ══════════════════════════════════════════════════════════════════════════
 
-    ' Applies the sort asked for and closes -- sorting is a command, not a choice to confirm.
-    Private Sub SortView_SortRequested(direction As KBotSortDirection)
-        Try
-            _closing = True
-            RaiseEvent SortRequested(Me, New KBotSortRequestedEventArgs(_columnKey, direction))
-            Close()
-        Catch ex As Exception
-            GlobalErrorLog.Write("KBotFilterPopup.SortView_SortRequested", ex)
-        End Try
-    End Sub
-
     ' «Sterge filtrul»: an inactive filter goes out, i.e. «lift the filter», and the menu closes.
     Private Sub FilterView_ClearRequested()
         Try
@@ -494,12 +634,8 @@ Partial Friend NotInheritable Class KBotFilterPopup
         AcceptFilter()
     End Sub
 
-    Private Sub BtnCancel_Click(sender As Object, e As EventArgs) Handles btnCancel.Click
-        Try
-            Close()
-        Catch ex As Exception
-            GlobalErrorLog.Write("KBotFilterPopup.BtnCancel_Click", ex)
-        End Try
+    Private Sub BtnClear_Click(sender As Object, e As EventArgs) Handles btnClear.Click
+        FilterView_ClearRequested()
     End Sub
 
     ' ══════════════════════════════════════════════════════════════════════════
@@ -639,7 +775,7 @@ Partial Friend NotInheritable Class KBotFilterPopup
 
     ''' <summary>Switches to a tab, like a click on the top bar.</summary>
     Friend Sub DebugSelectTab(key As String)
-        navFile.SelectedKey = key
+        ActivateView(key)
     End Sub
 
     ''' <summary>What the rows of the hierarchy list say (the grouping tab).</summary>
@@ -665,20 +801,6 @@ Friend NotInheritable Class KBotFilterAcceptedEventArgs
 
     ''' <summary>The filter to put on the column; inactive means «lift the filter».</summary>
     Public ReadOnly Property Filter As KBotColumnFilter
-
-End Class
-
-''' <summary>The arguments of <c>KBotFilterPopup.SortRequested</c>.</summary>
-Friend NotInheritable Class KBotSortRequestedEventArgs
-    Inherits EventArgs
-
-    Public Sub New(columnKey As String, direction As KBotSortDirection)
-        Me.ColumnKey = columnKey
-        Me.Direction = direction
-    End Sub
-
-    Public ReadOnly Property ColumnKey As String
-    Public ReadOnly Property Direction As KBotSortDirection
 
 End Class
 

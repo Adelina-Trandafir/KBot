@@ -42,8 +42,27 @@ Friend NotInheritable Class AvcSalArticolRow
     Public Property SourceRow As AvcSourceRow
 End Class
 
+''' <summary>Slice ME10-01: the identity of one row of the four template tables, kept for EVERY row (hidden and orphan ones too).</summary>
+Friend NotInheritable Class AvcSalCatalogRow
+    Public Property IdUnitate As Integer
+    ''' <summary>ANG, VA, PC or PN, as the pay rolls name the kinds.</summary>
+    Public Property Fel As String = String.Empty
+    ''' <summary>IDS, IDVA, IDPC or IDPN.</summary>
+    Public Property Id As Long
+    ''' <summary>The article: IDS of an article, IDD of a line.</summary>
+    Public Property IdArticol As Long
+    ''' <summary>Articles only.</summary>
+    Public Property Clsf As String = String.Empty
+    Public Property Explicatie As String = String.Empty
+    Public Property Hidden As Boolean
+End Class
+
 ''' <summary>Everything read from the Access salary-template tables of the ticked units.</summary>
 Friend NotInheritable Class AvcSalSet
+    ''' <summary>Slice ME10-01: every template row, to say why one is not brought.</summary>
+    Public ReadOnly Property Catalog As New List(Of AvcSalCatalogRow)()
+    ''' <summary>Slice ME10-01: True when this reading filled <see cref="Catalog"/>; a saved reading older than the slice leaves it False.</summary>
+    Public Property HasCatalog As Boolean
     Public ReadOnly Property Rows As New List(Of AvcSalArticolRow)()
     Public ReadOnly Property UnitsWithoutTable As New List(Of Integer)()
     Public ReadOnly Property MissingColumns As New List(Of String)()
@@ -66,7 +85,7 @@ Friend NotInheritable Class AvcSalReader
     ''' <summary>Access I/O: logs and rethrows.</summary>
     Public Shared Function Read(k_context As AvcContext) As AvcSalSet
         Try
-            Dim k_result As New AvcSalSet()
+            Dim k_result As New AvcSalSet() With {.HasCatalog = True}
             For Each k_unit In k_context.Units
                 If Not k_unit.HasUnitFile Then Continue For
                 Using k_cn = AccessProvider.Open(k_unit.UnitFilePath, k_context.AccessPassword)
@@ -84,6 +103,10 @@ Friend NotInheritable Class AvcSalReader
                         While k_reader.Read()
                             Dim k_ids As Long = AsLong(k_reader.ValueOrMissing("IDS"))
                             If k_ids = 0 OrElse k_byIds.ContainsKey(k_ids) Then Continue While
+                            k_result.Catalog.Add(New AvcSalCatalogRow() With {
+                                .IdUnitate = k_unit.IdUnitate, .Fel = "ANG", .Id = k_ids, .IdArticol = k_ids,
+                                .Clsf = AvcSql.AsText(k_reader.ValueOrMissing("Clsf")), .Explicatie = AvcSql.AsText(k_reader.ValueOrMissing("Explicatie")),
+                                .Hidden = AsFlag(k_reader.ValueOrMissing("Ascuns"))})
                             If AsFlag(k_reader.ValueOrMissing("Ascuns")) Then
                                 k_result.HiddenRows += 1
                                 Continue While
@@ -121,6 +144,10 @@ Friend NotInheritable Class AvcSalReader
             CheckColumns(k_reader, k_columns, k_result)
             While k_reader.Read()
                 If k_tip = "RETINERE" Then k_result.AllRetentions.Add((k_idUnitate, AsLong(k_reader.ValueOrMissing(k_idColumn))))
+                k_result.Catalog.Add(New AvcSalCatalogRow() With {
+                    .IdUnitate = k_idUnitate, .Fel = If(k_tip = "RETINERE", "VA", If(k_tip = "VIRAMENT", "PC", "PN")),
+                    .Id = AsLong(k_reader.ValueOrMissing(k_idColumn)), .IdArticol = AsLong(k_reader.ValueOrMissing("IDD")),
+                    .Explicatie = AvcSql.AsText(k_reader.ValueOrMissing("Explicatie")), .Hidden = AsFlag(k_reader.ValueOrMissing("Ascuns"))})
                 Dim k_article As AvcSalArticolRow = Nothing
                 If Not k_byIds.TryGetValue(AsLong(k_reader.ValueOrMissing("IDD")), k_article) Then Continue While
                 If AsFlag(k_reader.ValueOrMissing("Ascuns")) Then

@@ -366,7 +366,8 @@ Public Class ApiClient
                                 .IDDF = r.IDDF,
                                 .EIncarcat = r.Incarcat,
                                 .EPreluat = r.Preluat,
-                                .Salarii = r.Salarii,
+                                .IdTip = r.IdTip,
+                                .TipAngajament = If(r.TipAngajament, String.Empty),
                                 .Ascuns = r.Ascuns,
                                 .Surse = If(r.Surse, String.Empty),
                                 .AreIndicatori = r.AreIndicatori,
@@ -984,7 +985,6 @@ Public Class ApiClient
                                 .PartAng = a.part_ang,
                                 .CodFiscal = If(a.cod_fiscal, String.Empty),
                                 .NumePartener = If(a.nume_partener, String.Empty),
-                                .Salarii = a.salarii,
                                 .Incarcat = a.incarcat,
                                 .Preluat = a.preluat,
                                 .Manual = a.manual
@@ -3398,7 +3398,7 @@ Public Class ApiClient
             d.Cual = a.cual
             If Not String.IsNullOrEmpty(a.cod_angajament) Then d.CodAngajament = a.cod_angajament
             d.Comp = If(a.comp, String.Empty)
-            d.Salarii = a.salarii
+            d.IdTip = a.id_tip
             d.DataCreare = CitesteZi(a.data_creare)
             d.Dc = If(a.dc, String.Empty)
             d.Program = If(a.program, String.Empty)
@@ -3507,7 +3507,7 @@ Public Class ApiClient
             .antet = New DdfDraftAntetDto() With {
                 .iddf = d.Iddf, .cual = d.Cual,
                 .cod_angajament = d.CodAngajament, .comp = d.Comp,
-                .salarii = d.Salarii,
+                .id_tip = d.IdTip,
                 .data_creare = ScrieZi(d.DataCreare),
                 .dc = d.Dc, .program = d.Program,
                 .data_def = ScrieZi(d.DataDef),

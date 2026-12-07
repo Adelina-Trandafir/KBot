@@ -15,8 +15,8 @@ Imports KBot.Theming
 ''' and shows ONE view at a time: <see cref="PlanContConturiView"/> (tree + fields of the account) or, after «Afiseaza solduri
 ''' initiale» (a button of the ribbon's view group, slice AV01-06), <see cref="PlanContSolduriView"/> (a grid of opening
 ''' balances; the tree and the fields are hidden then). Slice AV10-01: a MODAL window of the main window (a popup). Its own title
-''' bar carries the «Sursa/Sector» selector and, when several subunits have that source, the subunit selector beside it; both
-''' start on the choices of the main window and change this window only (<see cref="PopupPeriod"/>). The year is the one the
+''' bar carries the subunit selector (slice 0113-07: «Sursa/Sector» is concealed, the subunit stands for it; «Toate» lifts the source);
+''' it starts on the choices of the main window and changes this window only (<see cref="PopupPeriod"/>). The year is the one the
 ''' window opened with. Before the view, the subunit, the source or the window changes, the view in front settles what it has
 ''' pending.
 ''' </summary>
@@ -74,7 +74,7 @@ Public Class PlanContForm
 
     Private ReadOnly Property CaptionSs As String Implements IPopupCaptionContext.CaptionSs
         Get
-            Return String.Empty   ' the source selector is taken from the window's own bar
+            Return String.Empty   ' the subunit selector is taken from the window's own bar (the source is the subunit's)
         End Get
     End Property
 
@@ -147,7 +147,7 @@ Public Class PlanContForm
 
     ' The name the title bar shows for a subunit.
     Private Shared Function SubunitateCaption(k_sub As SubunitateInfo) As String
-        Return k_sub.Denumire & If(k_sub.Activ, String.Empty, " · inactivă")
+        Return PopupPeriod.ChoiceText(k_sub) & If(k_sub.Activ, String.Empty, " · inactivă")
     End Function
 
     ' ── Loading ─────────────────────────────────────────────────────────────────
@@ -184,16 +184,24 @@ Public Class PlanContForm
     ' The subunit on screen follows the source in force: the subunits of that source are the choices of the subunit selector on
     ' the title bar (drawn only when there are two or more), and the one shown is the asked one, the one already on screen (at
     ' the first load: the one of the main window), the default one or the first. None = the source has no subunit (the chart is empty).
+    ' Slice 0113-07: the selector lists «Toate» and EVERY subunit of the sources the window may work on (the source selector is concealed;
+    ' a subunit moves the source to its own); it shows «Toate» while the source filter is lifted. The subunit on screen is still one of the
+    ' source in force (every one on «Toate»).
     Private Sub ApplySource(k_select As Integer?)
-        Dim k_choices As List(Of SubunitateInfo) = _ctx.SubunitatiForSource()
+        Dim k_offered As List(Of SubunitateInfo) = _ctx.Subunitati.Where(Function(k_s) _period.Allows(k_s.SursaSector)).ToList()
+        Dim k_choices As List(Of SubunitateInfo) = _ctx.SubunitatiForSource().Where(Function(k_s) _period.Allows(k_s.SursaSector)).ToList()
         Dim k_keep As Integer? = If(k_select, If(_ctx.Subunitate Is Nothing, _startSubunit, CType(_ctx.Subunitate.IdSubunitate, Integer?)))
         Dim k_pick As SubunitateInfo = k_choices.FirstOrDefault(Function(k_s) k_keep.HasValue AndAlso k_s.IdSubunitate = k_keep.Value)
         If k_pick Is Nothing Then k_pick = k_choices.FirstOrDefault(Function(k_s) k_s.Implicita)
         If k_pick Is Nothing Then k_pick = k_choices.FirstOrDefault()
         _ctx.Subunitate = k_pick   ' before the selector: whoever listens to the bar reads the new subunit
-        capBar.SetSelectorItems(KBotCaptionBar.SelectorSubunit,
-            k_choices.Select(Function(k_s) New KeyValuePair(Of String, String)(KeyOf(k_s), SubunitateCaption(k_s))),
-            If(k_pick Is Nothing, Nothing, KeyOf(k_pick)))
+        Dim k_drawn As Boolean = k_offered.Count >= 2   ' with one subunit there is nothing to choose, and no source to choose either
+        Dim k_items As New List(Of KeyValuePair(Of String, String))()
+        If k_drawn Then k_items.Add(New KeyValuePair(Of String, String)(ApiClient.TreeAllSources, "Toate"))
+        k_items.AddRange(k_offered.Select(Function(k_s) New KeyValuePair(Of String, String)(KeyOf(k_s), SubunitateCaption(k_s))))
+        Dim k_key As String = If(k_pick Is Nothing, Nothing, KeyOf(k_pick))
+        If k_drawn AndAlso _ctx.Session.ToateSursele Then k_key = ApiClient.TreeAllSources
+        capBar.SetSelectorItems(KBotCaptionBar.SelectorSubunit, k_items, k_key)
         RefreshButtons()
     End Sub
 
@@ -255,11 +263,6 @@ Public Class PlanContForm
             _picking = True
             Try
                 Select Case e.Selector
-                    Case KBotCaptionBar.SelectorSector
-                        If String.Equals(e.Key, _period.CurrentKey, StringComparison.Ordinal) Then Return
-                        If Not Await ActiveView.CommitAsync().ConfigureAwait(True) Then Return
-                        If IsDisposed Then Return
-                        _period.Pick(capBar, e.Key)   ' the period event reads the chart again
                     Case KBotCaptionBar.SelectorSubunit
                         Await PickSubunitAsync(e.Key).ConfigureAwait(True)
                 End Select
@@ -275,15 +278,31 @@ Public Class PlanContForm
         End Try
     End Sub
 
-    ' Another subunit of the same source. The caller catches.
+    ' A choice of the subunit selector (slice 0113-07): «Toate» lifts the source filter; a subunit of another source (or any subunit, after «Toate»)
+    ' moves the source to its own; another subunit of the same source only changes the chart. The caller catches.
     Private Async Function PickSubunitAsync(k_key As String) As Task
+        If String.Equals(k_key, ApiClient.TreeAllSources, StringComparison.Ordinal) Then
+            If _period.CurrentKey = ApiClient.TreeAllSources Then Return
+            If Not Await ActiveView.CommitAsync().ConfigureAwait(True) Then Return
+            If IsDisposed Then Return
+            _period.Pick(capBar, k_key)   ' the period event reads the chart again; the subunit on screen stays
+            capBar.SetSelectorKey(KBotCaptionBar.SelectorSubunit, k_key)
+            Return
+        End If
         Dim k_id As Integer
         If Not Integer.TryParse(k_key, NumberStyles.Integer, CultureInfo.InvariantCulture, k_id) Then Return
         Dim k_new As SubunitateInfo = _ctx.Subunitati.FirstOrDefault(Function(k_s) k_s.IdSubunitate = k_id)
-        If k_new Is Nothing OrElse (_ctx.Subunitate IsNot Nothing AndAlso k_new.IdSubunitate = _ctx.Subunitate.IdSubunitate) Then Return
+        If k_new Is Nothing OrElse (_ctx.Subunitate IsNot Nothing AndAlso k_new.IdSubunitate = _ctx.Subunitate.IdSubunitate AndAlso Not _ctx.Session.ToateSursele) Then Return
         If Not Await ActiveView.CommitAsync().ConfigureAwait(True) Then Return
         If IsDisposed Then Return
-        _ctx.Subunitate = k_new
+        _ctx.Subunitate = k_new   ' before the source moves: the period event keeps the subunit on screen when it belongs to the new source
+        Dim k_moves As Boolean = Not String.IsNullOrEmpty(k_new.SursaSector) AndAlso
+            (_ctx.Session.ToateSursele OrElse Not String.Equals(_ctx.Session.SectorSursa, k_new.SursaSector, StringComparison.OrdinalIgnoreCase))
+        If k_moves Then
+            _period.Pick(capBar, k_new.SursaSector)   ' the period event reads the chart again
+            capBar.SetSelectorKey(KBotCaptionBar.SelectorSubunit, k_key)
+            Return
+        End If
         capBar.SetSelectorKey(KBotCaptionBar.SelectorSubunit, k_key)
         RefreshButtons()
         Await ReloadAndBindAsync(Nothing).ConfigureAwait(True)

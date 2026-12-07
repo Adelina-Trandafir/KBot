@@ -7,6 +7,16 @@ Namespace KBot.Forexe
         Public Property WorkflowName As String = String.Empty
         Public Property WflPath As String = String.Empty
         Public Property Parameters As New Dictionary(Of String, String)
+        ' Slice ORG0-01: values that must never be written anywhere (a password). They do NOT go through the .wfl text
+        ' (no {{...}} substitution, so nothing to log or dump): the runner puts them in the executor's memory, where the
+        ' workflow reads them as [[NAME]], and clears them when the run ends. Not part of the request's description.
+        Public Property Secrets As New Dictionary(Of String, String)
+        ' Slice ORG0-02: the executor variables a RunAsync job wants back in JobResult.Data, filled whether the run
+        ' succeeded or not (what was done before a failure is still known). Only these names: a secret never comes out.
+        Public Property ReturnVariables As New List(Of String)
+        ' Slice ORG0-02: called by a RunAsync job after each <Download> with the path of the saved file; what it throws
+        ' stops the run there (the file stays on disk). Called from the executor's thread.
+        Public Property DownloadCheck As Action(Of String)
         ' Slice 0081-07, the dry run: every Click marked commits="true" is skipped and the run
         ' stops right before it (WorkflowExecutor.StopBeforeCommit). Nothing is saved in FOREXE.
         Public Property StopBeforeSave As Boolean

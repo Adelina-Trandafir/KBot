@@ -38,7 +38,7 @@ Contul unui partener stă în trei locuri:
 | C4 | Operațiile contabile citesc tabelul vechi `Parteneri_Coduri` | Trec pe legăturile noi (cod fiscal + indicatorul clasificației); la mai multe potriviri alege operatorul. |
 | C5 | Burse: CNP-ul există deja la un partener | Se folosește acel partener (indiferent de tip), nu se face al doilea; dacă sunt mai mulți în aceeași unitate, alege operatorul. Partenerii dublați veniți din Access nu se unesc (au operații pe ei). |
 
-Nu se schimbă: conturile scrise pe documente rămân text, cum erau la data documentului (`FX_ORD_PART`, `TZ_OPuri`, `TZ_SalariiEdusal`, rândurile de burse).
+Nu se schimbă: conturile scrise pe documente rămân text, cum erau la data documentului (`FX_ORD_PART`, `TZ_OPuri`, `Salarii_Edusal`, rândurile de burse).
 
 ### 3.1 Hotărât: contul de partener nu ține doar de Avacont
 

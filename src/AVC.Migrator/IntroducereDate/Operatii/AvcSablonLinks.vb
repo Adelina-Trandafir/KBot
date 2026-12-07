@@ -11,23 +11,30 @@ Imports MySqlConnector
 Friend NotInheritable Class AvcSablonLinks
 
     Private ReadOnly _access As New Dictionary(Of (IdUnitate As Integer, Ida As Long), AvcSablonRow)()
-    ''' <summary>(unit, <c>IDA</c>) -> <c>TZ_SablonOperatii.IdSablon</c>.</summary>
+    ''' <summary>(unit, <c>IDA</c>) -> <c>Sablon_Operatii.IdSablon</c>.</summary>
     Private ReadOnly _templates As New Dictionary(Of (IdUnitate As Integer, Ida As Long), Integer)()
-    ''' <summary>(<c>IdSablon</c>, <c>DefaNote.ID</c>) -> <c>TZ_SablonOperatiiLinie.IdLinie</c>.</summary>
+    ''' <summary>(<c>IdSablon</c>, <c>DefaNote.ID</c>) -> <c>Sablon_OperatiiLinie.IdLinie</c>.</summary>
     Private ReadOnly _lines As New Dictionary(Of (IdSablon As Integer, IdAccess As Long), Integer)()
+    ''' <summary>Slice ME01-48: (unit, <c>IDA</c>) -> Access line ids of the templates this run will write; set by the verification only, Nothing at the write.</summary>
+    Private _planned As Dictionary(Of (IdUnitate As Integer, Ida As Long), HashSet(Of Long))
+    ''' <summary>Slice ME01-48: stands for the target key of a planned template or line; it exists only in the verification plan and is never written.</summary>
+    Private Const PLANNED_ID As Integer = -1
 
     ''' <summary>
     ''' Reads the target keys. <paramref name="k_needed"/> is False when no Access operation has a template: nothing is read then, so the key
-    ''' columns are not asked for. Server I/O: logs and rethrows.
+    ''' columns are not asked for. <paramref name="k_planned"/> (verification only) lists the templates the same run will write, which have no
+    ''' target key yet; the write passes Nothing and reads only the target. Server I/O: logs and rethrows.
     ''' </summary>
-    Public Shared Function Load(k_cn As MySqlConnection, k_transaction As MySqlTransaction, k_set As AvcSablonSet, k_needed As Boolean) As AvcSablonLinks
+    Public Shared Function Load(k_cn As MySqlConnection, k_transaction As MySqlTransaction, k_set As AvcSablonSet, k_needed As Boolean,
+                                Optional k_planned As Dictionary(Of (IdUnitate As Integer, Ida As Long), HashSet(Of Long)) = Nothing) As AvcSablonLinks
         Try
             Dim k_result As New AvcSablonLinks()
+            k_result._planned = k_planned
             For Each k_row In k_set.Rows
                 k_result._access((k_row.IdUnitate, k_row.Ida)) = k_row
             Next
             If Not k_needed Then Return k_result
-            Using k_cmd As New MySqlCommand("SELECT `IdSablon`, `IdUnitateAccess`, `IdSablonAccess` FROM `TZ_SablonOperatii` " &
+            Using k_cmd As New MySqlCommand("SELECT `IdSablon`, `IdUnitateAccess`, `IdSablonAccess` FROM `Sablon_Operatii` " &
                                             "WHERE `IdUnitateAccess` IS NOT NULL AND `IdSablonAccess` IS NOT NULL", k_cn, k_transaction)
                 Using k_reader = k_cmd.ExecuteReader()
                     While k_reader.Read()
@@ -36,7 +43,7 @@ Friend NotInheritable Class AvcSablonLinks
                     End While
                 End Using
             End Using
-            Using k_cmd As New MySqlCommand("SELECT `IdSablon`, `IdLinieAccess`, `IdLinie` FROM `TZ_SablonOperatiiLinie` WHERE `IdLinieAccess` IS NOT NULL",
+            Using k_cmd As New MySqlCommand("SELECT `IdSablon`, `IdLinieAccess`, `IdLinie` FROM `Sablon_OperatiiLinie` WHERE `IdLinieAccess` IS NOT NULL",
                                             k_cn, k_transaction)
                 Using k_reader = k_cmd.ExecuteReader()
                     While k_reader.Read()
@@ -68,9 +75,14 @@ Friend NotInheritable Class AvcSablonLinks
         End If
         Dim k_what As String = $"{k_plan.Describe(k_row)} – șablonul «{k_template.Explicatie}», operația are {k_accounts}"
         Dim k_idSablon As Integer
+        Dim k_plannedLines As HashSet(Of Long) = Nothing
         If Not _templates.TryGetValue(k_key, k_idSablon) Then
-            k_plan.Untied("șablonul operației nu este în bază cu numărul din Access: operația rămâne fără șablon și fără rând", k_what, k_row.SourceRow)
-            Return
+            ' slice ME01-48: the template step of this same run writes it before this step (verification only)
+            If _planned Is Nothing OrElse Not _planned.TryGetValue(k_key, k_plannedLines) Then
+                k_plan.Untied("șablonul operației nu este în bază cu numărul din Access: operația rămâne fără șablon și fără rând", k_what, k_row.SourceRow)
+                Return
+            End If
+            k_idSablon = PLANNED_ID
         End If
         k_operation.IdSablon = k_idSablon
         If k_debit.Count <> 1 OrElse k_credit.Count <> 1 Then
@@ -88,7 +100,13 @@ Friend NotInheritable Class AvcSablonLinks
             Return
         End If
         Dim k_idLine As Integer
-        If Not _lines.TryGetValue((k_idSablon, k_found(0).IdAccess), k_idLine) Then
+        If k_plannedLines IsNot Nothing Then
+            If Not k_plannedLines.Contains(k_found(0).IdAccess) Then
+                k_plan.Untied("rândul șablonului nu este în bază cu numărul din Access: operația primește șablonul, nu și rândul", k_what, k_row.SourceRow)
+                Return
+            End If
+            k_idLine = PLANNED_ID
+        ElseIf Not _lines.TryGetValue((k_idSablon, k_found(0).IdAccess), k_idLine) Then
             k_plan.Untied("rândul șablonului nu este în bază cu numărul din Access: operația primește șablonul, nu și rândul", k_what, k_row.SourceRow)
             Return
         End If

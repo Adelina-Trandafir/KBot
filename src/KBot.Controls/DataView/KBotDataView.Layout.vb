@@ -136,9 +136,16 @@ Partial Class KBotDataView
         Return _measuredHeaderHeight
     End Function
 
-    ' Cât cere banda: minimul cerut de operator, urcat de coloanele pe mai multe linii, apoi
-    ' plafonat. Plafonul NU coboară sub HeaderHeight — vezi MaxHeaderHeight.
+    ' Slice DGV0-12: the band is the upper row of the group cells (HeaderHeight, only when some visible column has a HeaderGroup)
+    ' plus the row of the column titles measured below. MaxHeaderHeight caps the lower row only: it limits the titles, not the groups.
     Private Function MeasureHeaderBandHeight() As Integer
+        _headerGroupTierHeight = If(AnyHeaderGroup(), _headerHeight, 0)
+        Return _headerGroupTierHeight + MeasureHeaderRowHeight()
+    End Function
+
+    ' Cât cere rândul titlurilor de coloană: minimul cerut de operator, urcat de coloanele pe mai multe linii, apoi
+    ' plafonat. Plafonul NU coboară sub HeaderHeight — vezi MaxHeaderHeight.
+    Private Function MeasureHeaderRowHeight() As Integer
         ' Măsurarea stinsă: banda e exact cât s-a cerut, indiferent câte rânduri ar avea titlurile.
         ' Ce nu încape se taie — asta e chiar înțelesul lui AutoSizeHeaderHeight = False.
         If Not _autoSizeHeaderHeight Then Return _headerHeight
@@ -387,7 +394,11 @@ Partial Class KBotDataView
             ' cade și eticheta: celula ei tocmai s-a mutat de sub cursor.
             If _editing Then CommitEdit()
             CancelCellTooltip()
+            ' Slice DGV0-14: the label of a scroll the operator makes (before the repaint, which draws it).
+            If ReferenceEquals(sender, vScroll) Then NoteVerticalScrollStep()
             Invalidate()
+            ' Slice DGV0-14: repaint now, so the list and the thumb follow the scroll live, not when it ends.
+            PaintScrollNow(TryCast(sender, KBotScrollBar))
         Catch ex As Exception
             GlobalErrorLog.Write("KBotDataView.OnScrollValueChanged", ex)
         End Try
@@ -691,7 +702,13 @@ Partial Class KBotDataView
 
             Dim delta As Integer = notches * linesPerNotch * bar.SmallChange
             Dim maxValue As Integer = Math.Max(0, bar.Maximum - bar.LargeChange + 1)
-            bar.Value = Math.Max(0, Math.Min(bar.Value - delta, maxValue))
+            ' Slice DGV0-14: a vertical wheel step is the operator's scroll (the label shows).
+            _wheelScrolling = Not k_horizontal
+            Try
+                bar.Value = Math.Max(0, Math.Min(bar.Value - delta, maxValue))
+            Finally
+                _wheelScrolling = False
+            End Try
         Catch ex As Exception
             GlobalErrorLog.Write("KBotDataView.OnMouseWheel", ex)
         End Try

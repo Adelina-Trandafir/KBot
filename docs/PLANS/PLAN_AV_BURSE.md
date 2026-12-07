@@ -117,7 +117,7 @@ Rămân ca în Access: salvarea cere evidențiere și plată; o lună se închid
 ### 5.1 Amprenta rândului (D13)
 
 - **Cheia (Adelina, 02.12.2026): CNP + nume copil + IBAN + sumă + explicație.** Se calculează pe server. **Nu** intră numele titularului, `Nr. crt`, foaia sau clasa. Același CNP apare legitim pe mai multe rânduri (un părinte cu mai mulți copii); rândurile se deosebesc prin numele copilului, cont, sumă și explicație.
-- **Textul exact** (migratorul `AvcBurseFingerprint` și serverul îl fac la fel): `CNP|COPIL|IBAN|SUMA|EXPLICATIE`, apoi SHA-256, hex cu litere mici (64 de caractere, `TZ_BurseCopii.AmprentaRand`). CNP și IBAN: fără niciun spațiu, litere mari. COPIL și EXPLICATIE: fără diacritice (descompunere Unicode, fără semnele combinate), litere mari, orice șir de spații devine unul. SUMA: două zecimale, cu punct.
+- **Textul exact** (migratorul `AvcBurseFingerprint` și serverul îl fac la fel): `CNP|COPIL|IBAN|SUMA|EXPLICATIE`, apoi SHA-256, hex cu litere mici (64 de caractere, `Burse_Copii.AmprentaRand`). CNP și IBAN: fără niciun spațiu, litere mari. COPIL și EXPLICATIE: fără diacritice (descompunere Unicode, fără semnele combinate), litere mari, orice șir de spații devine unul. SUMA: două zecimale, cu punct.
 - Înainte de calcul: litere mari, fără diacritice, spații unite, IBAN curățat (§5.4), suma cu două zecimale. Un fișier corectat doar la diacritice dă același rând.
 - Se compară în aceeași subunitate, an și lună.
 - Rânduri identice în același fișier se primesc toate: dacă fișierul are N rânduri cu o amprentă și baza are M, se adaugă N − M (niciodată negativ).
@@ -182,25 +182,37 @@ Rămân ca în Access: salvarea cere evidențiere și plată; o lună se închid
 
 Consecințe: D3 se face prin tabelul de persoane (persoana se caută după CNP, IBAN-ul rândului se adaugă la conturile ei); tabelul `Tip` / `CodFiscal` din `CLAUDE.md` primește rândul «persoană = partener cu `IdOm`» odată cu tabelul.
 
+### 5.6 Salvarea si scoaterea din operatii (Adelina, 03.12.2026)
+
+- Pasii 3, 4 si 5 sunt feliile AV20-09, AV20-10 si AV20-11 (ajutor 0000-205). Operatiile burselor au `Tip` / `Fel` **EB** (evidentiere, document «EV. BURSE») si **PB** (plata, document «OP»).
+- Evidentierea si plata se salveaza **impreuna**. Modul B cauta partenerul titularului dupa CNP (nu il creeaza; fara partener, ordinul ramane fara `IdPartener`, cu numele si CNP-ul scrise pe el); modul C il creeaza (`Tip 3`) dupa «Da».
+- Scoaterea unor burse dintr-o plata micsoreaza si evidentierea cu suma lor; fara burse ramase se sterg plata, ordinele ei si evidentierea (propunere de confirmat).
+- Contul unitatii vine din macheta de conturi / unitate (de legat la OP). **BIC apare numai pe raport**, din `AVACONT_COMUN.BIC`; nu se scrie pe ordin.
+- Codurile de angajament se iau din configurarea partenerului sau se scriu pe randul de plata; **nu se tin minte** pe partener + clasificatie (§1.2.8 nu se porteaza).
+
+### 5.7 Pagina refacuta (Adelina, 03.12.2026; AV20-12, AV20-13)
+
+Schita din §8 este inlocuita: arbore (Toate bursele > luna > banca) cu DGV de beneficiari, clasificatia in combo cu grupuri, liste de sabloane si tabelele documentelor ca la «Facturi si plati», fara bara de stare (avertismentele si erorile prin mesaje, restul in log). Partenerul bancii nu mai are combo: se asociaza din meniul de la hover pe banca («Partener asociat»); modurile A / B il cer.
+
 ## 6. Date (propunere; se compară cu datele reale înainte de DDL)
 
 Cele cinci tabele Access, fără coloane sau chei unice în plus, cu `Id*Access`, `CreatedAt` / `UpdatedAt`, `utf8mb3_general_ci`, chei străine `RESTRICT`:
 
 | K-BOT | Access | Conținut |
 |---|---|---|
-| `TZ_BurseLuni` | `BURSE_LUNI` | subunitate, an, lună, total |
-| `TZ_BurseBanci` | `BURSE_BANCI` | denumire, BIC, partener, convenție, NrOPME, data, total |
-| `TZ_BurseCopii` | `BURSE_COPII` | lună, bancă, partener, NrCrt, copil, titular, IBAN, CNP, sumă, explicație, amprentă (`AmprentaRand`, index simplu) |
-| `TZ_BurseOper` | `BURSE_Oper` | copil ↔ operație, `E` / `P` |
-| `TZ_BurseOpuri` | `BURSE_Opuri` | copil ↔ OP |
+| `Burse_Luni` | `BURSE_LUNI` | subunitate, an, lună, total |
+| `Burse_Banci` | `BURSE_BANCI` | denumire, BIC, partener, convenție, NrOPME, data, total |
+| `Burse_Copii` | `BURSE_COPII` | lună, bancă, partener, NrCrt, copil, titular, IBAN, CNP, sumă, explicație, amprentă (`AmprentaRand`, index simplu) |
+| `Burse_Oper` | `BURSE_Oper` | copil ↔ operație, `E` / `P` |
+| `Burse_Opuri` | `BURSE_Opuri` | copil ↔ OP |
 
-Un copil fără rând în `TZ_BurseOper` = neoperat (înlocuiește `tmpBurse`).
+Un copil fără rând în `Burse_Oper` = neoperat (înlocuiește `tmpBurse`).
 
 ## 7. Server
 
 - `PYTHON/routes/avacont/introducere_date/burse/burse.py`: rute (context, luni și bănci, beneficiari, import, salvare, eliminare).
 - Tot ce scrie note: `NoteC_burse.py` lângă celelalte `NoteC*` (sub 500 de rânduri), peste `rezolva_nota`, `operatie_din_sablon`, `numar_op_urmator`, `creeaza_op`, `aloca_pe_operatii` și regulile din `NoteC_reguli`. O singură tranzacție.
-- Șabloanele: `TZ_SablonOperatii` fel `E` / `P` ale subunității, după `Cheie`. Codurile și contul: `Parteneri_Coduri`.
+- Șabloanele: `Sablon_Operatii` fel `E` / `P` ale subunității, după `Cheie`. Codurile și contul: `Parteneri_Coduri`.
 - Ștergerea comună de operații și de plată învață legăturile burselor.
 
 ## 8. Client
@@ -264,5 +276,5 @@ Un copil fără rând în `TZ_BurseOper` = neoperat (înlocuiește `tmpBurse`).
 ## 10. De verificat / de primit
 
 - Primit (02.12.2026): `Surse/RawExport/baza2026_BURSE.accdb` (1646 de copii, 8 bănci, 10 luni) și `demo_excel_burse.xlsx`. **Sunt date diferite, fără legătură între ele**; Excelul este doar un demo de structură (IBAN și CNP goale), așa că forma reală a IBAN-ului și a CNP-ului se vede în Access. De comparat cu baza: coloana `IDBU` din `BURSE_COPII` (completată peste tot, nefolosită în plan), `BURSE_BANCI.IdLuna` (gol).
-- Contul unității (`ContUnitate`) și BIC-ul pe OP: întrebare deschisă încă din `AV02-02`.
+- Contul unității (`ContUnitate`): vine din macheta de conturi / unitate (Adelina, 03.12.2026), încă nelegat la OP. BIC-ul apare **numai pe raport**, din `AVACONT_COMUN.BIC`.
 - Schema din `MariaDB_Schema/` la momentul DDL-ului.

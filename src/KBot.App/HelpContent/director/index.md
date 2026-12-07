@@ -34,9 +34,9 @@ documentul ajunge la tine. **Semnătura ta e ultima**: după ea documentul e **�
 Documentele în orice altă stare sunt încă la contabil.
 
 ## Fereastra, pe scurt
-<!-- slice: DIR1-01, 0000-141 -->
+<!-- slice: DIR1-01, 0000-141, 0114-31 -->
 
-- **Sus** — panglica, cu cinci butoane: «Lista angajamentelor», «Documente de semnat»,
+- **Sus** — panglica, cu cinci butoane: «Lista angajamentelor», «Documente de semnat» (doar când ai documente de semnat),
   «Configurare K-BOT», «Istoric versiuni» și «Închide». Vezi
   [Documente de semnat](topic:director.lista).
 - **Stânga** — lista angajamentelor. Alegi unul și văd documentele lui. Vezi

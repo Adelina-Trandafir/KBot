@@ -103,6 +103,9 @@ Public NotInheritable Class AppSettings
     ''' <summary>Slice AV02-05: the info panel of «Modificare operatii» is shown when the page opens (the Access setting MNC_C6).</summary>
     Public Property ModificareOperatiiInfo As Boolean = False
 
+    ''' <summary>Slice AV20-12: the classification (its code, e.g. «65.03.xx.01») the page «Burse» was last operated on; offered again when the page opens. Empty = none.</summary>
+    Public Property BurseClasificatie As String = String.Empty
+
     ' ── Multi-thread downloads (slice 0100) ──────────────────────────────
 
     ''' <summary>Fewest FOREXE tabs a multi-thread download can use.</summary>
@@ -203,13 +206,6 @@ Public NotInheritable Class AppSettings
     ''' off by default, so an operator sees only the everyday pages.
     ''' </summary>
     Public Property AdvancedOptions As Boolean = False
-
-    ''' <summary>
-    ''' Help screenshot mode (slice 0000-02): the «Capturi pentru ajutor» window is reachable from
-    ''' the menu and the help window. Shown in the settings only with <see cref="AdvancedOptions"/>,
-    ''' but once saved it is honoured whether or not that stays on. Not described in the help itself.
-    ''' </summary>
-    Public Property HelpCaptureMode As Boolean = False
 
     ''' <summary>
     ''' Slice 000T-13: the short tutorial of the start (the ribbon tabs, the token, the list of angajamente, the
@@ -749,7 +745,6 @@ Public NotInheritable Class AppSettings
             .UpdateAllReceptiiByDefault = UpdateAllReceptiiByDefault,
             .AccessRegistryPath = AccessRegistryPath,
             .AdvancedOptions = AdvancedOptions,
-            .HelpCaptureMode = HelpCaptureMode,
             .HelpTextPercent = HelpTextPercent,
             .ShowStartTutorial = ShowStartTutorial,
             .ShowAdobeAdvice = ShowAdobeAdvice,
@@ -829,7 +824,6 @@ Public NotInheritable Class AppSettings
         If dto.UpdateAllReceptiiByDefault.HasValue Then s.UpdateAllReceptiiByDefault = dto.UpdateAllReceptiiByDefault.Value
         If Not String.IsNullOrWhiteSpace(dto.AccessRegistryPath) Then s.AccessRegistryPath = dto.AccessRegistryPath.Trim()
         If dto.AdvancedOptions.HasValue Then s.AdvancedOptions = dto.AdvancedOptions.Value
-        If dto.HelpCaptureMode.HasValue Then s.HelpCaptureMode = dto.HelpCaptureMode.Value
         ' A size that is not one of the choices (hand-edited file) keeps the default.
         If dto.HelpTextPercent.HasValue AndAlso HelpTextPercentChoices.Contains(dto.HelpTextPercent.Value) Then
             s.HelpTextPercent = dto.HelpTextPercent.Value
@@ -930,7 +924,6 @@ Friend NotInheritable Class AppSettingsDto
     Public Property UpdateAllReceptiiByDefault As Boolean?
     Public Property AccessRegistryPath As String
     Public Property AdvancedOptions As Boolean?
-    Public Property HelpCaptureMode As Boolean?
     Public Property HelpTextPercent As Integer?
     Public Property ShowStartTutorial As Boolean?
     Public Property ShowAdobeAdvice As Boolean?

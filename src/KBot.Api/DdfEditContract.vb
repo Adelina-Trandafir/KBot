@@ -35,7 +35,7 @@ Public NotInheritable Class DdfDraftAntetDto
     Public Property cual As Integer
     Public Property cod_angajament As String
     Public Property comp As String
-    Public Property salarii As Boolean
+    Public Property id_tip As Integer?
     Public Property data_creare As String
     Public Property dc As String
     Public Property program As String

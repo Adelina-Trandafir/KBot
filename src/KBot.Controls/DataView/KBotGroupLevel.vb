@@ -487,6 +487,27 @@ Public NotInheritable Class KBotGroupLevel
     End Property
     Private _collapsedByDefault As Boolean = False
 
+    ''' <summary>
+    ''' Slice 0097-15. A group with FEWER data rows than this does not fold: its band keeps the look of the others (same cells, same slot where the triangle
+    ''' stands, which is left empty), but a click does nothing and its rows stay hidden (the band says it all, as for a group that starts folded). 0 (default) = every group folds.
+    ''' Only counts on a level that folds (<see cref="EffectiveCollapsible"/>).
+    ''' </summary>
+    <Category("K-BOT: Grupare")>
+    <Description("Grupurile cu mai putine randuri decat valoarea asta nu se pot desface (banda lor arata la fel, dar fara triunghi).")>
+    <DefaultValue(0)>
+    Public Property MinRowsToCollapse As Integer
+        Get
+            Return _minRowsToCollapse
+        End Get
+        Set(value As Integer)
+            If value < 0 Then Throw New ArgumentOutOfRangeException(NameOf(value), "MinRowsToCollapse nu poate fi negativ.")
+            If _minRowsToCollapse = value Then Return
+            _minRowsToCollapse = value
+            Notifica(structural:=True)
+        End Set
+    End Property
+    Private _minRowsToCollapse As Integer = 0
+
     ' ══════════════════════════════════════════════════════════════════════════
     ' ASPECT — gol / Nothing = din temă
     ' ══════════════════════════════════════════════════════════════════════════

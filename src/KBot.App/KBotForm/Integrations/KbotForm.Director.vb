@@ -1,4 +1,6 @@
 Option Strict On
+Imports System.Linq
+Imports KBot.Api
 Imports KBot.Common
 Imports KBot.Domain
 
@@ -45,6 +47,23 @@ Partial Public Class KbotForm
                              "Documente de semnat", MessageBoxButtons.OK, MessageBoxIcon.Error)
         End Try
     End Sub
+
+    ''' <summary>
+    ''' Slice 0114-31: how many documents wait for the signature of this login in the open unit (the server lists every unit the user
+    ''' has a role in, so only the open one is counted, as the list itself does). Decides whether the ribbon shows «Documente de semnat».
+    ''' </summary>
+    Friend Async Function CountToSignAsync() As Task(Of Integer)
+        Try
+            Dim k_api As IDdfSendApi = TryCast(_apiClient, IDdfSendApi)
+            If k_api Is Nothing Then Throw New InvalidOperationException("The API client does not implement IDdfSendApi.")
+            Dim k_list As DdfDeSemnatLista = Await WithReauth(Of DdfDeSemnatLista)(
+                Function() DirectorForm.CitesteListaAsync(k_api, _session)).ConfigureAwait(True)
+            Return k_list.Revizii.Where(Function(k_rev) String.Equals(k_rev.DbName, _session.DbName, StringComparison.OrdinalIgnoreCase)).Count()
+        Catch ex As Exception
+            GlobalErrorLog.Write("KbotForm.CountToSignAsync", ex)
+            Throw
+        End Try
+    End Function
 
     ''' <summary>
     ''' The tray application asked for the list of documents to sign, maybe with one document picked (<c>TrayRequest</c>).

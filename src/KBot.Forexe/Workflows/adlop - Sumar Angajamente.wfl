@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Workflow name="FOREXEBUG - Sumar angajamente" startUrl="current" expectedUrl="https://forexe.mfinante.gov.ro/CABWeb/home">
+  <!-- V.1 (slice 0097-14)
+    1. Din bara laterala: «Afisare informatii complete angajamente active» (link javascript; id-ul lui se schimba la fiecare
+       incarcare, deci se gaseste dupa text; textul se potriveste pe fragmente fara diacritice, ca sa nu depinda de ele).
+    2. Pe pagina deschisa: «Export XLS» (button name='download') -> fisierul .xlsx se salveaza in {{CALE_DESCARCARE}} cu numele
+       {{NUME_FISIER}}. Aplicatia il citeste direct de acolo; nu trece prin server si nu se scrie nimic in variabila.
+    3. Inapoi pe pagina de start.
+    Variabile (date de aplicatie): CALE_DESCARCARE = folderul, NUME_FISIER = numele fisierului. -->
+  <!-- OBLIGATORIU LA INCEPUT !-->
+  <IfExists selector="#select2-drop-mask" timeout="1">
+      <Click selector="#select2-drop-mask" force="true" waitNavigation="true" timeOut="5" LogValue="Resetare interfață (închid ferestre)" />
+  </IfExists>
+  <Click selector="#statlogo" waitNavigation="true" timeout="10"/>
+  <!-- PANA AICI -->
+
+  <Click selector="a:has-text('informa'):has-text('complete'):has-text('angajamente active')"
+         waitNavigation="true" timeout="10"
+         LogValue="Apas pe «Afișare informații complete angajamente active»"/>
+  <WaitFor selector="button[name='download']:has-text('Export XLS')" timeout="10"
+           LogValue="Aștept butonul «Export XLS»"/>
+
+  <Log message="Descarc fișierul «Export XLS»..." level="action"/>
+  <Download selector="button[name='download']:has-text('Export XLS')"
+            saveFolder="{{CALE_DESCARCARE}}"
+            fileName="{{NUME_FISIER}}"
+            timeout="60"
+            LogValue="Export XLS - informații complete angajamente active"/>
+
+  <!-- Inapoi pe pagina de start, ca urmatorul flux sa o gaseasca ca de obicei. -->
+  <Click selector="#statlogo" waitNavigation="true" timeout="10"/>
+
+  <Log message="Finalizat. Fișierul Excel este salvat pe disc." level="success"/>
+</Workflow>

@@ -85,6 +85,8 @@ Public Class KeReceptiiView
     Private ReadOnly _tipuri As String() = {"Avans", "Partial", "Final"}
     Private ReadOnly _byLabel As New Dictionary(Of String, Integer)(StringComparer.OrdinalIgnoreCase)
     Private ReadOnly _labelOf As New Dictionary(Of Integer, String)()
+    ' Slice CC00-01: the classification cell is edited in the tree of the "Clasificatii" window; the cell keeps the label text (see ClsfCellValue).
+    Private _clsfSettings As ClasificatiiComboSettings
     Private ReadOnly _states As New Dictionary(Of Integer, EFacturaKeStare)()
     Private ReadOnly _invoices As New Dictionary(Of Integer, EFacturaPrimita)()
 
@@ -197,6 +199,9 @@ Public Class KeReceptiiView
         InitializeComponent()
         BindEditor()
         _gate = ReauthGate.Direct
+        _clsfSettings = New ClasificatiiComboSettings() With {
+            .NoneText = NeAleasa, .NoneAsPlaceholder = False, .KeepItemOrder = True, .Names = ClasificatiiNamesCache.Names, .CellValue = AddressOf ClsfCellValue, .ItemOfCell = AddressOf ClsfItemOfCell, .Items = New List(Of ClasificatiiComboItem)()}
+        gridLinii.Column(ColLClsf).ClasificatiiSettings = _clsfSettings
     End Sub
 
     ''' <summary>Once, before use: the server, the gate and the year chosen in K-BOT (0 = all years).</summary>

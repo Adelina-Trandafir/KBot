@@ -77,6 +77,16 @@ Public Class SumarView
         ShowEmpty("Selectați un angajament din arbore.")
     End Sub
 
+    ''' <summary>
+    ''' Slice 0097-15: the list of the active angajamente (the «Sumar Angajamente» overview) that this view shows while NO angajament is selected.
+    ''' The shell hands it what it works with (<see cref="SumarAngajamenteView.Bind"/>).
+    ''' </summary>
+    Friend ReadOnly Property Overview As SumarAngajamenteView
+        Get
+            Return listaActive
+        End Get
+    End Property
+
     Public ReadOnly Property ViewKey As String Implements IAngajamentView.ViewKey
         Get
             Return "sumar"
@@ -124,10 +134,13 @@ Public Class SumarView
                 ClearHeader()
                 grid.ClearRows()
                 ShowEmpty("Selectați un angajament din arbore.")
+                ' Slice 0097-15: with nothing selected the view shows the list of the active angajamente, not an empty sentence.
+                ShowOverview()
                 Return
             End If
 
             _requestedCod = cod
+            HideOverview()
 
             ' Slice 0084-02: the partners are associated with the angajament's DDF, so an
             ' angajament that has none has nothing to associate with and the ribbon button is dimmed.
@@ -151,6 +164,41 @@ Public Class SumarView
         Catch ex As Exception
             GlobalErrorLog.Write("SumarView.SetContext", ex)
             Throw
+        End Try
+    End Sub
+
+    ' Slice 0097-15: the overview takes the place of the header and of the grid while no angajament is selected.
+    Private Sub ShowOverview()
+        Dim k_changed As Boolean = Not listaActive.Visible
+        pnlHeader.Visible = False
+        lblEmpty.Visible = False
+        grid.Visible = False
+        listaActive.Visible = True
+        LoadOverviewIfNeeded()
+        ' The ribbon follows (the manual download instead of «Asociaza parteneri»).
+        If k_changed Then RaiseEvent PartnersAvailabilityChanged(Me, EventArgs.Empty)
+    End Sub
+
+    Private Sub HideOverview()
+        Dim k_changed As Boolean = listaActive.Visible
+        listaActive.Visible = False
+        pnlHeader.Visible = True
+        If k_changed Then RaiseEvent PartnersAvailabilityChanged(Me, EventArgs.Empty)
+    End Sub
+
+    ''' <summary>Slice 0097-15: the list of the active angajamente is what the view shows now (no angajament selected).</summary>
+    Friend ReadOnly Property OverviewShown As Boolean
+        Get
+            Return listaActive.Visible
+        End Get
+    End Property
+
+    ' UI boundary (async Sub): the overview shows its own failures; a surprise is logged.
+    Private Async Sub LoadOverviewIfNeeded()
+        Try
+            Await listaActive.EnsureLoadedAsync().ConfigureAwait(True)
+        Catch ex As Exception
+            GlobalErrorLog.Write("SumarView.LoadOverviewIfNeeded", ex)
         End Try
     End Sub
 

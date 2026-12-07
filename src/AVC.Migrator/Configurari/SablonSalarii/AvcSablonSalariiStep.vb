@@ -6,7 +6,7 @@ Imports MySqlConnector
 
 ''' <summary>
 ''' Stage 1, step 6 (slice AV01-15): the Access salary template (<c>DefaSalarii</c> articles with their <c>DefaSalariiVA</c> retentions, <c>DefaSalariiPC</c> viraments and
-''' <c>DefaSalariiPN</c> cash payments) becomes <c>TZ_SablonSalarii</c> + <c>TZ_SablonSalariiLinie</c> (named SablonSalarii by the operator).
+''' <c>DefaSalariiPN</c> cash payments) becomes <c>Sablon_Salarii</c> + <c>Sablon_SalariiLinie</c> (named SablonSalarii by the operator).
 ''' </summary>
 ''' <remarks>
 ''' <para>
@@ -14,8 +14,9 @@ Imports MySqlConnector
 ''' symbol, which must be in <c>DefaCont</c>); a partner code is a fixed partner (it must exist in <c>Parteneri</c>), empty is none (NULL). A salary template has no
 ''' «partner of the operation»: a mark <c>XXX</c> on a line that would be brought stops the migration (slice AV03-11).
 ''' Nothing Access holds is changed on the way (slice ME01-39): an article is LEFT OUT whole and named in the verification when the target would refuse it (no virament,
-''' an account or partner that is missing ...) or when writing it would mean changing it: a retention whose debit is not the credit of its article, a virament paying a
-''' retention that is hidden or under another article, two «CM» lines of the same kind. A virament whose retention is gone from Access altogether (slice ME01-46)
+''' an account or partner that is missing ...) or when writing it would mean changing it: a virament paying a
+''' retention that is hidden or under another article, two «CM» lines of the same kind. A retention whose debit is not the credit of its article is brought exactly as
+''' Access holds it (slice ME10-01, operator: what comes from Access stays). A virament whose retention is gone from Access altogether (slice ME01-46)
 ''' is brought with no retention (<c>NULL</c> parent) and named as a warning. Article 10.03.06 is the one
 ''' special case (see <see cref="AvcSal100306"/>). Rows hidden in Access (<c>Ascuns</c>) are not migrated.
 ''' </para>
@@ -105,7 +106,7 @@ Partial Friend NotInheritable Class AvcSablonSalariiStep
 
     Public Overrides ReadOnly Property TargetTables As IReadOnlyList(Of String)
         Get
-            Return {"TZ_SablonSalarii", "TZ_SablonSalariiLinie"}
+            Return {"Sablon_Salarii", "Sablon_SalariiLinie"}
         End Get
     End Property
 
@@ -147,64 +148,65 @@ Partial Friend NotInheritable Class AvcSablonSalariiStep
                                            "Fișierul Access nu are tabelele șablonului de salarii la unitățile: " & String.Join(", ", _set.UnitsWithoutTable.Select(Function(k_uid) k_context.UnitLabel(k_uid))) & "."))
             End If
             If _set.MissingColumns.Count > 0 Then
-                k_findings.Add(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Blocant, "TZ_SablonSalarii", String.Empty,
+                k_findings.Add(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Blocant, "Sablon_Salarii", String.Empty,
                                            "Tabelele șablonului de salarii din Access nu au coloanele: " & String.Join(", ", _set.MissingColumns) & "."))
                 Return k_findings
             End If
 
             Dim k_db = k_context.TargetDatabase
-            For Each k_table In {"TZ_SablonSalarii", "TZ_SablonSalariiLinie", "TZ_Subunitati", "Parteneri"}
+            For Each k_table In {"Sablon_Salarii", "Sablon_SalariiLinie", "TZ_Subunitati", "Parteneri"}
                 If Not AvcSql.TableExists(k_cn, k_db, k_table) Then
                     k_findings.Add(New Finding(Finding.TABEL_LIPSA, FindingClass.Blocant, k_table, String.Empty,
-                                               $"Tabelul «{k_table}» nu există în «{k_db}». Pentru TZ_SablonSalarii* rulați sql/AVACONT/Configurari/SablonSalarii/AV01_15_sablon_salarii.sql " &
+                                               $"Tabelul «{k_table}» nu există în «{k_db}». Pentru Sablon_Salarii* rulați sql/AVACONT/Configurari/SablonSalarii/AV01_15_sablon_salarii.sql " &
                                                "pe AVACONT_SURSA și sincronizați schema; «Parteneri» vine din KBot.Migrator."))
                 End If
             Next
             If k_findings.Any(Function(f) f.IsBlocking) Then Return k_findings
-            If AvcSql.MissingColumns(k_cn, k_db, "TZ_SablonSalarii", {"IDS"}).Count > 0 OrElse
-               AvcSql.MissingColumns(k_cn, k_db, "TZ_SablonSalariiLinie", {"IDL", "IDS", "IDLVA"}).Count > 0 Then
-                k_findings.Add(New Finding(Finding.COLOANA_OBLIGATORIE, FindingClass.Blocant, "TZ_SablonSalarii", "IDS",
+            If AvcSql.MissingColumns(k_cn, k_db, "Sablon_Salarii", {"IDS"}).Count > 0 OrElse
+               AvcSql.MissingColumns(k_cn, k_db, "Sablon_SalariiLinie", {"IDL", "IDS", "IDLVA"}).Count > 0 Then
+                k_findings.Add(New Finding(Finding.COLOANA_OBLIGATORIE, FindingClass.Blocant, "Sablon_Salarii", "IDS",
                                            AvcSchemaKeys.SalaryScriptNeeded($"Șabloanele de salarii din «{k_db}» au coloanele vechi.")))
                 Return k_findings
             End If
-            If AvcSql.MissingColumns(k_cn, k_db, "TZ_SablonSalarii", HeaderKeyColumns).Count > 0 OrElse
-               AvcSql.MissingColumns(k_cn, k_db, "TZ_SablonSalariiLinie", LineKeyColumns).Count > 0 Then
-                k_findings.Add(New Finding(Finding.COLOANA_OBLIGATORIE, FindingClass.Blocant, "TZ_SablonSalarii", "IdArticolAccess",
+            If AvcSql.MissingColumns(k_cn, k_db, "Sablon_Salarii", HeaderKeyColumns).Count > 0 OrElse
+               AvcSql.MissingColumns(k_cn, k_db, "Sablon_SalariiLinie", LineKeyColumns).Count > 0 Then
+                k_findings.Add(New Finding(Finding.COLOANA_OBLIGATORIE, FindingClass.Blocant, "Sablon_Salarii", "IdArticolAccess",
                                            AvcSchemaKeys.ScriptNeeded($"Șabloanele de salarii din «{k_db}» nu au cheile din Access.")))
                 Return k_findings
             End If
             If _set.Rows.Count = 0 Then
-                k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Informativ, "TZ_SablonSalarii", String.Empty, "«DefaSalarii» nu are niciun articol; nu se scrie nimic."))
+                k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Informativ, "Sablon_Salarii", String.Empty, "«DefaSalarii» nu are niciun articol; nu se scrie nimic."))
                 Return k_findings
             End If
             Dim k_noSub As List(Of Integer) = _set.Rows.Select(Function(k_r) k_r.IdUnitate).Distinct().
                 Where(Function(k_u) Not k_context.PlannedSubunits.ContainsKey(k_u) AndAlso Not AvcSubunitStore.UnitMap(k_cn, Nothing).ContainsKey(k_u)).ToList()
             If k_noSub.Count > 0 Then
-                k_findings.Add(New Finding(AvcKinds.SUBUNITATE_LIPSA, FindingClass.Blocant, "TZ_SablonSalarii", "IdSubunitate",
+                k_findings.Add(New Finding(AvcKinds.SUBUNITATE_LIPSA, FindingClass.Blocant, "Sablon_Salarii", "IdSubunitate",
                                            $"Articolele unităților {String.Join(", ", k_noSub.Select(Function(k_uid) k_context.UnitLabel(k_uid)))} merg la subunitatea lor, iar ele nu au încă subunitate. " &
                                            "Bifați pasul «Subunități» (le creează în aceeași migrare) și verificați din nou."))
                 Return k_findings
             End If
 
             If _set.SpecialPayroll.Count > 0 Then
-                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Blocant, "TZ_SablonSalarii", String.Empty, AvcSal100306.PayrollBlock, _set.SpecialPayroll.Count).
+                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Blocant, "Sablon_Salarii", String.Empty, AvcSal100306.PayrollBlock, _set.SpecialPayroll.Count).
                     WithDetail(String.Join(vbLf, _set.SpecialPayroll.Select(Function(k_s) $"unitatea {k_context.UnitLabel(k_s.IdUnitate)}, {k_s.Text}"))),
                     _set.SpecialPayroll.SelectMany(Function(k_s) k_s.Sources)))
             End If
 
             _ensure = Nothing
             Dim k_resolved As List(Of Resolved) = Resolve(k_context, k_cn, Nothing)
-            _ensure.AddFindings(k_findings, k_context, "TZ_SablonSalarii", AddressOf WrittenOwner)
+            DescribeRows(k_context, k_resolved)   ' slice ME10-01: the pay-roll step prints why a template row is missing
+            _ensure.AddFindings(k_findings, k_context, "Sablon_Salarii", AddressOf WrittenOwner)
             Dim k_marked As List(Of Resolved) = k_resolved.Where(Function(k_r) k_r.OperationMarks.Count > 0).ToList()
             If k_marked.Count > 0 Then
-                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Blocant, "TZ_SablonSalarii", "IdPartDebit",
+                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Blocant, "Sablon_Salarii", "IdPartDebit",
                                            OperationMarkBlock, k_marked.Sum(Function(k_r) k_r.OperationMarks.Count)).
                     WithDetail(String.Join(vbLf, k_marked.Select(Function(k_r) $"unitatea {k_context.UnitLabel(k_r.Row.IdUnitate)}, «{k_r.Row.Clsf}» {k_r.Row.Explicatie}: {String.Join(", ", k_r.OperationMarks)}"))),
                     k_marked.SelectMany(Function(k_r) k_r.OperationMarkSources)))
             End If
             Dim k_partial As List(Of Resolved) = k_resolved.Where(Function(k_r) k_r.NotBrought.Count > 0).ToList()
             If k_partial.Count > 0 Then
-                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Atentie, "TZ_SablonSalarii", "Explicatie",
+                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Atentie, "Sablon_Salarii", "Explicatie",
                                            "articolul 10.03.06: se aduce doar partea normală (liniile cu debitul = creditul articolului); liniile de mai jos NU se aduc",
                                            k_partial.Sum(Function(k_r) k_r.NotBrought.Count)).
                     WithDetail(String.Join(vbLf, k_partial.Select(Function(k_r) $"unitatea {k_context.UnitLabel(k_r.Row.IdUnitate)}, «{k_r.Row.Explicatie}»: {String.Join(", ", k_r.NotBrought)}"))),
@@ -212,7 +214,7 @@ Partial Friend NotInheritable Class AvcSablonSalariiStep
             End If
             Dim k_orphaned As List(Of Resolved) = k_resolved.Where(Function(k_r) k_r.Orphans.Count > 0).ToList()
             If k_orphaned.Count > 0 Then
-                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Atentie, "TZ_SablonSalariiLinie", "IdParinte",
+                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Atentie, "Sablon_SalariiLinie", "IdParinte",
                                            "linii de virament care arată spre o reținere ștearsă din Access; se aduc FĂRĂ reținere (legătura se poate face în K-BOT)",
                                            k_orphaned.Sum(Function(k_r) k_r.Orphans.Count)).
                     WithDetail(String.Join(vbLf, k_orphaned.Select(Function(k_r) $"unitatea {k_context.UnitLabel(k_r.Row.IdUnitate)}, «{k_r.Row.Clsf}» {k_r.Row.Explicatie}: {String.Join("; ", k_r.Orphans)}"))),
@@ -221,24 +223,24 @@ Partial Friend NotInheritable Class AvcSablonSalariiStep
             Dim k_clean As List(Of Resolved) = k_resolved.Where(Function(k_r) k_r.Problems.Count = 0).ToList()
             Dim k_left As List(Of Resolved) = k_resolved.Where(Function(k_r) k_r.Problems.Count > 0).ToList()
             If k_left.Count > 0 Then
-                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Atentie, "TZ_SablonSalarii", "Explicatie",
+                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Atentie, "Sablon_Salarii", "Explicatie",
                                            "articole lăsate pe dinafară (se scriu doar cele fără probleme); fiecare rând spune de ce", k_left.Count).
                     WithDetail(String.Join(vbLf, k_left.Select(Function(k_r) $"unitatea {k_context.UnitLabel(k_r.Row.IdUnitate)}, «{k_r.Row.Clsf}» {k_r.Row.Explicatie}: {String.Join("; ", k_r.Problems)}"))),
                     k_left.SelectMany(Function(k_r) {k_r.Row.SourceRow}.Concat(k_r.Row.Linii.Select(Function(k_l) k_l.SourceRow)))))
             End If
             If _set.HiddenRows > 0 Then
-                k_findings.Add(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Informativ, "TZ_SablonSalarii", String.Empty,
+                k_findings.Add(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Informativ, "Sablon_Salarii", String.Empty,
                                            "rânduri ascunse în Access (ștergerea de acolo); nu se migrează", _set.HiddenRows))
             End If
             RegisterPlanned(k_context, k_cn, k_clean)
             RowsToWrite = k_clean.Count
-            k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Informativ, "TZ_SablonSalarii", String.Empty,
-                                       $"{k_clean.Count} articole, {k_clean.Sum(Function(k_r) k_r.Linii.Count)} linii ▸ «TZ_SablonSalarii» / «TZ_SablonSalariiLinie» (din {_set.Rows.Count} articole Access).", k_clean.Count))
-            Using k_cmd As New MySqlCommand("SELECT COUNT(*) FROM `TZ_SablonSalarii`", k_cn)
+            k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Informativ, "Sablon_Salarii", String.Empty,
+                                       $"{k_clean.Count} articole, {k_clean.Sum(Function(k_r) k_r.Linii.Count)} linii ▸ «Sablon_Salarii» / «Sablon_SalariiLinie» (din {_set.Rows.Count} articole Access).", k_clean.Count))
+            Using k_cmd As New MySqlCommand("SELECT COUNT(*) FROM `Sablon_Salarii`", k_cn)
                 Dim k_existing As Long = Convert.ToInt64(k_cmd.ExecuteScalar(), CultureInfo.InvariantCulture)
                 If k_existing > 0 Then
-                    k_findings.Add(New Finding(Finding.RANDURI_EXISTENTE, FindingClass.Atentie, "TZ_SablonSalarii", "Explicatie",
-                                               $"«TZ_SablonSalarii» are deja {k_existing} articole. Un articol existent rămâne neschimbat (ce ați editat în fereastră nu se suprascrie); " &
+                    k_findings.Add(New Finding(Finding.RANDURI_EXISTENTE, FindingClass.Atentie, "Sablon_Salarii", "Explicatie",
+                                               $"«Sablon_Salarii» are deja {k_existing} articole. Un articol existent rămâne neschimbat (ce ați editat în fereastră nu se suprascrie); " &
                                                "se adaugă doar cele care lipsesc. Un articol se recunoaște numai după numerele din Access: unul venit dintr-o migrare veche, fără ele, " &
                                                "intră a doua oară.", CInt(Math.Min(k_existing, Integer.MaxValue))))
                 End If
@@ -348,9 +350,6 @@ Partial Friend NotInheritable Class AvcSablonSalariiStep
             k_resolved.ContCredit = BaseAccount(k_line.ContC, k_accounts, "liniei " & k_where & " (credit)", k_item)
             ResolvePartner(k_row.IdUnitate, k_line.PartD, "liniei " & k_where & " (debit)", k_line.SourceRow, k_partners, k_partnerCmd, k_item, k_resolved.IdPartDebit)
             ResolvePartner(k_row.IdUnitate, k_line.PartC, "liniei " & k_where & " (credit)", k_line.SourceRow, k_partners, k_partnerCmd, k_item, k_resolved.IdPartCredit)
-            If k_line.Tip = "RETINERE" AndAlso Not AvcSal100306.SameSide(k_line.ContD, k_line.PartD, k_row.ContC, k_row.PartC) Then
-                k_item.Problems.Add($"{k_where}: debitul din Access («{k_line.ContD}» partener «{k_line.PartD}») nu este creditul articolului («{k_row.ContC}» partener «{k_row.PartC}»)")
-            End If
             If k_line.Tip = "VIRAMENT" AndAlso k_line.IdParinteAccess > 0 AndAlso
                Not k_brought.Any(Function(k_l) k_l.Tip = "RETINERE" AndAlso k_l.IdAccess = k_line.IdParinteAccess) Then
                 If _set.AllRetentions.Contains((k_row.IdUnitate, k_line.IdParinteAccess)) Then
@@ -455,8 +454,8 @@ Partial Friend NotInheritable Class AvcSablonSalariiStep
             If _set Is Nothing Then Throw New InvalidOperationException("«DefaSalarii» nu a fost citit din Access.")
             If _set.SpecialPayroll.Count > 0 Then Throw New InvalidOperationException(AvcSal100306.PayrollBlock)
             If _set.Rows.Count = 0 Then
-                k_progress.Report("«TZ_SablonSalarii»: «DefaSalarii» nu are articole, nimic de scris.")
-                Return New List(Of AvcWritten) From {New AvcWritten("TZ_SablonSalarii", 0), New AvcWritten("TZ_SablonSalariiLinie", 0)}
+                k_progress.Report("«Sablon_Salarii»: «DefaSalarii» nu are articole, nimic de scris.")
+                Return New List(Of AvcWritten) From {New AvcWritten("Sablon_Salarii", 0), New AvcWritten("Sablon_SalariiLinie", 0)}
             End If
             k_context.SalaryTemplate.Clear()   ' slice AV03-10: the pay-roll step reads what is written here from the target
             ' The subunits step wrote its subunits inside this transaction: they are found now.
@@ -473,12 +472,12 @@ Partial Friend NotInheritable Class AvcSablonSalariiStep
             Dim k_toWrite As List(Of Resolved) = k_resolved.Where(Function(k_r) k_r.Problems.Count = 0).
                 OrderBy(Function(k_r) k_r.IdSubunitate.Value).ThenBy(Function(k_r) k_r.Clasificatie, StringComparer.Ordinal).ToList()
             For Each k_item In k_resolved.Where(Function(k_r) k_r.Problems.Count > 0)
-                k_progress.Report($"«TZ_SablonSalarii»: NU se scrie «{k_item.Row.Clsf}» {k_item.Row.Explicatie} (unitatea {k_context.UnitLabel(k_item.Row.IdUnitate)}): {String.Join("; ", k_item.Problems)}")
+                k_progress.Report($"«Sablon_Salarii»: NU se scrie «{k_item.Row.Clsf}» {k_item.Row.Explicatie} (unitatea {k_context.UnitLabel(k_item.Row.IdUnitate)}): {String.Join("; ", k_item.Problems)}")
             Next
             For Each k_item In k_toWrite.Where(Function(k_r) k_r.NotBrought.Count > 0)
-                k_progress.Report($"«TZ_SablonSalarii»: din «{k_item.Row.Clsf}» NU se aduc liniile {String.Join(", ", k_item.NotBrought)} (unitatea {k_context.UnitLabel(k_item.Row.IdUnitate)}).")
+                k_progress.Report($"«Sablon_Salarii»: din «{k_item.Row.Clsf}» NU se aduc liniile {String.Join(", ", k_item.NotBrought)} (unitatea {k_context.UnitLabel(k_item.Row.IdUnitate)}).")
             Next
-            k_dump.WriteComment("TZ_SablonSalarii", "Fostele «DefaSalarii» + VA / PC / PN: articol pe subunitatea unității, conturi de bază, viramentul păstrează legătura cu reținerea.")
+            k_dump.WriteComment("Sablon_Salarii", "Fostele «DefaSalarii» + VA / PC / PN: articol pe subunitatea unității, conturi de bază, viramentul păstrează legătura cu reținerea.")
 
             ' Written in groups; an article the target holds with the same Access keys stays as it is (slice AV04-01).
             Return _ensure.AppendWritten(WriteByAccessKeys(k_context, k_cn, k_transaction, k_dump, k_progress, k_cancel, k_toWrite))

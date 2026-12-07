@@ -136,7 +136,7 @@ Partial Public Class KeReceptiiView
         _labelOf.Clear()
         pgExistente.gridReceptii.ClearRows()
         pgAsociate.gridReceptii.ClearRows()
-        gridLinii.Column(ColLClsf).ComboItems = New List(Of Object) From {NeAleasa}
+        _clsfSettings.Items = New List(Of ClasificatiiComboItem)()
         RecomputeDefaults()
         FillAlocari()
         UpdateTitles()

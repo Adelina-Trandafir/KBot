@@ -51,7 +51,7 @@ sau e in sabloane; schimbarea `Cod` blocata daca are operatii (propunere, lipses
 
 **TZ_Sablon** (antet) - `IdSablon` PK, `Explicatie`, `Fel` char(1) (E/P/A), `IdJurnal` FK, `Compartiment` varchar(50) NULL,
 `FelOP` varchar(50) NULL, `Cheie` varchar(30) NULL (cheia clasificatiei `65.01.XX.XX.57.02.02`, doar cand sablonul e legat de o
-clasificatie), `Tip` char(1) (**M / A, decis 27.10.2026**: `M` = operatie cu clasificatie si partener pe O singura parte, fix sau variabil; `A` = alte operatii, pot lipsi si partenerul si clasificatia; in Access `C` si `M` -> `M`), `Activ`. **Numele tabelelor: `TZ_SablonOperatii` / `TZ_SablonOperatiiLinie`** (in loc de `TZ_Sablon*`), iar cele de salarii `TZ_SablonSalarii*`.
+clasificatie), `Tip` char(1) (**M / A, decis 27.10.2026**: `M` = operatie cu clasificatie si partener pe O singura parte, fix sau variabil; `A` = alte operatii, pot lipsi si partenerul si clasificatia; in Access `C` si `M` -> `M`), `Activ`. **Numele tabelelor: `Sablon_Operatii` / `Sablon_OperatiiLinie`** (in loc de `TZ_Sablon*`), iar cele de salarii `Sablon_Salarii*`.
 **TZ_SablonLinie** - `IdLinie` PK, `IdSablon` FK, `Forma` varchar(5) (subcapitol), `Explicatie`, `ContDebit`, `ContCredit`
 (int(11), FK `AVACONT_COMUN.DefaCont.Simbol`: DOAR contul de baza, decis), `PartDebitMod`/`PartCreditMod` enum(`NIMIC`,`OPERATIE`,`FIX`),
 `IdPartDebit`/`IdPartCredit` FK `Parteneri` NULL (obligatoriu cand mod = `FIX`), `Ordonantare`, `PA`, `Chelt` tinyint, `Simpla`
@@ -60,9 +60,9 @@ sector/sursa ale subunitatii + clasificatia operatiei (regula `MakeCont`, fisa O
 (cont cu clasificatie functionala / economica); sector si sursa se presupun ale TUTUROR conturilor (lipsesc bifele din Access) - DE CONFIRMAT.
 Fara `IdClsf` concret pe linie (se rezolva la folosire), fara `XXX`.
 
-**TZ_SablonSalarii** (articol) - `IdArticol` PK, `IdSubunitate` FK (capitol din subunitate), `Clasificatie` varchar(12)
+**Sablon_Salarii** (articol) - `IdArticol` PK, `IdSubunitate` FK (capitol din subunitate), `Clasificatie` varchar(12)
 (`10.01.01`), `Explicatie`, `ContDebit`, `ContCredit`, `PartDebitMod/IdPartDebit`, `PartCreditMod/IdPartCredit`, `Activ`.
-**TZ_SablonSalariiLinie** - `IdLinie` PK, `IdArticol` FK, `Tip` enum(`RETINERE`,`VIRAMENT`,`NUMERAR`), `IdParinte` FK (la linia
+**Sablon_SalariiLinie** - `IdLinie` PK, `IdArticol` FK, `Tip` enum(`RETINERE`,`VIRAMENT`,`NUMERAR`), `IdParinte` FK (la linia
 RETINERE, pentru VIRAMENT), `Explicatie`, conturi de baza + parteneri ca mai sus, `EsteCM` tinyint (concediu medical, cont 423), `Activ`.
 **Regula (decisa):** un articol NU se salveaza fara cel putin o linie `VIRAMENT`; validare in serviciul de pe server, cu mesaj clar
 (nu se sterge nimic la inchidere). Randurile `NUMERAR` raman in model; generarea lor automata (lantul ridicare numerar -> casa
@@ -95,14 +95,14 @@ Se aduc la modelul clasificatiilor normale doar partile care lipsesc:
 
 `DefaClase` (CSV), `DefaCont` -> COMUN; `PlanCont` -> `TZ_PlanCont` (subunitatea implicita); `PlanCont.SID/SIC` + `ParteneriSI` ->
 `TZ_Solduri_Conturi` + `TZ_Solduri_Parteneri` (An 2026); `Jurnale` -> `TZ_Jurnale`; `DefaNoteA/DefaNote` -> `TZ_Sablon*` (contul complet din Access se TAIE la contul
-de baza; liniile cu `XXX` devin mod `OPERATIE`); `DefaSalarii*` -> `TZ_SablonSalarii*`; `Parteneri` fara cod fiscal -> `Parteneri` (analitice).
+de baza; liniile cu `XXX` devin mod `OPERATIE`); `DefaSalarii*` -> `Sablon_Salarii*`; `Parteneri` fara cod fiscal -> `Parteneri` (analitice).
 Extinderea `src\KBot.Migrator\Transfer\TableMaps.vb`. Numaratori de control (randuri sursa vs tinta) la fiecare tabel.
 Atentie: 54 din 92 de linii de sablon au `XXX`, deci mod `OPERATIE` va fi cel mai frecvent.
 
 ## 7. Ordinea codului etapei 1 (dupa confirmare)
 
 1. Subunitati + `DefaClase`/`DefaCont` + `TZ_PlanCont` (fereastra Conturi). 2. `TZ_Jurnale`. 3. Clasificatii Venituri (buget + rectificari).
-4. `TZ_Sablon*` (OCI). 5. `TZ_SablonSalarii*` (OCS). 6. Pagina Setari «Avacont». Fiecare: DDL in `sql/`, ruta Flask, `KBot.Api` + `KBot.Domain`,
+4. `TZ_Sablon*` (OCI). 5. `Sablon_Salarii*` (OCS). 6. Pagina Setari «Avacont». Fiecare: DDL in `sql/`, ruta Flask, `KBot.Api` + `KBot.Domain`,
 view in `KBot.App\Views\`, buton in ribbon (tab Configurari), ajutor `0000-NN`, migrare.
 
 ## 8. Ce NU stiu inca (DE VERIFICAT / DE CONFIRMAT)

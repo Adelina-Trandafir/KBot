@@ -29,11 +29,18 @@ goto: setari:aplicatie
 Comutatoarele de zi cu zi (între ele: fereastra principală mărită la pornire și turul de la pornire) și opțiunile listei de angajamente: sortarea și ce coloane se văd.
 
 ## FOREXE
-<!-- slice: 0072, 0091, 0097, 0097-02 -->
+<!-- slice: 0072, 0091, 0097, 0097-02, 0114-32 -->
 target: SetariForm.navViews
 part: item:forexe
 goto: setari:forexe
-Starea robotului, certificatul memorat (și dacă se uită la schimbarea unității), mini-meniul K-BOT din pagina FOREXE, testul de viteză și timpii de așteptare. Dacă recepțiile vin des tăiate din FOREXE, mărește aici timpii.
+Pagina are cinci file: Starea (starea robotului, certificatul memorat și dacă se uită la schimbarea unității), Browser (mini-meniul K-BOT din pagina FOREXE), Internet (testul de viteză și timpii de așteptare), Avansat și Foldere. Dacă recepțiile vin des tăiate din FOREXE, mărește aici timpii.
+
+## Unitate
+<!-- slice: 0114-31, 0114-32 -->
+target: SetariForm.navViews
+part: item:unitate
+goto: setari:unitate
+Datele unității ca emitent de facturi, cu conturile ei bancare dedesubt, și fila «Semnare DDF». **«Preia de la ANAF»** și **«Salvează»** sunt în ribbon, în dreapta, cât timp pagina e pe ecran.
 
 ## Descărcări multiple
 <!-- slice: 0100-02 -->
@@ -50,11 +57,11 @@ goto: setari:extrase
 Ce coloane se văd în grilele de extrase și în ce ordine, separat pentru vedere și pentru fereastra «Extrase de cont». «Revino la implicit» le readuce la forma inițială.
 
 ## Autentificare
-<!-- slice: 0063, 0072, 0097 -->
-target: SetariForm.navViews
+<!-- slice: 0063, 0072, 0097, 0114-32 -->
+target: SetariInfoView.navPagini
 part: item:autentificare
-goto: setari:autentificare
-Ce ține minte fereastra de conectare (utilizatorul, unitatea; «Uită datele memorate» le șterge), ce face K-BOT când expiră sesiunea (îți arată fereastra de conectare sau se reconectează singur, cel mult o dată la intervalul ales) și adresa serverului K-BOT.
+goto: setari:info
+Fila «Autentificare» a paginii Informații: ce ține minte fereastra de conectare (utilizatorul, unitatea; «Uită datele memorate» le șterge), ce face K-BOT când expiră sesiunea (îți arată fereastra de conectare sau se reconectează singur, cel mult o dată la intervalul ales) și adresa serverului K-BOT.
 
 ## Jurnal
 <!-- slice: 0031-04, 0072-01, 0089 -->

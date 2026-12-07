@@ -45,11 +45,11 @@ target: SetariAplicatieView.cboVerbose
 Cât scrie consola robotului: fiecare pas sau doar mesajele importante. Jurnalul primește oricum tot.
 
 ## Pagina FOREXE
-<!-- slice: 0073-01 -->
-target: SetariForm.navViews
-part: item:pagina
-goto: setari:pagina
-Aici sunt regulile de stil ale paginii FOREXE: ce se ascunde, cât de lată e pagina. Nimic nu se aplică până la «Salvează și aplică».
+<!-- slice: 0073-01, 0114-32 -->
+target: SetariForexeView.navPagini
+part: item:browser
+goto: setari:forexe
+În fila «Browser» a paginii FOREXE, sub opțiunile browserului, sunt regulile de stil ale paginii FOREXE: ce se ascunde, cât de lată e pagina. Se văd doar cu opțiunile avansate pornite. Nimic nu se aplică până la «Salvează și aplică».
 
 ## Temă
 <!-- slice: 0036, 0072-01 -->

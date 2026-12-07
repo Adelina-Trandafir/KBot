@@ -1,7 +1,7 @@
 Option Strict On
 Imports System.Collections.Generic
 
-''' <summary>The kinds of line under a salary-template article (the wire values of <c>TZ_SablonSalariiLinie.Tip</c>).</summary>
+''' <summary>The kinds of line under a salary-template article (the wire values of <c>Sablon_SalariiLinie.Tip</c>).</summary>
 Public NotInheritable Class SablonSalariiTipuri
     Private Sub New()
     End Sub
@@ -14,7 +14,7 @@ Public NotInheritable Class SablonSalariiTipuri
     Public Const Numerar As String = "NUMERAR"
 End Class
 
-''' <summary>One line under an article (slice AV01-15, <c>TZ_SablonSalariiLinie</c>): base accounts and the fixed partner of each side, if any.</summary>
+''' <summary>One line under an article (slice AV01-15, <c>Sablon_SalariiLinie</c>): base accounts and the fixed partner of each side, if any.</summary>
 Public NotInheritable Class SablonSalariiLinieInfo
     ''' <summary>0 = a line not saved yet.</summary>
     Public Property IDL As Integer
@@ -35,7 +35,7 @@ Public NotInheritable Class SablonSalariiLinieInfo
     Public Property EsteCM As Boolean
 End Class
 
-''' <summary>One article of the salary template (slice AV01-15, <c>TZ_SablonSalarii</c>): a classification of the pay roll with its commitment operation and its lines.</summary>
+''' <summary>One article of the salary template (slice AV01-15, <c>Sablon_Salarii</c>): a classification of the pay roll with its commitment operation and its lines.</summary>
 Public NotInheritable Class SablonSalariiArticolInfo
     ''' <summary>0 = an article not saved yet.</summary>
     Public Property IDS As Integer

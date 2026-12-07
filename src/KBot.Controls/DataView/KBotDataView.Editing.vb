@@ -296,17 +296,33 @@ Partial Class KBotDataView
                     editCombo.DropDownWidth = col.ComboDropDownWidth
                     editCombo.RequireExplicitSelection = col.ComboRequireExplicitSelection
                     editCombo.FindInItemOrder = col.ComboFindInItemOrder
+                    ' Slice CC00-01: a classification column gives the one combo the tree behaviour for this cell; any other column takes it away again.
+                    Dim k_tree As ClasificatiiComboSettings = col.ClasificatiiSettings
+                    editCombo.TreeSettings = k_tree
+                    editCombo.CaptionSelector = If(k_tree Is Nothing, Nothing, CType(AddressOf k_tree.FaceOf, Func(Of Object, String)))
+                    editCombo.LimitToList = (k_tree IsNot Nothing)
                     editCombo.BeginUpdate()
                     Try
                         editCombo.Items.Clear()
-                        If k_itemsArgs.Items IsNot Nothing Then editCombo.Items.AddRange(k_itemsArgs.Items)
+                        If k_tree IsNot Nothing Then
+                            Dim k_offered As IEnumerable = If(k_itemsArgs.Items IsNot Nothing AndAlso k_itemsArgs.Items.Count > 0,
+                                                              CType(k_itemsArgs.Items, IEnumerable), CType(k_tree.Items, IEnumerable))
+                            If k_offered IsNot Nothing Then editCombo.Items.AddRange(k_tree.Prepare(k_offered))
+                        ElseIf k_itemsArgs.Items IsNot Nothing Then
+                            editCombo.Items.AddRange(k_itemsArgs.Items)
+                        End If
                     Finally
                         editCombo.EndUpdate()
                     End Try
                     editCombo.Text = FormatValue(value, col)
                     If value IsNot Nothing Then
-                        Dim idx As Integer = editCombo.Items.IndexOf(value)
-                        If idx >= 0 Then editCombo.SelectedIndex = idx
+                        ' Slice CC00-01: a classification column may tell which classification the cell's value stands for.
+                        Dim k_known As ClasificatiiComboItem = k_tree?.ItemOfCell?.Invoke(value)
+                        Dim idx As Integer = editCombo.Items.IndexOf(If(k_known, value))
+                        If idx >= 0 Then
+                            editCombo.SelectedIndex = idx
+                            If k_known IsNot Nothing Then editCombo.Text = k_tree.FaceOf(k_known)
+                        End If
                     End If
                     PlaceEditor()
                     editCombo.Visible = True
@@ -462,6 +478,10 @@ Partial Class KBotDataView
         Try
             editText.Visible = False
             editCombo.Visible = False
+            ' Slice CC00-01: the one combo goes back to being a plain one.
+            editCombo.TreeSettings = Nothing
+            editCombo.CaptionSelector = Nothing
+            editCombo.LimitToList = False
         Finally
             _suppressEditorEvents = False
         End Try
@@ -474,8 +494,17 @@ Partial Class KBotDataView
     ' The current value in the active editor.
     Private Function CurrentEditorValue(col As KBotDataColumn) As Object
         If col.ColumnType = KBotColumnType.Text Then Return editText.Text
-        If editCombo.SelectedIndex >= 0 Then Return editCombo.SelectedItem
+        If editCombo.SelectedIndex >= 0 Then Return EditorPickedValue(col)
         Return editCombo.Text
+    End Function
+
+    ' Slice CC00-01: the picked row, as the cell holds it. A classification column whose cells hold something else (a text, the host's object) maps it.
+    Private Function EditorPickedValue(col As KBotDataColumn) As Object
+        Dim k_picked As Object = editCombo.SelectedItem
+        Dim k_map As Func(Of ClasificatiiComboItem, Object) = col.ClasificatiiSettings?.CellValue
+        Dim k_item As ClasificatiiComboItem = TryCast(k_picked, ClasificatiiComboItem)
+        If k_map Is Nothing OrElse k_item Is Nothing Then Return k_picked
+        Return k_map(k_item)
     End Function
 
     ' True when the editor still shows exactly what BeginEdit put in it for this value.
@@ -484,7 +513,11 @@ Partial Class KBotDataView
         If col.ColumnType = KBotColumnType.Text Then
             Return String.Equals(editText.Text, shown, StringComparison.Ordinal)
         End If
-        If editCombo.SelectedIndex >= 0 Then Return Object.Equals(editCombo.SelectedItem, currentValue)
+        If editCombo.SelectedIndex >= 0 Then
+            Dim k_of As Func(Of Object, ClasificatiiComboItem) = col.ClasificatiiSettings?.ItemOfCell
+            If k_of IsNot Nothing Then Return Object.Equals(editCombo.SelectedItem, k_of(currentValue))
+            Return Object.Equals(EditorPickedValue(col), currentValue)
+        End If
         Return String.Equals(editCombo.Text, shown, StringComparison.Ordinal)
     End Function
 

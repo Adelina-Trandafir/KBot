@@ -3,13 +3,12 @@ Option Strict On
 ''' <summary>
 ''' The contract of one tab of the column menu (<see cref="KBotFilterPopup"/>): a UserControl the
 ''' popup creates lazily at first activation and hosts one at a time, exactly as <c>KbotForm</c>
-''' and <c>SetariForm</c> host their views. Three implementations, one per tab:
-''' <see cref="KBotFilterPopupSortView"/>, <see cref="KBotFilterPopupFilterView"/> and
-''' <see cref="KBotFilterPopupGroupView"/>.
+''' and <c>SetariForm</c> host their views. Two implementations, one per tab:
+''' <see cref="KBotFilterPopupFilterView"/> and <see cref="KBotFilterPopupGroupView"/>.
 ''' </summary>
 Friend Interface IKBotFilterMenuView
 
-    ''' <summary>The nav key ("sortare", "filtrare", "grupare").</summary>
+    ''' <summary>The nav key ("filtrare", "grupare").</summary>
     ReadOnly Property ViewKey As String
 
     ''' <summary>

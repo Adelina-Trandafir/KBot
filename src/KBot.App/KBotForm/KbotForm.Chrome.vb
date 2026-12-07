@@ -86,12 +86,24 @@ Partial Public Class KbotForm
         End Try
     End Sub
 
-    ''' <summary>Opens the settings window (modeless, one instance): the header menu row «Configurare K-BOT».</summary>
+    ''' <summary>Opens the settings window (a popup window of the main window): the header menu row «Configurare K-BOT».</summary>
     Private Sub ShowSettings()
+        DeschideSetari(Nothing)
+    End Sub
+
+    ''' <summary>
+    ''' Slice 0114-32: opens the settings window as a modal window of the main window (like «Operatii contabile»), on <paramref name="k_pageKey"/>
+    ''' (Nothing = «Informatii»); returns (the code below resumes) when it closed. Not kept in the history: it is answered and gone.
+    ''' UI boundary: logs and shows.
+    ''' </summary>
+    Friend Async Sub DeschideSetari(k_pageKey As String)
         Try
-            SetariForm.ShowFor(Me, _setariFactory, MachetaRef.Create(MachetaSetari))
+            Using k_form As SetariForm = _setariFactory()
+                If Not String.IsNullOrEmpty(k_pageKey) Then k_form.ShowPage(k_pageKey)
+                Await ShowModalAsync(k_form, MachetaRef.Create(MachetaSetari)).ConfigureAwait(True)
+            End Using
         Catch ex As Exception
-            GlobalErrorLog.Write("MainForm.ShowSettings", ex)
+            GlobalErrorLog.Write("MainForm.DeschideSetari", ex)
             KBotMessage.Show(Me, "Fereastra de setări nu a putut fi deschisă. Detalii în jurnalul de erori.",
                              "Configurare K-BOT", MessageBoxButtons.OK, MessageBoxIcon.Error)
         End Try

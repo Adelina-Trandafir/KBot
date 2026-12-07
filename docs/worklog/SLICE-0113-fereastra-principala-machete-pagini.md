@@ -248,3 +248,90 @@ Undo: `_undo/0113-06/undo.ps1` (needed before `_undo/AV10-02/undo.ps1` can run).
 - **Help to update:** `contabil/fereastra.md`, «Pagini și ferestre»: the paragraph on the five windows still says they
   reach past the main window «și mărite la fel», and «Fereastra mărită» does not say the side panel may be covered
   (waits for its 0000 sub-slice from the operator).
+
+---
+
+## Slice 0113-07 — the title bar keeps only the subunit selector
+
+*(operator, 06.12.2026; slice given by the operator)*
+
+### What changed and why
+- **Request:** on the application's title bar keep ONLY the subunit selector; every subunit belongs to a source/sector, so
+  the source can be taken from it. The «Sursă/Sector» control stays (the rest depends on it), but is not drawn.
+  Decisions: year and unit stay; the subunit list gets a «Toate» choice that lifts the source filter.
+- **Control** (`KBotCaptionBar.Selectors.vb`): new `SetSelectorConcealed(selector, concealed)`. A concealed selector is never
+  drawn or picked, but keeps its choices and key, so `GetSelectorKey/SetSelectorKey/GetSelectorItems` work as before.
+  Borrowed choices the operator may PICK (the window's own selector, when a popup is maximised) are still drawn: the window
+  works on them and has no bar of its own then. Shown-only borrowed choices (year / source of a window's context) are hidden.
+  New help part `subunit` (`KBotCaptionBar.HelpParts.vb`).
+- **Application bar** (`KbotForm.vb`, Load): `SelectorSector` is concealed. It stays the state holder: `SsAles()`, the session
+  period (`SetPeriod`, `ToateSursele`), the tree request, `LastSS` all read it as before.
+- **Subunit selector** (`KbotForm.Subunit.vb`): lists «Toate» (key `*`, the same key the source selector used) and every subunit
+  that has a source in the year in force (`SubunitsOfYear`); drawn with two or more subunits. It shows «Toate» while the source
+  filter is lifted (`Session.ToateSursele`). The subunit in force (`CurrentSubunitId`) is kept among the ones of the source in
+  force, as before.
+- **Picking** (`OnSubunitPickedAsync` in `KbotForm.Subunit.vb`, `ApplySourceKey` in `KbotForm.Periods.vb`):
+  - a subunit: it becomes the one in force, the source moves to ITS source (session period event first, so the pages follow),
+    then `SubunitPicked` is raised, then the tree is read again when the source changed (not while a group is active: a group
+    spans every source);
+  - «Toate»: the source filter is lifted and the tree is read again; the subunit in force stays the last concrete one and
+    `SubunitPicked` is NOT raised.
+- **Tree** (`KbotForm.Tree.vb`, `TreeOptions.vb`, `Grupe.vb`): the three `SetSelectorShown(SelectorSector, SectorSeVede())`
+  calls and `SectorSeVede` are gone (the selector is concealed for good). A change of sort still puts the source on «Toate»
+  (`PuneSursaPeToate`); the subunit selector shows it through the session's period event.
+- **Maximised popup** (`AvacontMain.Maximized.vb`): the shown-only subunit now lists every subunit of the year
+  (`KbotForm.SubunitChoices`, replaces `SubunitChoicesOf(ss)`).
+- **Help** (tag `0113-07`): `contabil/autentificare.md`, `contabil/fereastra.md` (table, sort, groups, «Anul și subunitatea»,
+  maximised list), `contabil/forexe/lista.md`, `contabil/panou-lateral.md`, tutorial `schimba-unitatea-anul` (new step
+  «Subunitatea», part `subunit`; `Check-Help.ps1` and `TutorialPicker.vb` know the part).
+
+### Files touched
+`src/KBot.Controls/CaptionBar/KBotCaptionBar.Selectors.vb`, `KBotCaptionBar.HelpParts.vb`, `KBotCaptionBar.md`;
+`src/KBot.App/KBotForm/KbotForm.vb`, `KbotForm.Subunit.vb`, `KbotForm.Periods.vb`, `Navigation/KbotForm.Tree.vb`,
+`Navigation/KbotForm.TreeOptions.vb`, `Navigation/KbotForm.Grupe.vb`; `src/KBot.App/Avacont/AvacontMain.Maximized.vb`;
+`src/KBot.App/Tutorial/TutorialPicker.vb`; `tools/HelpCheck/Check-Help.ps1`; the help files above.
+Undo: `_undo/0113-07/undo.ps1` (copies in `_undo/0113-07/before/`).
+
+### Test results
+`dotnet build src/KBot.App/KBot.App.vbproj` into a temp folder (the app was running and locks `bin`): 0 warnings, 0 errors.
+`Check-Help.ps1`: no message about `subunit` or the touched topics (the 399 older messages are not from this slice).
+No tests written or run (project rule). **Nothing seen on screen.**
+
+### Unverified / deferred
+- **Not run on screen:** the pick of a subunit (source change + tree + pages), «Toate», year change, sort change, group active,
+  unit change, a maximised popup (its own source selector must still show and open).
+- **Accounting on «Toate»:** the selector says «Toate» while the accounting windows keep working on the last subunit picked
+  (as when the source selector said «Toate» and the subunit selector a subunit). Confirm this is wanted.
+- **A source with no subunit** can no longer be chosen (the list holds subunits only). A unit with ONE subunit draws no selector,
+  so its source stays the last one remembered / the first.
+- **Still showing a source as text (left as they were):** the window title of «Șabloane» («· 02A» / «· toate sursele»), the side panel
+  line «Baza și perioada» (`AvacontMain.Sidebar.vb`), `SetariInfoView.vb`, the message «Nicio subunitate nu are sursa/sectorul …» in
+  Plan de conturi. Say if they should show the subunit too.
+- **Help left:** captures of the title bar of the main window and of the three windows to redo; its 0000 sub-slice is the operator's.
+
+### 0113-07, second part — the popup windows show subunits too (operator, 06.12.2026)
+- **Request:** «macheta operatii trebuie sa arate si ea tot subunitatile - nu sursele. si vezi pe unde mai e nevoie».
+- **Operatii contabile** (`OperatiiSabloaneForm.vb`): the bar lists the active subunits whose source the window offers (no «Toate»); the source
+  selector is concealed. It opens on the subunit of the main window (the source rule is unchanged: main source, else 02A). Picking a subunit puts its
+  source in force and reads the pages again, as the source pick did.
+- **Clasificatii** and **Plan de conturi** (`PopupPeriod.vb`, `ClasificatiiForm.vb`, `PlanContForm.vb`, `KbotForm.Nomenclatoare.vb`): the bar lists «Toate» and the
+  subunits of the offered sources; the source selector is concealed. `PopupPeriod` conceals it, lists the subunits (`ShowOn`) and moves the source with a
+  subunit pick (`PickSubunit`); Plan de conturi keeps its own list (`ApplySource`) and its own pick (`PickSubunitAsync`: «Toate» lifts the source, a subunit of
+  another source moves it, the same source only reloads the chart).
+- **Not touched:** «Sabloane» has no selector of its own (it follows the session); «Parteneri», «NotaManuala» only show context.
+- Build: `KBot.App` 0 warnings, 0 errors (temp folder). Nothing run or seen on screen.
+- Help (tag `0113-07`): `contabil/nomenclatoare/{clasificatii,operatii,plan-conturi}.md`.
+- Undo: `_undo/0113-07/undo.ps1` now covers these files too.
+
+### 0113-07, third part — «Șabloane»: subunit selector and subunit roots on «Toate» (operator, 06.12.2026)
+- **Request:** put «Subunitate» on the bar of «Șabloane operații» and make it behave, maximised, as «Sursă» did; on «Operații cu clasificație» and «Operații diverse», with «Toate» selected, show the subunit as the ROOT of the tree with its templates under it, as «Salarii» does.
+- **Window** (`SabloaneForm.vb`, `KbotForm.Sabloane.vb`): it now has a private session through `PopupPeriod` (the application's is never written), the source selector concealed and the subunit selector («Toate» + subunits of the offered sources) on its own bar. A pick settles the page in front, gives the new subunit to the two operation pages (`SetSubunit`), moves the source (`PopupPeriod.PickSubunit`) and lays the pages out again (`RebuildFromMemory`). Maximised, the application's bar borrows this selector and picks go to the window, as for the other windows.
+- **Operation pages** (`SablonOperatiiView.vb`, `.Ribbon.vb`): with `Session.ToateSursele` and subunits offered (`ToateMode`) every subunit is a root (`S|id`, caption «capitol · name (source)»). Type A: its templates under it, «+» on the root adds one to that subunit. Type M: under it the classification tree of ITS source with ITS templates (`BuildTreeMUnder`; keys prefixed with the subunit so they stay unique). The subunit of the node being worked on becomes the one in force (`UseSubunit` / `UseRootOf` from a click, a template shown, «+», «Adauga»), so the accounts, classifications and the subunit of a new template keep reading `_idSubunitate` / `_subunitSs`. Not on «Toate»: as before, one subunit, no root.
+- «Salarii» was not changed (it already shows chapters per subunit on «Toate»).
+- Help (`0113-07`): `contabil/nomenclatoare/sabloane.md`. Build `KBot.App`: 0 warnings, 0 errors (temp folder). Nothing run or seen on screen.
+- **Unverified:** a pick on each page; «Toate» with several subunits on type M (size of the tree: every subunit carries its whole classification tree); «Adauga» on type A with a template selected; saving a template made under a root; the title of the window still names the source.
+
+### 0113-07, fourth part — every subunit selector writes the source too (operator, 07.12.2026)
+- **Request:** the subunit list must also show, visually, the sector+source of each subunit, so the users do not forget it.
+- One formatter, `PopupPeriod.ChoiceText`: «02A · name» (the name alone when the subunit has no source). The source stands first so a box cut with «…» still shows it. Used by the application's bar (`KbotForm.Subunit.vb`, also what a maximised window borrows), the popup windows through `PopupPeriod.ShowOn`, `PlanContForm.vb` and `OperatiiSabloaneForm.vb`. «Toate» unchanged. Subunit lists inside reports were not touched.
+- Help (`0113-07`): `contabil/fereastra.md`. Build `KBot.App`: 0 warnings, 0 errors (temp folder). Not seen on screen.

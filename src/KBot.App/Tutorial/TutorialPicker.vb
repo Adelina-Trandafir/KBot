@@ -195,7 +195,7 @@ Friend NotInheritable Class TutorialPicker
     ' Most specific first, so «header.search» wins over «header». Mirrors $PartsByType in Check-Help.ps1.
     Private Shared ReadOnly TreeParts As String() = {"header.search", "header.right", "footer.left", "footer.right", "footer.collapse", "columns", "header", "footer"}
     Private Shared ReadOnly GridParts As String() = {"header.filter", "footer.left", "footer.right", "footer.collapse", "header", "footer"}
-    Private Shared ReadOnly CaptionParts As String() = {"icon", "title", "unit", "year", "ss", "options", "theme", "help", "minimize", "maximize", "close"}
+    Private Shared ReadOnly CaptionParts As String() = {"icon", "title", "unit", "year", "ss", "subunit", "options", "theme", "help", "minimize", "maximize", "close"}
 
     Private Shared Function PartAt(k_control As Control, k_screenPoint As Point) As String
         Dim local As Point = k_control.PointToClient(k_screenPoint)

@@ -83,6 +83,7 @@ Partial Class SalariiDocumentForm
         colNouAles.Key = "ales"
         colNouAles.OptionGroup = Nothing
         colNouAles.ColumnType = KBotColumnType.CheckBox
+        colNouAles.AllowSort = False
         colNouAles.HeaderTooltip = "Bifat = rândul intră în document. Un clic pe antet le bifează sau le debifează pe toate."
         colNouAles.TextAlign = ContentAlignment.MiddleCenter
         colNouAles.CellPadding = New Padding(2, 0, 2, 0)

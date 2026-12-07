@@ -107,6 +107,16 @@ Namespace My.Resources
         '''<summary>
         '''  Looks up a localized resource of type System.Drawing.Bitmap.
         '''</summary>
+        Friend Shared ReadOnly Property grouping() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("grouping", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+        
+        '''<summary>
+        '''  Looks up a localized resource of type System.Drawing.Bitmap.
+        '''</summary>
         Friend Shared ReadOnly Property filter_clear_24() As System.Drawing.Bitmap
             Get
                 Dim obj As Object = ResourceManager.GetObject("filter_clear_24", resourceCulture)
@@ -164,6 +174,46 @@ Namespace My.Resources
             End Get
         End Property
         
+        '''<summary>
+        '''  Looks up a localized resource of type System.Drawing.Bitmap.
+        '''</summary>
+        Friend Shared ReadOnly Property header_sort_letters_asc() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("header_sort_letters_asc", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        '''<summary>
+        '''  Looks up a localized resource of type System.Drawing.Bitmap.
+        '''</summary>
+        Friend Shared ReadOnly Property header_sort_letters_desc() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("header_sort_letters_desc", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        '''<summary>
+        '''  Looks up a localized resource of type System.Drawing.Bitmap.
+        '''</summary>
+        Friend Shared ReadOnly Property header_sort_bars_asc() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("header_sort_bars_asc", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        '''<summary>
+        '''  Looks up a localized resource of type System.Drawing.Bitmap.
+        '''</summary>
+        Friend Shared ReadOnly Property header_sort_bars_desc() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("header_sort_bars_desc", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
         '''<summary>
         '''  Looks up a localized resource of type System.Drawing.Bitmap.
         '''</summary>

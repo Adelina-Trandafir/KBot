@@ -21,7 +21,7 @@ Partial Class FacturiCumparareView
         tips = New KBotToolTip(components)
         tlyBody = New KBotTableLayoutPanel()
         pnlArbore = New System.Windows.Forms.Panel()
-        tree = New AdvancedTreeControl()
+        arbore = New EFacturaTree()
         pnlDetaliu = New System.Windows.Forms.Panel()
         pgLista = New FacturiCumparareListaPage()
         detalii = New FacturiCumparareDetaliiView()
@@ -51,60 +51,22 @@ Partial Class FacturiCumparareView
         ' 
         ' pnlArbore
         ' 
-        pnlArbore.Controls.Add(tree)
+        pnlArbore.Controls.Add(arbore)
         pnlArbore.Dock = System.Windows.Forms.DockStyle.Fill
         pnlArbore.Location = New System.Drawing.Point(0, 0)
         pnlArbore.Margin = New System.Windows.Forms.Padding(0, 0, 9, 0)
         pnlArbore.Name = "pnlArbore"
         pnlArbore.Size = New System.Drawing.Size(360, 900)
         pnlArbore.TabIndex = 0
-        ' 
-        ' tree
-        ' 
-        tree.CollapseButtonTooltip ="Strânge arborele la o bandă îngustă." & vbLf & "Rândurile se citesc atunci prin eticheta care iese la survolare."
-        tree.Dock = System.Windows.Forms.DockStyle.Fill
-        tree.DynamicColumns = False
-        tree.ExpandButtonTooltip = "Desfă arborele la loc, pe toată lățimea lui."
-        tree.ExpanderSize = 10
-        tree.Font = New System.Drawing.Font("Calibri", 9F, Drawing.FontStyle.Regular, Drawing.GraphicsUnit.Point, CByte(0))
-        tree.FooterCaption = "Actualizează"
-        tree.FooterIconSize = New System.Drawing.Size(18, 18)
-        tree.FooterRightIcon = My.Resources.Resources.Jonas_Rask_Danish_Royalty_Free_Refresh_32
-        tree.FooterRightIconTooltip = "Aduce de la ANAF facturile noi." & vbLf & "Alegeți perioada sau scrieți numărul de zile (1-60)."
-        tree.FooterTextAlign = Drawing.ContentAlignment.MiddleRight
-        tree.FooterVisible = True
-        tree.HeaderBackStyle = AdvancedTreeControl.En_HeaderBackStyle.GradientHorizontal
-        tree.HeaderCaption = " FACTURI PRIMITE, PE LUNI"
-        tree.HeaderForeColor = Drawing.Color.Black
-        tree.HeaderIconSize = New System.Drawing.Size(18, 18)
-        tree.HeaderRightIcon = My.Resources.Resources.filter
-        tree.HeaderRightIconTooltip = "Opțiunile arborelui: filtrele și gruparea facturilor."
-        tree.HeaderSearchIcon = My.Resources.Resources.search
-        tree.HeaderSearchIconTooltip = "Deschide banda de căutare peste arbore." & vbLf & "ESC golește căutarea și o închide."
-        tree.HeaderVisible = True
-        tree.Indent = 8
-        tree.ItemHeight = 24
-        tree.LeftIconSize = New System.Drawing.Size(14, 14)
-        tree.Location = New System.Drawing.Point(0, 0)
-        tree.Margin = New System.Windows.Forms.Padding(0)
-        tree.MinimumCollapsedWidth = 120
-        tree.Name = "tree"
-        tree.PaddingExpanderGap = 8
-        tree.PaddingIconGap = 8
-        tree.PaddingTreeEnd = 8
-        tree.PaddingTreeStart = 8
-        tree.RightClickSelects = False
-        tree.RightIconSize = New System.Drawing.Size(14, 14)
-        tree.RightTextWidth = 96
-        tree.SearchBarFont = New System.Drawing.Font("Calibri", 9F)
-        tree.SearchBoxBackColor = Drawing.SystemColors.Control
-        tree.SearchClearButton = True
-        tree.SearchClearButtonHoverColor = Drawing.SystemColors.Control
-        tree.SearchDefaultText = "... tastează minim 3 caractere ..."
-        tree.SearchSeparatorColor = Drawing.SystemColors.ActiveBorder
-        tree.SearchSeparatorWidth = 2
-        tree.Size = New System.Drawing.Size(360, 900)
-        tree.TabIndex = 0
+        '
+        ' arbore: the one tree of the received invoices (slice 03EF-16)
+        '
+        arbore.Dock = System.Windows.Forms.DockStyle.Fill
+        arbore.Location = New System.Drawing.Point(0, 0)
+        arbore.Margin = New System.Windows.Forms.Padding(0)
+        arbore.Name = "arbore"
+        arbore.Size = New System.Drawing.Size(360, 900)
+        arbore.TabIndex = 0
         ' 
         ' pnlDetaliu
         ' 
@@ -190,7 +152,7 @@ Partial Class FacturiCumparareView
     Friend WithEvents tips As KBotToolTip
     Friend WithEvents tlyBody As KBotTableLayoutPanel
     Friend WithEvents pnlArbore As System.Windows.Forms.Panel
-    Friend WithEvents tree As AdvancedTreeControl
+    Friend WithEvents arbore As EFacturaTree
     Friend WithEvents pnlDetaliu As System.Windows.Forms.Panel
     Friend WithEvents angajamente As KeAngajamenteView
     Friend WithEvents receptii As KeReceptiiView

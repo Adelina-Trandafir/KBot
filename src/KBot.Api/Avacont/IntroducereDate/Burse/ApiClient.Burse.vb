@@ -16,29 +16,11 @@ Partial Public Class ApiClient
 
     Private Const BurseRoot As String = "/burse"
 
-    Private NotInheritable Class BrLunaWire
-        Public Property idluna As Integer
-        Public Property an As Integer
-        Public Property luna As Integer
-        Public Property copii As Integer
-        Public Property operati As Integer
-        Public Property total As Decimal
-    End Class
-
-    Private NotInheritable Class BrSubunitateWire
-        Public Property idsubunitate As Integer
-        Public Property denumire As String
-    End Class
-
-    Private NotInheritable Class BrContextWire
-        Public Property subunitate As BrSubunitateWire
-        Public Property luni As List(Of BrLunaWire)
-    End Class
-
     Private NotInheritable Class BrBancaWire
         Public Property idbanca As Integer
         Public Property banca As String
         Public Property idpartener As Integer?
+        Public Property partener As String
         Public Property conventie As Boolean
         Public Property copii As Integer
         Public Property operati As Integer
@@ -47,12 +29,63 @@ Partial Public Class ApiClient
         Public Property total_neoperat As Decimal
     End Class
 
-    Private NotInheritable Class BrBanciWire
+    Private NotInheritable Class BrLunaWire
+        Public Property idluna As Integer
+        Public Property an As Integer
+        Public Property luna As Integer
+        Public Property copii As Integer
+        Public Property operati As Integer
+        Public Property total As Decimal
         Public Property banci As List(Of BrBancaWire)
+    End Class
+
+    Private NotInheritable Class BrArboreWire
+        Public Property luni As List(Of BrLunaWire)
+    End Class
+
+    Private NotInheritable Class BrOperatieWire
+        Public Property idoper As Integer
+        Public Property tip As String
+        Public Property idsablon As Integer?
+        Public Property idclsf As Integer?
+        Public Property numarnc As Integer
+        Public Property data As String
+        Public Property numar As String
+        Public Property fel As String
+        Public Property valoare As Decimal
+        Public Property explicatie As String
+        Public Property nrop_min As Integer?
+        Public Property nrop_max As Integer?
+        Public Property nrordine As Integer
+        Public Property idburse As List(Of Integer)
+    End Class
+
+    Private NotInheritable Class BrOperatiiWire
+        Public Property operatii As List(Of BrOperatieWire)
+    End Class
+
+    Private NotInheritable Class BrFormeWire
+        Public Property forme As Dictionary(Of String, String)
+    End Class
+
+    Private NotInheritable Class BrBancaPartenerRequest
+        Public Property idsubunitate As Integer
+        Public Property an As Integer
+        Public Property idbanca As Integer
+        Public Property idpartener As Integer?
+    End Class
+
+    Private NotInheritable Class BrBancaPartenerWire
+        Public Property partener As String
     End Class
 
     Private NotInheritable Class BrBeneficiarWire
         Public Property idbursa As Integer
+        Public Property idluna As Integer
+        Public Property an As Integer
+        Public Property luna As Integer
+        Public Property idbanca As Integer
+        Public Property banca As String
         Public Property nrcrt As Integer?
         Public Property titular As String
         Public Property copil As String
@@ -129,68 +162,100 @@ Partial Public Class ApiClient
         Public Property erori As List(Of BrEroareWire)
     End Class
 
-    Public Async Function GetBurseContextAsync(k_idSubunitate As Integer, k_an As Integer, ct As CancellationToken) As Task(Of BurseContext) _
-        Implements IBurseApi.GetBurseContextAsync
+    Private Shared Function MapBanca(k_b As BrBancaWire) As BurseBanca
+        Return New BurseBanca() With {
+            .IdBanca = k_b.idbanca, .Banca = If(k_b.banca, String.Empty), .IdPartener = k_b.idpartener, .Partener = If(k_b.partener, String.Empty), .Conventie = k_b.conventie,
+            .Copii = k_b.copii, .Operati = k_b.operati, .Neoperati = k_b.neoperati, .Total = k_b.total, .TotalNeoperat = k_b.total_neoperat}
+    End Function
+
+    Public Async Function GetBurseArboreAsync(k_idSubunitate As Integer, k_an As Integer, ct As CancellationToken) As Task(Of IReadOnlyList(Of BurseLuna)) _
+        Implements IBurseApi.GetBurseArboreAsync
         Try
             Dim k_resp As String = Await SendNomenclatoareAsync(
-                HttpMethod.Get, $"{AvacontRoot}{BurseRoot}/context?{OpQuery(k_idSubunitate, k_an)}", Nothing, "citirea burselor", ct).ConfigureAwait(False)
-            Dim k_wire As BrContextWire = JsonSerializer.Deserialize(Of BrContextWire)(k_resp, _json)
-            Dim k_result As New BurseContext() With {.IdSubunitate = k_idSubunitate}
-            If k_wire Is Nothing Then Return k_result
-            If k_wire.subunitate IsNot Nothing Then
-                k_result.IdSubunitate = k_wire.subunitate.idsubunitate
-                k_result.Subunitate = If(k_wire.subunitate.denumire, String.Empty)
-            End If
-            k_result.Luni = If(k_wire.luni, New List(Of BrLunaWire)()).Select(
-                Function(k_l) New BurseLuna() With {.IdLuna = k_l.idluna, .An = k_l.an, .Luna = k_l.luna, .Copii = k_l.copii, .Operati = k_l.operati, .Total = k_l.total}).ToList()
-            Return k_result
+                HttpMethod.Get, $"{AvacontRoot}{BurseRoot}/arbore?{OpQuery(k_idSubunitate, k_an)}", Nothing, "citirea burselor", ct).ConfigureAwait(False)
+            Dim k_wire As BrArboreWire = JsonSerializer.Deserialize(Of BrArboreWire)(k_resp, _json)
+            If k_wire Is Nothing OrElse k_wire.luni Is Nothing Then Return New List(Of BurseLuna)()
+            Return k_wire.luni.Select(Function(k_l) New BurseLuna() With {
+                .IdLuna = k_l.idluna, .An = k_l.an, .Luna = k_l.luna, .Copii = k_l.copii, .Operati = k_l.operati, .Total = k_l.total,
+                .Banci = If(k_l.banci, New List(Of BrBancaWire)()).Select(Function(k_b) MapBanca(k_b)).ToList()}).ToList()
         Catch ex As ApiException
             Throw
         Catch ex As Exception
-            GlobalErrorLog.Write("ApiClient.GetBurseContextAsync", ex)
+            GlobalErrorLog.Write("ApiClient.GetBurseArboreAsync", ex)
             Throw
         End Try
     End Function
 
-    Public Async Function GetBurseBanciAsync(k_idSubunitate As Integer, k_idLuna As Integer, ct As CancellationToken) As Task(Of IReadOnlyList(Of BurseBanca)) _
-        Implements IBurseApi.GetBurseBanciAsync
-        Try
-            Dim k_resp As String = Await SendNomenclatoareAsync(
-                HttpMethod.Get, $"{AvacontRoot}{BurseRoot}/banci?idsubunitate={k_idSubunitate.ToString(CultureInfo.InvariantCulture)}&idluna={k_idLuna.ToString(CultureInfo.InvariantCulture)}",
-                Nothing, "citirea băncilor de burse", ct).ConfigureAwait(False)
-            Dim k_wire As BrBanciWire = JsonSerializer.Deserialize(Of BrBanciWire)(k_resp, _json)
-            Return If(k_wire Is Nothing OrElse k_wire.banci Is Nothing, New List(Of BurseBanca)(), k_wire.banci.Select(
-                Function(k_b) New BurseBanca() With {
-                    .IdBanca = k_b.idbanca, .Banca = If(k_b.banca, String.Empty), .IdPartener = k_b.idpartener, .Conventie = k_b.conventie, .Copii = k_b.copii,
-                    .Operati = k_b.operati, .Neoperati = k_b.neoperati, .Total = k_b.total, .TotalNeoperat = k_b.total_neoperat}).ToList())
-        Catch ex As ApiException
-            Throw
-        Catch ex As Exception
-            GlobalErrorLog.Write("ApiClient.GetBurseBanciAsync", ex)
-            Throw
-        End Try
-    End Function
-
-    Public Async Function GetBurseBeneficiariAsync(k_idSubunitate As Integer, k_idLuna As Integer, k_idBanca As Integer, ct As CancellationToken) As Task(Of BurseBeneficiari) _
+    Public Async Function GetBurseBeneficiariAsync(k_idSubunitate As Integer, k_an As Integer, k_idLuna As Integer?, k_idBanca As Integer?, ct As CancellationToken) As Task(Of BurseBeneficiari) _
         Implements IBurseApi.GetBurseBeneficiariAsync
         Try
-            Dim k_resp As String = Await SendNomenclatoareAsync(
-                HttpMethod.Get, $"{AvacontRoot}{BurseRoot}/beneficiari?idsubunitate={k_idSubunitate.ToString(CultureInfo.InvariantCulture)}" &
-                $"&idluna={k_idLuna.ToString(CultureInfo.InvariantCulture)}&idbanca={k_idBanca.ToString(CultureInfo.InvariantCulture)}",
-                Nothing, "citirea beneficiarilor de burse", ct).ConfigureAwait(False)
+            Dim k_url As String = $"{AvacontRoot}{BurseRoot}/beneficiari?idsubunitate={k_idSubunitate.ToString(CultureInfo.InvariantCulture)}&an={k_an.ToString(CultureInfo.InvariantCulture)}"
+            If k_idLuna.HasValue Then k_url &= "&idluna=" & k_idLuna.Value.ToString(CultureInfo.InvariantCulture)
+            If k_idBanca.HasValue Then k_url &= "&idbanca=" & k_idBanca.Value.ToString(CultureInfo.InvariantCulture)
+            Dim k_resp As String = Await SendNomenclatoareAsync(HttpMethod.Get, k_url, Nothing, "citirea beneficiarilor de burse", ct).ConfigureAwait(False)
             Dim k_wire As BrBeneficiariWire = JsonSerializer.Deserialize(Of BrBeneficiariWire)(k_resp, _json)
             If k_wire Is Nothing Then Return New BurseBeneficiari()
             Return New BurseBeneficiari() With {
                 .Total = k_wire.total, .TotalNeoperat = k_wire.total_neoperat,
                 .Randuri = If(k_wire.beneficiari, New List(Of BrBeneficiarWire)()).Select(
                     Function(k_r) New BurseBeneficiar() With {
-                        .IdBursa = k_r.idbursa, .NrCrt = k_r.nrcrt, .Titular = If(k_r.titular, String.Empty), .Copil = If(k_r.copil, String.Empty),
+                        .IdBursa = k_r.idbursa, .IdLuna = k_r.idluna, .An = k_r.an, .Luna = k_r.luna, .IdBanca = k_r.idbanca, .Banca = If(k_r.banca, String.Empty),
+                        .NrCrt = k_r.nrcrt, .Titular = If(k_r.titular, String.Empty), .Copil = If(k_r.copil, String.Empty),
                         .Cnp = If(k_r.cnp, String.Empty), .Iban = If(k_r.iban, String.Empty), .Suma = k_r.suma, .Explicatie = If(k_r.explicatie, String.Empty),
                         .Operat = k_r.operat, .NrOp = k_r.nrop}).ToList()}
         Catch ex As ApiException
             Throw
         Catch ex As Exception
             GlobalErrorLog.Write("ApiClient.GetBurseBeneficiariAsync", ex)
+            Throw
+        End Try
+    End Function
+
+    Public Async Function GetBurseOperatiiAsync(k_idSubunitate As Integer, k_idLuna As Integer, k_idBanca As Integer, ct As CancellationToken) As Task(Of IReadOnlyList(Of BurseOperatie)) _
+        Implements IBurseApi.GetBurseOperatiiAsync
+        Try
+            Dim k_resp As String = Await SendNomenclatoareAsync(
+                HttpMethod.Get, $"{AvacontRoot}{BurseRoot}/operatii?idsubunitate={k_idSubunitate.ToString(CultureInfo.InvariantCulture)}&idluna={k_idLuna.ToString(CultureInfo.InvariantCulture)}" &
+                $"&idbanca={k_idBanca.ToString(CultureInfo.InvariantCulture)}", Nothing, "citirea operațiilor burselor", ct).ConfigureAwait(False)
+            Dim k_wire As BrOperatiiWire = JsonSerializer.Deserialize(Of BrOperatiiWire)(k_resp, _json)
+            If k_wire Is Nothing OrElse k_wire.operatii Is Nothing Then Return New List(Of BurseOperatie)()
+            Return k_wire.operatii.Select(Function(k_o) New BurseOperatie() With {
+                .IdOper = k_o.idoper, .Tip = If(k_o.tip, String.Empty), .IdSablon = k_o.idsablon, .IdClsf = k_o.idclsf, .NumarNC = k_o.numarnc, .Data = OpDate(k_o.data),
+                .Numar = If(k_o.numar, String.Empty), .Fel = If(k_o.fel, String.Empty), .Valoare = k_o.valoare, .Explicatie = If(k_o.explicatie, String.Empty),
+                .NrOpMin = k_o.nrop_min, .NrOpMax = k_o.nrop_max, .NrOrdine = k_o.nrordine, .IdBurse = If(k_o.idburse, New List(Of Integer)())}).ToList()
+        Catch ex As ApiException
+            Throw
+        Catch ex As Exception
+            GlobalErrorLog.Write("ApiClient.GetBurseOperatiiAsync", ex)
+            Throw
+        End Try
+    End Function
+
+    Public Async Function GetBurseFormeAsync(ct As CancellationToken) As Task(Of IReadOnlyDictionary(Of String, String)) Implements IBurseApi.GetBurseFormeAsync
+        Try
+            Dim k_resp As String = Await SendNomenclatoareAsync(HttpMethod.Get, $"{AvacontRoot}{BurseRoot}/forme", Nothing, "citirea formelor de învățământ", ct).ConfigureAwait(False)
+            Dim k_wire As BrFormeWire = JsonSerializer.Deserialize(Of BrFormeWire)(k_resp, _json)
+            Return If(k_wire Is Nothing OrElse k_wire.forme Is Nothing, New Dictionary(Of String, String)(), k_wire.forme)
+        Catch ex As ApiException
+            Throw
+        Catch ex As Exception
+            GlobalErrorLog.Write("ApiClient.GetBurseFormeAsync", ex)
+            Throw
+        End Try
+    End Function
+
+    Public Async Function SetBurseBancaPartenerAsync(k_idSubunitate As Integer, k_an As Integer, k_idBanca As Integer, k_idPartener As Integer?, ct As CancellationToken) As Task(Of String) _
+        Implements IBurseApi.SetBurseBancaPartenerAsync
+        Try
+            Dim k_body As New BrBancaPartenerRequest() With {.idsubunitate = k_idSubunitate, .an = k_an, .idbanca = k_idBanca, .idpartener = k_idPartener}
+            Dim k_resp As String = Await SendNomenclatoareAsync(
+                HttpMethod.Post, $"{AvacontRoot}{BurseRoot}/banca-partener", k_body, "asocierea băncii cu partenerul", ct).ConfigureAwait(False)
+            Dim k_wire As BrBancaPartenerWire = JsonSerializer.Deserialize(Of BrBancaPartenerWire)(k_resp, _json)
+            Return If(k_wire Is Nothing, String.Empty, If(k_wire.partener, String.Empty))
+        Catch ex As ApiException
+            Throw
+        Catch ex As Exception
+            GlobalErrorLog.Write("ApiClient.SetBurseBancaPartenerAsync", ex)
             Throw
         End Try
     End Function

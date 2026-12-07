@@ -7,22 +7,24 @@ Imports KBot.Theming
 ''' <summary>
 ''' The settings window (slice 0072): the same shape as the shell -- caption bar, a
 ''' <see cref="KBotNavList"/> on the left, one page at a time on the right, a status band
-''' below. Six pages, created lazily at first activation like the shell's views:
-''' «Informații» (operator, licence, updates, password), «Aplicație» (switches, documents,
-''' folders), «FOREXE», «Descărcări multiple» (only while the server allows it, slice 0100-02), «Access» (only for
-''' an Access client, slice 0104-02), «Temă», «Autentificare» and -- pinned at the bottom of the list --
-''' «Jurnal», the log viewer (slice 0072-01; it used to be a window of its own).
+''' below. Pages, created lazily at first activation like the shell's views:
+''' «Informatii» (operator, licence, updates, password; tab «Autentificare»), «Aplicatie» (switches, documents, the main tree, AVACONT; tab
+''' «Finantare.Org»), «Unitate» (the unit as the issuer of the e-invoices: its data and its accounts, slice 0114-31; tab «Semnare DDF»),
+''' «FOREXE» (tabs Starea / Browser / Internet / Avansat / Foldere), «Descarcari multiple» (only while the server allows it, slice 0100-02),
+''' «Extrase», «Tema» and «Cai fisiere». Slice 0114-32: the pages «Autentificare», «Finantare.Org», «Semnare DDF» and «Pagina FOREXE» are
+''' tabs of the pages above, and the page «Access» is gone.
 '''
-''' <para><b>Modeless, one instance.</b> Opened from the shell's options menu and owned by
-''' it; a second request brings the open window to the front (see <see cref="ShowFor"/>),
-''' the same rule as <c>ThemeOptionsForm</c> -- two windows editing the same file would
-''' contradict each other.</para>
+''' <para><b>A popup window (slice 0114-32).</b> A <see cref="KBotModalForm"/> of the main window, with the width of the other popup windows
+''' («Operatii contabile»): opened by <c>KbotForm.DeschideSetari</c>, answered and gone, not a page of the work area. While it is
+''' open the right end of the ribbon works: «Inchide» closes it, and the page on screen may have buttons there
+''' (<see cref="ISetariRibbon"/>: «Preia de la ANAF» and «Salveaza» of the page «Unitate»).</para>
 '''
 ''' <para><b>Every setting saves as it changes.</b> There is no «Salvează» for the window
 ''' as a whole; each page writes its own store the moment a value is confirmed, and says so
-''' on the status band. «Închide» just closes.</para>
+''' on the status band. «Inchide» just closes. The page «Unitate» is the exception: it saves with the ribbon button.</para>
 ''' </summary>
 Public Class SetariForm
+    Implements IViewRibbon
 
     Private ReadOnly _session As SessionContext
     Private ReadOnly _authApi As IAuthApi
@@ -36,6 +38,8 @@ Public Class SetariForm
     ' Pages created lazily (key -> instance); one is visible.
     Private ReadOnly _views As New Dictionary(Of String, ISetariView)()
     Private _activeView As ISetariView
+    ' The page the window opens on, asked for before it is shown (ShowPage); Nothing = «Informatii».
+    Private _startKey As String
 
     Public Sub New(session As SessionContext, authApi As IAuthApi, updates As AppUpdateService,
                    controller As ForexeController, apiOptions As ApiOptions, apiClient As IApiClient,
@@ -57,55 +61,18 @@ Public Class SetariForm
     End Sub
 
     ''' <summary>
-    ''' Shows the window modeless, owned by <paramref name="host"/>; if one is already open
-    ''' for that host it is brought to the front instead. Inside <c>AvacontMain</c> it is a page of the
-    ''' work area; Nothing = the page already open there refused to close, so nothing was shown.
-    ''' </summary>
-    Public Shared Function ShowFor(host As Form, factory As Func(Of SetariForm), Optional k_ref As MachetaRef = Nothing) As SetariForm
-        ArgumentNullException.ThrowIfNull(host)
-        ArgumentNullException.ThrowIfNull(factory)
-        Try
-            ' Step 2: inside the main window the settings are a page of its work area, not an owned window.
-            Dim k_main As AvacontMain = TryCast(TryCast(host, KbotForm)?.HostForm, AvacontMain)
-            If k_main IsNot Nothing Then
-                ' Slice 0113-01: open already -- on screen or put away behind another page -- it comes back to the front.
-                Dim k_open As SetariForm = k_main.FindPage(Of SetariForm)()
-                If k_open IsNot Nothing Then
-                    k_main.ShowPage(k_open, k_ref)
-                    Return k_open
-                End If
-                Dim k_page As SetariForm = factory()
-                If Not k_main.ShowPage(k_page, k_ref) Then
-                    k_page.Dispose()   ' another page refused to close: stay where we are
-                    Return Nothing
-                End If
-                Return k_page
-            End If
-            For Each f As Form In host.OwnedForms
-                Dim existing As SetariForm = TryCast(f, SetariForm)
-                If existing IsNot Nothing Then
-                    existing.BringToFront()
-                    existing.Activate()
-                    Return existing
-                End If
-            Next
-            Dim window As SetariForm = factory()
-            window.Show(host)
-            Return window
-        Catch ex As Exception
-            GlobalErrorLog.Write("SetariForm.ShowFor", ex)
-            Throw
-        End Try
-    End Function
-
-    ''' <summary>
-    ''' Brings a page to the front by its nav key ("jurnal" from the shell's «Jurnal activitate»
-    ''' row). Unknown key -> ArgumentException, from the nav list itself: a row added to the
+    ''' Selects a page by its nav key (a settings page named by a help topic, or the one the window opens on). Called before the window is
+    ''' shown, it is the page the window opens on. Unknown key -> ArgumentException, from the nav list itself: a row added to the
     ''' menu and forgotten here must be seen, not swallowed.
     ''' </summary>
     Public Sub ShowPage(key As String)
         Try
             If String.IsNullOrWhiteSpace(key) Then Throw New ArgumentException("Cheia paginii lipsește.", NameOf(key))
+            ' Not shown yet: the page is made when the window loads, as the first one.
+            If Not IsHandleCreated Then
+                _startKey = key
+                Return
+            End If
             navViews.SelectedKey = key
         Catch ex As Exception
             GlobalErrorLog.Write("SetariForm.ShowPage", ex)
@@ -118,7 +85,8 @@ Public Class SetariForm
             Me.KeyPreview = True   ' Escape closes: there is no native X on a borderless window
             ' The first page. Assigning here (not in the designer) is what raises
             ' SelectionChanged and therefore creates it -- same reasoning as the shell.
-            navViews.SelectedKey = "info"
+            ' Slice 0114-32: the page asked for before the window was shown (ShowPage) comes first.
+            navViews.SelectedKey = If(String.IsNullOrEmpty(_startKey), "info", _startKey)
             AplicaOptiunileAvansate()
             AplicaSetarileServerului()
             AddHandler AppSettings.Changed, AddressOf AppSettings_Changed
@@ -143,14 +111,11 @@ Public Class SetariForm
     ''' (<see cref="AppSettings.AdvancedOptions"/>, operator, 24.09.2026). The fourth advanced
     ''' page, the documents tab, lives inside <see cref="SetariAplicatieView"/>.
     ''' </summary>
-    Friend Shared ReadOnly AdvancedPageKeys As String() = {"pagina", "tema", "foldere"}
+    ' Slice 0114-32: «Pagina FOREXE» is no longer a page of its own (it is under the tab «Browser» of «FOREXE», shown by the same switch there).
+    Friend Shared ReadOnly AdvancedPageKeys As String() = {"tema", "foldere"}
 
     ' The page the server's Setari.Multithread switches on and off (slice 0100-02).
     Private Const KeyMultithread As String = "multithread"
-
-    ' The page only an Access client has (slice 0104-02): the unit's Setari.Access is 1 AND the Access component
-    ' is in this installation (AccessFeature.Enabled).
-    Private Const KeyAccess As String = "access"
 
     Private Sub AppSettings_Changed(sender As Object, e As EventArgs)
         Try
@@ -199,12 +164,6 @@ Public Class SetariForm
         Dim shown As Boolean = ServerSettings.MultithreadAllowed
         navViews.SetItemVisible(KeyMultithread, shown)
         If Not shown AndAlso String.Equals(navViews.SelectedKey, KeyMultithread, StringComparison.Ordinal) Then
-            navViews.SelectedKey = "aplicatie"
-        End If
-
-        Dim accessShown As Boolean = AccessFeature.Enabled
-        navViews.SetItemVisible(KeyAccess, accessShown)
-        If Not accessShown AndAlso String.Equals(navViews.SelectedKey, KeyAccess, StringComparison.Ordinal) Then
             navViews.SelectedKey = "aplicatie"
         End If
     End Sub
@@ -257,6 +216,8 @@ Public Class SetariForm
                 ThemeManager.Apply(ctrl)
                 AddHandler view.StatusChanged, AddressOf View_StatusChanged
                 AddHandler view.BusyChanged, AddressOf View_BusyChanged
+                Dim k_ribbon As ISetariRibbon = TryCast(view, ISetariRibbon)
+                If k_ribbon IsNot Nothing Then AddHandler k_ribbon.RibbonStateChanged, AddressOf View_RibbonStateChanged
                 _views(key) = view
             End If
 
@@ -268,6 +229,8 @@ Public Class SetariForm
             End If
             SetStatus(String.Empty)
             view.Activated()
+            ' The buttons in the ribbon are those of the page now on screen (slice 0114-32).
+            RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)
         Catch ex As Exception
             GlobalErrorLog.Write("SetariForm.ActivateView", ex)
             Throw
@@ -277,16 +240,14 @@ Public Class SetariForm
     Private Function CreateView(key As String) As ISetariView
         Try
             Select Case key
-                Case "info" : Return New SetariInfoView(_session, _authApi, _updates, AddressOf InchideAplicatia)
-                Case "aplicatie" : Return New SetariAplicatieView()
+                ' Slice 0114-32: «Autentificare» is a tab of «Informatii», «Finantare.Org» of «Aplicatie», «Semnare DDF» of «Unitate», «Pagina FOREXE» of «FOREXE»; «Access» is gone.
+                Case "info" : Return New SetariInfoView(_session, _authApi, _updates, AddressOf InchideAplicatia, _apiOptions, _certificateApi)
+                Case "aplicatie" : Return New SetariAplicatieView(_apiClient)
+                Case "unitate" : Return New SetariUnitateView(_session, _apiClient)   ' slice 0114-31
                 Case "forexe" : Return New SetariForexeView(_controller) With {.ApiClient = _apiClient}
                 Case KeyMultithread : Return New SetariMultithreadView()
-                Case KeyAccess : Return New SetariAccessView(_session)
-                Case "pagina" : Return New SetariPaginaView(_controller)
                 Case "extrase" : Return New SetariExtraseView()
-                Case "semnareddf" : Return New SetariSemnareDdfView(_apiClient)
                 Case "tema" : Return New SetariTemaView()
-                Case "autentificare" : Return New SetariAutentificareView(_apiOptions, _session, _certificateApi)
                 Case "foldere" : Return New SetariFolder()
                 Case Else
                     Throw New ArgumentException($"Pagină de setări necunoscută: '{key}'.", NameOf(key))
@@ -308,6 +269,59 @@ Public Class SetariForm
             Application.Exit()
         Catch ex As Exception
             GlobalErrorLog.Write("SetariForm.InchideAplicatia", ex)
+        End Try
+    End Sub
+
+    ' ---------------- the ribbon (slice 0114-32) ----------------
+    ' The window is a modal window of the main window: its buttons are in the right group of the ribbon while it is open. They belong to the
+    ' page on screen (ISetariRibbon), which says how each one looks and does the work; a page with none shows none.
+
+    Public Event RibbonStateChanged As EventHandler Implements IViewRibbon.RibbonStateChanged
+
+    ' Every button a page of this window can have (the buttons themselves are made in the designer of AvacontMain).
+    Private Shared ReadOnly AllRibbonKeys As IReadOnlyList(Of String) = New String() {SetariUnitateView.KeyAnaf, SetariUnitateView.KeySave}
+
+    Public ReadOnly Property RibbonCaption As String Implements IViewRibbon.RibbonCaption
+        Get
+            Dim k_page As ISetariRibbon = TryCast(_activeView, ISetariRibbon)
+            Return If(k_page Is Nothing, "Setări", k_page.RibbonCaption)
+        End Get
+    End Property
+
+    Public ReadOnly Property RibbonKeys As IReadOnlyList(Of String) Implements IViewRibbon.RibbonKeys
+        Get
+            Return AllRibbonKeys
+        End Get
+    End Property
+
+    Public Function RibbonButtonState(k_key As String) As ViewButtonState Implements IViewRibbon.RibbonButtonState
+        Dim k_page As ISetariRibbon = TryCast(_activeView, ISetariRibbon)
+        If k_page Is Nothing OrElse Not k_page.RibbonKeys.Contains(k_key) Then Return ViewButtonState.Hidden
+        Return k_page.RibbonButtonState(k_key)
+    End Function
+
+    Public Function RibbonButtonText(k_key As String) As String Implements IViewRibbon.RibbonButtonText
+        Return String.Empty
+    End Function
+
+    ' UI boundary (ribbon click): the page logs and tells the operator; nothing is thrown.
+    Public Sub RunRibbonButton(k_key As String) Implements IViewRibbon.RunRibbonButton
+        Try
+            Dim k_page As ISetariRibbon = TryCast(_activeView, ISetariRibbon)
+            If k_page Is Nothing OrElse Not k_page.RibbonKeys.Contains(k_key) Then Return
+            k_page.RunRibbonButton(k_key)
+        Catch ex As Exception
+            GlobalErrorLog.Write("SetariForm.RunRibbonButton", ex)
+        End Try
+    End Sub
+
+    ' UI boundary (event of a page). Only the page in front owns the buttons.
+    Private Sub View_RibbonStateChanged(sender As Object, e As EventArgs)
+        Try
+            If Not ReferenceEquals(sender, _activeView) Then Return
+            RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)
+        Catch ex As Exception
+            GlobalErrorLog.Write("SetariForm.View_RibbonStateChanged", ex)
         End Try
     End Sub
 

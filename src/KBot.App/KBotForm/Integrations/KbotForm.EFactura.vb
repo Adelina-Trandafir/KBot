@@ -244,38 +244,23 @@ Partial Public Class KbotForm
     End Sub
 
     ''' <summary>
-    ''' «Conturi Unitate» and «Date Unitate» (the tab «Configurari» of the ribbon): the unit's accounts and its data as the
-    ''' issuer. They need only the unit, not the issued-invoices window: when that window is open it hears what changed.
+    ''' Slice 0114-31: the unit's issuer data were saved in the page «Unitate» of the settings window (it used to be the ribbon's «Date Unitate»
+    ''' dialog): the issued-invoices window, when open, keeps the issuer it was told about.
     ''' </summary>
-    Friend Async Sub RunUnitCommand(k_key As String)
+    Friend Sub NotifyUnitDataSaved(k_furnizor As EFacturaFurnizor)
         Try
-            Dim k_api As IEFacturaApi = Nothing
-            Dim k_gate As ReauthGate = Nothing
-            If Not EFacturaContext("Unitate", k_api, k_gate) Then Return
-            Select Case k_key
-                Case "unitate_conturi"
-                    Using k_dialog As New ConturiForm(k_api, k_gate, _session.NumeUnitate)
-                        k_dialog.ShowDialog(Me)
-                    End Using
-                    If _efacturaForm IsNot Nothing AndAlso Not _efacturaForm.IsDisposed Then _efacturaForm.UnitAccountsChangedElsewhere()
-                Case "unitate_date"
-                    ' Nothing = the unit has not filled its issuer data yet; the dialog starts empty.
-                    Dim k_furnizor As EFacturaFurnizor = Await k_gate.RunAsync(
-                        Function() k_api.GetFurnizorAsync(CancellationToken.None)).ConfigureAwait(True)
-                    Using k_dialog As New DateUnitateForm(k_api, k_gate, k_furnizor)
-                        k_dialog.ShowDialog(Me)
-                        If k_dialog.Furnizor IsNot Nothing AndAlso _efacturaForm IsNot Nothing AndAlso Not _efacturaForm.IsDisposed Then
-                            _efacturaForm.UnitDataChangedElsewhere(k_dialog.Furnizor)
-                        End If
-                    End Using
-                Case Else
-                    Throw New ArgumentException($"Unknown unit command '{k_key}'.", NameOf(k_key))
-            End Select
+            If _efacturaForm IsNot Nothing AndAlso Not _efacturaForm.IsDisposed Then _efacturaForm.UnitDataChangedElsewhere(k_furnizor)
         Catch ex As Exception
-            ' UI boundary (async Sub from a ribbon click): log and tell the operator.
-            GlobalErrorLog.Write("MainForm.RunUnitCommand", ex)
-            KBotMessage.Show(Me, "Fereastra unității nu a putut fi deschisă. Detalii în jurnalul de erori.",
-                             "Unitate", MessageBoxButtons.OK, MessageBoxIcon.Error)
+            GlobalErrorLog.Write("KbotForm.NotifyUnitDataSaved", ex)
+        End Try
+    End Sub
+
+    ''' <summary>Slice 0114-31: the unit's accounts were saved in the page «Unitate» of the settings window; the open issued-invoices window offers the new list.</summary>
+    Friend Sub NotifyUnitAccountsSaved()
+        Try
+            If _efacturaForm IsNot Nothing AndAlso Not _efacturaForm.IsDisposed Then _efacturaForm.UnitAccountsChangedElsewhere()
+        Catch ex As Exception
+            GlobalErrorLog.Write("KbotForm.NotifyUnitAccountsSaved", ex)
         End Try
     End Sub
 

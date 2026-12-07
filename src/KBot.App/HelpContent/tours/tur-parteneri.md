@@ -5,10 +5,10 @@ part: contabil
 topic: contabil.nomenclatoare.parteneri
 ---
 ## Lista partenerilor
-<!-- slice: 0087, 0093, 0000-20, 0093-06, 0000-192, AV19-01, 0000-202 -->
+<!-- slice: 0087, 0093, 0000-20, 0093-06, 0000-192, AV19-01, 0000-202, AV20-12 -->
 target: ParteneriForm.tree
 goto: menu:parteneri
-Furnizorii unității, câte unul pe cod fiscal. Lista arată partenerii care apar pe un document (DDF sau ORD); iconița din dreapta capului adaugă și alți parteneri, inclusiv partenerii interni și beneficiarii de burse.
+Lista pornește cu furnizorii vizibili. Iconița din dreapta antetului deschide filtrele «Furnizori», «Parteneri» și «Persoane fizice». Lista arată doar rezultatele opțiunii alese.
 
 ## Listă › Lupa
 <!-- slice: 0087, 0000-23 -->

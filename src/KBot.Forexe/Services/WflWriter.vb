@@ -106,6 +106,7 @@ Public NotInheritable Class WflWriter
             New XAttribute("value", If(a.Value, String.Empty)))
         If Not a.Clear Then el.Add(New XAttribute("clear", "false"))
         If a.Sequential Then el.Add(New XAttribute("sequential", "true"))
+        If a.Secret Then el.Add(New XAttribute("secret", "true"))
         If a.PickFromList Then el.Add(New XAttribute("pickFromList", "true"))
         AddCommon(el, a, 30)
         Return el

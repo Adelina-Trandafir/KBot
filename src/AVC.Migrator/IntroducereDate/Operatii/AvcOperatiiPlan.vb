@@ -14,13 +14,13 @@ Friend NotInheritable Class AvcPlanOper
     Public Property Row As AvcOperRow
     Public Property IdJurnal As Integer?
     Public Property IdClsf As Integer?
-    ''' <summary>Slice AV03-10: <c>TZ_Salarii_Stat.IdSalarii</c> of an ANG operation.</summary>
+    ''' <summary>Slice AV03-10: <c>Salarii_Stat.IdSalarii</c> of an ANG operation.</summary>
     Public Property IdSalarii As Integer?
-    ''' <summary>Slice AV03-10: <c>TZ_Salarii_Stat_Linii.IdSalariiLinie</c> of a VA / PC / PN operation.</summary>
+    ''' <summary>Slice AV03-10: <c>Salarii_Stat_Linii.IdSalariiLinie</c> of a VA / PC / PN operation.</summary>
     Public Property IdSalariiLinie As Integer?
-    ''' <summary>Slice AV04-01: <c>TZ_SablonOperatii.IdSablon</c> of the Access template (<c>IDA</c>).</summary>
+    ''' <summary>Slice AV04-01: <c>Sablon_Operatii.IdSablon</c> of the Access template (<c>IDA</c>).</summary>
     Public Property IdSablon As Integer?
-    ''' <summary>Slice AV04-01: <c>TZ_SablonOperatiiLinie.IdLinie</c>, the one line of that template with the accounts of the operation.</summary>
+    ''' <summary>Slice AV04-01: <c>Sablon_OperatiiLinie.IdLinie</c>, the one line of that template with the accounts of the operation.</summary>
     Public Property IdSablonLinie As Integer?
     Public ReadOnly Property Debit As New List(Of AvcPlanLinie)()
     Public ReadOnly Property Credit As New List(Of AvcPlanLinie)()
@@ -28,7 +28,7 @@ End Class
 
 Friend NotInheritable Class AvcPlanDoc
     Public Property Row As AvcDocumentRow
-    ''' <summary>Slice AV03-10: <c>TZ_Salarii.IdSalariiH</c> of a salary document.</summary>
+    ''' <summary>Slice AV03-10: <c>Salarii.IdSalariiH</c> of a salary document.</summary>
     Public Property IdSalariiH As Integer?
     Public ReadOnly Property Operatii As New List(Of AvcPlanOper)()
 End Class

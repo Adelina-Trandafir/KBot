@@ -1,3 +1,6 @@
+-- DO NOT RUN AGAIN after the renames AV01-21 (templates) and AV03-13 (payroll): the tables are now Sablon_* and Salarii*,
+-- and this script still names the old TZ_ tables.
+
 -- AV04-01: an operation keeps the line of the template it was made from (operator, 27.11.2026). Structure only.
 --
 -- RUN AS a one-time query (KBotAdmin > «Interogari unice», name AV04_01_oper_linie_sablon): AVACONT_SURSA first, then every unit

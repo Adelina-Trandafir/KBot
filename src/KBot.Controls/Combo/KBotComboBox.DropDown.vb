@@ -25,6 +25,7 @@ Partial Public Class KBotComboBox
     Private _dropDownWidth As Integer = 0
     Private _dropDownAnchorProvider As Func(Of Rectangle)
     Private _groupsStartCollapsed As Boolean = False
+    Private _treeSettings As ClasificatiiComboSettings     ' slice CC00-01
 
     ''' <summary>The list opened.</summary>
     <Category("K-BOT Combo")>
@@ -151,12 +152,7 @@ Partial Public Class KBotComboBox
             End If
             Return
         End If
-        Dim highlight As Integer = _selectedIndex
-        If _editable AndAlso (highlight < 0 OrElse
-                              Not String.Equals(CaptionOf(_items(highlight)), Text, StringComparison.CurrentCultureIgnoreCase)) Then
-            Dim exact As Integer = FindStringExact(Text)
-            highlight = If(exact >= 0, exact, FirstPrefixMatch(Text))
-        End If
+        Dim highlight As Integer = OpenHighlightItem()
         Dim k_all As New List(Of Integer)(_items.Count)
         For i As Integer = 0 To _items.Count - 1
             k_all.Add(i)
@@ -164,8 +160,53 @@ Partial Public Class KBotComboBox
         Dim k_highlightRow As Integer
         Dim rows As List(Of KBotComboListRow) = BuildRows(k_all, highlight, False, k_highlightRow)
         _openedByArrow = True
-        ShowRows(rows, k_highlightRow, _groupsStartCollapsed)
+        ShowRows(rows, k_highlightRow, _groupsStartCollapsed, k_whole:=True)
     End Sub
+
+    ''' <summary>
+    ''' Slice CC00-01: the classification settings of this box. Nothing (the default) = the plain combo. With settings the list is the tree of the
+    ''' "Clasificatii" window and typing finds by code and by name. <see cref="ClasificatiiCombo"/> owns its settings; the grid's combo editor takes the
+    ''' column's while one of its cells is edited. The face text is the host's business (<see cref="CaptionSelector"/>).
+    ''' </summary>
+    Friend Property TreeSettings As ClasificatiiComboSettings
+        Get
+            Return _treeSettings
+        End Get
+        Set(k_value As ClasificatiiComboSettings)
+            If ReferenceEquals(_treeSettings, k_value) Then Return
+            CloseDropDown()
+            _treeSettings = k_value
+        End Set
+    End Property
+
+    ''' <summary>
+    ''' The ITEM the whole list highlights and scrolls to when it opens (-1 = none). Only a look: no selection changes and no event is raised.
+    ''' The default is the selected item or, when the box is editable, the item the text names. Slice CC00-01: with <see cref="TreeSettings"/> it is the
+    ''' classification the text names.
+    ''' </summary>
+    Private Function OpenHighlightItem() As Integer
+        If _treeSettings IsNot Nothing Then Return _treeSettings.OpenHighlightItem(Me)
+        Dim highlight As Integer = _selectedIndex
+        If _editable AndAlso (highlight < 0 OrElse
+                              Not String.Equals(CaptionOf(_items(highlight)), Text, StringComparison.CurrentCultureIgnoreCase)) Then
+            Dim exact As Integer = FindStringExact(Text)
+            highlight = If(exact >= 0, exact, FirstPrefixMatch(Text))
+        End If
+        Return highlight
+    End Function
+
+    ' Slice CC00-01: the depth from which the headers of a tree open folded. -1 (no settings) = the old behaviour (GroupsStartCollapsed);
+    ' 0 or more = folds are forgotten and every header at that depth or deeper is folded (Integer.MaxValue folds none).
+    ' k_wholeList = the list of the arrow, False = a search result.
+    Private Function ListFoldDepth(k_wholeList As Boolean) As Integer
+        Return If(_treeSettings Is Nothing, -1, _treeSettings.ListFoldDepth(k_wholeList))
+    End Function
+
+    ' Slice CC00-01: the items the typed text finds, best first (indexes into Items). Without settings the caption search of FindMatches.
+    Private Function FindHits(k_typed As String) As List(Of Integer)
+        If _treeSettings IsNot Nothing Then Return _treeSettings.FindHits(Me, k_typed)
+        Return FindMatches(SearchCaptions(), k_typed, _findFirstGroupCount)
+    End Function
 
     ''' <summary>
     ''' The rows of the items <paramref name="k_indexes"/> (in the order given). Items that implement <see cref="IKBotComboGroupedItem"/> are listed under
@@ -175,6 +216,7 @@ Partial Public Class KBotComboBox
     ''' </summary>
     Private Function BuildRows(k_indexes As IList(Of Integer), k_highlightItem As Integer, k_firstWhenNone As Boolean,
                                ByRef k_highlightRow As Integer) As List(Of KBotComboListRow)
+        If _treeSettings IsNot Nothing Then Return _treeSettings.BuildRows(Me, k_indexes, k_highlightItem, k_firstWhenNone, k_highlightRow)
         Dim k_rows As New List(Of KBotComboListRow)(k_indexes.Count + 4)
         k_highlightRow = -1
         Dim k_firstItemRow As Integer = -1
@@ -224,7 +266,8 @@ Partial Public Class KBotComboBox
     End Sub
 
     ' Opens (or re-fills) the list window. highlight = the ROW to highlight, -1 = none.
-    Private Sub ShowRows(rows As List(Of KBotComboListRow), highlight As Integer, Optional k_foldAll As Boolean = False)
+    Private Sub ShowRows(rows As List(Of KBotComboListRow), highlight As Integer, Optional k_foldAll As Boolean = False,
+                         Optional k_whole As Boolean = False)
         If Not IsHandleCreated OrElse Not Visible Then Return
         Dim wasOpen As Boolean = DroppedDown
         If _list Is Nothing OrElse _list.IsDisposed Then
@@ -235,7 +278,7 @@ Partial Public Class KBotComboBox
         HookListHost()
         ' A search result must show its hits: folds left from an earlier opening are forgotten.
         If _groupsStartCollapsed AndAlso Not k_foldAll Then _list.ResetGroups()
-        _list.ShowRows(rows, _listHost, AnchorRect(), ListMinWidth(), highlight, k_foldAll)
+        _list.ShowRows(rows, _listHost, AnchorRect(), ListMinWidth(), highlight, k_foldAll, ListFoldDepth(k_whole))
         If _outsideClickFilter Is Nothing Then
             _outsideClickFilter = New OutsideClickFilter(Me)
             Application.AddMessageFilter(_outsideClickFilter)
@@ -285,8 +328,7 @@ Partial Public Class KBotComboBox
             If Not _editable Then Return
             Dim typed As String = Text
             If SignificantLength() >= _findAfterNChars AndAlso (_findAsYouType OrElse OffersNewItem) Then
-                Dim captions As List(Of String) = SearchCaptions()
-                Dim hits As List(Of Integer) = FindMatches(captions, typed, _findFirstGroupCount)
+                Dim hits As List(Of Integer) = FindHits(typed)
                 If hits.Count = 0 Then
                     If OffersNewItem Then ShowNewItemRow() Else CloseDropDown()
                     Return

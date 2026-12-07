@@ -23,12 +23,14 @@ Partial Class FacturiCumparareDetaliiView
         Dim KBotNavItem4 As KBotNavItem = New KBotNavItem()
         Dim KBotNavItem5 As KBotNavItem = New KBotNavItem()
         Dim KBotNavItem6 As KBotNavItem = New KBotNavItem()
+        Dim KBotNavItem7 As KBotNavItem = New KBotNavItem()
         pnlPages = New System.Windows.Forms.Panel()
         pgContare = New FacturiCumparareContarePage()
         pgLinii = New FacturiCumparareLiniiPage()
         pgPdf = New FacturiCumpararePdfPage()
         pgMesaje = New FacturiCumparareMesajePage()
         pgXml = New XmlViz()
+        pgVercon = New VerconTrimitereView()
         pnlNav = New System.Windows.Forms.Panel()
         navDetaliu = New KBotNavList()
         pnlPages.SuspendLayout()
@@ -43,6 +45,7 @@ Partial Class FacturiCumparareDetaliiView
         pnlPages.Controls.Add(pgPdf)
         pnlPages.Controls.Add(pgMesaje)
         pnlPages.Controls.Add(pgXml)
+        pnlPages.Controls.Add(pgVercon)
         pnlPages.Dock = System.Windows.Forms.DockStyle.Fill
         pnlPages.Location = New System.Drawing.Point(0, 45)
         pnlPages.Margin = New System.Windows.Forms.Padding(0)
@@ -108,6 +111,17 @@ Partial Class FacturiCumparareDetaliiView
         pgXml.TabIndex = 5
         pgXml.Visible = False
         ' 
+        ' pgVercon
+        ' 
+        pgVercon.Dock = System.Windows.Forms.DockStyle.Fill
+        pgVercon.Font = New System.Drawing.Font("Calibri", 9F)
+        pgVercon.Location = New System.Drawing.Point(0, 0)
+        pgVercon.Margin = New System.Windows.Forms.Padding(0)
+        pgVercon.Name = "pgVercon"
+        pgVercon.Size = New System.Drawing.Size(1140, 811)
+        pgVercon.TabIndex = 7
+        pgVercon.Visible = False
+        ' 
         ' pnlNav
         ' 
         pnlNav.Controls.Add(navDetaliu)
@@ -148,6 +162,10 @@ Partial Class FacturiCumparareDetaliiView
         KBotNavItem5.Key = "receptii"
         KBotNavItem5.Text = "Recepții"
         KBotNavItem5.Visible = False
+        KBotNavItem7.AutoSize = True
+        KBotNavItem7.Image = My.Resources.Resources.export
+        KBotNavItem7.Key = "vercon"
+        KBotNavItem7.Text = "Trimite la Vercon"
         KBotNavItem6.Align = KBotNavAlign.Far
         KBotNavItem6.AutoSize = True
         KBotNavItem6.Image = My.Resources.Resources.table
@@ -159,6 +177,7 @@ Partial Class FacturiCumparareDetaliiView
         navDetaliu.Items.Add(KBotNavItem3)
         navDetaliu.Items.Add(KBotNavItem4)
         navDetaliu.Items.Add(KBotNavItem5)
+        navDetaliu.Items.Add(KBotNavItem7)
         navDetaliu.Items.Add(KBotNavItem6)
         navDetaliu.Location = New System.Drawing.Point(0, 0)
         navDetaliu.Margin = New System.Windows.Forms.Padding(0)
@@ -190,5 +209,6 @@ Partial Class FacturiCumparareDetaliiView
     Friend WithEvents pgPdf As FacturiCumpararePdfPage
     Friend WithEvents pgMesaje As FacturiCumparareMesajePage
     Friend WithEvents pgXml As XmlViz
+    Friend WithEvents pgVercon As VerconTrimitereView
     Friend WithEvents navDetaliu As KBotNavList
 End Class

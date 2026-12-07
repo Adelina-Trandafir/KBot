@@ -10,9 +10,9 @@ Imports MySqlConnector
 Friend NotInheritable Class AvcSalTemplateRef
     ''' <summary>The Access key of the article (<c>IDS</c>) the row belongs to.</summary>
     Public Property ArticleAccessId As Long
-    ''' <summary><c>TZ_SablonSalarii.IDS</c>; Nothing for a row this run will write, during the verification.</summary>
+    ''' <summary><c>Sablon_Salarii.IDS</c>; Nothing for a row this run will write, during the verification.</summary>
     Public Property IDS As Long?
-    ''' <summary><c>TZ_SablonSalariiLinie.IDL</c> of a VA / PC / PN line; Nothing for an article, and for a row this run will write, during the verification.</summary>
+    ''' <summary><c>Sablon_SalariiLinie.IDL</c> of a VA / PC / PN line; Nothing for an article, and for a row this run will write, during the verification.</summary>
     Public Property IDL As Long?
     ''' <summary>Position of a line inside its article and kind, as written in the template; 0 for a row this run will write, during the verification.</summary>
     Public Property Ordine As Integer
@@ -30,14 +30,14 @@ Friend NotInheritable Class AvcSalTemplateRef
             Dim k_result As New Dictionary(Of (IdUnitate As Integer, Fel As String, Id As Long), AvcSalTemplateRef)()
             ' Asked here, inside the transaction of the write when there is one.
             Using k_cmd As New MySqlCommand("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = @db AND " &
-                                            "((TABLE_NAME = 'TZ_SablonSalarii' AND COLUMN_NAME IN ('IdUnitateAccess', 'IdArticolAccess')) OR " &
-                                            "(TABLE_NAME = 'TZ_SablonSalariiLinie' AND COLUMN_NAME = 'IdLinieAccess'))", k_cn, k_transaction)
+                                            "((TABLE_NAME = 'Sablon_Salarii' AND COLUMN_NAME IN ('IdUnitateAccess', 'IdArticolAccess')) OR " &
+                                            "(TABLE_NAME = 'Sablon_SalariiLinie' AND COLUMN_NAME = 'IdLinieAccess'))", k_cn, k_transaction)
                 k_cmd.Parameters.AddWithValue("@db", k_database)
                 If Convert.ToInt64(k_cmd.ExecuteScalar(), CultureInfo.InvariantCulture) < 3 Then Return k_result
             End Using
             Using k_cmd As New MySqlCommand(
                 "SELECT a.`IdUnitateAccess`, a.`IdArticolAccess`, a.`IDS`, l.`IDL`, l.`Tip`, l.`IdLinieAccess`, l.`Ordine`, l.`EsteCM` " &
-                "FROM `TZ_SablonSalarii` a LEFT JOIN `TZ_SablonSalariiLinie` l ON l.`IDS` = a.`IDS` AND l.`IdLinieAccess` IS NOT NULL " &
+                "FROM `Sablon_Salarii` a LEFT JOIN `Sablon_SalariiLinie` l ON l.`IDS` = a.`IDS` AND l.`IdLinieAccess` IS NOT NULL " &
                 "WHERE a.`IdUnitateAccess` IS NOT NULL AND a.`IdArticolAccess` IS NOT NULL", k_cn, k_transaction)
                 Using k_reader = k_cmd.ExecuteReader()
                     While k_reader.Read()
@@ -54,7 +54,7 @@ Friend NotInheritable Class AvcSalTemplateRef
                                 .Ordine = Convert.ToInt32(k_reader.GetValue(6), CultureInfo.InvariantCulture),
                                 .EsteCM = Convert.ToBoolean(k_reader.GetValue(7), CultureInfo.InvariantCulture)}) Then
                             Throw New InvalidOperationException(
-                                $"«TZ_SablonSalariiLinie» are două linii {k_kind} cu numărul Access {k_line.ToString(CultureInfo.InvariantCulture)} " &
+                                $"«Sablon_SalariiLinie» are două linii {k_kind} cu numărul Access {k_line.ToString(CultureInfo.InvariantCulture)} " &
                                 $"la unitatea {k_unit.ToString(CultureInfo.InvariantCulture)}; ștatele nu se pot lega de șablon.")
                         End If
                     End While
@@ -74,10 +74,10 @@ End Class
 ''' </summary>
 Friend NotInheritable Class AvcPayrollKeys
 
-    ''' <summary>(unit, Access <c>IdSalarii</c>) -> <c>TZ_Salarii.IdSalariiH</c>.</summary>
+    ''' <summary>(unit, Access <c>IdSalarii</c>) -> <c>Salarii.IdSalariiH</c>.</summary>
     Public ReadOnly Property Headers As New Dictionary(Of (IdUnitate As Integer, Stat As Integer), Integer?)()
 
-    ''' <summary>(unit, stat, kind, template key) -> <c>TZ_Salarii_Stat.IdSalarii</c> for ANG, <c>TZ_Salarii_Stat_Linii.IdSalariiLinie</c> for VA / PC / PN.</summary>
+    ''' <summary>(unit, stat, kind, template key) -> <c>Salarii_Stat.IdSalarii</c> for ANG, <c>Salarii_Stat_Linii.IdSalariiLinie</c> for VA / PC / PN.</summary>
     Public ReadOnly Property Rows As New Dictionary(Of (IdUnitate As Integer, Stat As Integer, Fel As String, Idx As Long), Integer?)()
 
     Public Sub Clear()
@@ -130,10 +130,10 @@ Friend NotInheritable Class AvcPayrollKeys
     Public Shared Function Load(k_cn As MySqlConnection, k_transaction As MySqlTransaction) As AvcPayrollKeys
         Try
             Dim k_result As New AvcPayrollKeys()
-            For Each k_table In {"TZ_Salarii", "TZ_Salarii_Stat", "TZ_Salarii_Stat_Linii"}
+            For Each k_table In {"Salarii", "Salarii_Stat", "Salarii_Stat_Linii"}
                 If Not AvcSql.TableExists(k_cn, k_cn.Database, k_table, k_transaction) Then Return k_result
             Next
-            Using k_cmd As New MySqlCommand("SELECT `IdUnitateAccess`, `IdSalariiAccess`, `IdSalariiH` FROM `TZ_Salarii` " &
+            Using k_cmd As New MySqlCommand("SELECT `IdUnitateAccess`, `IdSalariiAccess`, `IdSalariiH` FROM `Salarii` " &
                                             "WHERE `IdUnitateAccess` IS NOT NULL AND `IdSalariiAccess` IS NOT NULL", k_cn, k_transaction)
                 Using k_reader = k_cmd.ExecuteReader()
                     While k_reader.Read()
@@ -142,13 +142,13 @@ Friend NotInheritable Class AvcPayrollKeys
                 End Using
             End Using
             Dim k_sql As String =
-                "SELECT h.`IdUnitateAccess`, h.`IdSalariiAccess`, 'ANG', s.`IdxAccess`, s.`IdSalarii` FROM `TZ_Salarii_Stat` s " &
-                "JOIN `TZ_Salarii` h ON h.`IdSalariiH` = s.`IdSalariiH` " &
+                "SELECT h.`IdUnitateAccess`, h.`IdSalariiAccess`, 'ANG', s.`IdxAccess`, s.`IdSalarii` FROM `Salarii_Stat` s " &
+                "JOIN `Salarii` h ON h.`IdSalariiH` = s.`IdSalariiH` " &
                 "WHERE h.`IdUnitateAccess` IS NOT NULL AND h.`IdSalariiAccess` IS NOT NULL AND s.`IdxAccess` IS NOT NULL " &
                 "UNION ALL " &
                 "SELECT h.`IdUnitateAccess`, h.`IdSalariiAccess`, CASE l.`Fel` WHEN 'RETINERE' THEN 'VA' WHEN 'VIRAMENT' THEN 'PC' ELSE 'PN' END, " &
-                "l.`IdxAccess`, l.`IdSalariiLinie` FROM `TZ_Salarii_Stat_Linii` l JOIN `TZ_Salarii_Stat` s ON s.`IdSalarii` = l.`IdSalarii` " &
-                "JOIN `TZ_Salarii` h ON h.`IdSalariiH` = s.`IdSalariiH` " &
+                "l.`IdxAccess`, l.`IdSalariiLinie` FROM `Salarii_Stat_Linii` l JOIN `Salarii_Stat` s ON s.`IdSalarii` = l.`IdSalarii` " &
+                "JOIN `Salarii` h ON h.`IdSalariiH` = s.`IdSalariiH` " &
                 "WHERE h.`IdUnitateAccess` IS NOT NULL AND h.`IdSalariiAccess` IS NOT NULL AND l.`IdxAccess` IS NOT NULL"
             Using k_cmd As New MySqlCommand(k_sql, k_cn, k_transaction)
                 Using k_reader = k_cmd.ExecuteReader()

@@ -309,7 +309,8 @@ Public Class WorkflowParser
                 .Clear = GetBoolAttribute(e, "clear", True),
                 .IsCheckpoint = GetBoolAttribute(e, "isCheckpoint", False),
                 .PickFromList = GetBoolAttribute(e, "pickFromList", False),
-                .Sequential = GetBoolAttribute(e, "sequential", False)
+                .Sequential = GetBoolAttribute(e, "sequential", False),
+                .Secret = GetBoolAttribute(e, "secret", False)
             }
             Return a
         Catch ex As Exception

@@ -71,9 +71,14 @@ Public Class DirectorForm
     ''' The list: the flow's list for every role (<c>GET /api/forexe/ddf/de-semnat</c>); a director also gets the older list (A and B
     ''' signed, no «Ordonator», <c>GET .../director/de-semnat</c>), the two joined without a revision twice.
     ''' </summary>
-    Private Async Function CitesteListaAsync(k_api As IDdfSendApi) As Task(Of DdfDeSemnatLista)
+    Private Function CitesteListaAsync(k_api As IDdfSendApi) As Task(Of DdfDeSemnatLista)
+        Return CitesteListaAsync(k_api, _session)
+    End Function
+
+    ''' <summary>Slice 0114-31: the same reading, shared with the ribbon (it asks only whether the list is empty).</summary>
+    Friend Shared Async Function CitesteListaAsync(k_api As IDdfSendApi, k_session As SessionContext) As Task(Of DdfDeSemnatLista)
         Dim k_flux As DdfDeSemnatLista = Await k_api.GetDdfDeSemnatAsync(CancellationToken.None).ConfigureAwait(True)
-        If Not EsteDirector(_session) Then Return k_flux
+        If Not EsteDirector(k_session) Then Return k_flux
         Dim k_vechi As DdfDeSemnatLista = Await k_api.GetDdfDeSemnatDirectorAsync(CancellationToken.None).ConfigureAwait(True)
         Return k_vechi.Uneste(k_flux)
     End Function

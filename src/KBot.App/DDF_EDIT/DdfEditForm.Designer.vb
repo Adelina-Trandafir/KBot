@@ -11,7 +11,7 @@ Imports KBot.Controls
 ' THE ANTET IS THE FORM HEADER, not a page. Every field of the `frmFX_DDF` header AND the
 ' revision fields of `frmFX_DDF_REV` live in `tlyAntet`, four rows of them:
 '   1  CodAngajament (read-only) · CUAL · DataCreare · Total (read-only, SUM(ValCur))
-'   2  ObiectDDF, full width
+'   2  ObiectDDF · the type of the angajament (slice 0131)
 '   3  Program · Comp · PartAng + the partner combo
 '   4  NumarRev · DataRev · Desc_Scurta
 '
@@ -70,6 +70,7 @@ Partial Class DdfEditForm
         lblTotal = New Label()
         txtObiect = New KBotTextField()
         cmbProgram = New KBotComboBox()
+        cmbTip = New KBotComboBox()
         cmbComp = New KBotComboBox()
         chkPartAng = New CheckBox()
         cmbPartener = New KBotComboBox()
@@ -89,6 +90,7 @@ Partial Class DdfEditForm
         lblDataCreareCaption = New Label()
         lblTotalCaption = New Label()
         lblObiectCaption = New Label()
+        lblTipCaption = New Label()
         lblProgramCaption = New Label()
         lblCompCaption = New Label()
         lblNumarRevCaption = New Label()
@@ -153,13 +155,13 @@ Partial Class DdfEditForm
         ' txtObiect
         ' 
         txtObiect.BackColor = Color.Transparent
-        tlyAntet.SetColumnSpan(txtObiect, 7)
+        tlyAntet.SetColumnSpan(txtObiect, 5)
         txtObiect.Dock = DockStyle.Fill
         txtObiect.Font = New Font("Calibri", 9F, FontStyle.Bold)
         txtObiect.Location = New Point(144, 44)
         txtObiect.Margin = New Padding(4, 3, 4, 3)
         txtObiect.Name = "txtObiect"
-        txtObiect.Size = New Size(1218, 35)
+        txtObiect.Size = New Size(823, 35)
         txtObiect.TabIndex = 2
         txtObiect.TextPadding = New Padding(12, 0, 12, 0)
         tips.SetToolTipHeader(txtObiect, "Obiectul documentului")
@@ -173,9 +175,22 @@ Partial Class DdfEditForm
         cmbProgram.Margin = New Padding(4, 3, 4, 3)
         cmbProgram.Name = "cmbProgram"
         cmbProgram.Size = New Size(182, 34)
-        cmbProgram.TabIndex = 3
+        cmbProgram.TabIndex = 4
         tips.SetToolTipHeader(cmbProgram, "Program")
         tips.SetToolTipText(cmbProgram, "Lista fixă moștenită din Access.")
+        ' 
+        ' cmbTip
+        ' 
+        cmbTip.Dock = DockStyle.Fill
+        cmbTip.Enabled = False
+        cmbTip.Font = New Font("Calibri", 9F, FontStyle.Bold)
+        cmbTip.Location = New Point(1045, 44)
+        cmbTip.Margin = New Padding(4, 3, 4, 3)
+        cmbTip.Name = "cmbTip"
+        cmbTip.Size = New Size(317, 34)
+        cmbTip.TabIndex = 3
+        tips.SetToolTipHeader(cmbTip, "Tipul angajamentului")
+        tips.SetToolTipText(cmbTip, "«Furnizor» este angajamentul obișnuit." & vbLf & "Alege altul pentru salarii, burse, alocații CES sau transport.")
         ' 
         ' cmbComp
         ' 
@@ -376,6 +391,8 @@ Partial Class DdfEditForm
         tlyAntet.Controls.Add(lblTotal, 7, 0)
         tlyAntet.Controls.Add(lblObiectCaption, 0, 1)
         tlyAntet.Controls.Add(txtObiect, 1, 1)
+        tlyAntet.Controls.Add(lblTipCaption, 6, 1)
+        tlyAntet.Controls.Add(cmbTip, 7, 1)
         tlyAntet.Controls.Add(lblProgramCaption, 0, 2)
         tlyAntet.Controls.Add(cmbProgram, 1, 2)
         tlyAntet.Controls.Add(lblCompCaption, 2, 2)
@@ -476,6 +493,19 @@ Partial Class DdfEditForm
         lblObiectCaption.TabIndex = 6
         lblObiectCaption.Text = "Obiectul documentului"
         lblObiectCaption.TextAlign = ContentAlignment.MiddleLeft
+        ' 
+        ' lblTipCaption
+        ' 
+        lblTipCaption.AutoSize = True
+        lblTipCaption.Dock = DockStyle.Fill
+        lblTipCaption.Font = New Font("Calibri", 9F)
+        lblTipCaption.Location = New Point(975, 41)
+        lblTipCaption.Margin = New Padding(4, 0, 4, 0)
+        lblTipCaption.Name = "lblTipCaption"
+        lblTipCaption.Size = New Size(62, 41)
+        lblTipCaption.TabIndex = 12
+        lblTipCaption.Text = "Tip"
+        lblTipCaption.TextAlign = ContentAlignment.MiddleLeft
         ' 
         ' lblProgramCaption
         ' 
@@ -660,6 +690,8 @@ Partial Class DdfEditForm
     Friend WithEvents lblTotal As Label
     Friend WithEvents lblObiectCaption As Label
     Friend WithEvents txtObiect As Global.KBot.Controls.KBotTextField
+    Friend WithEvents lblTipCaption As Label
+    Friend WithEvents cmbTip As Global.KBot.Controls.KBotComboBox
     Friend WithEvents lblProgramCaption As Label
     Friend WithEvents cmbProgram As Global.KBot.Controls.KBotComboBox
     Friend WithEvents lblCompCaption As Label

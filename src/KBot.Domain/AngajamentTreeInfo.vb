@@ -21,8 +21,7 @@
 '   DataDefinitivare  qFX_MAIN_TREE_DESCRIERE (FA.DataDefinitivare); coloană FX_Angajamente
 '   EIncarcat         qFX_MAIN_TREE_DESCRIERE (FA.Incarcat); coloană FX_Angajamente
 '   EPreluat          qFX_MAIN_TREE_DESCRIERE (FA.Preluat); coloană FX_Angajamente
-'   Salarii           qFX_MAIN_TREE_DESCRIERE (FA.Salarii); coloană FX_Angajamente
-'                     (Boolean — confirmat în FX_System_Export/TABLES/FX_Angajamente.md)
+'   IdTip             slice 0131: FX_Angajamente.IdTip (NULL = per supplier); TipAngajament is its name
 '   ASCUNS            coloană FX_Angajamente (confirmată în export ȘI în DDL-ul MariaDB
 '                     DDL_FX_ListaAngajamente.sql:42); în Access apare selectată în
 '                     qFX_MAIN_TREE_DATA, nu în _DESCRIERE
@@ -93,7 +92,8 @@ Public NotInheritable Class AngajamentTreeInfo
     Public Property IDDF As Long?
     Public Property EIncarcat As Boolean                 ' query: Incarcat
     Public Property EPreluat As Boolean                  ' query: Preluat
-    Public Property Salarii As Boolean
+    Public Property IdTip As Integer?                    ' slice 0131; Nothing = per supplier
+    Public Property TipAngajament As String = String.Empty
     Public Property Ascuns As Boolean                    ' query: ASCUNS
     Public Property Surse As String = String.Empty       ' lista SS, doar afișare
 

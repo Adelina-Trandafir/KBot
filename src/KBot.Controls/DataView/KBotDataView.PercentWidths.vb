@@ -15,9 +15,14 @@ Imports KBot.Common
 ''' columns cannot be set above 100 together. When the columns do not fit, the AutoHide columns are dropped (rightmost first), then
 ''' the horizontal scrollbar shows.</para>
 '''
-''' <para>Dragging an edge: the room comes from the elastic column and the drag stops when that one is back at its Width. An edge left
-''' of the elastic column resizes the column on its left; an edge at or right of it resizes the column on its right (the mouse counts
-''' backwards), so the edge always follows the mouse. The right edge of the last column cannot be dragged.</para>
+''' <para>Dragging an edge. Slice DGV0-10: an edge between TWO columns that are not the elastic one moves width from one to the other
+''' (the column on the left of the edge grows as the mouse goes right, the other shrinks by the same amount): their sum stays the same,
+''' so the elastic column is not touched and the drag stops only at the MinWidth / MaxWidth of the two.</para>
+'''
+''' <para>An edge that has the elastic column on one side (slice AV02-05): the room comes from the elastic column and the drag stops when
+''' that one is back at its Width. An edge left of the elastic column resizes the column on its left; an edge at or right of it resizes
+''' the column on its right (the mouse counts backwards), so the edge always follows the mouse. The right edge of the last column
+''' cannot be dragged.</para>
 '''
 ''' <para>Slice DGV0-05: the Visual Studio designer shows the same layout. There the computed widths are kept apart
 ''' (<see cref="KBotDataColumn.PreviewWidthPx"/>), because the designer saves whatever <c>Width</c> says.</para>
@@ -26,6 +31,11 @@ Partial Class KBotDataView
 
     ' Painted widths (device px) of the percent columns when the running drag started.
     Private ReadOnly _resizeStartPercentPx As New Dictionary(Of KBotDataColumn, Integer)()
+
+    ' Slice DGV0-10: the running drag moves width between _resizingColumn and this column (Nothing = the room comes from the elastic
+    ' column). _resizePairTotalPx is the sum of their painted widths when the drag started; it is kept, so rounding cannot drift.
+    Private _resizePartner As KBotDataColumn
+    Private _resizePairTotalPx As Integer
 
     ' A column's WidthPercent was set by the caller. Boundary (property grid): log and swallow.
     Friend Sub OnColumnPercentChanged()
@@ -203,6 +213,11 @@ Partial Class KBotDataView
 
     ' Which column the edge at the right of k_edge resizes; k_direction = -1 when the mouse counts backwards. Nothing = fixed edge.
     Private Function PercentResizeColumn(k_edge As KBotDataColumn, ByRef k_direction As Integer) As KBotDataColumn
+        ' Slice DGV0-10: two columns that are not the elastic one share the width; the edge belongs to the column on its left.
+        If PairPartnerOf(k_edge) IsNot Nothing Then
+            k_direction = 1
+            Return k_edge
+        End If
         Dim vis As List(Of KBotDataColumn) = VisibleColumns()
         Dim k_edgeAt As Integer = vis.IndexOf(k_edge)
         If k_edgeAt < vis.IndexOf(ElasticColumn(vis)) Then Return k_edge
@@ -211,11 +226,29 @@ Partial Class KBotDataView
         Return vis(k_edgeAt + 1)
     End Function
 
+    ' Slice DGV0-10: the column on the right of the edge of k_edge when neither of the two is the elastic column and both can be
+    ' resized. Nothing = the edge has the elastic column on a side (or is the last one): the older rule.
+    Private Function PairPartnerOf(k_edge As KBotDataColumn) As KBotDataColumn
+        Dim vis As List(Of KBotDataColumn) = VisibleColumns()
+        Dim k_elastic As KBotDataColumn = ElasticColumn(vis)
+        Dim k_edgeAt As Integer = vis.IndexOf(k_edge)
+        If k_elastic Is Nothing OrElse k_edgeAt < 0 OrElse k_edgeAt + 1 >= vis.Count Then Return Nothing
+        Dim k_next As KBotDataColumn = vis(k_edgeAt + 1)
+        If k_edge Is k_elastic OrElse k_next Is k_elastic Then Return Nothing
+        Return If(k_next.Resizable, k_next, Nothing)
+    End Function
+
     Private Sub BeginPercentResize()
         _resizeStartPercentPx.Clear()
         For Each c In VisibleColumns()
             If c.IsPercent Then _resizeStartPercentPx(c) = c.WidthPx
         Next
+        ' Slice DGV0-10: _resizingColumn is already set by the caller.
+        _resizePartner = Nothing
+        If _resizingColumn IsNot Nothing AndAlso UsesPercentWidths() AndAlso _resizeDirection = 1 Then
+            _resizePartner = PairPartnerOf(_resizingColumn)
+            If _resizePartner IsNot Nothing Then _resizePairTotalPx = _resizingColumn.WidthPx + _resizePartner.WidthPx
+        End If
     End Sub
 
     ' One mouse move of a drag. The caller runs the layout pass afterwards.
@@ -223,6 +256,10 @@ Partial Class KBotDataView
         Dim vis As List(Of KBotDataColumn) = VisibleColumns()
         Dim k_elastic As KBotDataColumn = ElasticColumn(vis)
         If k_elastic Is Nothing OrElse k_column Is k_elastic Then Return
+        If _resizePartner IsNot Nothing Then
+            ResizePairInPercentMode(vis, k_elastic, k_column, _resizePartner, k_targetPx)
+            Return
+        End If
 
         Dim k_room As Integer = Math.Max(0, k_elastic.WidthPx - ElasticFloorPx(k_elastic))
         Dim k_px As Integer = Math.Min(k_targetPx, Math.Min(k_column.WidthPx + k_room, k_column.MaxWidthPx))
@@ -245,6 +282,42 @@ Partial Class KBotDataView
             ' A column held at its MinWidth keeps its percent: that width does not come from it.
             If k_pair.Key Is k_elastic OrElse k_pair.Value <= k_pair.Key.EffectiveMinWidthPx Then Continue For
             k_pair.Key.SetWidthPercentFromDrag(PercentFor(k_pair.Value, k_newBase))
+        Next
+    End Sub
+
+    ' Slice DGV0-10: one mouse move of a drag between two columns that are not the elastic one. k_left follows the mouse, k_right gets
+    ' what k_left gives or takes; their sum (_resizePairTotalPx) never changes, so the elastic column stays as it is.
+    Private Sub ResizePairInPercentMode(vis As List(Of KBotDataColumn), k_elastic As KBotDataColumn, k_left As KBotDataColumn,
+                                        k_right As KBotDataColumn, k_targetPx As Integer)
+        Dim k_low As Integer = Math.Max(k_left.EffectiveMinWidthPx, _resizePairTotalPx - k_right.MaxWidthPx)
+        Dim k_high As Integer = Math.Min(k_left.MaxWidthPx, _resizePairTotalPx - k_right.EffectiveMinWidthPx)
+        If k_high < k_low Then Return
+        Dim k_leftPx As Integer = Math.Min(Math.Max(k_targetPx, k_low), k_high)
+        Dim k_rightPx As Integer = _resizePairTotalPx - k_leftPx
+        ' Nothing to change: writing would only add rounding to the percent the columns already have.
+        If k_leftPx = k_left.WidthPx Then Return
+
+        ' The pixel columns first: they decide the base the percents are taken from.
+        Dim k_pixelWritten As Boolean = False
+        For Each k_pair In {New KeyValuePair(Of KBotDataColumn, Integer)(k_left, k_leftPx),
+                            New KeyValuePair(Of KBotDataColumn, Integer)(k_right, k_rightPx)}
+            If k_pair.Key.IsPercent Then Continue For
+            k_pair.Key.Width = CInt(Math.Floor(k_pair.Value / DpiScaleX))
+            k_pair.Key.UserSized = True
+            k_pixelWritten = True
+        Next
+
+        Dim k_base As Integer = PercentBase(vis, k_elastic)
+        If k_base <= 0 Then Return
+        If k_left.IsPercent Then k_left.SetWidthPercentFromDrag(PercentFor(k_leftPx, k_base))
+        If k_right.IsPercent Then k_right.SetWidthPercentFromDrag(PercentFor(k_rightPx, k_base))
+        If Not k_pixelWritten Then Return
+
+        ' A pixel column moved the base: the other percent columns get percentages that keep their width on screen.
+        For Each k_start In _resizeStartPercentPx
+            If k_start.Key Is k_elastic OrElse k_start.Key Is k_left OrElse k_start.Key Is k_right Then Continue For
+            If k_start.Value <= k_start.Key.EffectiveMinWidthPx Then Continue For
+            k_start.Key.SetWidthPercentFromDrag(PercentFor(k_start.Value, k_base))
         Next
     End Sub
 

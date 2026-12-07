@@ -58,6 +58,9 @@ Public NotInheritable Class DataViewPlaygroundForm
         grid.BeginUpdate()
         grid.AddColumn("nr", "Nr.", KBotColumnType.Text, 70)
         grid.AddColumn("cod", "Cod indicator", KBotColumnType.Text, 150)
+        ' Slice DGV0-15: a WIDE column (wider than the filter menu), to see the menu as wide as the column.
+        ' The others are narrower than 340 px, so their menu stays at the minimum width.
+        grid.AddColumn("descr", "Descriere (coloană lată)", KBotColumnType.Text, 480)
         Dim stare = grid.AddColumn("stare", "Stare", KBotColumnType.Combo, 120)
         stare.ComboItems = New List(Of Object)(_stari)   ' forma sigură (String() nu e IList(Of Object))
         grid.AddColumn("activ", "Activ", KBotColumnType.CheckBox, 60)
@@ -91,6 +94,7 @@ Public NotInheritable Class DataViewPlaygroundForm
                 Dim row = grid.AddRow()
                 row("nr") = r + 1
                 row("cod") = If(r = 300, "COD-FOARTE-LAT-" & New String("X"c, 40), "IND-" & (r + 1).ToString("D5"))
+                row("descr") = "Descriere lungă a indicatorului " & (r + 1).ToString() & If(r Mod 2 = 0, " - cu detalii", "")
                 row("stare") = _stari(r Mod _stari.Length)
                 row("activ") = (r Mod 3 = 0)
                 row("optA") = (r Mod 2 = 0)
@@ -194,6 +198,15 @@ Public NotInheritable Class DataViewPlaygroundForm
     End Sub
     Private Sub chkAlt_CheckedChanged(sender As Object, e As EventArgs) Handles chkAlt.CheckedChanged
         Apply(Sub() grid.AlternatingRows = chkAlt.Checked)
+    End Sub
+    ' Slice DGV0-12 / DGV0-15: the value columns get a common title above them (two-row header);
+    ' the filter menu must open under both rows.
+    Private Sub chkHeaderGroup_CheckedChanged(sender As Object, e As EventArgs) Handles chkHeaderGroup.CheckedChanged
+        Apply(Sub()
+                  For k_i As Integer = 0 To 5
+                      grid.Column("val" & k_i.ToString()).HeaderGroup = If(chkHeaderGroup.Checked, "Sume", String.Empty)
+                  Next
+              End Sub)
     End Sub
     Private Sub chkReadOnly_CheckedChanged(sender As Object, e As EventArgs) Handles chkReadOnly.CheckedChanged
         Apply(Sub() grid.ReadOnlyGrid = chkReadOnly.Checked)
@@ -342,7 +355,11 @@ Public NotInheritable Class DataViewPlaygroundForm
                 ' MaxWidth = Integer.MaxValue (sau peste raza numericului) => 0 «neplafonat».
                 SetNum(numColMax, If(col.MaxWidth > CInt(numColMax.Maximum), 0, col.MaxWidth))
                 ' Slice 0085-03: the column's cell borders.
-                cboCellBorderColor.SelectedIndex = IndexOfCellBorderColor(col.CellBorderColor)
+                ' The constructor selects the first column BEFORE PopulateButtonControls fills this list (the
+                ' inspector is loaded again right after it), so an empty list is skipped, not an error.
+                If cboCellBorderColor.Items.Count > 0 Then
+                    cboCellBorderColor.SelectedIndex = IndexOfCellBorderColor(col.CellBorderColor)
+                End If
                 chkCellBorderLeft.Checked = (col.CellBorders And KBotBorderSides.Left) <> 0
                 chkCellBorderTop.Checked = (col.CellBorders And KBotBorderSides.Top) <> 0
                 chkCellBorderRight.Checked = (col.CellBorders And KBotBorderSides.Right) <> 0

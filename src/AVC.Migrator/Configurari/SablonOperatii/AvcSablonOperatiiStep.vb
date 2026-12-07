@@ -6,7 +6,7 @@ Imports MySqlConnector
 
 ''' <summary>
 ''' Stage 1, step 5 (slice AV01-14): the Access <c>DefaNoteA</c> + <c>DefaNote</c> (the operation templates, button OCI, form <c>Operatii2020</c>) become
-''' <c>TZ_SablonOperatii</c> + <c>TZ_SablonOperatiiLinie</c> (named SablonOperatii by the operator, 27.10.2026).
+''' <c>Sablon_Operatii</c> + <c>Sablon_OperatiiLinie</c> (named SablonOperatii by the operator, 27.10.2026).
 ''' </summary>
 ''' <remarks>
 ''' <para>
@@ -45,7 +45,7 @@ Partial Friend NotInheritable Class AvcSablonOperatiiStep
     ' The Access keys of a template and of a line (slice AV04-01).
     Private Shared ReadOnly HeaderKeyColumns As String() = {"IdUnitateAccess", "IdSablonAccess"}
     Private Shared ReadOnly LineKeyColumns As String() = {"IdLinieAccess"}
-    ' The columns slice AV01-17 added to TZ_SablonOperatiiLinie.
+    ' The columns slice AV01-17 added to Sablon_OperatiiLinie.
     Private Shared ReadOnly NewLineColumns As String() = {"IdClsf", "AnaliticDebit", "AnaliticCredit"}
 
     ''' <summary>The classification an Access line points at, as the target holds it (<c>Clasificatii.IdClsfAcc</c> = the Access id).</summary>
@@ -129,7 +129,7 @@ Partial Friend NotInheritable Class AvcSablonOperatiiStep
 
     Public Overrides ReadOnly Property TargetTables As IReadOnlyList(Of String)
         Get
-            Return {"TZ_SablonOperatii", "TZ_SablonOperatiiLinie"}
+            Return {"Sablon_Operatii", "Sablon_OperatiiLinie"}
         End Get
     End Property
 
@@ -171,55 +171,55 @@ Partial Friend NotInheritable Class AvcSablonOperatiiStep
                                            "Fișierul Access nu are «DefaNoteA» / «DefaNote» la unitățile: " & String.Join(", ", _set.UnitsWithoutTable.Select(Function(k_uid) k_context.UnitLabel(k_uid))) & "."))
             End If
             If _set.MissingColumns.Count > 0 Then
-                k_findings.Add(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Blocant, "TZ_SablonOperatii", String.Empty,
+                k_findings.Add(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Blocant, "Sablon_Operatii", String.Empty,
                                            "«DefaNoteA» / «DefaNote» din Access nu au coloanele: " & String.Join(", ", _set.MissingColumns) & "."))
                 Return k_findings
             End If
 
             Dim k_db = k_context.TargetDatabase
-            For Each k_table In {"TZ_SablonOperatii", "TZ_SablonOperatiiLinie", "TZ_Jurnale", "TZ_Subunitati", "TZ_PlanCont", "Parteneri", "Clasificatii"}
+            For Each k_table In {"Sablon_Operatii", "Sablon_OperatiiLinie", "TZ_Jurnale", "TZ_Subunitati", "TZ_PlanCont", "Parteneri", "Clasificatii"}
                 If Not AvcSql.TableExists(k_cn, k_db, k_table) Then
                     k_findings.Add(New Finding(Finding.TABEL_LIPSA, FindingClass.Blocant, k_table, String.Empty,
-                                               $"Tabelul «{k_table}» nu există în «{k_db}». Pentru TZ_SablonOperatii* rulați sql/AVACONT/Configurari/SablonOperatii/AV01_14_sablon_operatii.sql " &
+                                               $"Tabelul «{k_table}» nu există în «{k_db}». Pentru Sablon_Operatii* rulați sql/AVACONT/Configurari/SablonOperatii/AV01_14_sablon_operatii.sql " &
                                                "pe AVACONT_SURSA și sincronizați schema; «TZ_PlanCont» vine din AV01_04; «Parteneri» și «Clasificatii» vin din KBot.Migrator."))
                 End If
             Next
             If k_findings.Any(Function(f) f.IsBlocking) Then Return k_findings
-            Dim k_noColumns As List(Of String) = AvcSql.MissingColumns(k_cn, k_db, "TZ_SablonOperatiiLinie", NewLineColumns)
+            Dim k_noColumns As List(Of String) = AvcSql.MissingColumns(k_cn, k_db, "Sablon_OperatiiLinie", NewLineColumns)
             If k_noColumns.Count > 0 Then
-                k_findings.Add(New Finding(Finding.TABEL_LIPSA, FindingClass.Blocant, "TZ_SablonOperatiiLinie", String.Join(", ", k_noColumns),
+                k_findings.Add(New Finding(Finding.TABEL_LIPSA, FindingClass.Blocant, "Sablon_OperatiiLinie", String.Join(", ", k_noColumns),
                                            "Liniile de șablon nu au coloanele: " & String.Join(", ", k_noColumns) & ". Rulați sql/AVACONT/Configurari/SablonOperatii/AV01_17_sablon_linie_clasificatie_analitic.sql " &
                                            "pe AVACONT_SURSA și sincronizați schema."))
                 Return k_findings
             End If
-            Dim k_noSubunit As List(Of String) = AvcSql.MissingColumns(k_cn, k_db, "TZ_SablonOperatii", {"IdSubunitate"})
+            Dim k_noSubunit As List(Of String) = AvcSql.MissingColumns(k_cn, k_db, "Sablon_Operatii", {"IdSubunitate"})
             If k_noSubunit.Count > 0 Then
-                k_findings.Add(New Finding(Finding.TABEL_LIPSA, FindingClass.Blocant, "TZ_SablonOperatii", "IdSubunitate",
+                k_findings.Add(New Finding(Finding.TABEL_LIPSA, FindingClass.Blocant, "Sablon_Operatii", "IdSubunitate",
                                            "Șabloanele nu au coloana «IdSubunitate». Rulați sql/AVACONT/Configurari/SablonOperatii/AV01_18_sablon_operatii_subunitate.sql " &
                                            "pe AVACONT_SURSA și sincronizați schema."))
                 Return k_findings
             End If
-            If AvcSql.MissingColumns(k_cn, k_db, "TZ_SablonOperatii", HeaderKeyColumns).Count > 0 OrElse
-               AvcSql.MissingColumns(k_cn, k_db, "TZ_SablonOperatiiLinie", LineKeyColumns).Count > 0 OrElse
-               AvcSql.HasUniqueIndex(k_cn, k_db, "TZ_SablonOperatiiLinie", "IdSablon", "Forma") Then
-                k_findings.Add(New Finding(Finding.COLOANA_OBLIGATORIE, FindingClass.Blocant, "TZ_SablonOperatii", "IdSablonAccess",
+            If AvcSql.MissingColumns(k_cn, k_db, "Sablon_Operatii", HeaderKeyColumns).Count > 0 OrElse
+               AvcSql.MissingColumns(k_cn, k_db, "Sablon_OperatiiLinie", LineKeyColumns).Count > 0 OrElse
+               AvcSql.HasUniqueIndex(k_cn, k_db, "Sablon_OperatiiLinie", "IdSablon", "Forma") Then
+                k_findings.Add(New Finding(Finding.COLOANA_OBLIGATORIE, FindingClass.Blocant, "Sablon_Operatii", "IdSablonAccess",
                                            AvcSchemaKeys.ScriptNeeded($"Șabloanele de operații din «{k_db}» nu au cheile din Access sau nu primesc două linii de aceeași formă.")))
                 Return k_findings
             End If
-            If Not AvcSql.IsNullableColumn(k_cn, k_db, "TZ_SablonOperatiiLinie", "PartDebitMod") OrElse
-               Not AvcSql.IsNullableColumn(k_cn, k_db, "TZ_SablonOperatiiLinie", "PartCreditMod") Then
-                k_findings.Add(New Finding(Finding.COLOANA_OBLIGATORIE, FindingClass.Blocant, "TZ_SablonOperatiiLinie", "PartDebitMod",
+            If Not AvcSql.IsNullableColumn(k_cn, k_db, "Sablon_OperatiiLinie", "PartDebitMod") OrElse
+               Not AvcSql.IsNullableColumn(k_cn, k_db, "Sablon_OperatiiLinie", "PartCreditMod") Then
+                k_findings.Add(New Finding(Finding.COLOANA_OBLIGATORIE, FindingClass.Blocant, "Sablon_OperatiiLinie", "PartDebitMod",
                                            AvcSchemaKeys.SalaryScriptNeeded($"Liniile șabloanelor de operații din «{k_db}» nu primesc «fără partener» gol (NULL).")))
                 Return k_findings
             End If
             If _set.Rows.Count = 0 Then
-                k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Informativ, "TZ_SablonOperatii", String.Empty, "«DefaNoteA» nu are niciun rând; nu se scrie nimic."))
+                k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Informativ, "Sablon_Operatii", String.Empty, "«DefaNoteA» nu are niciun rând; nu se scrie nimic."))
                 Return k_findings
             End If
 
             Dim k_missingUnits As List(Of Integer) = UnitsWithoutSubunit(k_context, k_cn, Nothing)
             If k_missingUnits.Count > 0 Then
-                k_findings.Add(New Finding(AvcKinds.SUBUNITATE_LIPSA, FindingClass.Blocant, "TZ_SablonOperatii", "IdSubunitate",
+                k_findings.Add(New Finding(AvcKinds.SUBUNITATE_LIPSA, FindingClass.Blocant, "Sablon_Operatii", "IdSubunitate",
                                            $"Șabloanele unităților {String.Join(", ", k_missingUnits.Select(Function(k_uid) k_context.UnitLabel(k_uid)))} intră în subunitatea lor, iar ele nu au încă subunitate. " &
                                            "Bifați pasul «Subunități» (le creează în aceeași migrare) și verificați din nou."))
                 Return k_findings
@@ -227,11 +227,15 @@ Partial Friend NotInheritable Class AvcSablonOperatiiStep
 
             _ensure = Nothing
             Dim k_resolved As List(Of Resolved) = Resolve(k_context, k_cn, Nothing)
-            _ensure.AddFindings(k_findings, k_context, "TZ_SablonOperatii", AddressOf WrittenOwner)
+            _ensure.AddFindings(k_findings, k_context, "Sablon_Operatii", AddressOf WrittenOwner)
             Dim k_clean As List(Of Resolved) = k_resolved.Where(Function(k_r) k_r.Problems.Count = 0).ToList()
             Dim k_left As List(Of Resolved) = k_resolved.Where(Function(k_r) k_r.Problems.Count > 0).ToList()
+            ' slice ME01-48: what this step will write, for the verification of «Operatii» (it reads the target, which has no templates yet)
+            For Each k_item In k_clean
+                k_context.PlannedTemplates((k_item.Row.IdUnitate, k_item.Row.Ida)) = New HashSet(Of Long)(k_item.Linii.Select(Function(k_l) k_l.IdAccess))
+            Next
             If k_left.Count > 0 Then
-                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Atentie, "TZ_SablonOperatii", "Explicatie",
+                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Atentie, "Sablon_Operatii", "Explicatie",
                                            "șabloane lăsate pe dinafară (se scriu doar cele fără probleme); fiecare rând spune de ce", k_left.Count).
                     WithDetail(String.Join(vbLf, k_left.Select(Function(k_r) $"unitatea {k_context.UnitLabel(k_r.Row.IdUnitate)}, «{k_r.Row.Explicatie}»: {String.Join("; ", k_r.Problems)}"))),
                     k_left.SelectMany(Function(k_r) {k_r.Row.SourceRow}.Concat(k_r.Row.Linii.Select(Function(k_l) k_l.SourceRow)))))
@@ -239,26 +243,26 @@ Partial Friend NotInheritable Class AvcSablonOperatiiStep
             RowsToWrite = k_clean.Count
             Dim k_notYet As Integer = k_clean.Where(Function(k_r) Not k_r.IdJurnal.HasValue).Count()
             If k_notYet > 0 Then
-                k_findings.Add(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Informativ, "TZ_SablonOperatii", "IdJurnal",
+                k_findings.Add(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Informativ, "Sablon_Operatii", "IdJurnal",
                                            "șabloane al căror jurnal nu este încă în «TZ_Jurnale»; se caută din nou la scriere, după pasul «Jurnale» (bifați-l); " &
                                            "un șablon al cărui jurnal tot lipsește nu se scrie", k_notYet))
             End If
             Dim k_planNotYet As Integer = k_clean.Where(Function(k_r) k_r.PlanPending).Count()
             If k_planNotYet > 0 Then
-                k_findings.Add(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Informativ, "TZ_SablonOperatii", "AnaliticDebit",
+                k_findings.Add(New Finding(AvcKinds.SABLON_INVALID, FindingClass.Informativ, "Sablon_Operatii", "AnaliticDebit",
                                            "șabloane cu conturi analitice care nu sunt încă în «TZ_PlanCont»; se caută din nou la scriere, după pasul «PlanCont» (bifați-l); " &
                                            "un șablon al cărui analitic tot lipsește nu se scrie", k_planNotYet))
             End If
             Dim k_mCount As Integer = k_clean.Where(Function(k_r) k_r.Tip = "M").Count()
-            k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Informativ, "TZ_SablonOperatii", String.Empty,
+            k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Informativ, "Sablon_Operatii", String.Empty,
                                        $"{k_clean.Count} șabloane ({k_mCount} cu clasificație, {k_clean.Count - k_mCount} diverse), {k_clean.Sum(Function(k_r) k_r.Linii.Count)} linii " &
-                                       $"▸ «TZ_SablonOperatii» / «TZ_SablonOperatiiLinie» (din {_set.Rows.Count} rânduri Access).", k_clean.Count))
+                                       $"▸ «Sablon_Operatii» / «Sablon_OperatiiLinie» (din {_set.Rows.Count} rânduri Access).", k_clean.Count))
 
-            Using k_cmd As New MySqlCommand("SELECT COUNT(*) FROM `TZ_SablonOperatii`", k_cn)
+            Using k_cmd As New MySqlCommand("SELECT COUNT(*) FROM `Sablon_Operatii`", k_cn)
                 Dim k_existing As Long = Convert.ToInt64(k_cmd.ExecuteScalar(), CultureInfo.InvariantCulture)
                 If k_existing > 0 Then
-                    k_findings.Add(New Finding(Finding.RANDURI_EXISTENTE, FindingClass.Atentie, "TZ_SablonOperatii", "Explicatie",
-                                               $"«TZ_SablonOperatii» are deja {k_existing} șabloane. Un șablon existent rămâne neschimbat (ce ați editat în fereastră nu se suprascrie); " &
+                    k_findings.Add(New Finding(Finding.RANDURI_EXISTENTE, FindingClass.Atentie, "Sablon_Operatii", "Explicatie",
+                                               $"«Sablon_Operatii» are deja {k_existing} șabloane. Un șablon existent rămâne neschimbat (ce ați editat în fereastră nu se suprascrie); " &
                                                "se adaugă doar cele care lipsesc. Un șablon se recunoaște numai după numerele din Access: unul venit dintr-o migrare veche, fără ele, " &
                                                "intră a doua oară.", CInt(Math.Min(k_existing, Integer.MaxValue))))
                 End If
@@ -584,8 +588,8 @@ Partial Friend NotInheritable Class AvcSablonOperatiiStep
         Try
             If _set Is Nothing Then Throw New InvalidOperationException("«DefaNoteA» nu a fost citit din Access.")
             If _set.Rows.Count = 0 Then
-                k_progress.Report("«TZ_SablonOperatii»: «DefaNoteA» nu are rânduri, nimic de scris.")
-                Return New List(Of AvcWritten) From {New AvcWritten("TZ_SablonOperatii", 0), New AvcWritten("TZ_SablonOperatiiLinie", 0)}
+                k_progress.Report("«Sablon_Operatii»: «DefaNoteA» nu are rânduri, nimic de scris.")
+                Return New List(Of AvcWritten) From {New AvcWritten("Sablon_Operatii", 0), New AvcWritten("Sablon_OperatiiLinie", 0)}
             End If
             If UnitsWithoutSubunit(k_context, k_cn, k_transaction).Count > 0 Then
                 Throw New InvalidOperationException("Unele unități cu șabloane nu au subunitate: bifați pasul «Subunități».")
@@ -601,13 +605,13 @@ Partial Friend NotInheritable Class AvcSablonOperatiiStep
             Next
             Dim k_noJournal As List(Of Resolved) = k_resolved.Where(Function(k_r) k_r.Problems.Count = 0 AndAlso Not k_r.IdJurnal.HasValue).ToList()
             If k_noJournal.Count > 0 Then
-                k_progress.Report($"«TZ_SablonOperatii»: {k_noJournal.Count} șabloane au un jurnal care nu există în «TZ_Jurnale» (bifați pasul «Jurnale»); nu se scriu.")
+                k_progress.Report($"«Sablon_Operatii»: {k_noJournal.Count} șabloane au un jurnal care nu există în «TZ_Jurnale» (bifați pasul «Jurnale»); nu se scriu.")
             End If
             Dim k_ready As IEnumerable(Of Resolved) = k_resolved.Where(Function(k_r) k_r.Problems.Count = 0 AndAlso k_r.IdJurnal.HasValue)
             Dim k_toWrite As List(Of Resolved) = k_ready.
                 OrderBy(Function(k_r) k_r.SursaSector, StringComparer.Ordinal).ThenBy(Function(k_r) k_r.Tip, StringComparer.Ordinal).
                 ThenBy(Function(k_r) k_r.Cheie, StringComparer.Ordinal).ThenBy(Function(k_r) k_r.Row.Explicatie, StringComparer.OrdinalIgnoreCase).ToList()
-            k_dump.WriteComment("TZ_SablonOperatii", "Fostele «DefaNoteA» + «DefaNote»: tip A sau M (C și M din Access devin M), subunitatea și jurnalul unității, cheia clasificației; conturile sunt cele de bază cu analitic, iar fiecare linie are clasificația ei (IdClsf).")
+            k_dump.WriteComment("Sablon_Operatii", "Fostele «DefaNoteA» + «DefaNote»: tip A sau M (C și M din Access devin M), subunitatea și jurnalul unității, cheia clasificației; conturile sunt cele de bază cu analitic, iar fiecare linie are clasificația ei (IdClsf).")
 
             ' Written in groups; a template the target holds with the same Access keys stays as it is (slice AV04-01).
             Return _ensure.AppendWritten(WriteByAccessKeys(k_context, k_cn, k_transaction, k_dump, k_progress, k_cancel, k_toWrite))

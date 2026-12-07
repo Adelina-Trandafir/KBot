@@ -99,9 +99,6 @@ End Class
 ''' <summary>The outcome of a verification.</summary>
 Public NotInheritable Class EfImportReport
 
-    Private Const MaxPerKind As Integer = 25
-    Private ReadOnly _counts As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
-
     Public ReadOnly Property Findings As New List(Of EfFinding)()
     Public ReadOnly Property Tables As New List(Of EfTablePlan)()
     Public ReadOnly Property Links As New List(Of EfOperationLink)()
@@ -114,31 +111,9 @@ Public NotInheritable Class EfImportReport
         End Get
     End Property
 
+    ''' <summary>Slice ME10-01 (operator): every finding is kept and written; nothing is cut to «and N more».</summary>
     Public Sub Add(k_severity As EfSeverity, k_area As String, k_text As String)
         Findings.Add(New EfFinding(k_severity, k_area, k_text))
-    End Sub
-
-    ''' <summary>
-    ''' Adds a finding of a repeating kind, but only the first <see cref="MaxPerKind"/> of each kind,
-    ''' so a column that is wrong on 3000 rows is one screen of text, not 3000 lines.
-    ''' <see cref="Flush"/> writes the «și încă N» lines once the reading is done.
-    ''' </summary>
-    Public Sub AddLimited(k_severity As EfSeverity, k_area As String, k_kind As String, k_text As String)
-        Dim key = $"{CInt(k_severity)}|{k_area}|{k_kind}"
-        Dim count As Integer = 0
-        _counts.TryGetValue(key, count)
-        _counts(key) = count + 1
-        If count < MaxPerKind Then Add(k_severity, k_area, k_text)
-    End Sub
-
-    Public Sub Flush()
-        For Each pair In _counts
-            If pair.Value <= MaxPerKind Then Continue For
-            Dim parts = pair.Key.Split("|"c)
-            Add(CType(Integer.Parse(parts(0), CultureInfo.InvariantCulture), EfSeverity), parts(1),
-                $"… și încă {pair.Value - MaxPerKind} de același fel ({parts(2)}).")
-        Next
-        _counts.Clear()
     End Sub
 
 End Class

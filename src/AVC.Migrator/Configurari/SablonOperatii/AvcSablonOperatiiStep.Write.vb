@@ -41,8 +41,8 @@ Partial Friend NotInheritable Class AvcSablonOperatiiStep
             k_values("IdSablonAccess") = k_item.Row.Ida
             k_headers.Add(New AvcBulkRow(TemplateName(k_context, k_item), k_values))
         Next
-        AvcBulk.Insert(k_context, k_cn, k_transaction, k_dump, "TZ_SablonOperatii", HeaderColumns.Concat(HeaderKeyColumns).ToArray(), k_headers,
-                       "«TZ_SablonOperatii»: șabloane", k_cancel)
+        AvcBulk.Insert(k_context, k_cn, k_transaction, k_dump, "Sablon_Operatii", HeaderColumns.Concat(HeaderKeyColumns).ToArray(), k_headers,
+                       "«Sablon_Operatii»: șabloane", k_cancel)
 
         Dim k_ids As Dictionary(Of String, Long) = ReadTemplateIds(k_cn, k_transaction)
         Dim k_lines As New List(Of AvcBulkRow)()
@@ -54,20 +54,20 @@ Partial Friend NotInheritable Class AvcSablonOperatiiStep
                 k_lines.Add(New AvcBulkRow($"{TemplateName(k_context, k_item)}, linia {k_line.ContDebit} = {k_line.ContCredit} (ID {k_line.IdAccess})", k_values))
             Next
         Next
-        AvcBulk.Insert(k_context, k_cn, k_transaction, k_dump, "TZ_SablonOperatiiLinie", LineColumns.Concat(LineKeyColumns).ToArray(), k_lines,
-                       "«TZ_SablonOperatiiLinie»: linii", k_cancel)
+        AvcBulk.Insert(k_context, k_cn, k_transaction, k_dump, "Sablon_OperatiiLinie", LineColumns.Concat(LineKeyColumns).ToArray(), k_lines,
+                       "«Sablon_OperatiiLinie»: linii", k_cancel)
 
         k_dump.FlushAll()
         Dim k_skipped As Integer = k_toWrite.Count - k_new.Count
-        If k_skipped > 0 Then k_progress.Report($"«TZ_SablonOperatii»: {k_skipped} șabloane existau deja și au rămas neschimbate.")
-        k_progress.Report($"«TZ_SablonOperatii»: {k_new.Count} șabloane, {k_lines.Count} linii (confirmate la COMMIT).")
-        Return New List(Of AvcWritten) From {New AvcWritten("TZ_SablonOperatii", k_new.Count), New AvcWritten("TZ_SablonOperatiiLinie", k_lines.Count)}
+        If k_skipped > 0 Then k_progress.Report($"«Sablon_Operatii»: {k_skipped} șabloane existau deja și au rămas neschimbate.")
+        k_progress.Report($"«Sablon_Operatii»: {k_new.Count} șabloane, {k_lines.Count} linii (confirmate la COMMIT).")
+        Return New List(Of AvcWritten) From {New AvcWritten("Sablon_Operatii", k_new.Count), New AvcWritten("Sablon_OperatiiLinie", k_lines.Count)}
     End Function
 
     ' The templates the target holds that came from Access: "unit|IDA" to IdSablon.
     Private Shared Function ReadTemplateIds(k_cn As MySqlConnection, k_transaction As MySqlTransaction) As Dictionary(Of String, Long)
         Dim k_result As New Dictionary(Of String, Long)(StringComparer.Ordinal)
-        Using k_cmd As New MySqlCommand("SELECT `IdSablon`, `IdUnitateAccess`, `IdSablonAccess` FROM `TZ_SablonOperatii` " &
+        Using k_cmd As New MySqlCommand("SELECT `IdSablon`, `IdUnitateAccess`, `IdSablonAccess` FROM `Sablon_Operatii` " &
                                         "WHERE `IdUnitateAccess` IS NOT NULL AND `IdSablonAccess` IS NOT NULL", k_cn, k_transaction)
             Using k_reader = k_cmd.ExecuteReader()
                 While k_reader.Read()

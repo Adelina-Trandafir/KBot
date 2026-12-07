@@ -54,9 +54,7 @@ Partial Public Class AvcMigratorForm
                 Dim k_lines = k_written.Select(Function(w) $"{w.Table}: {w.Rows} rânduri")
                 Say("Migrare terminată: " & String.Join("; ", k_lines))
                 RefreshPortedRows(k_contextNow.Dc)
-                KBotMessage.Show("Migrare terminată:" & Environment.NewLine & String.Join(Environment.NewLine, k_lines) & Environment.NewLine & Environment.NewLine &
-                                 "Jurnalele SQL sunt în: " & _context.JournalRoot & Environment.NewLine &
-                                 "Apăsați «Verifică» ca să vedeți starea bazei.", AppTitle, MessageBoxButtons.OK, MessageBoxIcon.Information)
+                ShowRunResult(k_lines, _context.JournalRoot)
             Catch ex As Exception
                 _report = Nothing
                 Dim k_message = If(k_committed, "Migrarea este confirmată, dar afișarea rezultatului a eșuat. Verificați jurnalul.",
@@ -70,5 +68,24 @@ Partial Public Class AvcMigratorForm
             SetBusy(False)
         End Try
     End Function
+
+    ' slice ME01-48: the result of a committed run is written in «Constatari» (no message box); the verification findings it replaces are stale after a write.
+    Private Sub ShowRunResult(k_lines As IEnumerable(Of String), k_journalRoot As String)
+        rtbConstatari.Clear()
+        Dim k_bold As New Font(rtbConstatari.Font, FontStyle.Bold)
+        Try
+            AppendLine("Migrare terminată (modificările sunt confirmate):", k_bold)
+            For Each k_line In k_lines
+                AppendLine("  • " & k_line, Nothing)
+            Next
+            AppendLine(String.Empty, Nothing)
+            AppendLine("Jurnalele SQL sunt în: " & k_journalRoot, Nothing)
+            AppendLine("Apăsați «Verifică» ca să vedeți starea bazei.", Nothing)
+        Finally
+            k_bold.Dispose()
+        End Try
+        rtbConstatari.SelectionStart = 0
+        rtbConstatari.ScrollToCaret()
+    End Sub
 
 End Class

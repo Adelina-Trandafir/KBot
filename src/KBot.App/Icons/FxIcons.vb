@@ -5,6 +5,7 @@ Imports System.Globalization
 Imports System.Runtime.CompilerServices
 Imports System.Text
 Imports KBot.Forexe   ' KBotTheme.IsDark
+Imports KBot.Theming
 
 <Assembly: InternalsVisibleTo("KBot.App.Tests")>   ' testarea mapării pure StatusIconName
 
@@ -61,6 +62,31 @@ Public NotInheritable Class FxIcons
     ''' <summary>Iconița de refresh (24px), variantă adaptată temei active (clar/închis).</summary>
     Public Shared Function RefreshIcon() As Image
         Return Load(If(KBotTheme.IsDark, "FX_REFRESH_DARK_24", "FX_REFRESH_24"))
+    End Function
+
+    ''' <summary>
+    ''' Slice 0097-15: the «menu» mark (three horizontal lines, 24px), drawn in the text colour of the active theme (one picture per colour, kept).
+    ''' </summary>
+    Public Shared Function MenuIcon() As Image
+        Dim k_color As Color = ThemeManager.Current.Palette.TextColor
+        Dim k_key As String = "MENU_" & k_color.ToArgb().ToString(CultureInfo.InvariantCulture)
+        SyncLock _sync
+            Dim k_cached As Image = Nothing
+            If _cache.TryGetValue(k_key, k_cached) Then Return k_cached
+            Dim k_bmp As New Bitmap(24, 24)
+            Using k_g As Graphics = Graphics.FromImage(k_bmp)
+                k_g.SmoothingMode = Drawing2D.SmoothingMode.AntiAlias
+                Using k_pen As New Pen(k_color, 2.4F)
+                    k_pen.StartCap = Drawing2D.LineCap.Round
+                    k_pen.EndCap = Drawing2D.LineCap.Round
+                    For Each k_y As Single In {6.5F, 12.0F, 17.5F}
+                        k_g.DrawLine(k_pen, 5.0F, k_y, 19.0F, k_y)
+                    Next
+                End Using
+            End Using
+            _cache(k_key) = k_bmp
+            Return k_bmp
+        End SyncLock
     End Function
 
     ' Lower-invariant + strip diacritice (FormD -> elimină semnele non-spacing).

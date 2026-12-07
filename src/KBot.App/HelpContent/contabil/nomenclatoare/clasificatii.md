@@ -8,10 +8,10 @@ screens: ClasificatiiForm, ClasificatiiBugetView, ClasificatiiVenituriView, Clas
 keywords: clasificatii, clasificatie bugetara, venituri, clasificatii venituri, buget venituri, paragraf, bara verticala, indicatori, buget, trimestre, rectificari, capitol, subcapitol, articol, alineat, verificare buget, credit bugetar, diferenta, trimite in access
 open: menu:clasificatii
 ---
-<!-- slice: 0087, 0075-00, 0102, 0103-04, 0103-06, 0105, 0107-02, 0107, 0113, AV01-11, AV01-12, AV01-13, 0000-137, 0126-01, 0126-02, 0126-03, 0126-04, 0126-06, 0010-09, AV10-01 -->
+<!-- slice: 0087, 0075-00, 0102, 0103-04, 0103-06, 0105, 0107-02, 0107, 0113, AV01-11, AV01-12, AV01-13, 0000-137, 0126-01, 0126-02, 0126-03, 0126-04, 0126-06, 0010-09, AV10-01, 0113-07 -->
 <!-- capture: clasificatii | caption: Fereastra «Clasificații cheltuieli» | goto: menu:clasificatii | prepare: Alegeți în arbore un alineat care are buget și rectificări. | redo: 2026-12-01 12:00 | why: AV10-01: fereastra se deschide peste fereastra principală și are lista «Sursă/Sector» pe bara ei de titlu -->
 
-Fereastra se deschide **peste fereastra principală**, ca «Parteneri»: cât e deschisă, din fereastra principală merge doar capătul din dreapta al ribbonului ([Fereastra principală](topic:contabil.fereastra)). Pe **bara ei de titlu** este lista **«Sursă/Sector»**: pornește de la sursa aleasă în fereastra principală și schimbă **numai această fereastră**. Anul este cel cu care ai deschis fereastra.
+Fereastra se deschide **peste fereastra principală**, ca «Parteneri»: cât e deschisă, din fereastra principală merge doar capătul din dreapta al ribbonului ([Fereastra principală](topic:contabil.fereastra)). Pe **bara ei de titlu** este lista **«Subunitate»** (cu **«Toate»**): pornește de la subunitatea aleasă în fereastra principală, iar alegând o subunitate treci și pe **sursa/sectorul ei**; schimbă **numai această fereastră**. Anul este cel cu care ai deschis fereastra.
 
 Fereastra are în stânga o **bară verticală**, ca cea a ferestrei principale, cu două pagini: **Cheltuieli** (cea care se deschide) și **Venituri**. O alegi cu un clic sau cu săgețile sus / jos. Dacă pagina de pe ecran are modificări nesalvate, K-BOT te întreabă ce faci cu ele înainte să treci pe cealaltă. Tot ce urmează, în afară de secțiunea [Venituri](#venituri), descrie pagina **Cheltuieli**.
 

@@ -203,8 +203,7 @@ Friend NotInheritable Class AvcPartnerChanges
     End Function
 
     Private Shared Function NumbersText(k_numbers As SortedSet(Of Integer)) As String
-        Return String.Join(", ", k_numbers.Take(20).Select(Function(k_n) k_n.ToString(CultureInfo.InvariantCulture))) &
-               If(k_numbers.Count > 20, $" … și încă {k_numbers.Count - 20}", String.Empty)
+        Return String.Join(", ", k_numbers.Select(Function(k_n) k_n.ToString(CultureInfo.InvariantCulture)))
     End Function
 
     ' A partner that exists only in Access and is added to Parteneri of the target by the write.

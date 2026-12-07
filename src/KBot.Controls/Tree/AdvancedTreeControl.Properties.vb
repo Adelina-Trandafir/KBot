@@ -1453,6 +1453,21 @@ Partial Public Class AdvancedTreeControl
         End Set
     End Property
 
+    Private _footerLeftText As String = ""
+    <Category("K-BOT: Footer")>
+    <Description("Plain text on the left of the footer (for example a row count), independent of FooterCaption and of the icons, with no click action. " &
+                 "It sits between the left icon and the caption/right icon; it is cut with an ellipsis when it does not fit, and it is not drawn while FooterCaption is left-aligned or standalone.")>
+    <DefaultValue("")>
+    Public Property FooterLeftText As String
+        Get
+            Return _footerLeftText
+        End Get
+        Set(value As String)
+            _footerLeftText = If(value, "")
+            Me.Invalidate()
+        End Set
+    End Property
+
     ' ── Subsol: butonul de strângere ─────────────────────────────────────────────
     Private _footerCollapseButton As Boolean = False
     <Category("K-BOT: Footer")>

@@ -24,6 +24,7 @@ Public Class SourceQueryView
     Private _filling As Boolean
     Private _planDestructive As Integer
     Private _planHasRows As Boolean
+    Private _planToken As String = String.Empty     ' ME21-01: the fingerprint the plan printed; the real run hands it back
 
     Public Sub New()
         InitializeComponent()
@@ -231,7 +232,24 @@ Public Class SourceQueryView
         Dim k_match As Match = SyncView.DestructiveLine.Match(k_text)
         If k_match.Success Then _planDestructive = Integer.Parse(k_match.Groups(1).Value, CultureInfo.InvariantCulture)
         If SyncView.PlanWrittenLine.IsMatch(k_text) Then _planHasRows = True
+        Dim k_token As Match = SyncView.PlanTokenLine.Match(k_text)
+        If k_token.Success Then _planToken = k_token.Groups(1).Value
     End Sub
+
+    ''' <summary>
+    ''' ME21-01: the tables the query touched (structure only, not its data statements), comma separated; a renamed table brings both names.
+    ''' The schema sync compares just these and the tables their keys tie them to, not all ~200 tables of every unit.
+    ''' </summary>
+    Private Shared Function StructureTables(k_item As SourceQueryItem) As String
+        Dim k_names As New List(Of String)()
+        For Each k_object As SourceObject In k_item.Objects
+            If String.Equals(k_object.Kind, "DATA", StringComparison.Ordinal) Then Continue For
+            If Not String.IsNullOrEmpty(k_object.Table) AndAlso Not k_names.Contains(k_object.Table, StringComparer.OrdinalIgnoreCase) Then k_names.Add(k_object.Table)
+            If String.Equals(k_object.Kind, "TABLE", StringComparison.Ordinal) AndAlso Not String.IsNullOrEmpty(k_object.Old) AndAlso
+               Not k_names.Contains(k_object.Old, StringComparer.OrdinalIgnoreCase) Then k_names.Add(k_object.Old)
+        Next
+        Return String.Join(",", k_names)
+    End Function
 
     ' ------------------------------------------------------------------
     ' Checking in SURSA
@@ -305,6 +323,14 @@ Public Class SourceQueryView
             Return
         End If
 
+        ' ME21-01: only the tables the query touched are compared. A text with no structure at all (data statements only) has nothing to carry.
+        Dim k_tables As String = StructureTables(k_item)
+        If k_tables.Length = 0 Then
+            KBotMessage.Show("«" & k_item.Name & "» nu are obiecte de structură (doar instrucțiuni de date): nu e nimic de sincronizat în schemă." & vbLf &
+                             "Partea de date o rulați pe unități din «Interogări unice».", "Interogare pe SURSA", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            Return
+        End If
+
         Dim k_check As SourceCheckResult = Await CheckAsync(k_item.Name)
         If k_check Is Nothing Then Return
         If k_check.Bad > 0 AndAlso Not UiRun.Confirm(
@@ -322,7 +348,9 @@ Public Class SourceQueryView
         ' 1. The plan: nothing is executed. The lines stay in the log, so the confirmation below is about what was seen.
         _planDestructive = 0
         _planHasRows = False
-        Dim k_planExit As Integer = Await StreamAsync(_context.Client.SyncCommand("FORCE", String.Empty, True, False), "plan de sincronizare (nu se execută nimic)")
+        _planToken = String.Empty
+        Dim k_planExit As Integer = Await StreamAsync(_context.Client.SyncCommand("FORCE", String.Empty, True, False, k_tables),
+                                                      "plan de sincronizare limitat la tabelele interogării (nu se execută nimic)")
         If k_planExit < 0 Then Return
         If k_planExit <> 0 Then
             lblState.Text = "Planul nu s-a putut calcula (cod " & k_planExit.ToString(CultureInfo.InvariantCulture) & "). Nu s-a schimbat nimic."
@@ -333,6 +361,14 @@ Public Class SourceQueryView
 
         ' 2. The confirmation (and a second one when the plan deletes or changes data).
         If _planHasRows Then
+            ' The run executes THIS plan; a server that does not print its fingerprint (files not updated there yet) must not make us guess.
+            Dim k_token As String = _planToken
+            If k_token.Length = 0 Then
+                lblState.Text = "Oprit: serverul n-a dat amprenta planului (fișierele Python din routes/schema_sync nu sunt puse la zi pe server). Nu s-a executat nimic."
+                _log.Add(KBotLogLevel.Error, lblState.Text)
+                _context.Say(lblState.Text)
+                Return
+            End If
             If Not UiRun.Confirm("Planul de mai sus se execută pe TOATE bazele de unitate, pe serverul real." & vbLf & "Continuați?", "Sincronizare") Then
                 lblState.Text = "Oprit: sincronizarea nu a fost confirmată."
                 _context.Say(lblState.Text)
@@ -349,9 +385,15 @@ Public Class SourceQueryView
             End If
 
             ' 3. The run.
-            Dim k_runExit As Integer = Await StreamAsync(_context.Client.SyncCommand("FORCE", String.Empty, False, k_destructive), "sincronizare pe toate unitățile" & If(k_destructive, " (cu operații distructive)", String.Empty))
+            Dim k_runExit As Integer = Await StreamAsync(_context.Client.SyncCommand("FORCE", String.Empty, False, k_destructive, String.Empty, k_token), "sincronizare pe toate unitățile, planul confirmat" & If(k_destructive, " (cu operații distructive)", String.Empty))
             If k_runExit < 0 Then Return
-            If k_runExit <> 2 Then _context.RequestRefresh()
+            If k_runExit <> 2 AndAlso k_runExit <> 4 Then _context.RequestRefresh()
+            If k_runExit = 4 Then
+                lblState.Text = "Planul s-a schimbat între verificare și execuție; nu s-a executat nimic și interogarea NU a fost marcată. Refaceți sincronizarea."
+                _log.Add(KBotLogLevel.Warn, lblState.Text)
+                _context.Say(lblState.Text)
+                Return
+            End If
             If k_runExit <> 0 Then
                 lblState.Text = "Sincronizarea s-a încheiat cu codul " & k_runExit.ToString(CultureInfo.InvariantCulture) & "; interogarea NU a fost marcată pe unități."
                 _log.Add(KBotLogLevel.Error, lblState.Text)

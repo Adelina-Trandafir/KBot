@@ -24,6 +24,9 @@ Namespace KBot.Forexe
         ' iar calea se rezolvă prin `ResolvePath` — deci prin KBotPaths, ca orice altă cale.
         Public Const ConectareFile As String = "adlop - Conectare.wfl"
 
+        ' Slice ORG0-01: logs into finantare.org and downloads the F1103 XML of the last budget version of a sector.
+        Public Const FinantareBugetFile As String = "finantare - Buget.wfl"
+
         ' Numele variabilei tabelare produse de .wfl (ScrapeTable saveTo). Cheie în
         ' JobResult.Tables după RunJobAsync.
         Public Const ListaAngajamenteTable As String = "ListaAngajamente"
@@ -58,6 +61,15 @@ Namespace KBot.Forexe
         ' in. Run by the shell's «Meniu › Adaugare angajamente › Creeaza angajament in FOREXE»;
         ' the operator fills the form by hand in the «Browser FOREXE» view.
         Public Const AngajamentNouFile As String = "adlop - Angajament Nou.wfl"
+
+        ' Slice 0097-14: «Afisare informatii complete angajamente active» -> «Export XLS»: FOREXE's Excel of every active
+        ' angajament, saved on disk (no table, no variable comes back). Run once after each connection; the «Sumar
+        ' angajamente» view reads the file. The folder and the file name travel as variables.
+        Public Const SumarAngajamenteFile As String = "adlop - Sumar Angajamente.wfl"
+        Public Const VarCaleDescarcare As String = "CALE_DESCARCARE"
+        Public Const VarNumeFisier As String = "NUME_FISIER"
+        ''' <summary>The name the Excel is saved under (the one FOREXE's export carries).</summary>
+        Public Const SumarAngajamenteFisier As String = "informatii_complete_angajamente_active.xlsx"
 
         ' Slice 0097-07: the flow run right after the operator SAVED that new angajament. It starts on
         ' the page the operator is on and reads only what an angajament in the state «Initial»

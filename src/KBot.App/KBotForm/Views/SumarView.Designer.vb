@@ -43,6 +43,7 @@ Partial Class SumarView
         lblDescriere = New Label()
         grid = New Controls.KBotDataView()
         lblEmpty = New Label()
+        listaActive = New SumarAngajamenteView()
         pnlHeader.SuspendLayout()
         tblHeader.SuspendLayout()
         CType(grid, ComponentModel.ISupportInitialize).BeginInit()
@@ -409,10 +410,23 @@ Partial Class SumarView
         lblEmpty.Text = "Selectați un angajament din arbore."
         lblEmpty.TextAlign = ContentAlignment.MiddleCenter
         ' 
+        ' listaActive
+        ' 
+        listaActive.Dock = DockStyle.Fill
+        listaActive.Location = New Point(0, 0)
+        listaActive.Margin = New Padding(0)
+        listaActive.Name = "listaActive"
+        listaActive.CompactGrid = True
+        listaActive.ShowVersions = False
+        listaActive.Size = New Size(1142, 726)
+        listaActive.TabIndex = 3
+        listaActive.Visible = False
+        ' 
         ' SumarView
         ' 
         AutoScaleDimensions = New SizeF(144F, 144F)
         AutoScaleMode = AutoScaleMode.Dpi
+        Controls.Add(listaActive)
         Controls.Add(grid)
         Controls.Add(lblEmpty)
         Controls.Add(pnlHeader)
@@ -426,6 +440,7 @@ Partial Class SumarView
     End Sub
 
     Friend WithEvents tips As Global.KBot.Controls.KBotToolTip
+    Friend WithEvents listaActive As SumarAngajamenteView
     Friend WithEvents pnlHeader As Panel
     Friend WithEvents tblHeader As Global.KBot.Controls.KBotTableLayoutPanel
     Friend WithEvents lblCodCaption As Label

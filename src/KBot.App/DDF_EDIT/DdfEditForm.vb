@@ -74,6 +74,8 @@ Public Class DdfEditForm
     ''' <summary>The partner rows behind <c>cmbPartener</c>, in the combo's own order, so a
     ''' selected index can be turned back into a <c>CodFiscal</c> without parsing the label.</summary>
     Private ReadOnly _parteneri As New List(Of DdfPartener)()
+    ' Slice 0131: the types of angajament, in the combo's order after «no type».
+    Private ReadOnly _tipuri As New List(Of TipAngajament)()
 
     ' Filling the header raises the change events of every control in it, and those are not
     ' the operator's edits. Without this guard, opening a document would immediately mark it
@@ -287,7 +289,6 @@ Public Class DdfEditForm
         Dim ddfNou As Boolean = _draft.Nou
         Dim ddfMod As Boolean = Not _draft.RevizieNoua
         Dim eRev0 As Boolean = _draft.Revizie.NumarRev = 0
-        Dim ddfUpl As Boolean = Not _draft.Manual
         ' A new revision on a document that already exists: its header is that document's.
         Dim antetDinAngajament As Boolean = _draft.RevizieNoua AndAlso Not _draft.Nou
 
@@ -302,14 +303,6 @@ Public Class DdfEditForm
 
         chkPartAng.Enabled = Not antetDinAngajament AndAlso (ddfNou OrElse ddfMod)
         cmbPartener.Enabled = chkPartAng.Enabled AndAlso _draft.PartAng
-
-        ' `Salarii` has no control of its own: the branch behind it is dead (the salaries
-        ' form, IdSalariiS, tmpFX_Salarii and the SalariiH updates are not ported), so the
-        ' flag is carried through the draft untouched rather than shown as a switch that
-        ' would do nothing. Access's rule was
-        ' `Salarii.Enabled = DDF_NOU Or DDF_MOD Or Not DDF_UPL`; kept here as a comment so
-        ' the omission is visible rather than looking like an oversight.
-        Dim _salariiArFiFostEditabil As Boolean = ddfNou OrElse ddfMod OrElse Not ddfUpl
 
         ' The revision number is only ever taken for a NEW revision; an existing one keeps
         ' the number it was saved with.
@@ -530,6 +523,23 @@ Public Class DdfEditForm
                 cmbPartener.Enabled = False
             End Try
 
+            ' Slice 0131: the type of the angajament. It stays disabled when the list cannot be
+            ' read, and the draft keeps the type it came with.
+            Try
+                Dim k_api As IDdfTipApi = TryCast(_apiClient, IDdfTipApi)
+                If k_api Is Nothing Then
+                    Throw New InvalidOperationException("The api client does not implement IDdfTipApi.")
+                End If
+                Dim k_lista As List(Of TipAngajament) = Await _reauth.Tipuri(
+                    Function() k_api.GetTipuriAngajamentAsync(CancellationToken.None)).ConfigureAwait(True)
+                UmpleTipurile(k_lista)
+            Catch ex As Exception
+                GlobalErrorLog.Write("DdfEditForm.IncarcaListeleAsync/tipuri", ex)
+                tips.SetToolTipText(cmbTip,
+                    "Tipurile de angajament nu au putut fi aduse de pe server. " &
+                    "Tipul salvat rămâne neschimbat.")
+            End Try
+
             ' Slice 0081-09: the program -> SS map. Its failure is not hidden: section A cannot
             ' pick a line's classification without it, and the status line says so.
             Try
@@ -541,6 +551,45 @@ Public Class DdfEditForm
             busyBar.Running = False
         End Try
     End Function
+
+    ' Slice 0131: «no type» first, then the list. A stored type that is not in the list shows an
+    ' empty box rather than «no type». Reached only through the wrapped IncarcaListeleAsync.
+    Private Sub UmpleTipurile(k_lista As List(Of TipAngajament))
+        _seIncarca = True
+        Try
+            _tipuri.Clear()
+            If k_lista IsNot Nothing Then _tipuri.AddRange(k_lista)
+            cmbTip.Items.Clear()
+            cmbTip.Items.Add(TipAngajament.FaraTip)
+            For Each k_tip As TipAngajament In _tipuri
+                cmbTip.Items.Add(k_tip.Denumire)
+            Next
+            Dim k_index As Integer = 0
+            If _draft.IdTip.HasValue Then
+                Dim k_gasit As Integer = _tipuri.FindIndex(Function(k_tip) k_tip.IdTip = _draft.IdTip.Value)
+                k_index = If(k_gasit < 0, -1, k_gasit + 1)
+            End If
+            cmbTip.SelectedIndex = k_index
+            cmbTip.Enabled = True
+        Finally
+            _seIncarca = False
+        End Try
+    End Sub
+
+    Private Sub CmbTip_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cmbTip.SelectedIndexChanged
+        Try
+            If _seIncarca Then Return
+            Dim k_index As Integer = cmbTip.SelectedIndex
+            If k_index < 0 Then Return
+            If k_index = 0 Then
+                _draft.IdTip = Nothing
+            Else
+                _draft.IdTip = _tipuri(k_index - 1).IdTip
+            End If
+        Catch ex As Exception
+            GlobalErrorLog.Write("DdfEditForm.CmbTip_SelectedIndexChanged", ex)
+        End Try
+    End Sub
 
     ''' <summary>
     ''' Slice 0081-09: reads <c>AVACONT_COMUN.DefaProgram</c> (program -&gt; SS) and hands it to the

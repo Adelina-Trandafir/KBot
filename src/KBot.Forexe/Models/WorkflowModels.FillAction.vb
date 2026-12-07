@@ -22,6 +22,8 @@ Namespace WorkflowModels
         Public Property PickFromList As Boolean = False
         ''' <summary>Dacă true, folosește PressSequentially în loc de Fill — compatibil cu select2 și alte input-uri JS-heavy.</summary>
         Public Property Sequential As Boolean = False
+        ''' <summary>Slice ORG0-01: true = the value is a secret (a password); the log says «********» instead of it.</summary>
+        Public Property Secret As Boolean = False
     End Class
 
 End Namespace

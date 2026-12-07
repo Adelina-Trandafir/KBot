@@ -96,6 +96,7 @@ Partial Class KBotDataView
                 DisposeThemeResources()
                 DisposeCellTooltip()
                 DisposeButtonTips()
+                DisposeGroupFonts()
             End If
         Finally
             MyBase.Dispose(disposing)

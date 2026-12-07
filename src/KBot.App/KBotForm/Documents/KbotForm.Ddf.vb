@@ -272,6 +272,8 @@ Partial Public Class KbotForm
                 If k_program.Length = 0 Then k_program = DdfSectiuneaAReguli.ProgramImplicit   ' mixed SSs: the editor warns
                 draft = DdfDraftFactory.ForFirstRevisionOfExisting(
                     cod, _session.DbName, k_program, info.Descriere, info.DataCreare, info.Stare, Date.Today)
+                ' Slice 0131: this draft is built here, so the angajament's type has to be carried into it.
+                draft.IdTip = info.IdTip
             Else
                 Dim ultima As RevizieRow = revizii.OrderByDescending(Function(r) r.NumarRev).First()
                 Dim iddf As Integer = ultima.Iddf
@@ -316,7 +318,8 @@ Partial Public Class KbotForm
             Function(op) WithReauth(Of List(Of String))(op),
             Function(op) WithReauth(Of List(Of DdfPartener))(op),
             Function(op) WithReauth(Of List(Of DdfClasificatie))(op),
-            Function(op) WithReauth(Of List(Of DdfSursaProgram))(op))
+            Function(op) WithReauth(Of List(Of DdfSursaProgram))(op),
+            Function(op) WithReauth(Of List(Of TipAngajament))(op))
 
         ' Slice 0081-09: a section-A line picks its SS among those of the document's program
         ' (AVACONT_COMUN.DefaProgram, read by the editor); the SS chosen here is the one proposed.

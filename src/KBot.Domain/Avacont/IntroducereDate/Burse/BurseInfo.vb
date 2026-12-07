@@ -12,13 +12,8 @@ Public NotInheritable Class BurseLuna
     ''' <summary>How many of the rows have an evidence or a payment operation.</summary>
     Public Property Operati As Integer
     Public Property Total As Decimal
-End Class
-
-''' <summary>The subunit and the months of the year.</summary>
-Public NotInheritable Class BurseContext
-    Public Property IdSubunitate As Integer
-    Public Property Subunitate As String = String.Empty
-    Public Property Luni As IReadOnlyList(Of BurseLuna) = New List(Of BurseLuna)()
+    ''' <summary>Slice AV20-12: the banks that have rows in the month.</summary>
+    Public Property Banci As IReadOnlyList(Of BurseBanca) = New List(Of BurseBanca)()
 End Class
 
 ''' <summary>A bank that has rows in a month.</summary>
@@ -26,6 +21,8 @@ Public NotInheritable Class BurseBanca
     Public Property IdBanca As Integer
     Public Property Banca As String = String.Empty
     Public Property IdPartener As Integer?
+    ''' <summary>Slice AV20-12: the name of the partner associated with the bank; empty = none.</summary>
+    Public Property Partener As String = String.Empty
     Public Property Conventie As Boolean
     Public Property Copii As Integer
     Public Property Operati As Integer
@@ -37,6 +34,12 @@ End Class
 ''' <summary>A row of scholarships (a child, the holder of the account, the amount).</summary>
 Public NotInheritable Class BurseBeneficiar
     Public Property IdBursa As Integer
+    ''' <summary>Slice AV20-12: the month and the bank of the row (the page can show the rows of a whole month or year).</summary>
+    Public Property IdLuna As Integer
+    Public Property An As Integer
+    Public Property Luna As Integer
+    Public Property IdBanca As Integer
+    Public Property Banca As String = String.Empty
     Public Property NrCrt As Integer?
     Public Property Titular As String = String.Empty
     Public Property Copil As String = String.Empty

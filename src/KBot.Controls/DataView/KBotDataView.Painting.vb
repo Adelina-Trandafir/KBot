@@ -37,6 +37,9 @@ Partial Class KBotDataView
             ' Slice DGV0-07: the designer also says what the 100 % of a percent grid is.
             If KBotDesignTime.IsDesignTime(Me) AndAlso UsesPercentWidths() Then DrawPercentFigures(g)
 
+            ' Slice DGV0-14: the "Inregistrarea n / t" label, over the rows and under the border.
+            DrawScrollHint(g)
+
             ' Chenarul, ultimul. `Nothing` = grosime 0 sau culoare transparentă, adică «fără chenar».
             ' Conturul se RETRAGE cu jumătate din grosime: GDI+ centrează trasa pe dreptunghi, deci
             ' un chenar gros desenat pe muchie ar rămâne pe din două afară din control.
@@ -66,6 +69,9 @@ Partial Class KBotDataView
 
         Dim viewW As Integer = ViewportWidth()
         Dim hOffset As Integer = HScrollOffset()
+        ' Slice DGV0-12: the group cells of the upper row (empty list and tier 0 when no column has a group).
+        Dim k_tierH As Integer = HeaderGroupTierHeight()
+        Dim k_spans As List(Of HeaderSpan) = If(k_tierH > 0, HeaderSpans(), New List(Of HeaderSpan)())
 
         ' Banda derulată — decupată ca să nu treacă peste coloanele înghețate.
         Dim scrollClip As New Rectangle(_frozenBandWidth, 0,
@@ -74,6 +80,7 @@ Partial Class KBotDataView
         For Each cl In _scrollLayout
             DrawHeaderCell(g, cl.Column, _frozenBandWidth + cl.X - hOffset, headerH)
         Next
+        DrawHeaderSpans(g, k_spans, False, k_tierH)
         g.ResetClip()
 
         ' Banda înghețată — desenată PESTE cea derulată.
@@ -85,6 +92,7 @@ Partial Class KBotDataView
         For Each cl In _frozenLayout
             DrawHeaderCell(g, cl.Column, cl.X, headerH)
         Next
+        DrawHeaderSpans(g, k_spans, True, k_tierH)
 
         ' Linia de bază + accentul de sub antet. Amândouă atârnă de creionul de accent: cu
         ' `HeaderSeparatorWidth = 0` operatorul a cerut «fără linie», iar firul de dedesubt lăsat
@@ -101,20 +109,41 @@ Partial Class KBotDataView
     ' Fontul se cere PE COLOANĂ, nu o dată pe bandă: fiecare coloană poate purta al ei
     ' (KBotDataColumn.HeaderFont), iar banda e doar ce se folosește când ea n-a cerut nimic.
     Private Sub DrawHeaderCell(g As Graphics, col As KBotDataColumn, x As Integer, headerH As Integer)
-        Dim cellRect As New Rectangle(x, 0, col.WidthPx, headerH)
+        ' Slice DGV0-12: under a group cell the title cell is the lower row only.
+        Dim cellRect As Rectangle = HeaderCellRect(col, x, headerH)
         If cellRect.Right < 0 OrElse cellRect.Left > ClientSize.Width Then Return
 
-        Dim textRect As Rectangle = HeaderTitleRect(col, cellRect, DrawHeaderIcons(g, col, cellRect))
-        If textRect.Width > 0 Then
-            TextRenderer.DrawText(g, col.HeaderText, HeaderFontFor(col), HeaderTextRect(col, textRect),
-                                  HeaderForeResolved(), HeaderTextFlags(col))
+        ' Slice DGV0-13: a header cell that sorts on click shows it under the mouse, with a wash of the header text colour (from the theme).
+        ' Drawn first, so the icons, the title and the lines go over it.
+        If IsHeaderCellHot(col) Then
+            Using k_hoverBrush As New SolidBrush(HeaderCellHoverColor())
+                g.FillRectangle(k_hoverBrush, cellRect)
+            End Using
         End If
+
+        Dim textRect As Rectangle = HeaderTitleRect(col, cellRect, DrawHeaderIcons(g, col, cellRect))
+
+        ' Slice DGV0-13: the sort picture does not move the title; where they overlap the picture wins and the title is cut there.
+        Dim k_sortRect As Rectangle = HeaderLayoutFor(col, cellRect).SortIcon
+        If textRect.Width > 0 Then
+            Dim k_state As Drawing2D.GraphicsState = g.Save()
+            Try
+                If Not k_sortRect.IsEmpty Then
+                    g.ExcludeClip(Rectangle.FromLTRB(cellRect.Left, cellRect.Top, k_sortRect.Right + ScaleDpi(KBotDataColumn.HeaderIconGap), cellRect.Bottom))
+                End If
+                TextRenderer.DrawText(g, col.HeaderText, HeaderFontFor(col), HeaderTextRect(col, textRect),
+                                      HeaderForeResolved(), HeaderTextFlags(col))
+            Finally
+                g.Restore(k_state)
+            End Try
+        End If
+        If Not k_sortRect.IsEmpty Then DrawFilterImage(g, SortIconFor(SortDirectionOfColumn(col.Key)), k_sortRect, 1.0F)
 
         ' Muchia dreaptă a titlului. Creion propriu (felia 0038): `Nothing` = operatorul a cerut
         ' lățime 0, adică titluri fără linii între ele.
         If _pHeaderColSep IsNot Nothing AndAlso Not RightEdgeTouchesBorder(cellRect.Right) Then
             Dim sepX As Integer = cellRect.Right - 1
-            g.DrawLine(_pHeaderColSep, sepX, 0, sepX, headerH - 1)
+            g.DrawLine(_pHeaderColSep, sepX, cellRect.Top, sepX, headerH - 1)
         End If
     End Sub
 
@@ -332,6 +361,7 @@ Partial Class KBotDataView
     ' slice 0029 („costul unei pictări nu depinde de RowCount”).
     Private Sub DrawRows(g As Graphics)
         Dim painted As Integer = 0
+        ResetGroupHits()   ' slice 0097-15: the hit areas of the header bands are those of THIS paint
         Dim bodyTop As Integer = HeaderBandHeight()
         Dim bodyH As Integer = ViewportHeight()
         Dim viewW As Integer = ViewportWidth()

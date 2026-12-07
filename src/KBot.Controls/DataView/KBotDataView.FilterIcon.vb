@@ -102,7 +102,8 @@ Partial Class KBotDataView
     ''' </summary>
     Friend Sub UpdateHeaderCellHover(pt As Point)
         Dim col As KBotDataColumn = Nothing
-        If _showHeader AndAlso pt.Y >= 0 AndAlso pt.Y < HeaderBandHeight() Then col = ColumnAtX(pt.X)
+        ' Slice DGV0-12: a group cell is not the header of any column, so it shows no funnel.
+        If _showHeader AndAlso pt.Y >= 0 AndAlso pt.Y < HeaderBandHeight() AndAlso Not IsOnHeaderGroupCell(pt) Then col = ColumnAtX(pt.X)
         SetHotHeaderCell(If(col Is Nothing, Nothing, col.Key))
     End Sub
 
@@ -114,7 +115,8 @@ Partial Class KBotDataView
     Private Sub SetHotHeaderCell(k_key As String)
         If String.Equals(k_key, _hotHeaderCellKey, StringComparison.Ordinal) Then Return
         _hotHeaderCellKey = k_key
-        If _filterIconVisibility <> KBotFilterIconVisibility.Always Then Invalidate()
+        ' Slice DGV0-13: the header cell under the mouse also gets a hover colour (it sorts on click), so this always repaints the band.
+        Invalidate(New Rectangle(0, 0, Width, HeaderBandHeight()))
     End Sub
 
     ''' <summary>
@@ -238,8 +240,7 @@ Partial Class KBotDataView
     Private Function FilterImageFor(col As KBotDataColumn) As Image
         Dim k_filter As KBotColumnFilter = ColumnFilter(col.Key)
         If k_filter Is Nothing Then Return If(col.ColumnFilterIcon, FunnelImage)
-        If SortDirection <> KBotSortDirection.None AndAlso
-           String.Equals(SortColumnKey, col.Key, StringComparison.Ordinal) Then Return SortedImage
+        If RowSortDirectionOf(col.Key) <> KBotSortDirection.None Then Return SortedImage
         If k_filter.Condition <> KBotFilterOperator.None Then Return AdvancedImage
         Return AppliedImage
     End Function
@@ -327,7 +328,7 @@ Partial Class KBotDataView
         If pt.Y < 0 OrElse pt.Y >= bandH Then Return Nothing
 
         For Each cl In _frozenLayout
-            Dim r As Rectangle = HeaderLayoutFor(cl.Column, New Rectangle(cl.X, 0, cl.Column.WidthPx, bandH)).FilterIcon
+            Dim r As Rectangle = HeaderLayoutFor(cl.Column, HeaderCellRect(cl.Column, cl.X, bandH)).FilterIcon
             If Not r.IsEmpty AndAlso r.Contains(pt) Then
                 iconRect = r
                 Return cl.Column
@@ -340,7 +341,7 @@ Partial Class KBotDataView
         Dim hOffset As Integer = HScrollOffset()
         For Each cl In _scrollLayout
             Dim r As Rectangle = HeaderLayoutFor(cl.Column,
-                New Rectangle(_frozenBandWidth + cl.X - hOffset, 0, cl.Column.WidthPx, bandH)).FilterIcon
+                HeaderCellRect(cl.Column, _frozenBandWidth + cl.X - hOffset, bandH)).FilterIcon
             If Not r.IsEmpty AndAlso r.Contains(pt) Then
                 iconRect = r
                 Return cl.Column
@@ -399,6 +400,10 @@ Partial Class KBotDataView
             RaiseEvent ColumnFilterOpening(Me, args)
             If args.Cancel Then Return
 
+            ' Slice DGV0-15: sorting left the menu (a click on the header sorts). A column that can neither
+            ' be filtered nor grouped would open an empty window: nothing opens.
+            If Not col.AllowFiltering AndAlso Not (EnableGrouping AndAlso col.AllowGrouping) Then Return
+
             ' Grila se predă meniului ca să-și poată citi starea de GRUPARE (nivelul coloanei și
             ' ierarhia). Meniul nu scrie nimic prin ea — hotărârile vin înapoi pe evenimentele de
             ' mai jos, ca filtrul și sortarea.
@@ -413,8 +418,6 @@ Partial Class KBotDataView
 
             AddHandler meniu.FilterAccepted,
                 Sub(s As Object, e As KBotFilterAcceptedEventArgs) SetColumnFilter(e.Filter)
-            AddHandler meniu.SortRequested,
-                Sub(s As Object, e As KBotSortRequestedEventArgs) ApplySort(e.ColumnKey, e.Direction)
             AddHandler meniu.GroupingRequested,
                 Sub(s As Object, e As KBotGroupingRequestedEventArgs) SetColumnGroupLevel(e.ColumnKey, e.Level)
 
@@ -430,17 +433,67 @@ Partial Class KBotDataView
                 End Sub
             Invalidate()
 
-            meniu.ShowBelow(Me, iconRect)
+            ' Slice DGV0-15: the menu hangs from the column (left edge, width, directly under the
+            ' header). A column that is not on screen has no rectangle: the icon placement stays.
+            meniu.ShowBelow(Me, iconRect, ColumnHeaderBand(col.Key))
         Catch ex As Exception
             GlobalErrorLog.Write("KBotDataView.OpenColumnFilterMenu", ex)
         End Try
     End Sub
 
+    ''' <summary>
+    ''' Slice DGV0-15: paints, into <paramref name="k_rect"/>, the header cell of ONE column as if it had grown to that
+    ''' rectangle: the same band fill (colour / gradient of the scheme, or the one pinned on the grid), the same baseline,
+    ''' and the column's caption EXACTLY where the grid writes it -- the cell is the column's own width (the rectangle's left
+    ''' edge is the column's left edge), laid out with the grid's own functions (icon room, centring, the slide beside the
+    ''' funnel while the menu is open), in the column's own font, colour and alignment. What lies to the right of the cell
+    ''' (the menu is never narrower than the column, but can be wider) is the plain band fill: nothing of any other column
+    ''' is drawn. Called by the filter menu's header strip from its own Paint, so a scheme switch repaints it.
+    ''' </summary>
+    Friend Sub PaintMenuHeader(k_g As Graphics, k_rect As Rectangle, k_colKey As String)
+        Dim k_col As KBotDataColumn = Column(k_colKey)       ' unknown key => ArgumentException
+        FillBand(k_g, k_rect, _bHeaderBack, _cHeaderGradientEnd)
+
+        Dim k_cell As New Rectangle(k_rect.Left, k_rect.Top, Math.Min(Math.Max(1, k_col.WidthPx), k_rect.Width), k_rect.Height)
+        Dim k_room As Rectangle = HeaderLayoutFor(k_col, k_cell).Text
+        Dim k_title As Rectangle = HeaderTitleRect(k_col, k_cell, k_room)
+        If k_title.Width > 0 Then
+            TextRenderer.DrawText(k_g, k_col.HeaderText, HeaderFontFor(k_col), HeaderTextRect(k_col, k_title),
+                                  HeaderForeResolved(), HeaderTextFlags(k_col))
+        End If
+
+        If _pHeaderBaseline IsNot Nothing Then
+            k_g.DrawLine(_pHeaderSep, k_rect.Left, k_rect.Bottom - 1, k_rect.Right - 1, k_rect.Bottom - 1)
+            k_g.DrawLine(_pHeaderBaseline, k_rect.Left, k_rect.Bottom - 1, k_rect.Right - 1, k_rect.Bottom - 1)
+        End If
+    End Sub
+
+    ' The WHOLE header band over one column, in client coordinates (both rows when the header has
+    ' two, slice DGV0-12): the strip the filter menu hangs from. Empty = the column is not drawn.
+    Private Function ColumnHeaderBand(k_colKey As String) As Rectangle
+        RecalcColumnLayout()
+        Dim k_bandH As Integer = HeaderBandHeight()
+        ' The control's border is drawn LAST, over the top row of the header: what the eye sees as the header
+        ' starts below it, so the menu that replaces the header starts there too (1 px at 100 %, more when scaled).
+        Dim k_inset As Integer = Math.Min(BorderDevicePx(), Math.Max(0, k_bandH - 1))
+        For Each k_cl In _frozenLayout
+            If String.Equals(k_cl.Column.Key, k_colKey, StringComparison.Ordinal) Then
+                Return New Rectangle(k_cl.X, k_inset, k_cl.Column.WidthPx, k_bandH - k_inset)
+            End If
+        Next
+        Dim k_hOffset As Integer = HScrollOffset()
+        For Each k_cl In _scrollLayout
+            If String.Equals(k_cl.Column.Key, k_colKey, StringComparison.Ordinal) Then
+                Return New Rectangle(_frozenBandWidth + k_cl.X - k_hOffset, k_inset, k_cl.Column.WidthPx, k_bandH - k_inset)
+            End If
+        Next
+        Return Rectangle.Empty
+    End Function
+
     ' Sensul de sortare al unei coloane ANUME: None dacă sortarea stă pe altă coloană — meniul
     ' arată bifa numai pe coloana lui, nu pe cea sortată din altă parte.
     Private Function SortDirectionFor(colKey As String) As KBotSortDirection
-        If Not String.Equals(SortColumnKey, colKey, StringComparison.Ordinal) Then Return KBotSortDirection.None
-        Return SortDirection
+        Return RowSortDirectionOf(colKey)     ' slice DGV0-13: the column's place in the whole sort order
     End Function
 
     ''' <summary>
@@ -453,14 +506,14 @@ Partial Class KBotDataView
         Dim bandH As Integer = HeaderBandHeight()
         For Each cl In _frozenLayout
             If String.Equals(cl.Column.Key, colKey, StringComparison.Ordinal) Then
-                Return HeaderLayoutFor(cl.Column, New Rectangle(cl.X, 0, cl.Column.WidthPx, bandH)).FilterIcon
+                Return HeaderLayoutFor(cl.Column, HeaderCellRect(cl.Column, cl.X, bandH)).FilterIcon
             End If
         Next
         Dim hOffset As Integer = HScrollOffset()
         For Each cl In _scrollLayout
             If String.Equals(cl.Column.Key, colKey, StringComparison.Ordinal) Then
                 Return HeaderLayoutFor(cl.Column,
-                    New Rectangle(_frozenBandWidth + cl.X - hOffset, 0, cl.Column.WidthPx, bandH)).FilterIcon
+                    HeaderCellRect(cl.Column, _frozenBandWidth + cl.X - hOffset, bandH)).FilterIcon
             End If
         Next
         Return Rectangle.Empty

@@ -76,7 +76,7 @@ Partial Public Class FacturiCumparareView
 
     ' The invoice on screen (the detail when it is the one, else the row of the list); Nothing when there is none.
     Private Function ShownInvoice() As EFacturaPrimita
-        Return If(_detail IsNot Nothing AndAlso _detail.Factura.IdPrimita = _shownId, _detail.Factura, _items.FirstOrDefault(Function(k_p) k_p.IdPrimita = _shownId))
+        Return If(_detail IsNot Nothing AndAlso _detail.Factura.IdPrimita = _shownId, _detail.Factura, arbore.Find(_shownId))
     End Function
 
     ' ── The shape of the view «Recepții» ────────────────────────────────────────
@@ -87,33 +87,25 @@ Partial Public Class FacturiCumparareView
 
     ' While the view «Recepții» is on screen the whole page is the layout of the view (KeReceptiiView): the tree of the invoices, the bar of the pages and the table of angajamente
     ' stand in its places (left, top, under the tree), the grid of classifications runs under them. Every other page keeps the tall tree and the detail.
-    Private _treeBoxesBefore As Boolean
-
     Private Sub ApplyReceptiiShape(k_wide As Boolean)
         If k_wide = _receptiiWide Then Return
         _receptiiWide = k_wide
         If k_wide Then
-            _treeBoxesBefore = tree.CheckBoxes
-            tree.CheckBoxes = True   ' the tick boxes of the invoices (several on one reception)
             tlyBody.Visible = False
-            pnlArbore.Controls.Remove(tree)
-            receptii.TreePane.Controls.Add(tree)
-            tree.Dock = DockStyle.Fill
+            pnlArbore.Controls.Remove(arbore)
+            receptii.TreePane.Controls.Add(arbore)
+            arbore.Dock = DockStyle.Fill
             detalii.HostNavBar(receptii.NavPane)
             ApplyReceptiiJoker()
             receptii.Visible = True
         Else
             receptii.Visible = False
-            receptii.TreePane.Controls.Remove(tree)
-            pnlArbore.Controls.Add(tree)
-            tree.Dock = DockStyle.Fill
+            receptii.TreePane.Controls.Remove(arbore)
+            pnlArbore.Controls.Add(arbore)
+            arbore.Dock = DockStyle.Fill
             detalii.TakeNavBack()
             tlyBody.Visible = True
-            tree.CheckBoxes = _treeBoxesBefore
         End If
-        ' The tick boxes, the filter and the buttons of the tree are those of the page now on screen.
-        If _items.Count > 0 Then BuildTree(If(_shownId > 0, CType(_shownId, Integer?), Nothing))
-        Dim k_ignored As Task = ApplyReceptiiSetAsync()
     End Sub
 
     ' The free place under the tree: the table of angajamente, or, in the view of an angajament (its angajament is the one chosen in the shell), the grid of classifications.

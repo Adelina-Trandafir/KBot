@@ -48,11 +48,13 @@ Partial Public Class KbotForm
     ' place, next to the very download that asked for the connection.
     Private Sub Controller_Connected(sender As Object, e As EventArgs)
         Try
-            If Not AppSettings.Current.AutoUpdateOnConnectInEffect Then Return
             If IsDisposed OrElse Disposing OrElse Not IsHandleCreated Then Return
             Dim flow As AsyncFlowControl = ExecutionContext.SuppressFlow()
             Try
-                BeginInvoke(New Action(AddressOf PornesteActualizareaLaConectare))
+                ' Slice 0097-14: the Excel of the active angajamente is downloaded after EVERY connection, whatever the update setting
+                ' says; queued first, so it is on screen before the (longer) update of the old angajamente.
+                BeginInvoke(New Action(AddressOf PornesteSumarAngajamente))
+                If AppSettings.Current.AutoUpdateOnConnectInEffect Then BeginInvoke(New Action(AddressOf PornesteActualizareaLaConectare))
             Finally
                 flow.Undo()
             End Try

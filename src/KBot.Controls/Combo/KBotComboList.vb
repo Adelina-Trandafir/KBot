@@ -39,6 +39,7 @@ Friend NotInheritable Class KBotComboList
     Private ReadOnly _collapsed As New HashSet(Of String)(StringComparer.CurrentCultureIgnoreCase)
     Private _anchor As Rectangle
     Private _minWidth As Integer
+    Private _autoWidth As Integer          ' slice CC00-01: the width the rows ask for (a classification tree), device px; 0 = not used
     Private _selected As Integer = -1
     Private _top As Integer = 0
 
@@ -121,21 +122,33 @@ Friend NotInheritable Class KBotComboList
     ''' <paramref name="highlight"/> is the ROW to highlight and scroll into view (-1 = none).
     ''' </summary>
     Public Sub ShowRows(rows As List(Of KBotComboListRow), owner As Form, anchor As Rectangle,
-                        minWidth As Integer, highlight As Integer, Optional k_foldAll As Boolean = False)
+                        minWidth As Integer, highlight As Integer, Optional k_foldAll As Boolean = False,
+                        Optional k_foldDepth As Integer = -1)
         _allRows.Clear()
         _allRows.AddRange(rows)
         _anchor = anchor
         _minWidth = minWidth
-        If k_foldAll Then
+        ' While the list stays open it only grows: a search that narrows the rows must not make the window jump narrower under the operator's eyes.
+        Dim k_measured As Integer = MeasureAutoWidth()
+        _autoWidth = If(Visible, Math.Max(_autoWidth, k_measured), k_measured)
+        If k_foldDepth >= 0 Then
+            ' Slice CC00-01: a tree of several levels. Folds are forgotten, every header from the depth k_foldDepth down is folded
+            ' (Integer.MaxValue folds none), and the path to the highlighted row is opened so that the row is seen.
+            _collapsed.Clear()
+            For Each k_row As KBotComboListRow In _allRows
+                If k_row.IsHeader AndAlso k_row.Depth >= k_foldDepth Then _collapsed.Add(k_row.GroupKey)
+            Next
+            If highlight >= 0 AndAlso highlight < _allRows.Count Then Reveal(_allRows(highlight))
+        ElseIf k_foldAll Then
             ' The whole list opens with every group folded (KBotComboBox.GroupsStartCollapsed); nothing is highlighted inside a folded group.
             _collapsed.Clear()
             For Each k_row As KBotComboListRow In _allRows
                 If k_row.IsHeader Then _collapsed.Add(k_row.GroupKey)
             Next
             highlight = -1
-        ElseIf highlight >= 0 AndAlso highlight < _allRows.Count AndAlso _allRows(highlight).GroupKey IsNot Nothing Then
+        ElseIf highlight >= 0 AndAlso highlight < _allRows.Count Then
             ' The highlighted row must be seen: a group that is folded and holds it is unfolded.
-            _collapsed.Remove(_allRows(highlight).GroupKey)
+            Reveal(_allRows(highlight))
         End If
         Dim k_target As KBotComboListRow = If(highlight >= 0 AndAlso highlight < _allRows.Count, _allRows(highlight), Nothing)
         RebuildVisible()
@@ -161,12 +174,27 @@ Friend NotInheritable Class KBotComboList
         Invalidate()
     End Sub
 
-    ' The shown rows = every row except those of a folded group (the headers always stay).
+    ' The shown rows = every row none of whose enclosing groups is folded (a plain list's headers always stay).
     Private Sub RebuildVisible()
         _rows.Clear()
         For Each k_row As KBotComboListRow In _allRows
-            If k_row.IsHeader OrElse k_row.GroupKey Is Nothing OrElse Not _collapsed.Contains(k_row.GroupKey) Then _rows.Add(k_row)
+            Dim k_hidden As Boolean = False
+            For Each k_key As String In k_row.HiddenBy
+                If _collapsed.Contains(k_key) Then
+                    k_hidden = True
+                    Exit For
+                End If
+            Next
+            If Not k_hidden Then _rows.Add(k_row)
         Next
+    End Sub
+
+    ' Unfolds every group that encloses k_row (and, for a header, the group it opens), so the row can be seen.
+    Private Sub Reveal(k_row As KBotComboListRow)
+        For Each k_key As String In k_row.HiddenBy
+            _collapsed.Remove(k_key)
+        Next
+        If k_row.GroupKey IsNot Nothing Then _collapsed.Remove(k_row.GroupKey)
     End Sub
 
     ''' <summary>The combo's items changed: forget which groups were folded.</summary>
@@ -195,6 +223,7 @@ Friend NotInheritable Class KBotComboList
         Dim rowH As Integer = RowHeight()
         Dim shownRows As Integer = Math.Max(1, Math.Min(_rows.Count, Math.Max(1, _combo.MaxDropDownItems)))
         Dim w As Integer = Math.Max(anchor.Width, minWidth)
+        w = Math.Max(w, _autoWidth)
         Dim h As Integer = shownRows * rowH + 2
 
         Dim area As Rectangle = Screen.FromRectangle(anchor).WorkingArea
@@ -321,8 +350,9 @@ Friend NotInheritable Class KBotComboList
                     End Using
                 End If
                 ' Slice 00EF-46: the rows of a group are indented under their header, which carries a fold triangle.
-                Dim k_step As Integer = ThemeShapes.ScaleDpi(_combo, 16)
-                Dim k_left As Integer = padX + If(_rows(i).GroupKey IsNot Nothing, k_step, 0)
+                Dim k_step As Integer = StepPx()
+                ' Slice CC00-01: the indent is the row's depth (a plain grouped row is at depth 1, as before).
+                Dim k_left As Integer = padX + _rows(i).Depth * k_step
                 Dim textArea As New Rectangle(r.Left + k_left, r.Top, Math.Max(0, r.Width - k_left), r.Height)
                 Dim fore As Color = If(sel, _combo.EffectiveSelectionForeColor, _combo.ForeColor)
                 Const flags As TextFormatFlags = TextFormatFlags.VerticalCenter Or TextFormatFlags.Left Or
@@ -330,8 +360,9 @@ Friend NotInheritable Class KBotComboList
                                                  TextFormatFlags.SingleLine
                 If _rows(i).IsHeader Then
                     ' The header sits at the row's left edge (not indented): triangle, then the group in bold.
-                    textArea = New Rectangle(r.Left + padX + k_step, r.Top, Math.Max(0, r.Width - padX - k_step), r.Height)
-                    DrawFoldTriangle(g, New Rectangle(r.Left + padX, r.Top, k_step, r.Height), _collapsed.Contains(_rows(i).GroupKey), fore)
+                    Dim k_headX As Integer = padX + _rows(i).Depth * k_step
+                    textArea = New Rectangle(r.Left + k_headX + k_step, r.Top, Math.Max(0, r.Width - k_headX - k_step), r.Height)
+                    DrawFoldTriangle(g, New Rectangle(r.Left + k_headX, r.Top, k_step, r.Height), _collapsed.Contains(_rows(i).GroupKey), fore)
                     Using f As New Font(_combo.Font, FontStyle.Bold)
                         TextRenderer.DrawText(g, _rows(i).Caption, f, textArea, fore, flags)
                     End Using
@@ -359,6 +390,37 @@ Friend NotInheritable Class KBotComboList
             GlobalErrorLog.Write("KBotComboList.OnPaint", ex)
         End Try
     End Sub
+
+    ' Slice CC00-01: the width a classification tree asks for = its widest rows (indent, fold triangle, text, scroll strip), pulled into [Min, Max].
+    ' Proportional text: the widest rows are among the longest captions of each depth, so only the longest few of each depth are measured. 0 = not a tree,
+    ' or AutoDropDownWidth off.
+    Private Function MeasureAutoWidth() As Integer
+        Dim k_settings As ClasificatiiComboSettings = _combo.TreeSettings
+        If k_settings Is Nothing OrElse Not k_settings.AutoDropDownWidth OrElse _allRows.Count = 0 Then Return 0
+        Dim k_step As Integer = StepPx()
+        Dim k_pad As Integer = ThemeShapes.ScaleDpi(_combo, 8)
+        Dim k_widest As Integer = 0
+        Const flags As TextFormatFlags = TextFormatFlags.Left Or TextFormatFlags.NoPrefix Or TextFormatFlags.SingleLine
+        Using k_bold As New Font(_combo.Font, FontStyle.Bold)
+            For Each k_group As IGrouping(Of Integer, KBotComboListRow) In _allRows.GroupBy(Function(k_r) k_r.Depth)
+                For Each k_row As KBotComboListRow In k_group.OrderByDescending(Function(k_r) k_r.Caption.Length).Take(12)
+                    Dim k_font As Font = If(k_row.IsHeader, k_bold, _combo.Font)
+                    Dim k_left As Integer = k_pad + k_row.Depth * k_step + If(k_row.IsHeader, k_step, 0)
+                    k_widest = Math.Max(k_widest, k_left + TextRenderer.MeasureText(k_row.Caption, k_font, New Size(Integer.MaxValue, 0), flags).Width)
+                Next
+            Next
+        End Using
+        Dim k_wanted As Integer = k_widest + k_pad + ThemeShapes.ScaleDpi(_combo, SCROLL_WIDTH) + 2
+        Dim k_min As Integer = ThemeShapes.ScaleDpi(_combo, k_settings.MinDropDownWidth)
+        Dim k_max As Integer = Math.Max(k_min, ThemeShapes.ScaleDpi(_combo, k_settings.MaxDropDownWidth))
+        Return Math.Max(k_min, Math.Min(k_max, k_wanted))
+    End Function
+
+    ' One indent step, device px: 16 logical for a plain group (as before), the settings' IndentStep for a classification tree.
+    Private Function StepPx() As Integer
+        Dim k_settings As ClasificatiiComboSettings = _combo.TreeSettings
+        Return ThemeShapes.ScaleDpi(_combo, If(k_settings Is Nothing, 16, k_settings.IndentStep))
+    End Function
 
     ' The fold triangle of a group header: pointing right when folded, down when open.
     Private Shared Sub DrawFoldTriangle(g As Graphics, k_area As Rectangle, k_folded As Boolean, k_color As Color)
@@ -465,6 +527,10 @@ Friend NotInheritable Class KBotComboListRow
     Public ReadOnly Property GroupKey As String
     ''' <summary>Slice 00EF-46: a group header row. It stands for no item; a click or Enter folds / unfolds its group.</summary>
     Public ReadOnly Property IsHeader As Boolean
+    ''' <summary>Slice CC00-01: how deep the row sits in the tree (indent = depth x one step). A plain row and a one-level header are 0, a row under a one-level header 1.</summary>
+    Public ReadOnly Property Depth As Integer
+    ''' <summary>Slice CC00-01: the keys of the headers that enclose the row, outermost first. The row is hidden while ANY of them is folded.</summary>
+    Public ReadOnly Property HiddenBy As IReadOnlyList(Of String) = Array.Empty(Of String)()
 
     Public Sub New(itemIndex As Integer, caption As String)
         Me.ItemIndex = itemIndex
@@ -475,6 +541,27 @@ Friend NotInheritable Class KBotComboListRow
     Public Shared Function InGroup(k_itemIndex As Integer, k_caption As String, k_groupKey As String) As KBotComboListRow
         Dim k_row As New KBotComboListRow(k_itemIndex, k_caption)
         k_row._GroupKey = k_groupKey
+        k_row._Depth = 1
+        k_row._HiddenBy = New String() {k_groupKey}
+        Return k_row
+    End Function
+
+    ''' <summary>Slice CC00-01: the header <paramref name="k_key"/> of a tree of several levels; shows <paramref name="k_caption"/>, sits at <paramref name="k_depth"/>
+    ''' inside the headers <paramref name="k_ancestors"/> (outermost first).</summary>
+    Public Shared Function NestedHeader(k_key As String, k_caption As String, k_depth As Integer, k_ancestors As IEnumerable(Of String)) As KBotComboListRow
+        Dim k_row As New KBotComboListRow(-1, k_caption)
+        k_row._GroupKey = k_key
+        k_row._IsHeader = True
+        k_row._Depth = k_depth
+        k_row._HiddenBy = New List(Of String)(k_ancestors).ToArray()
+        Return k_row
+    End Function
+
+    ''' <summary>Slice CC00-01: the row of item <paramref name="k_itemIndex"/> at <paramref name="k_depth"/> inside the headers <paramref name="k_ancestors"/> (outermost first).</summary>
+    Public Shared Function NestedItem(k_itemIndex As Integer, k_caption As String, k_depth As Integer, k_ancestors As IEnumerable(Of String)) As KBotComboListRow
+        Dim k_row As New KBotComboListRow(k_itemIndex, k_caption)
+        k_row._Depth = k_depth
+        k_row._HiddenBy = New List(Of String)(k_ancestors).ToArray()
         Return k_row
     End Function
 

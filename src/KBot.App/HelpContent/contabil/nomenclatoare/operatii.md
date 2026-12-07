@@ -7,16 +7,16 @@ parent: contabil.nomenclatoare
 screens: OperatiiSabloaneForm, OperatiiDiversePage, FacturiPlatiPage, SalariiPage, SalariiStatNouForm, SalariiDocumentForm, BursePage, BurseImportForm
 keywords: operații diverse, facturi, plăți, ordin de plată, OP, factură nouă, notă contabilă, introducere operații, OP9, OPuri, salarii, stat de salarii, ștat, ANG, VA, PC, PN, rețineri, plată card, numerar, arbore state, stat nou, redenumire stat, ștergere stat, document de salarii, document nou, modifică document, șterge document, burse, bursa, import Excel, beneficiari burse, elevi, titular cont
 ---
-<!-- slice: AV02-03, AV02-04, 0000-176, AV02-05, 0000-177, 0000-178, AV02-06, 0000-180, AV02-09, 0000-191, AV03-04, 0000-195, AV03-12, 0000-196, AV03-06, 0000-197, AV20-08 -->
+<!-- slice: AV02-03, AV02-04, 0000-176, AV02-05, 0000-177, 0000-178, AV02-06, 0000-180, AV02-09, 0000-191, AV03-04, 0000-195, AV03-12, 0000-196, AV03-06, 0000-197, AV20-08, AV20-09, AV20-10, 0000-205, AV20-12, AV20-13, 0000-206, AV20-14, 0000-207, 0113-07 -->
 Din ribbon, fila **Introducere date › Introducere Date › Operații** se deschide fereastra **«Operații contabile»**, în care înregistrezi operațiile contabile pornind de la șabloane.
 Ca și **«Șabloane»**, se deschide peste fereastra principală și lucrează în **anul** ales în bara de titlu în clipa deschiderii.
-Partenerul se alege dintr-o listă în care poți și **scrie** ca să o restrângi. În bara de titlu a ferestrei apare **«Sursă/Sector»**, fără «Toate»: aici lucrezi pe **o singură sursă** odată, ca să nu vezi aceiași parteneri de mai multe ori. Fereastra se deschide pe sursa aleasă în fereastra principală, iar dacă acolo e «Toate», pe **02A**. Când alegi altă sursă, paginile se citesc din nou pentru ea (și te întreabă dacă salvezi ce ai lăsat necompletat); subunitatea este cea a sursei alese.
+Partenerul se alege dintr-o listă în care poți și **scrie** ca să o restrângi. În bara de titlu a ferestrei apare lista **«Subunitate»**, fără «Toate»: aici lucrezi pe **o singură subunitate** (și sursa ei) odată, ca să nu vezi aceiași parteneri de mai multe ori. Fereastra se deschide pe subunitatea aleasă în fereastra principală, iar dacă acolo e «Toate», pe sursa **02A**. Când alegi altă subunitate, paginile se citesc din nou pentru ea și pentru sursa ei (și te întreabă dacă salvezi ce ai lăsat necompletat).
 Bara verticală din stânga alege pagina; dacă ai ceva necompletat și treci la altă pagină sau închizi fereastra, aplicația te întreabă dacă salvezi.
 
 **«Salvează»** și **«Renunță»** nu sunt în fereastră, ci în **ribbonul ferestrei principale, în dreapta**, în grupul **«Operații contabile»**, lângă **«Închide»** — [Ribbonul](topic:contabil.ribbon). Lucrează pentru **pagina din față**; cât nu ai ce salva sau la ce renunța, butonul stă stins. Pe **«Operații diverse»**, «Renunță» părăsește operația în lucru și golește formularul; pe **«Facturi și plăți»**, șterge ce ai completat și citește din nou datele partenerului; pe **«Salarii»**, închide statul deschis. Dacă ai completat ceva, te întreabă întâi. Pagina «Salarii» mai are în același grup **«Stat nou»**, **«Modifică denumire»** și **«Șterge stat»**.
 
 ## Operații diverse
-<!-- slice: AV02-03, AV02-06, 0000-180, AV08-04, 0000-182 -->
+<!-- slice: AV02-03, AV02-06, 0000-180, AV08-04, 0000-182, 0113-07 -->
 
 Arborele din stânga grupează șabloanele de **operații diverse** ale subunității pe **jurnale**; jurnalele sunt închise la început, le deschizi cu un clic. Căutarea de deasupra arborelui găsește o operație după explicație și deschide jurnalul în care se află. Apeși pe operația dorită. În dreapta completezi:
 
@@ -178,16 +178,41 @@ Aceeași casetă, cu datele documentului. Operațiile lui vin **bifate**, cu sum
 Modificarea este **refuzată în întregime** când documentul este într-o lună închisă sau când o operație atinsă este plătită ori are ordonanțare (la o schimbare a datelor de sus sunt atinse toate). Se pot modifica documentele din anul de lucru.
 
 ## Burse
-<!-- slice: AV20-08 -->
+<!-- slice: AV20-08, AV20-09, AV20-10, 0000-205, AV20-12, AV20-13, 0000-206, AV20-14, 0000-207 -->
 
-Pagina **«Burse»** (a patra din bara verticală) arată bursele pe luni și pe bănci. Deocamdată **doar le citești și le imporți**; operațiile contabile ale burselor se înregistrează într-un pas următor.
+Pagina **«Burse»** (a patra din bara verticală) arată bursele și le **operează**: din ea faci evidențierea, plata și ordinele de plată ale burselor. Nu are bară de stare: un avertisment sau o eroare apare într-o fereastră de mesaj.
 
-- **Luni** (stânga sus): lunile anului de lucru, cu numărul de burse, câte au operații contabile și totalul. Implicit se deschide ultima lună; un clic pe altă lună o deschide.
-- **Băncile lunii** (stânga jos): fiecare bancă cu burse în luna aleasă, cu câte burse și ce sumă **nu au încă operații**.
-- **Beneficiari** (dreapta): rândurile băncii alese — titular, copil, CNP, IBAN și suma —, cu totalul jos.
+- **Arborele** (stânga sus): **«Toate bursele»** → **luna/anul** → **banca**. Cu mouse-ul deasupra unui nod apare un tabel cu datele lui (câte burse, câte operate, ce sumă a rămas de operat, partenerul asociat băncii). Un clic pe un nod alege ce arată tabelul din dreapta.
+- **Beneficiari** (dreapta sus): toți copiii din ce ai ales în arbore — tot anul, o lună sau o bancă. Primul rând al tabelului, după caseta de bifat, este **«Nr. OP»**. Fiecare coloană (în afară de caseta de bifat) se poate filtra și sorta din antet; **«Nume titular»** și **«Nume copil»** se pot și grupa. **«Banca»** apare doar cât timp nu e aleasă o bancă, iar **«Luna»** doar pe «Toate bursele». Jos, subsolul arată totalul sumelor: «Total burse 11/2026 / BCR». Pe o bancă fiecare rând are o **casetă de bifat** (toate bifate la început); după salvare, coloana **«Nr. OP»** arată ordinul fiecărei burse (tabelul nu mai are coloana «Nr.»).
+
+### Partenerul băncii
+Cu mouse-ul pe o bancă din arbore apare în dreapta un buton; primul punct din meniul lui este **«Partener asociat»**. Se deschide o fereastră în care alegi partenerul băncii (sau **«Fără partener»**). Partenerul rămâne băncii pentru lunile următoare. Este partenerul operațiilor și, la «un singur ordin de plată», al ordinului; contul lui bancar este contul ordinului.
+
+### Cum operezi bursele unei bănci
+1. Alegi **banca** în arbore.
+2. Alegi **clasificația**, în stânga, sub arbore. Lista pornește închisă, pe forme de învățământ; ultima clasificație folosită se propune singură data viitoare.
+3. Alegi **modul de lucru** cu cele două casete:
+   - **«OP / Beneficiar»** debifat — **un singur ordin de plată**, în contul partenerului băncii;
+   - **«OP / Beneficiar»** bifat (implicit) — **câte un ordin de plată pentru fiecare bursă**, toate pe aceeași plată; ordinul poartă titularul contului bursei;
+   - **«OP / Beneficiar»** și **«Operații / Beneficiar»** bifate — **fiecare bursă are evidențierea, plata și ordinul ei**, pe partenerul titularului. Titularii care nu au încă partener primesc unul nou (tip burse), după ce confirmi.
+4. Alegi **șablonul de evidențiere** și **șablonul de plată** din cele două liste din stânga (un clic îl alege, un clic pe cel ales îl scoate; dacă clasificația are un singur șablon de un fel, el e ales singur). Până alegi șablonul, tabelul lui din dreapta rămâne gol.
+   - **Evidențiere** — nota contabilă, data, numărul documentului (propus: numărul lunii) și valoarea;
+   - **Plată** — numărul ordinului (provizoriu până la salvare), data, nota contabilă, documentul plătit, explicația ordinului (numai la «un singur ordin»; la celelalte moduri fiecare ordin ia explicația bursei lui), valoarea și, opțional, codul de angajament și indicatorul.
+   La modul cu operații pe beneficiar tabelele au **câte un rând pe bursă**; ce scrii pe primul rând se copiază pe celelalte care au încă valoarea veche.
+5. **«Salvează»** din ribbonul ferestrei principale înregistrează **evidențierea și plata împreună** — niciodată una singură — pentru bursele **bifate și încă neoperate**. Dacă data iese din luna operațiilor existente, sau trebuie create parteneri, aplicația întreabă înainte. **«Salvează»** merge numai când e aleasă o **bancă**; pe «Toate bursele» sau pe o lună bifele nu există.
+
+**«Renunță»** readuce tabelele la ce propune pagina.
+
+### O bancă deja operată
+Când alegi o bancă ale cărei burse sunt **toate operate**, pagina arată **ce s-a folosit la operare**: clasificația, șabloanele de evidențiere și de plată (marcate în liste), cele două documente cu notele, datele, numerele, valorile și ordinele de plată, și modul de lucru (cele două casete). Totul este **doar de citit**.
+
+### Scoaterea burselor din operații
+Pe o bancă deja operată bursele apar bifate. **Debifezi** cele pe care vrei să le scoți și apeși **«Elimină debifații»** (ribbonul ferestrei principale). Bursele scoase **rămân în lună, neoperate**, și le poți opera din nou; ordinele lor de plată se șterg, iar sumele evidențierii și ale plății se micșorează. Dacă scoți **toate** bursele unei plăți, se șterg plata, ordinele ei și evidențierea. Nu se poate când plata sau evidențierea este într-o lună închisă, are ordonanțare, sau un ordin este într-un OPME ori confirmat printr-un extras de cont — mesajul spune care.
+
+Pe o plată cu mai multe ordine de plată (burse), «Șterge operație» din **«Modificare operații»** este refuzat: o scoți de aici, debifând bursele ei.
 
 ### Importul din Excel
-Butonul **«Importă Excel»** din ribbonul ferestrei principale (în dreapta, lângă «Închide») deschide fereastra de import.
+Butonul **«Importă Stat»** din ribbonul ferestrei principale (în dreapta, lângă «Închide») deschide un meniu cu două alegeri: **«Import din Excel»** și **«Import din OPME»**. Importul din OPME nu este încă disponibil (un mesaj o spune). **«Import din Excel»** deschide fereastra de import.
 
 1. Scrii **luna** (două cifre) și **anul** (patru cifre) ale burselor din fișier.
 2. Alegi fișierul **.xlsx**. Fiecare **foaie** este o **bancă**; foile ascunse nu apar.

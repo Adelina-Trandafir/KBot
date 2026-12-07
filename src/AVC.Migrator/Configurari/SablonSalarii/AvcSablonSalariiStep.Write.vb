@@ -34,8 +34,8 @@ Partial Friend NotInheritable Class AvcSablonSalariiStep
             k_values("IdArticolAccess") = k_item.Row.Ids
             k_headers.Add(New AvcBulkRow(ArticleName(k_context, k_item), k_values))
         Next
-        AvcBulk.Insert(k_context, k_cn, k_transaction, k_dump, "TZ_SablonSalarii", HeaderColumns.Concat(HeaderKeyColumns).ToArray(), k_headers,
-                       "«TZ_SablonSalarii»: articole", k_cancel)
+        AvcBulk.Insert(k_context, k_cn, k_transaction, k_dump, "Sablon_Salarii", HeaderColumns.Concat(HeaderKeyColumns).ToArray(), k_headers,
+                       "«Sablon_Salarii»: articole", k_cancel)
 
         Dim k_ids As Dictionary(Of String, Long) = ReadArticleIds(k_cn, k_transaction)
         Dim k_columns As String() = LineColumns.Concat(LineKeyColumns).ToArray()
@@ -53,7 +53,7 @@ Partial Friend NotInheritable Class AvcSablonSalariiStep
                 End If
             Next
         Next
-        AvcBulk.Insert(k_context, k_cn, k_transaction, k_dump, "TZ_SablonSalariiLinie", k_columns, k_first, "«TZ_SablonSalariiLinie»: linii VA", k_cancel)
+        AvcBulk.Insert(k_context, k_cn, k_transaction, k_dump, "Sablon_SalariiLinie", k_columns, k_first, "«Sablon_SalariiLinie»: linii VA", k_cancel)
 
         Dim k_parents As Dictionary(Of String, Long) = ReadParentIds(k_cn, k_transaction)
         Dim k_second As New List(Of AvcBulkRow)()
@@ -64,14 +64,14 @@ Partial Friend NotInheritable Class AvcSablonSalariiStep
                k_parents.TryGetValue(ParentKey(k_entry.IdArticol, k_entry.Line.Source.IdParinteAccess), k_found) Then k_parent = k_found
             k_second.Add(LineRow(k_context, k_entry.Item, k_entry.Line, k_entry.IdArticol, k_parent, k_entry.Position))
         Next
-        AvcBulk.Insert(k_context, k_cn, k_transaction, k_dump, "TZ_SablonSalariiLinie", k_columns, k_second, "«TZ_SablonSalariiLinie»: linii PC și PN", k_cancel)
+        AvcBulk.Insert(k_context, k_cn, k_transaction, k_dump, "Sablon_SalariiLinie", k_columns, k_second, "«Sablon_SalariiLinie»: linii PC și PN", k_cancel)
 
         k_dump.FlushAll()
         Dim k_skipped As Integer = k_toWrite.Count - k_new.Count
         Dim k_lines As Integer = k_first.Count + k_second.Count
-        If k_skipped > 0 Then k_progress.Report($"«TZ_SablonSalarii»: {k_skipped} articole existau deja și au rămas neschimbate.")
-        k_progress.Report($"«TZ_SablonSalarii»: {k_new.Count} articole, {k_lines} linii (confirmate la COMMIT).")
-        Return New List(Of AvcWritten) From {New AvcWritten("TZ_SablonSalarii", k_new.Count), New AvcWritten("TZ_SablonSalariiLinie", k_lines)}
+        If k_skipped > 0 Then k_progress.Report($"«Sablon_Salarii»: {k_skipped} articole existau deja și au rămas neschimbate.")
+        k_progress.Report($"«Sablon_Salarii»: {k_new.Count} articole, {k_lines} linii (confirmate la COMMIT).")
+        Return New List(Of AvcWritten) From {New AvcWritten("Sablon_Salarii", k_new.Count), New AvcWritten("Sablon_SalariiLinie", k_lines)}
     End Function
 
     Private Shared Function LineRow(k_context As AvcContext, k_item As Resolved, k_line As ResolvedLine, k_idArticol As Long, k_parent As Long?,
@@ -84,7 +84,7 @@ Partial Friend NotInheritable Class AvcSablonSalariiStep
     ' The articles the target holds that came from Access: "unit|Access IDS" to the target IDS.
     Private Shared Function ReadArticleIds(k_cn As MySqlConnection, k_transaction As MySqlTransaction) As Dictionary(Of String, Long)
         Dim k_result As New Dictionary(Of String, Long)(StringComparer.Ordinal)
-        Using k_cmd As New MySqlCommand("SELECT `IDS`, `IdUnitateAccess`, `IdArticolAccess` FROM `TZ_SablonSalarii` " &
+        Using k_cmd As New MySqlCommand("SELECT `IDS`, `IdUnitateAccess`, `IdArticolAccess` FROM `Sablon_Salarii` " &
                                         "WHERE `IdUnitateAccess` IS NOT NULL AND `IdArticolAccess` IS NOT NULL", k_cn, k_transaction)
             Using k_reader = k_cmd.ExecuteReader()
                 While k_reader.Read()
@@ -98,7 +98,7 @@ Partial Friend NotInheritable Class AvcSablonSalariiStep
     ' The VA lines that came from Access: "target IDS|IDVA" to IDL.
     Private Shared Function ReadParentIds(k_cn As MySqlConnection, k_transaction As MySqlTransaction) As Dictionary(Of String, Long)
         Dim k_result As New Dictionary(Of String, Long)(StringComparer.Ordinal)
-        Using k_cmd As New MySqlCommand("SELECT `IDL`, `IDS`, `IdLinieAccess` FROM `TZ_SablonSalariiLinie` " &
+        Using k_cmd As New MySqlCommand("SELECT `IDL`, `IDS`, `IdLinieAccess` FROM `Sablon_SalariiLinie` " &
                                         "WHERE `Tip` = 'RETINERE' AND `IdLinieAccess` IS NOT NULL", k_cn, k_transaction)
             Using k_reader = k_cmd.ExecuteReader()
                 While k_reader.Read()

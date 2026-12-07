@@ -15,4 +15,11 @@ Public Enum KBotButtonKind
     ''' </summary>
     Delete = 1
 
+    ''' <summary>
+    ''' The standard synchronise button of K-BOT (slice 0097-15), the sister of <see cref="Delete"/>: no caption, the column's
+    ''' <see cref="KBotDataColumn.ButtonImage"/> filling the whole cell, flat so it shows the colour of the row it sits on, a wash of the
+    ''' theme's accent colour and the hand cursor while the mouse is over it. The other Button properties of the column (except the picture) are ignored.
+    ''' </summary>
+    Sync = 2
+
 End Enum

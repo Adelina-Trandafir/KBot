@@ -123,6 +123,7 @@ Partial Class ModificareOperatiiForm
         ' gridOperatii
         ' 
         gridOperatii.AutoSizeColumnsMode = KBotAutoSizeMode.None
+        gridOperatii.SortIconStyle = KBotSortIconStyle.BarSortIcons
         gridOperatii.BackColor = SystemColors.Window
         gridOperatii.ColumnFillMode = KBotFillMode.SpecificColumn
         KBotDataColumn1.AggregateFormatString = Nothing

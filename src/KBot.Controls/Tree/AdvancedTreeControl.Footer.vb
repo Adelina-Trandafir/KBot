@@ -173,6 +173,14 @@ Partial Public Class AdvancedTreeControl
         If _footerCaptionStandalone AndAlso Not String.IsNullOrEmpty(_footerCaption) AndAlso availW > 0 Then
             DrawStandaloneFooterCaption(g, New Rectangle(x, bandRect.Top, availW, bandRect.Height))
         End If
+        ' Slice 0093-08: the plain left text. It takes what the icons and the caption leave: up to the caption (right-aligned or centred)
+        ' or up to the right icon. A left-aligned or standalone caption already owns the left side, so then it is not drawn.
+        If Not String.IsNullOrEmpty(_footerLeftText) Then
+            Dim leftLimit As Integer = rx
+            If Not _footerCaptionRect.IsEmpty Then leftLimit = Math.Min(leftLimit, _footerCaptionRect.Left - PaddingIconGapPx)
+            If _footerCaptionStandalone AndAlso Not String.IsNullOrEmpty(_footerCaption) Then leftLimit = x
+            If leftLimit - x > 0 Then DrawFooterLeftText(g, New Rectangle(x, bandRect.Top, leftLimit - x, bandRect.Height))
+        End If
         If parts Is Nothing Then Return
 
         Dim oldClip As Region = g.Clip.Clone()
@@ -202,6 +210,13 @@ Partial Public Class AdvancedTreeControl
             cx += sz.Width
         Next
         g.Clip = oldClip
+    End Sub
+
+    ''' <summary>Slice 0093-08: <see cref="FooterLeftText"/>, one line, left-aligned, centred vertically, cut with «...» when it does not fit.</summary>
+    Private Sub DrawFooterLeftText(g As Graphics, bounds As Rectangle)
+        Dim flags As TextFormatFlags = TextFormatFlags.Left Or TextFormatFlags.VerticalCenter Or TextFormatFlags.SingleLine Or
+                                       TextFormatFlags.EndEllipsis Or TextFormatFlags.NoPrefix Or TextFormatFlags.PreserveGraphicsClipping
+        TextRenderer.DrawText(g, _footerLeftText, FooterCaptionFont, bounds, FooterCaptionForeColor, flags)
     End Sub
 
     Private Sub DrawStandaloneFooterCaption(g As Graphics, bounds As Rectangle)

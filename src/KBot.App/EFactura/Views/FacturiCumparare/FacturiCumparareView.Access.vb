@@ -51,19 +51,19 @@ Partial Public Class FacturiCumparareView
     ''' </summary>
     Public Async Function PreiaDinAccessAsync() As Task
         Try
-            If _api Is Nothing OrElse _syncing Then Return
+            If _api Is Nothing OrElse arbore.Working Then Return
             Dim k_bridge As IAccessBridge = AccessBridgeOrTell(AccessCaptionPreia)
             If k_bridge Is Nothing Then Return
-            _syncing = True
+            arbore.BeginWork()
             Try
-                SetSyncStatus("Se caută magazinul de facturi din Access…", "Se caută în Access…")
+                arbore.SetSyncStatus("Se caută magazinul de facturi din Access…", "Se caută în Access…")
                 Dim k_store As String = k_bridge.ResolveEFacturaStore(AppSettings.Current.AccessRegistryPath, _year)
                 Dim k_cui As String = Await _gate.RunAsync(Function() _api.GetAccessCuiAsync(_cts.Token)).ConfigureAwait(True)
                 If IsDisposed Then Return
                 Dim k_ids As List(Of String) = Await Task.Run(Function() k_bridge.ListEFacturaUnitMessageIds(k_store, k_cui)).ConfigureAwait(True)
                 If IsDisposed Then Return
                 If k_ids.Count = 0 Then
-                    SetSyncStatus("În Access nu sunt mesaje ale unității.", FooterIdleText)
+                    arbore.SetSyncStatus("În Access nu sunt mesaje ale unității.", EFacturaTree.FooterIdleText)
                     KBotMessage.Show(FindForm(), $"În magazinul Access «{k_store}» nu există mesaje ale unității (cod fiscal {k_cui}).", AccessCaptionPreia,
                                      MessageBoxButtons.OK, MessageBoxIcon.Information)
                     Return
@@ -72,7 +72,7 @@ Partial Public Class FacturiCumparareView
                                     $"În Access sunt {k_ids.Count.ToString(CultureInfo.CurrentCulture)} mesaje ale unității (cod fiscal {k_cui}), anul {_year}." & vbLf &
                                     "Se preiau în K-BOT cele care lipsesc, cu facturile, liniile, notele și operațiunile lor; ce există deja în K-BOT rămâne neschimbat." & vbLf & vbLf &
                                     "Continuați?", AccessCaptionPreia, MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then
-                    SetSyncStatus(String.Empty, FooterIdleText)
+                    arbore.SetSyncStatus(String.Empty, EFacturaTree.FooterIdleText)
                     Return
                 End If
 
@@ -105,18 +105,17 @@ Partial Public Class FacturiCumparareView
                     Next
                     k_done += k_slice.Count
                     Dim k_of As String = $"{k_done.ToString(CultureInfo.CurrentCulture)} din {k_ids.Count.ToString(CultureInfo.CurrentCulture)}"
-                    SetSyncStatus("Se preiau mesajele din Access… " & k_of, "Se preiau… " & k_of)
+                    arbore.SetSyncStatus("Se preiau mesajele din Access… " & k_of, "Se preiau… " & k_of)
                 Next
 
-                SetSyncStatus("Se leagă facturile noi de recepții…", "Se leagă…")
+                arbore.SetSyncStatus("Se leagă facturile noi de recepții…", "Se leagă…")
                 Dim k_final As EFacturaAccessFinal = Await _gate.RunAsync(Function() _api.FinalizeazaAccessAsync(k_added, k_references, k_context, _cts.Token)).ConfigureAwait(True)
                 If IsDisposed Then Return
-                If k_total.FacturiNoi > 0 OrElse k_total.Operatii > 0 Then Await LoadAsync(_idDdf).ConfigureAwait(True)
-                SetSyncStatus(If(k_total.Erori.Count = 0, "Preluarea din Access s-a încheiat.", "Preluarea din Access s-a încheiat cu probleme."), FooterIdleText)
+                If k_total.FacturiNoi > 0 OrElse k_total.Operatii > 0 Then Await ReloadAsync().ConfigureAwait(True)
+                arbore.SetSyncStatus(If(k_total.Erori.Count = 0, "Preluarea din Access s-a încheiat.", "Preluarea din Access s-a încheiat cu probleme."), EFacturaTree.FooterIdleText)
                 ShowPreluareResult(k_total, k_final)
             Finally
-                _syncing = False
-                If Not IsDisposed Then tree.FooterCaption = FooterIdleText
+                arbore.EndWork()
             End Try
         Catch ex As OperationCanceledException
             ' The host was closed.
@@ -124,19 +123,19 @@ Partial Public Class FacturiCumparareView
             ' The bridge's refusals (no registry, no store file) carry their own Romanian text.
             GlobalErrorLog.Write("FacturiCumparareView.PreiaDinAccessAsync", ex)
             If Not IsDisposed Then
-                RaiseEvent SyncStatus("Preluarea din Access s-a oprit.")
+                arbore.ReportStatus("Preluarea din Access s-a oprit.")
                 KBotMessage.Show(FindForm(), ex.Message, AccessCaptionPreia, MessageBoxButtons.OK, MessageBoxIcon.Warning)
             End If
         Catch ex As ApiException
             GlobalErrorLog.Write("FacturiCumparareView.PreiaDinAccessAsync", ex)
             If Not IsDisposed Then
-                RaiseEvent SyncStatus("Preluarea din Access s-a oprit.")
+                arbore.ReportStatus("Preluarea din Access s-a oprit.")
                 KBotMessage.Show(FindForm(), ex.Message, AccessCaptionPreia, MessageBoxButtons.OK, MessageBoxIcon.Warning)
             End If
         Catch ex As Exception
             GlobalErrorLog.Write("FacturiCumparareView.PreiaDinAccessAsync", ex)
             If Not IsDisposed Then
-                RaiseEvent SyncStatus("Preluarea din Access s-a oprit.")
+                arbore.ReportStatus("Preluarea din Access s-a oprit.")
                 KBotMessage.Show(FindForm(), "Preluarea din Access nu a putut fi dusă la capăt. Detalii în jurnalul de erori.", AccessCaptionPreia,
                                  MessageBoxButtons.OK, MessageBoxIcon.Error)
             End If
@@ -150,12 +149,12 @@ Partial Public Class FacturiCumparareView
     ''' </summary>
     Public Async Function TrimiteInAccessAsync() As Task
         Try
-            If _api Is Nothing OrElse _syncing Then Return
+            If _api Is Nothing OrElse arbore.Working Then Return
             Dim k_bridge As IAccessBridge = AccessBridgeOrTell(AccessCaptionTrimite)
             If k_bridge Is Nothing Then Return
-            _syncing = True
+            arbore.BeginWork()
             Try
-                SetSyncStatus("Se caută magazinul de facturi din Access…", "Se caută în Access…")
+                arbore.SetSyncStatus("Se caută magazinul de facturi din Access…", "Se caută în Access…")
                 Dim k_store As String = k_bridge.ResolveEFacturaStore(AppSettings.Current.AccessRegistryPath, _year)
                 Dim k_have As HashSet(Of String) = Await Task.Run(
                     Function() New HashSet(Of String)(k_bridge.ListEFacturaMessageIds(k_store), StringComparer.OrdinalIgnoreCase)).ConfigureAwait(True)
@@ -171,7 +170,7 @@ Partial Public Class FacturiCumparareView
                     If k_missing < 0 Then
                         k_missing = k_answer.TotalLipsa
                         If k_missing = 0 Then
-                            SetSyncStatus("Access are deja toate mesajele.", FooterIdleText)
+                            arbore.SetSyncStatus("Access are deja toate mesajele.", EFacturaTree.FooterIdleText)
                             KBotMessage.Show(FindForm(), $"Magazinul Access are deja toate mesajele anului {_year} din K-BOT.", AccessCaptionTrimite,
                                              MessageBoxButtons.OK, MessageBoxIcon.Information)
                             Return
@@ -180,7 +179,7 @@ Partial Public Class FacturiCumparareView
                                             $"K-BOT are {k_missing.ToString(CultureInfo.CurrentCulture)} mesaje din {_year} care lipsesc din magazinul Access." & vbLf &
                                             "Se adaugă în Access, cu facturile, liniile, notele și mesajele lor; ce există deja în Access rămâne neschimbat." & vbLf & vbLf &
                                             "Continuați?", AccessCaptionTrimite, MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then
-                            SetSyncStatus(String.Empty, FooterIdleText)
+                            arbore.SetSyncStatus(String.Empty, EFacturaTree.FooterIdleText)
                             Return
                         End If
                     End If
@@ -200,33 +199,32 @@ Partial Public Class FacturiCumparareView
                     Next
                     k_sent += k_batch.Count
                     Dim k_of As String = $"{Math.Min(k_sent, k_missing).ToString(CultureInfo.CurrentCulture)} din {k_missing.ToString(CultureInfo.CurrentCulture)}"
-                    SetSyncStatus("Se trimit mesajele în Access… " & k_of, "Se trimit… " & k_of)
+                    arbore.SetSyncStatus("Se trimit mesajele în Access… " & k_of, "Se trimit… " & k_of)
                     If k_answer.Ramase = 0 Then Exit Do
                 Loop
-                SetSyncStatus("Trimiterea în Access s-a încheiat.", FooterIdleText)
+                arbore.SetSyncStatus("Trimiterea în Access s-a încheiat.", EFacturaTree.FooterIdleText)
                 ShowTrimitereResult(k_sum)
             Finally
-                _syncing = False
-                If Not IsDisposed Then tree.FooterCaption = FooterIdleText
+                arbore.EndWork()
             End Try
         Catch ex As OperationCanceledException
             ' The host was closed.
         Catch ex As InvalidOperationException
             GlobalErrorLog.Write("FacturiCumparareView.TrimiteInAccessAsync", ex)
             If Not IsDisposed Then
-                RaiseEvent SyncStatus("Trimiterea în Access s-a oprit.")
+                arbore.ReportStatus("Trimiterea în Access s-a oprit.")
                 KBotMessage.Show(FindForm(), ex.Message, AccessCaptionTrimite, MessageBoxButtons.OK, MessageBoxIcon.Warning)
             End If
         Catch ex As ApiException
             GlobalErrorLog.Write("FacturiCumparareView.TrimiteInAccessAsync", ex)
             If Not IsDisposed Then
-                RaiseEvent SyncStatus("Trimiterea în Access s-a oprit.")
+                arbore.ReportStatus("Trimiterea în Access s-a oprit.")
                 KBotMessage.Show(FindForm(), ex.Message, AccessCaptionTrimite, MessageBoxButtons.OK, MessageBoxIcon.Warning)
             End If
         Catch ex As Exception
             GlobalErrorLog.Write("FacturiCumparareView.TrimiteInAccessAsync", ex)
             If Not IsDisposed Then
-                RaiseEvent SyncStatus("Trimiterea în Access s-a oprit.")
+                arbore.ReportStatus("Trimiterea în Access s-a oprit.")
                 KBotMessage.Show(FindForm(), "Trimiterea în Access nu a putut fi dusă la capăt. Detalii în jurnalul de erori.", AccessCaptionTrimite,
                                  MessageBoxButtons.OK, MessageBoxIcon.Error)
             End If

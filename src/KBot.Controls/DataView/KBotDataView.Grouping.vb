@@ -774,16 +774,23 @@ Partial Class KBotDataView
     Private Function IsGroupCollapsedNode(nod As KBotGroupNode) As Boolean
         If nod Is Nothing Then Return False
         If Not _activeLevels(nod.Level).EffectiveCollapsible Then Return False
+        ' Slice 0097-15: a group too small to fold (MinRowsToCollapse) stays closed for good.
+        If Not CanFoldNode(nod) Then Return True
         Return _collapsedPaths.Contains(nod.Path)
+    End Function
+
+    ' Slice 0097-15: can the operator (or the code) fold/unfold THIS group? Its level folds AND it has at least MinRowsToCollapse rows.
+    Private Function CanFoldNode(nod As KBotGroupNode) As Boolean
+        If nod Is Nothing Then Return False
+        Dim nivel As KBotGroupLevel = _activeLevels(nod.Level)
+        Return nivel.EffectiveCollapsible AndAlso nod.RowCount >= nivel.MinRowsToCollapse
     End Function
 
     ''' <summary>Banda dată e un antet de grup care se poate strânge? (Cursorul de mână o citește.)</summary>
     Friend Function GroupBandIsCollapsible(bandIndex As Integer) As Boolean
         Dim b As KBotBand = BandAt(bandIndex)
         If b.Kind <> KBotGroupBandKind.GroupHeader Then Return False
-        Dim nod As KBotGroupNode = GroupAt(b.GroupIndex)
-        If nod Is Nothing Then Return False
-        Return _activeLevels(nod.Level).EffectiveCollapsible
+        Return CanFoldNode(GroupAt(b.GroupIndex))
     End Function
 
     ''' <summary>Grupul de la un index de bandă de ANTET e strâns? (False pentru orice altă bandă.)</summary>
@@ -803,7 +810,7 @@ Partial Class KBotDataView
             Dim b As KBotBand = BandAt(bandIndex)
             If b.Kind <> KBotGroupBandKind.GroupHeader Then Return False
             Dim nod As KBotGroupNode = GroupAt(b.GroupIndex)
-            If nod Is Nothing OrElse Not _activeLevels(nod.Level).EffectiveCollapsible Then Return False
+            If Not CanFoldNode(nod) Then Return False
             Return SetPathCollapsed(nod.Path, Not _collapsedPaths.Contains(nod.Path))
         Catch ex As Exception
             GlobalErrorLog.Write("KBotDataView.ToggleBandCollapse", ex)
@@ -869,7 +876,7 @@ Partial Class KBotDataView
             Dim gi As Integer = InnermostGroupIndexAt(vp)
             While gi >= 0
                 Dim nod As KBotGroupNode = _groups(gi)
-                If _activeLevels(nod.Level).EffectiveCollapsible Then
+                If CanFoldNode(nod) Then
                     Return SetPathCollapsed(nod.Path, collapsed)
                 End If
                 gi = nod.ParentIndex
@@ -913,7 +920,7 @@ Partial Class KBotDataView
             EnsureBands()
             For Each nod In _groups
                 If nod.Level <> level OrElse Not String.Equals(nod.Key, key, StringComparison.Ordinal) Then Continue For
-                If Not _activeLevels(nod.Level).EffectiveCollapsible Then Return False
+                If Not CanFoldNode(nod) Then Return False
                 _defaultsApplied.Add(nod.Path)   ' ca CollapsedByDefault să nu-l strângă la următoarea reconstrucție
                 SetPathCollapsed(nod.Path, False)
                 Return True
@@ -930,7 +937,7 @@ Partial Class KBotDataView
         Dim schimbat As Boolean = False
         For Each nod In _groups
             If level >= 0 AndAlso nod.Level <> level Then Continue For
-            If Not _activeLevels(nod.Level).EffectiveCollapsible Then Continue For
+            If Not CanFoldNode(nod) Then Continue For
             ' Căile primesc și marcajul de „implicit aplicat”: altfel o desfacere generală ar fi
             ' anulată de CollapsedByDefault la prima reconstrucție de după ea.
             _defaultsApplied.Add(nod.Path)

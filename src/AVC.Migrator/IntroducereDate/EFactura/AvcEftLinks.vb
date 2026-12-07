@@ -5,6 +5,7 @@ Imports KBot.Common
 ' Slice ME01-44: no link between an accounting operation and its received e-invoice is lost. The links are the Access table EFT_O (one row per
 ' invoice and operation, with its amount and classification); the importer brings them into EF_PrimiteOperatii, but it silently leaves aside a
 ' row whose invoice does not come, keeps unattached a row without a unit or without its operation, and writes 0 for an empty amount.
+' Slice AV22-01: EF_PrimiteOperatii.IdOperatie is a foreign key to TZ_Oper, so a link without its operation is refused (blocking, named), no longer a warning.
 ' The link between an invoice and an operation is EFT_O and nothing else (operator, 02.12.2026): the invoice number Access also keeps on the
 ' operation itself (Oper.IDEFT) is neither read nor checked.
 
@@ -57,16 +58,15 @@ Friend NotInheritable Class AvcEftLinks
 
     ''' <summary>
     ''' The BLOCKING findings: every link of an operation of a ticked unit must be among the ones the import writes (<paramref name="k_written"/>),
-    ''' name an operation and carry an amount. A written link whose operation is not in Access
-    ''' <c>Oper</c> is only a WARNING (operator): it arrives with its invoice, amount and Access operation number, without an accounting operation.
+    ''' name an operation that is in Access <c>Oper</c> and carry an amount. Since AV22-01 (operator, 03.12.2026) a link without its operation is BLOCKING too, not a warning:
+    ''' <c>EF_PrimiteOperatii.IdOperatie</c> is a foreign key to <c>TZ_Oper</c>. A link the import writes without a unit is refused as well.
     ''' </summary>
     ''' <param name="k_unitBySursa">The ticked units by source, as the importer uses them for a link without a unit.</param>
     Public Shared Function Check(k_context As AvcContext, k_rows As IEnumerable(Of AvcEftLinkRow), k_written As IEnumerable(Of EfOperationLink),
                                  k_set As AvcOperatiiSet, k_unitBySursa As IDictionary(Of String, List(Of Integer))) As List(Of Finding)
         Try
             Dim k_refused As New AvcRefusals()
-            Dim k_noOperation As New List(Of String)()
-            Dim k_noOperationSources As New List(Of AvcSourceRow)()
+            Dim k_refusedRows As New HashSet(Of String)(StringComparer.Ordinal)
             Dim k_ticked As New HashSet(Of Integer)(k_context.Units.Where(Function(k_u) k_u.HasUnitFile).Select(Function(k_u) k_u.IdUnitate))
             Dim k_operations As New HashSet(Of (IdUnitate As Integer, Id As Integer))(k_set.Operatii.Select(Function(k_o) (k_o.IdUnitate, k_o.IdOperatie)))
             Dim k_numbers As New HashSet(Of Integer)(k_set.Operatii.Select(Function(k_o) k_o.IdOperatie))
@@ -83,6 +83,7 @@ Friend NotInheritable Class AvcEftLinks
                 If Not k_unit.HasValue Then
                     If k_row.IdOperatie.HasValue AndAlso k_numbers.Contains(k_row.IdOperatie.Value) Then
                         k_refused.Add("Legături factură – operație fără unitate: nu se știe cărei operații îi aparțin", k_what, k_row.SourceRow)
+                        k_refusedRows.Add(k_row.IdEfto)
                     End If
                     Continue For
                 End If
@@ -93,21 +94,32 @@ Friend NotInheritable Class AvcEftLinks
                 ElseIf Not k_row.IdEft.HasValue OrElse Not k_coming.Contains((k_unit.Value, k_row.IdOperatie.Value, k_row.IdEft.Value)) Then
                     k_refused.Add("Legături factură – operație care s-ar pierde: factura lor nu se aduce", k_what, k_row.SourceRow)
                 ElseIf Not k_operations.Contains((k_unit.Value, k_row.IdOperatie.Value)) Then
-                    k_noOperation.Add(k_what)
-                    If k_row.SourceRow IsNot Nothing Then k_noOperationSources.Add(k_row.SourceRow)
+                    ' slice AV22-01: EF_PrimiteOperatii.IdOperatie is a foreign key to TZ_Oper; a link without its operation is not written (it used to arrive as a warning)
+                    k_refused.Add("Legături factură – operația nu există în «Oper»: fără operație legătura nu se poate scrie", k_what, k_row.SourceRow)
                 End If
                 If k_row.Suma.Length = 0 Then k_refused.Add("Legături factură – operație fără sumă (ar deveni 0)", k_what, k_row.SourceRow)
             Next
 
+            ' slice AV22-01: a link that the import WRITES without a unit cannot find its operation, so it is refused too (the ones refused above are not named twice)
+            Dim k_byLink As New Dictionary(Of (Integer, Integer), AvcEftLinkRow)()
+            For Each k_row In k_rows
+                If k_row.IdEft.HasValue AndAlso k_row.IdOperatie.HasValue Then k_byLink.TryAdd((k_row.IdEft.Value, k_row.IdOperatie.Value), k_row)
+            Next
+            For Each k_link In k_written.Where(Function(k_l) Not k_l.IdUnitate.HasValue)
+                Dim k_found As AvcEftLinkRow = Nothing
+                k_byLink.TryGetValue((k_link.IdEft, k_link.IdOperatieAccess), k_found)
+                If k_found IsNot Nothing AndAlso k_refusedRows.Contains(k_found.IdEfto) Then Continue For
+                If k_found Is Nothing Then
+                    k_refused.Add("Legături factură – scrise fără unitate: operația lor nu se poate găsi",
+                                  $"factura IDEFT {k_link.IdEft}, operația {k_link.IdOperatieAccess}")
+                Else
+                    k_refused.Add("Legături factură – scrise fără unitate: operația lor nu se poate găsi",
+                                  $"IDEFTO {k_found.IdEfto}: factura IDEFT {Text(k_found.IdEft)}, operația {Text(k_found.IdOperatie)}, Sursa «{k_found.Sursa}», suma {k_found.Suma}", k_found.SourceRow)
+                End If
+            Next
+
             Dim k_findings As New List(Of Finding)()
             k_refused.AddFindings(k_findings, k_context, Area)
-            If k_noOperation.Count > 0 Then
-                Dim k_detail As String = String.Join(vbLf, k_noOperation.Take(200)) &
-                    If(k_noOperation.Count > 200, vbLf & $"… și încă {(k_noOperation.Count - 200).ToString(CultureInfo.InvariantCulture)}.", String.Empty)
-                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.REZUMAT, FindingClass.Atentie, Area, String.Empty,
-                    $"{k_noOperation.Count} legături factură – operație către operații care nu există în «Oper»: se aduc fără operație contabilă, cu numărul operației din Access.",
-                    k_noOperation.Count).WithDetail(k_detail), k_noOperationSources))
-            End If
             Return k_findings
         Catch ex As Exception
             GlobalErrorLog.Write("AvcEftLinks.Check", ex)

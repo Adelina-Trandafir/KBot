@@ -113,12 +113,12 @@ Dacă o clasificație din descărcare nu există în nomenclatorul «Clasificaț
 - **Nu**: descărcarea se oprește și nu se salvează nimic.
 
 ## Recepții citite incomplet
-<!-- slice: 0091 -->
+<!-- slice: 0091, 0114-32 -->
 
 Uneori FOREXE trimite pagina unei recepții mai încet decât o citește robotul și detaliul vine
 tăiat. K-BOT recunoaște asta, nu atinge recepțiile deja existente cu date tăiate și te întreabă
 la sfârșit dacă le citește din nou, doar pe ele. Dacă se întâmplă des, mărește timpii de
-așteptare din **Setări › FOREXE**.
+așteptare din **Setări › FOREXE › Internet**.
 
 ## Mai multe angajamente deodată
 <!-- slice: 0100 -->

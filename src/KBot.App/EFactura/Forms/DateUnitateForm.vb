@@ -29,6 +29,23 @@ Public Class DateUnitateForm
     Private _working As Boolean
     Private _loading As Boolean
 
+    ''' <summary>Slice 0114-32: something was typed and not saved yet.</summary>
+    Friend ReadOnly Property IsDirty As Boolean
+        Get
+            Return _dirty
+        End Get
+    End Property
+
+    ''' <summary>Slice 0114-32: a save or the call to ANAF is on its way.</summary>
+    Friend ReadOnly Property IsWorking As Boolean
+        Get
+            Return _working
+        End Get
+    End Property
+
+    ''' <summary>Slice 0114-32: <see cref="IsDirty"/> or <see cref="IsWorking"/> changed (the ribbon buttons follow).</summary>
+    Friend Event StateChanged As EventHandler
+
     ''' <summary>Designer only.</summary>
     Public Sub New()
         InitializeComponent()
@@ -47,6 +64,9 @@ Public Class DateUnitateForm
         _furnizor = k_furnizor
     End Sub
 
+    ''' <summary>Slice 0114-31: the issuer was saved or taken from ANAF; <see cref="Furnizor"/> is the new one (the page that embeds the form tells the open invoices window).</summary>
+    Friend Event FurnizorChanged As EventHandler
+
     ''' <summary>The issuer as the server last answered (after a save or the ANAF button); Nothing = still not filled in.</summary>
     <System.ComponentModel.Browsable(False)>
     <System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)>
@@ -55,6 +75,54 @@ Public Class DateUnitateForm
             Return _furnizor
         End Get
     End Property
+
+    ''' <summary>
+    ''' Slice 0114-31: puts the form INSIDE <paramref name="k_host"/> instead of showing it as a dialog (the page «Unitate» of the settings
+    ''' window). Without its title bar and its «Iesire» button: the page around it closes, not the form. The work is the dialog's, unchanged.
+    ''' </summary>
+    Friend Sub EmbedIn(k_host As Control)
+        ArgumentNullException.ThrowIfNull(k_host)
+        Try
+            TopLevel = False
+            FormBorderStyle = FormBorderStyle.None
+            StartPosition = FormStartPosition.Manual
+            ShowInTaskbar = False
+            MinimumSize = Size.Empty
+            AutoFitToTheme = False
+            CenterOnScreen = False
+            capBar.Visible = False
+            btnIesire.Visible = False
+            lblSep1.Visible = False
+            ' Slice 0114-32: «Preia de la ANAF» and «Salveaza» are buttons of the ribbon now (the whole bottom band goes).
+            pnlJos.Visible = False
+            Dock = DockStyle.Fill
+            k_host.Controls.Add(Me)
+            Show()
+        Catch ex As Exception
+            GlobalErrorLog.Write("DateUnitateForm.EmbedIn", ex)
+            Throw
+        End Try
+    End Sub
+
+    ''' <summary>
+    ''' May the form go away: nothing unsaved, or the operator said the changes may be lost. The dialog asks it when it closes; an embedded
+    ''' form (<see cref="EmbedIn"/>) is asked by the page that holds it.
+    ''' </summary>
+    Friend Function CanLeave() As Boolean
+        Try
+            If Not _dirty OrElse _working Then Return True
+            Return KBotMessage.Show(Me, "Datele unității au modificări nesalvate. Le închideți fără să le salvați?", "Date Unitate",
+                                    MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) = DialogResult.Yes
+        Catch ex As Exception
+            GlobalErrorLog.Write("DateUnitateForm.CanLeave", ex)
+            Return True
+        End Try
+    End Function
+
+    ''' <summary>Slice 0114-31: an embedded form never closes, so the page tells it to stop what is on its way (the answers of the server).</summary>
+    Friend Sub CancelPending()
+        _cts.Cancel()
+    End Sub
 
     ' UI boundary (async void Load): TakeFromAnafAsync shows its own failures.
     Private Async Sub DateUnitateForm_Load(sender As Object, e As EventArgs) Handles MyBase.Load
@@ -72,11 +140,7 @@ Public Class DateUnitateForm
 
     Private Sub DateUnitateForm_FormClosing(sender As Object, e As FormClosingEventArgs) Handles MyBase.FormClosing
         Try
-            If _dirty AndAlso Not _working Then
-                Dim k_answer As DialogResult = KBotMessage.Show(Me, "Datele unității au modificări nesalvate. Le închideți fără să le salvați?", "Date Unitate",
-                                                                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2)
-                If k_answer <> DialogResult.Yes Then e.Cancel = True
-            End If
+            If Not CanLeave() Then e.Cancel = True
         Catch ex As Exception
             ' UI boundary (event handler): log and swallow.
             GlobalErrorLog.Write("DateUnitateForm.DateUnitateForm_FormClosing", ex)
@@ -114,6 +178,7 @@ Public Class DateUnitateForm
             _loading = k_was
         End Try
         ApplyState()
+        RaiseEvent StateChanged(Me, EventArgs.Empty)
     End Sub
 
     Private Sub ApplyState()
@@ -129,6 +194,7 @@ Public Class DateUnitateForm
         busy.Running = k_on
         UseWaitCursor = k_on
         ApplyState()
+        RaiseEvent StateChanged(Me, EventArgs.Empty)
     End Sub
 
     Protected Overrides Sub OnThemeChanged()
@@ -148,6 +214,7 @@ Public Class DateUnitateForm
         Try
             If _loading Then Return
             _dirty = True
+            RaiseEvent StateChanged(Me, EventArgs.Empty)
         Catch ex As Exception
             GlobalErrorLog.Write("DateUnitateForm.Field_Changed", ex)
         End Try
@@ -173,8 +240,9 @@ Public Class DateUnitateForm
     End Sub
 
     ''' <summary>Takes the name, county, city and address from ANAF and writes them. <paramref name="k_automatic"/> = the window
-    ''' did it by itself on opening (no question: nothing typed is lost); the button asks first, because it overwrites the typed fields.</summary>
-    Private Async Function TakeFromAnafAsync(k_automatic As Boolean) As Task
+    ''' did it by itself on opening (no question: nothing typed is lost); the button asks first, because it overwrites the typed fields.
+    ''' Slice 0114-32: Friend, the ribbon button «Preia de la ANAF» of the settings window calls it.</summary>
+    Friend Async Function TakeFromAnafAsync(k_automatic As Boolean) As Task
         Try
             If _working Then Return
             If Not k_automatic Then
@@ -191,6 +259,7 @@ Public Class DateUnitateForm
             _furnizor = k_taken
             ShowFurnizor(k_taken)
             ntfMesaj.Show("Denumirea, județul, orașul și adresa au fost preluate de la ANAF. Completați restul datelor și apăsați «Salvează».", NoticeKind.Success)
+            RaiseEvent FurnizorChanged(Me, EventArgs.Empty)
         Catch ex As OperationCanceledException
             ' The window was closed while the answer was on its way: nothing to show.
         Catch ex As ApiException
@@ -215,8 +284,17 @@ Public Class DateUnitateForm
 
     ' ── Saving ──────────────────────────────────────────────────────────────────
 
-    ' UI boundary (async void): every failure is shown to the operator here.
+    ' UI boundary (async void): SaveAsync shows every failure to the operator.
     Private Async Sub BtnSalveaza_Click(sender As Object, e As EventArgs) Handles btnSalveaza.Click
+        Try
+            Await SaveAsync().ConfigureAwait(True)
+        Catch ex As Exception
+            GlobalErrorLog.Write("DateUnitateForm.BtnSalveaza_Click", ex)
+        End Try
+    End Sub
+
+    ''' <summary>Checks the data and writes it (the button of the dialog, the ribbon «Salveaza» of the settings window). Every failure is shown to the operator here.</summary>
+    Friend Async Function SaveAsync() As Task
         Try
             If _working Then Return
             Dim k_number As Integer
@@ -255,12 +333,13 @@ Public Class DateUnitateForm
             _furnizor = k_saved
             ShowFurnizor(k_saved)
             ntfMesaj.Show("Datele unității au fost salvate.", NoticeKind.Success)
+            RaiseEvent FurnizorChanged(Me, EventArgs.Empty)
         Catch ex As OperationCanceledException
             ' The window was closed during the save: nothing to show.
         Catch ex As ApiException
             If Not IsDisposed Then KBotMessage.Show(Me, ex.Message, "Date Unitate", MessageBoxButtons.OK, MessageBoxIcon.Warning)
         Catch ex As Exception
-            GlobalErrorLog.Write("DateUnitateForm.BtnSalveaza_Click", ex)
+            GlobalErrorLog.Write("DateUnitateForm.SaveAsync", ex)
             If Not IsDisposed Then
                 KBotMessage.Show(Me, "Datele unității nu au putut fi salvate. Detalii în jurnalul de erori.", "Date Unitate",
                                  MessageBoxButtons.OK, MessageBoxIcon.Error)
@@ -268,7 +347,7 @@ Public Class DateUnitateForm
         Finally
             If Not IsDisposed Then SetBusy(False)
         End Try
-    End Sub
+    End Function
 
     Private Sub Problem(k_text As String, k_field As Control)
         KBotMessage.Show(Me, k_text, "Date Unitate", MessageBoxButtons.OK, MessageBoxIcon.Warning)

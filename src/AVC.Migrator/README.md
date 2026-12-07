@@ -88,10 +88,10 @@ O singura lista de pasi, in ordinea rularii. Se migreaza un singur an (2026), de
 |---|---|---|
 | Solduri initiale pe conturi | `PlanCont.SID` / `SIC` | `TZ_Solduri_Conturi` (anul 2026, debit inainte de credit; rulajele NU se migreaza). Contul se cauta dupa `SimbolCont`. Cont lipsa, sold negativ sau acelasi simbol cu sold in doua randuri Access = blocaj. Un sold existent ramane (cu avertisment daca sumele difera) |
 | Solduri initiale pe parteneri | `ParteneriSI` | `TZ_Solduri_Parteneri`; contul dupa `SimbolCont`, partenerul dupa unitate + cod. Un sold al carui cont sau partener lipseste NU se scrie si este numit in verificare (ATENTIE); celelalte se scriu |
-| State de salarii | `SalariiH`, `Salarii`, `SalariiVA`, `SalariiPC`, `SalariiPN`, `SalariiED` | `TZ_Salarii`, `TZ_Salarii_Stat`, `TZ_Salarii_Stat_Linii`, `TZ_SalariiEdusal`; documentele si operatiile de salarii primesc cheile lor (`IdSalariiH`, `IdSalarii`, `IdSalariiLinie`) |
+| State de salarii | `SalariiH`, `Salarii`, `SalariiVA`, `SalariiPC`, `SalariiPN`, `SalariiED` | `Salarii`, `Salarii_Stat`, `Salarii_Stat_Linii`, `Salarii_Edusal`; documentele si operatiile de salarii primesc cheile lor (`IdSalariiH`, `IdSalarii`, `IdSalariiLinie`) |
 | Operatii contabile | `NoteC`, `Documente`, `Oper`, `Debit`, `Credit` | `TZ_NoteC`, `TZ_Documente`, `TZ_Oper`, `TZ_Debit`, `TZ_Credit` (anul 2026; `CreatedAt` = `DTQ` din Access; id-urile Access in coloanele `*Access`; sablonul `IDA` devine `IdSablon`, iar randul lui (`IdSablonLinie`) este cel cu acelasi cont debit si credit in `DefaNote`; ce nu iese exact ramane gol si apare la verificare; `AngajamentLegal` / `DataAngLeg` si `Simpla` nu se duc) |
 | Plati | `OPME`, `OPuri`, `PlatiFacturi`, `Scheme` / `LEGUNIT` | `TZ_OPME`, `TZ_OPuri`, `TZ_PlatiFacturi`, `TZ_Settings` (`PlajaComunaOPuri`); `PlatiFacturi.OP`, `IDOP`, `ValoareOP`, `CodP` devin `NrOP`, `IdOPAccess`, `ValoareOP`, `IdPartener` (golul ramane gol); `IDEFT` nu se citeste |
-| BurseDate (AV20-05) | `BURSE_LUNI`, `BURSE_BANCI`, `BURSE_COPII`, `BURSE_Oper`, `BURSE_Opuri` | `TZ_BurseLuni`, `TZ_BurseBanci`, `TZ_BurseCopii`, `TZ_BurseOper`, `TZ_BurseOpuri` (script `sql/AV20_03_01_burse.sql` prin «Interogari unice»); dupa `Operatii` si `Plati`; toate randurile ca in Access, fara verificare de IBAN / CNP (doar raportate), `AmprentaRand` calculata (plan `PLAN_AV_BURSE.md` §5.1); an din doua cifre = 20nn |
+| BurseDate (AV20-05) | `BURSE_LUNI`, `BURSE_BANCI`, `BURSE_COPII`, `BURSE_Oper`, `BURSE_Opuri` | `Burse_Luni`, `Burse_Banci`, `Burse_Copii`, `Burse_Oper`, `Burse_Opuri` (scripturile `sql/AV20_03_01_burse.sql`, apoi `sql/AV20_15_01_redenumire_burse.sql`, prin «Interogari unice»); dupa `Operatii` si `Plati`; toate randurile ca in Access, fara verificare de IBAN / CNP (doar raportate), `AmprentaRand` calculata (plan `PLAN_AV_BURSE.md` §5.1); an din doua cifre = 20nn |
 
 «Operatii» si «State de salarii» cauta jurnalul numai dupa cod si contul numai dupa `SimbolCont`. Avertismentele «are nevoie de ..., care nu e
 bifat» sunt doar avertismente. Legatura operatiei de sablon cere si scriptul `AV04_01_oper_linie_sablon.sql`, rulat ca «Interogare unica».
@@ -117,12 +117,12 @@ Raman doar atentionari: o nota contabila fara niciun document (nu se migreaza) s
 
 Verificarea tine cont atat de datele deja existente, cat si de cele pregatite de pasii bifati; la scriere, pasii folosesc cheile din aceeasi
 tranzactie. Puteti rula pasii si separat. Pasul **Unitati si clasificatii** (primul din lista, slice ME01-46) creeaza in `Unitati` unitatea bifata care lipseste (Detalii din `UNIT`, apoi `AlteDetalii`, apoi nume; `CodProgram` din `UNIT`, altfel 0000002510 la sursa 01A si 0000000000 la rest) si aduce din `Clasificatii` (Access) randurile care lipsesc la unitate (cheia `IdUnitate` + `IdClsfAcc`; fara TOTAL si Trim1..4); un rand existent nu se schimba, un rand pe care baza l-ar refuza e lasat pe dinafara si numit. Un rand care nu se poate migra la
-«Operatii» opreste migrarea si este numit. Legaturile facturilor: `EF_PrimiteOperatii.IdOperatie` este mereu `TZ_Oper.IdOper`; numarul din
-Access sta in coloana `IdOperatieAccess` (importul E-Factura din Access il scrie acolo). Ultima instructiune a pasului «Operatii» pune
-`IdOperatie` pentru toate legaturile care au numar Access (operatia se gaseste prin numar Access + unitate), la fiecare rulare, in orice
-ordine fata de importul facturilor; legaturile facute in K-BOT (`IdOperatieAccess` gol) nu se ating. Inainte de prima migrare, aplicati
-scripturile `sql/AVACONT/IntroducereDate/Operatii/AV02_01_operatii.sql` si `sql/00EF_66_primite_operatii_id_access.sql` conform
-instructiunilor din fisiere.
+«Operatii» opreste migrarea si este numit. Legaturile facturilor: `EF_PrimiteOperatii.IdOperatie` este mereu `TZ_Oper.IdOper` si este cheie
+straina (slice AV22-01); numarul din Access sta in coloana `IdOperatieAccess`. Pasul «E-Factura» (care ruleaza dupa «Operatii») scrie o
+legatura numai cu cheia operatiei ei, gasita prin numar Access + unitate; un rand EFT_O fara numar de operatie, fara unitate sau a carui operatie
+nu e in `TZ_Oper` opreste migrarea si este numit. Legaturile facute in K-BOT (`IdOperatieAccess` gol) nu se ating. Inainte de prima migrare,
+aplicati scripturile `sql/AVACONT/IntroducereDate/Operatii/AV02_01_operatii.sql`, `sql/00EF_66_primite_operatii_id_access.sql` si
+`sql/AV22_01_primite_operatii_fk.sql` conform instructiunilor din fisiere.
 
 Sabloanele (de operatii si de salarii) si statele de salarii cer baza in forma data de `sql/AVACONT/IntroducereDate/Salarii/AV03_11_salarii_chei.sql`
 (interogare unica, dupa `AV03_02_salarii.sql`). Un «XXX» intr-un sablon de salarii opreste migrarea. Statele cer, in ACEEASI migrare,

@@ -21,6 +21,7 @@ Conventions shared by every control are written ONCE here as `C1..C9`. A control
 | `KBotCaptionBar` | [CaptionBar/KBotCaptionBar.md](CaptionBar/KBotCaptionBar.md) | Title bar for borderless forms + theme menu |
 | `KBotChipBar` | [ChipBar/KBotChipBar.md](ChipBar/KBotChipBar.md) | Multi-select chip/filter bar with badges |
 | `KBotComboBox` | [Combo/KBotComboBox.md](Combo/KBotComboBox.md) | Themed combo, list-only or typed (`Editable` + `LimitToList`) |
+| `ClasificatiiCombo` | [Combo/ClasificatiiCombo.md](Combo/ClasificatiiCombo.md) | THE combo for choosing a classification: the tree of the «Clasificatii» window in the list, opens on the current one, can start folded at a level, finds by code or name, face shows code / code + name / name |
 | `KBotCalendar` | [Calendar/KBotCalendar.md](Calendar/KBotCalendar.md) | Owner-drawn calendar: days / months / years, one zoom axis |
 | `KBotDatePicker` | [Calendar/KBotDatePicker.md](Calendar/KBotDatePicker.md) | Date field, typed or picked, height NOT locked; UserControl authored in the designer, inner box is `KBotDateEditBox` |
 | `KBotRichTextEditor` | [RichText/KBotRichTextEditor.md](RichText/KBotRichTextEditor.md) | Rich-text surface: toolbar band + counter band, RTF and plain text |

@@ -112,6 +112,7 @@ Partial Public Class KbotForm
         _session = session
         AddHandler _session.PeriodChanged, AddressOf SubunitSessionPeriodChanged   ' slice 01EF-02: the subunit selector follows the source
         _apiClient = apiClient
+        ConfigureClasificatiiNames()   ' slice CC00-01
         _authApi = authApi
         _loginFactory = loginFactory
         _controller = forexe
@@ -326,6 +327,9 @@ Partial Public Class KbotForm
             ' Identity: caption + status bar (from SessionContext).
             capBar.IconImage = My.Resources.kbot_64
             capBar.Text = If(String.IsNullOrEmpty(_session.NumeUnitate), "K-BOT", "K-BOT — " & _session.NumeUnitate)
+            ' Slice 0113-07: «Sursă/Sector» is never drawn on the application's bar -- the subunit selector stands for it
+            ' (the choice of a subunit sets the source, see KbotForm.Subunit.vb). The selector stays as the state holder.
+            capBar.SetSelectorConcealed(KBotCaptionBar.SelectorSector, True)
             'lblUnit.Text = If(String.IsNullOrEmpty(_session.NumeUnitate), String.Empty, _session.NumeUnitate)
             lblOperator.Text = If(String.IsNullOrEmpty(_session.OperatorName), String.Empty, _session.OperatorName)
 

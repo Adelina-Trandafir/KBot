@@ -178,7 +178,6 @@ Partial Public Class KbotForm
     Private Async Sub ReaplicaFiltruGrupa()
         tree.HeaderCaption = If(_grupaActiva Is Nothing, TREE_HEADER_IMPLICIT,
                                 " GRUPA: " & If(_grupaActiva.Denumire, String.Empty).ToUpperInvariant())
-        capBar.SetSelectorShown(KBotCaptionBar.SelectorSector, SectorSeVede())
         Try
             ' The group spans years and sources: the tree is asked for again (see LoadTreeAsync).
             Await LoadTreeAsync(pastreazaSelectia:=True)

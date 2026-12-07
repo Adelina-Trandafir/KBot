@@ -15,8 +15,8 @@ Din ribbon, **Configurări › Date › Parteneri** deschide o **fereastră** pe
 de mărimea ferestrei «Operații contabile»; o poți maximiza. Butoanele ei sunt în **dreapta ribbonului**, care merge cât
 fereastra e deschisă — [Pagini și ferestre](topic:contabil.fereastra).
 
-Lista din stânga are furnizorii: partenerii unității care au **cod fiscal**, câte unul pe cod fiscal. Partenerii
-interni și beneficiarii de burse apar numai dacă îi ceri din meniul capului listei (vezi mai jos).
+La deschidere, lista din stânga pornește cu **Furnizori › Toți**. Din iconița din dreapta antetului poți alege
+ce parteneri ai în listă.
 
 - **Cod fiscal**: la Enter sau la ieșirea din câmp, K-BOT întreabă **ANAF** și completează singur
   denumirea și adresa (nu și la partenerii interni sau la beneficiarii de burse).
@@ -62,14 +62,18 @@ Vederea **«Beneficiari»** ține cazul popririi: facturile unui furnizor se pot
   facturii, apoi vin beneficiarii lui. Nimic nu se alege singur; alegerea schimbă denumirea, codul fiscal și conturile oferite.
 
 ## Lista și tabelul «Coduri angajament»
-<!-- slice: 0087, 0093, 0000-14, 0113, 0121-03, AV01-08, AV01-10, 0093-03, 0000-148, 0093-06, 0000-192, AV19-01, 0000-202, AV19-05, 0000-203, AV19-07, 0000-204 -->
+<!-- slice: 0087, 0093, 0000-14, 0113, 0121-03, AV01-08, AV01-10, 0093-03, 0000-148, 0093-06, 0000-192, AV19-01, 0000-202, AV19-05, 0000-203, AV19-07, 0000-204, AV20-12 -->
 
-- **Capul listei**: **lupa** caută (de la 3 caractere) după o parte din cod, din denumire sau din **codul fiscal** (cu sau fără «RO»). Lista arată partenerii care apar pe un document (DDF sau
-  ORD); **iconița din dreapta capului** deschide un meniu cu cinci alegeri, care adaugă în listă și alți parteneri: **«Arată partenerii
-  fără activitate»**, **«Arată partenerii cu sold inițial»** (cei care au un sold inițial în anul de lucru), **«Arată partenerii cu
-  angajamente»** (cei care au coduri de angajament), **«Parteneri interni»** (cei care nu sunt nici firme, nici persoane: burse,
-  fonduri și altele; apar toți) și **«Beneficiari burse»** (titularii de cont ai burselor, câte unul pe CNP). Partenerul deschis rămâne mereu în listă. Cu **săgețile** de la tastatură treci de
-  la un partener la altul, ca la clic.
+- **Lupa** caută în lista filtrată, de la 3 caractere, după cod, denumire sau cod fiscal (cu sau fără «RO»).
+  Cu **săgețile** treci de la un partener la altul.
+- **Iconița din dreapta antetului** deschide cele trei submeniuri. Fiecare alegere înlocuiește filtrul activ.
+  - **Furnizori** cuprinde partenerii înregistrați și în nomenclatorul comun de furnizori. Poți alege **Toți**,
+    **Fără activitate** (fără documente DDF sau ORD), **Cu sold inițial** (în anul de lucru), **Cu angajament** sau **Ascunși**.
+  - **Parteneri** cuprinde înregistrările care nu figurează în nomenclatorul comun de furnizori. Poți alege **Toți**,
+    **Interni** (tip 1), **Burse** (tip 3) sau **Ascunși**.
+  - **Persoane fizice** cuprinde partenerii al căror cod fiscal corespunde unui CNP din nomenclatorul de persoane
+    și care au tipul diferit de 2. Poți alege **Toți**, **Burse** (tip 3) sau **Ascunși**.
+  - **Ascunși** afișează numai înregistrările ascunse din grupa aleasă. Celelalte filtre afișează numai înregistrările vizibile.
 - **«Coduri angajament»** — tabelul de sub datele partenerului: angajamentele **furnizorului** (le vezi la fel oricând furnizorul apare cu același cod fiscal, în orice unitate). Un rând are
   clasificația (doar de citit, vine din FOREXE), cont bancar asociat (ales din conturile partenerului sau lăsat
   fără cont), cod angajament și cod indicator. **«+»** din subsolul tabelului adaugă un rând, pe care îl completezi direct în tabel;

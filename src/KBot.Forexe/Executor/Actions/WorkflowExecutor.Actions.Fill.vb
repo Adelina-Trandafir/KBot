@@ -42,7 +42,8 @@ Partial Public Class WorkflowExecutor
 
         ' --- EXECUȚIA STANDARD ---
         Dim resolvedSelector = ReplaceInternalVariables(action.Selector)
-        LogStep(action, $"Completez: {resolvedSelector} cu '{valueToFill}'")
+        ' Slice ORG0-01: a secret (a password) never reaches the log.
+        LogStep(action, $"Completez: {resolvedSelector} cu '{If(action.Secret, "********", valueToFill)}'")
 
         Dim locator = _page.Locator(resolvedSelector)
         Await locator.WaitForAsync(New LocatorWaitForOptions With {.State = WaitForSelectorState.Visible, .Timeout = action.Timeout * 1000})

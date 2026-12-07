@@ -14,6 +14,10 @@ Cererea operatorului, 20.10.2026: copii periodice, **pe PC-ul ei**, ale bazelor 
 | ME02-06 | [Verificare si export SQL pentru baza de proba](../SLICE-ME02-03-format-si-motor.md#slice-me02-06) | GATA pe cod, **nerulat** |
 | ME02-07 | [Istoricul unui rand si SQL in clipboard](../SLICE-ME02-03-format-si-motor.md#slice-me02-07) | GATA pe cod, **nerulat** |
 | ME02-08 | [Retentie; manualele se sterg doar de mana](../SLICE-ME02-03-format-si-motor.md#slice-me02-08) | GATA pe cod, **nerulat** |
+| ME02-09 | [Masurarea timpilor la apelurile KBotAdmin spre server](../SLICE-ME02-09-masurare-apeluri-server.md) | GATA pe cod (KBotAdmin 0 avertismente, `py_compile`), **nerulat; cele 3 fisiere Python de trimis de mana** |
+| ME02-10 | [Viteza citirilor KBotAdmin: cheia primara, referit de, lista bazelor in doua faze](../SLICE-ME02-10-viteza-citirii-kbotadmin.md) | GATA pe cod (KBotAdmin 0 avertismente, `py_compile`), **nerulat; fisierele Python de trimis de mana**; castigul de masurat in `apeluri_server.log` |
+| ME02-11 | [Catalogul cheilor straine tinut de KBotAdmin (db-keys, db-table --no-keys)](../SLICE-ME02-11-catalog-chei-straine.md) | GATA pe cod (KBotAdmin 0 avertismente, `py_compile`), **nerulat; fisierele Python de trimis de mana INAINTE de noul KBotAdmin**; costul pe AVACONT_COMUN de masurat |
+| ME02-12 | [Cheile din COMUN citite din AVACONT_SURSA; jurnalul fluxurilor; Logs pastrat la publicare](../SLICE-ME02-12-chei-comun-din-sursa-si-jurnal-fluxuri.md) | GATA pe cod (KBotAdmin 0 avertismente, `py_compile`), **nerulat; admin_dbview.py de trimis de mana** |
 
 ## Hotărâri ale operatorului, 20.10.2026 (după predare)
 

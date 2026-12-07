@@ -16,7 +16,7 @@ PROG = `C:\AVACONT\Avacont.accdb` (fisierul de program; tine tabelul `~SQL`); DA
 Ambele `.accdb` au fost citite pe o COPIE, prin ACE.OLEDB, originalele neatinse.
 
 Legatura cu sablonul: [sablon-operatii-ocs.md](sablon-operatii-ocs.md) (VA = Retineri, PC = Viramente,
-PN = Plati cu numerar, articolul = Angajament) si tabelele K-BOT `TZ_SablonSalarii` / `TZ_SablonSalariiLinie` (AV01-15).
+PN = Plati cu numerar, articolul = Angajament) si tabelele K-BOT `Sablon_Salarii` / `Sablon_SalariiLinie` (AV01-15).
 
 ## 0. Cele trei ferestre si ordinea lor
 
@@ -79,7 +79,7 @@ DECIS (26.11.2026): daca migrarea gaseste DATE pe 10.03.06 (randuri de stat sau 
 se vede intai cum au lucrat. Daca exista DOAR sablonul, avertisment si se aduce numai partea normala: angajamentul,
 «Concedii din FNUASS» si «plata concediu medical»; restul liniilor (cele pe 421 si platile lor) nu se porteaza.
 
-«Zecimale» (`Zec2`): rotunjeste toate sumele la 0 sau 2 zecimale; doar la stat nou. DECIS (26.11.2026): se alege pe fiecare stat (`TZ_Salarii.Zecimale`), ca in Access; exista si setarea pe subunitate din AV01 (`TZ_Subunitati.ZecimaleSalarii`).
+«Zecimale» (`Zec2`): rotunjeste toate sumele la 0 sau 2 zecimale; doar la stat nou. DECIS (26.11.2026): se alege pe fiecare stat (`Salarii.Zecimale`), ca in Access; exista si setarea pe subunitate din AV01 (`TZ_Subunitati.ZecimaleSalarii`).
 
 «Salveaza stat» (o tranzactie): sterge si rescrie `Salarii` / `SalariiVA` / `SalariiPC` / `SalariiPN`; antetul
 `SalariiH` doar la stat nou; la modificare actualizeaza sumele operatiilor contabile deja generate (Debit, Credit,

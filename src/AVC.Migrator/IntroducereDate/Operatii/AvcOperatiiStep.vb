@@ -28,10 +28,8 @@ Imports MySqlConnector
 ''' left out, which stops the migration.
 ''' </para>
 ''' <para>
-''' LAST STATEMENT: the links of the invoices (<c>EF_PrimiteOperatii</c>) keep the Access operation number in their own column <c>IdOperatieAccess</c>; <c>IdOperatie</c> is the key of
-''' the operation (<c>TZ_Oper.IdOper</c>). The statement sets <c>IdOperatie</c> for every link that has an Access number, matching the operation by Access number + unit
-''' (<c>IdUnitate</c> = the Access unit of the subunit). It reads only <c>IdOperatieAccess</c>, so it is safe on every run and in any order with the import of the invoices, and K-BOT links
-''' (<c>IdOperatieAccess</c> NULL) are never touched. Needs <c>sql/00EF_66_primite_operatii_id_access.sql</c>.
+''' Slice AV22-01: the links of the invoices (<c>EF_PrimiteOperatii</c>) are no longer touched here. <c>EF_PrimiteOperatii.IdOperatie</c> is a foreign key to <c>TZ_Oper</c>, so the
+''' step «E-Factura» (which runs after this one) writes a link only with the key of its operation, found by Access number + unit, and stops, naming the row, when there is none.
 ''' </para>
 ''' </remarks>
 Friend NotInheritable Class AvcOperatiiStep
@@ -364,8 +362,8 @@ Friend NotInheritable Class AvcOperatiiStep
             End If
             If HasTemplates() Then
                 For Each k_pair In {("TZ_Oper", New String() {"IdSablonLinie"}, "sql/AVACONT/IntroducereDate/Operatii/AV04_01_oper_linie_sablon.sql"),
-                                    ("TZ_SablonOperatii", New String() {"IdUnitateAccess", "IdSablonAccess"}, "sql/AVACONT/Configurari/Migrare/AV04_01_chei_migrare_v2.sql"),
-                                    ("TZ_SablonOperatiiLinie", New String() {"IdLinieAccess"}, "sql/AVACONT/Configurari/Migrare/AV04_01_chei_migrare_v2.sql")}
+                                    ("Sablon_Operatii", New String() {"IdUnitateAccess", "IdSablonAccess"}, "sql/AVACONT/Configurari/Migrare/AV04_01_chei_migrare_v2.sql"),
+                                    ("Sablon_OperatiiLinie", New String() {"IdLinieAccess"}, "sql/AVACONT/Configurari/Migrare/AV04_01_chei_migrare_v2.sql")}
                     For Each k_column In AvcSql.MissingColumns(k_cn, k_db, k_pair.Item1, k_pair.Item2)
                         k_findings.Add(New Finding(Finding.COLOANA_OBLIGATORIE, FindingClass.Blocant, k_pair.Item1, k_column,
                                                    $"Coloana «{k_column}» nu există în «{k_pair.Item1}» din «{k_db}». Rulați {k_pair.Item3} ca «Interogare unică»."))
@@ -377,28 +375,26 @@ Friend NotInheritable Class AvcOperatiiStep
             Dim k_payroll As AvcPayrollKeys = AvcPayrollKeys.Load(k_cn, Nothing)
             k_payroll.AddPlanned(k_context.PlannedPayroll)
             Dim k_plan = BuildPlan(AvcOperatiiLookups.Load(k_cn, Nothing, _planContRows, _set.Parteneri, k_context.Codes, k_context), k_context, k_payroll,
-                                   AvcSablonLinks.Load(k_cn, Nothing, _templates, HasTemplates()))
+                                   AvcSablonLinks.Load(k_cn, Nothing, _templates, HasTemplates(), k_context.PlannedTemplates))
             If k_plan.UnitatiFaraSubunitate.Count > 0 Then
                 k_findings.Add(New Finding(AvcKinds.SUBUNITATE_LIPSA, FindingClass.Blocant, "TZ_NoteC", "IdSubunitate",
                                            $"Unitățile {k_plan.UnitatiFaraSubunitateText()} au nevoie de subunități. Bifați pasul «Subunități» în aceeași migrare sau creați-le înainte."))
             End If
             For Each k_pair In k_plan.Omise
                 ' slice ME01-36: a row that cannot be migrated stops the migration (BLOCKING); the detail names the rows (the number after «operația» is the Access IdOperatie)
-                Dim k_detail As String = String.Join(vbLf, k_pair.Value.Take(200)) & If(k_pair.Value.Count > 200, vbLf & $"… și încă {k_pair.Value.Count - 200}.", String.Empty)
+                Dim k_detail As String = String.Join(vbLf, k_pair.Value)   ' slice ME10-01: every row is written
                 k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.REZUMAT, FindingClass.Blocant, "TZ_Oper", String.Empty,
                                            $"{k_pair.Value.Count} rânduri NU se migrează: {k_pair.Key}", k_pair.Value.Count).WithDetail(k_detail), k_plan.OmiseSources(k_pair.Key)))
             Next
             If k_plan.EmptyNotes.Count > 0 Then
-                Dim k_detail As String = String.Join(vbLf, k_plan.EmptyNotes.Take(200)) &
-                    If(k_plan.EmptyNotes.Count > 200, vbLf & $"… și încă {k_plan.EmptyNotes.Count - 200}.", String.Empty)
+                Dim k_detail As String = String.Join(vbLf, k_plan.EmptyNotes)
                 k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.REZUMAT, FindingClass.Atentie, "TZ_NoteC", String.Empty,
                                            $"{k_plan.EmptyNotes.Count} note contabile fără niciun document: nu se migrează.", k_plan.EmptyNotes.Count).WithDetail(k_detail), k_plan.EmptyNoteSources))
             End If
             k_plan.Partners.AddFindings(k_findings, k_context, "TZ_Oper", "operațiile Access")
             ' Slice AV04-01: these operations are written; only the template or the template line stays empty.
             For Each k_pair In k_plan.FaraLegatura
-                Dim k_detail As String = String.Join(vbLf, k_pair.Value.Take(200).Select(Function(k_r) k_r.Text)) &
-                    If(k_pair.Value.Count > 200, vbLf & $"… și încă {k_pair.Value.Count - 200}.", String.Empty)
+                Dim k_detail As String = String.Join(vbLf, k_pair.Value.Select(Function(k_r) k_r.Text))
                 k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.REZUMAT, FindingClass.Atentie, "TZ_Oper", "IdSablonLinie",
                                            $"{k_pair.Value.Count} operații: {k_pair.Key}", k_pair.Value.Count).WithDetail(k_detail), k_pair.Value.Select(Function(k_r) k_r.Source)))
             Next
@@ -419,10 +415,6 @@ Friend NotInheritable Class AvcOperatiiStep
                                            $"«TZ_Oper» are deja {k_existing} operații. Se adaugă doar ce lipsește (după numerele din Access); nimic existent nu se modifică.", CInt(Math.Min(k_existing, Integer.MaxValue))))
             End If
             If k_hasSalaries AndAlso k_existing > 0 Then AddUnlinkedSalaries(k_findings, k_cn)
-            If AvcSql.TableExists(k_cn, k_db, "EF_PrimiteOperatii") Then
-                k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Informativ, "EF_PrimiteOperatii", "IdOperatie",
-                                           "Ultima instrucțiune: legăturile facturilor care au numărul din Access (IdOperatieAccess) primesc cheia operației noi (IdOperatie = TZ_Oper.IdOper); poate rula oricând, de câte ori."))
-            End If
             Return k_findings
         Catch ex As Exception
             GlobalErrorLog.Write("AvcOperatiiStep.Verify", ex)
@@ -541,9 +533,7 @@ Friend NotInheritable Class AvcOperatiiStep
                     Next
                 Next
             Next
-            ' The last statement reads what the batch wrote.
             k_batch.Flush()
-            PointInvoiceLinks(k_cn, k_transaction, k_dump, k_progress)
             k_dump.FlushAll()
             k_progress.Report($"«TZ_Oper»: {k_count("TZ_NoteC")} note, {k_count("TZ_Documente")} documente, {k_count("TZ_Oper")} operații (confirmate la COMMIT).")
             Dim k_written As List(Of AvcWritten) = Tables.Select(Function(k_t) New AvcWritten(k_t, k_count(k_t))).ToList()
@@ -556,33 +546,5 @@ Friend NotInheritable Class AvcOperatiiStep
             Throw
         End Try
     End Function
-
-    ' The last statement: EVERY link of an invoice that still holds only the Access number (IdOperatieAccess) gets the key of its operation (IdOperatie = TZ_Oper.IdOper).
-    ' The operation is found by Access number + unit (unique); the Access number stays in its own column, so the statement can run again and again: it never reads
-    ' IdOperatie as an Access number and no K-BOT link is ever touched (those have IdOperatieAccess NULL). Needs sql/00EF_66 (the column).
-    Private Shared Sub PointInvoiceLinks(k_cn As MySqlConnection, k_transaction As MySqlTransaction, k_dump As SqlDumpWriter, k_progress As IProgress(Of String))
-        If Not AvcSql.TableExists(k_cn, k_cn.Database, "EF_PrimiteOperatii", k_transaction) Then
-            k_progress.Report("«EF_PrimiteOperatii»: tabelul lipsește, legăturile facturilor nu s-au actualizat.")
-            Return
-        End If
-        Dim k_hasColumn As Boolean
-        Using k_cmd As New MySqlCommand("SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'EF_PrimiteOperatii' AND COLUMN_NAME = 'IdOperatieAccess'", k_cn, k_transaction)
-            k_hasColumn = Convert.ToInt64(k_cmd.ExecuteScalar(), CultureInfo.InvariantCulture) > 0
-        End Using
-        If Not k_hasColumn Then
-            k_progress.Report("«EF_PrimiteOperatii»: lipsește coloana «IdOperatieAccess» (rulați sql/00EF_66_primite_operatii_id_access.sql); legăturile facturilor nu s-au actualizat.")
-            Return
-        End If
-        Dim k_update As String = "UPDATE `EF_PrimiteOperatii` e JOIN (SELECT o.`IdOper`, o.`IdOperatieAccess`, s.`IdUnitateAccess` FROM `TZ_Oper` o " &
-            "JOIN `TZ_Documente` d ON d.`IdDocument` = o.`IdDocument` JOIN `TZ_NoteC` n ON n.`IdNota` = d.`IdNota` JOIN `TZ_Subunitati` s ON s.`IdSubunitate` = n.`IdSubunitate` " &
-            "WHERE o.`IdOperatieAccess` IS NOT NULL AND s.`IdUnitateAccess` IS NOT NULL) m ON e.`IdOperatieAccess` = m.`IdOperatieAccess` AND e.`IdUnitate` = m.`IdUnitateAccess` " &
-            "SET e.`IdOperatie` = m.`IdOper` WHERE e.`IdOperatie` <> m.`IdOper`"
-        k_dump.WriteStatement("EF_PrimiteOperatii", k_update)
-        Dim k_changed As Integer
-        Using k_cmd As New MySqlCommand(k_update, k_cn, k_transaction)
-            k_changed = k_cmd.ExecuteNonQuery()
-        End Using
-        k_progress.Report($"«EF_PrimiteOperatii»: {k_changed.ToString(CultureInfo.InvariantCulture)} legături de facturi au primit cheia operației (IdOperatie = TZ_Oper.IdOper).")
-    End Sub
 
 End Class

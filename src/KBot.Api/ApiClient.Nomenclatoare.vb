@@ -227,6 +227,10 @@ Partial Public Class ApiClient
         Public Property grup As String
         Public Property ascuns As Boolean
         Public Property activ As Boolean
+        Public Property in_furnizori As Boolean?
+        Public Property in_persoane As Boolean
+        Public Property are_angajamente As Boolean?
+        Public Property reprezentant_furnizor As Boolean?
         Public Property anaf_sincronizat As String
         Public Property conturi As List(Of PartnerAccountWire)
         Public Property coduri As List(Of PartnerCodeWire)
@@ -623,8 +627,7 @@ Partial Public Class ApiClient
     Public Async Function GetParteneriAsync(ct As CancellationToken) As Task(Of ParteneriCatalog) _
         Implements INomenclatoareApi.GetParteneriAsync
         Try
-            ' «grupuri=toate»: the internal partners and the scholarship beneficiaries too (slice AV19-01).
-            Dim respText As String = Await SendNomenclatoareAsync(HttpMethod.Get, $"{NomenclatoareRoot}/parteneri?grupuri=toate",
+            Dim respText As String = Await SendNomenclatoareAsync(HttpMethod.Get, $"{NomenclatoareRoot}/parteneri?grupuri=toate&filtre=macheta",
                                                                   Nothing, "citirea partenerilor", ct).ConfigureAwait(False)
             Dim payload As PartnersResponse = JsonSerializer.Deserialize(Of PartnersResponse)(respText, _json)
             Dim result As New ParteneriCatalog()
@@ -635,7 +638,10 @@ Partial Public Class ApiClient
                     .CodPartener = If(w.cod_partener, String.Empty), .Denumire = If(w.denumire, String.Empty),
                     .CodFiscal = If(w.cod_fiscal, String.Empty), .Adresa = If(w.adresa, String.Empty),
                     .Tip = If(w.tip, String.Empty), .Grup = ParseGroup(w.grup), .Ascuns = w.ascuns, .Activ = w.activ,
-                    .AnafSyncedAt = ParseStamp(w.anaf_sincronizat), .IdFurnizor = w.id_furnizor}
+                    .AnafSyncedAt = ParseStamp(w.anaf_sincronizat), .IdFurnizor = w.id_furnizor,
+                    .InFurnizori = w.in_furnizori.GetValueOrDefault(w.furnizor IsNot Nothing),
+                    .InPersoane = w.in_persoane}
+                p.ReprezentantFurnizor = w.reprezentant_furnizor.GetValueOrDefault(p.Grup = PartenerGrup.Furnizor)
                 If w.furnizor IsNot Nothing Then
                     p.Furnizor = New PartenerFurnizor() With {
                         .IdFurnizor = w.furnizor.id_furnizor, .CodFiscal = If(w.furnizor.cod_fiscal, String.Empty),
@@ -658,6 +664,7 @@ Partial Public Class ApiClient
                         .ContBancar = If(c.cont_bancar, String.Empty), .IdCont = c.id_cont, .CodAng = If(c.cod_ang, String.Empty),
                         .CodInd = If(c.cod_ind, String.Empty)})
                 Next
+                p.AreAngajamente = w.are_angajamente.GetValueOrDefault(p.Coduri.Count > 0)
                 result.Partners.Add(p)
             Next
             For Each kv As KeyValuePair(Of String, String) In If(payload.bic, New Dictionary(Of String, String)())
@@ -789,6 +796,8 @@ Partial Public Class ApiClient
                 Return PartenerGrup.Intern
             Case "burse"
                 Return PartenerGrup.Burse
+            Case "altul"
+                Return PartenerGrup.Altul
             Case Else
                 Throw New ApiException($"Serverul a întors un fel de partener necunoscut: «{k_text}».")
         End Select

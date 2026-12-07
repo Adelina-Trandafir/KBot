@@ -48,7 +48,7 @@ Friend Module BackupHeadless
         Dim k_store As BackupStore = BackupStore.OpenWithKeys(k_settings.BackupRoot, k_keys)
         Using k_client As New AdminClient(k_settings)
             Await k_client.ConnectAsync().ConfigureAwait(False)
-            Dim k_databases As DatabasesResult = Await k_client.CallAsync(Of DatabasesResult)("databases", "--no-counts").ConfigureAwait(False)
+            Dim k_databases As DatabasesResult = Await k_client.CallAsync(Of DatabasesResult)("databases", "--no-stats").ConfigureAwait(False)
             Dim k_names As New List(Of String)()
             For Each k_info As DatabaseInfo In k_databases.Databases
                 If k_info.Exists AndAlso Not String.Equals(k_info.Db, DemoDatabase, StringComparison.OrdinalIgnoreCase) Then k_names.Add(k_info.Db)

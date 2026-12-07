@@ -60,7 +60,7 @@ Public Class InternalInfoForm
         sb.AppendLine(Line("Dată definitivare", DateOrDash(info.DataDefinitivare)))
         sb.AppendLine(Line("Încărcat", DaNu(info.EIncarcat)))
         sb.AppendLine(Line("Preluat", DaNu(info.EPreluat)))
-        sb.AppendLine(Line("Salarii", DaNu(info.Salarii)))
+        sb.AppendLine(Line("Tip angajament", If(info.IdTip.HasValue, info.TipAngajament, KBot.Domain.TipAngajament.FaraTip)))
         sb.AppendLine(Line("Ascuns", DaNu(info.Ascuns)))
         sb.AppendLine(Line("Surse", If(String.IsNullOrEmpty(info.Surse), "—", info.Surse)))
         sb.AppendLine()

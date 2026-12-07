@@ -398,7 +398,27 @@ Partial Public Class AdvancedTreeControl
         _searchResults.Clear()
         _searchBarHeight = 0    ' ← reset explicit — headerOff din OnPaint/GetItemY devine corect imediat
         RefreshScrollVisibility()   ' the node area grew back: scrollbar top + height follow (it invalidates)
+        RaiseEvent SearchFilterChanged()
     End Sub
+
+    ''' <summary>
+    ''' Slice 0093-08: the search filter hides rows right now. The sets are brought up to date first (rows may have changed under an open
+    ''' search), so the answer is the one the next repaint will draw. A search with no hits does not hide anything: then it is False.
+    ''' </summary>
+    <Browsable(False)>
+    <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
+    Public ReadOnly Property SearchFilterActive As Boolean
+        Get
+            RebuildFilterSetsIfStale()
+            Return _filterActive
+        End Get
+    End Property
+
+    ''' <summary>Slice 0093-08: the row passes the search filter (True for every row while no search filter is active).</summary>
+    Public Function IsShownBySearch(item As TreeItem) As Boolean
+        RebuildFilterSetsIfStale()
+        Return Not _filterActive OrElse _filterSet.Contains(item)
+    End Function
 
     Private Sub PositionSearchTextBox()
         If _searchTextBox Is Nothing OrElse _searchBoxHost Is Nothing Then Return
@@ -462,6 +482,7 @@ Partial Public Class AdvancedTreeControl
                 _filterSet.Clear()
                 _searchResults.Clear()
                 Me.Invalidate()
+                RaiseEvent SearchFilterChanged()
             Else
                 SearchDebounceTimer.Start()
             End If
@@ -505,6 +526,7 @@ Partial Public Class AdvancedTreeControl
             _filterActive = False
             _vScroll.Value = 0                    ' ← reset
             Me.Invalidate()
+            RaiseEvent SearchFilterChanged()
             Return
         End If
 
@@ -523,6 +545,7 @@ Partial Public Class AdvancedTreeControl
         BuildTreeSearchResults(searchText)
         _filterActive = (_filterSet.Count > 0)
         RaiseEvent SearchFinished(matchSet.ToList(), searchText)
+        RaiseEvent SearchFilterChanged()
 
         _vScroll.Value = 0                        ' ← reset după filter nou
         Me.BeginInvoke(New Action(AddressOf RefreshScrollVisibility))

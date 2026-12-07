@@ -11,8 +11,10 @@ Imports KBot.Domain
 ' of the title bar stands BEFORE «Sursa/Sector» and is drawn at ANY time, on any page, as soon as two or more subunits have the source in force. The pages read
 ' <see cref="CurrentSubunitId"/> when they work and are told by <see cref="SubunitPicked"/> when the operator picks another one.
 '
-' The subunits of the unit database are read once per database (and again when the database changes); the choices follow the source of the title bar
-' (every subunit with «Toate»). The pick moves the selector at once; a page that cannot follow (an edit it could not save) moves it back with <see cref="SetSubunitKey"/>.
+' The subunits of the unit database are read once per database (and again when the database changes). Slice 0113-07 (operator, 06.12.2026): the title bar
+' keeps ONLY the subunit selector -- «Sursa/Sector» is concealed (still the state holder, see KbotForm.Periods.vb) because every subunit belongs to a
+' source. The list holds «Toate» (lifts the source filter: sector key «*») and every subunit that has a source in the year in force; picking a subunit
+' also moves the source to ITS source. The pick moves the selector at once; a page that cannot follow (an edit it could not save) moves it back with <see cref="SetSubunitKey"/>.
 Partial Public Class KbotForm
 
     Public Event SubunitPicked As Action(Of String) Implements IPlanContHost.SubunitPicked, ISubunitHost.SubunitPicked
@@ -44,11 +46,10 @@ Partial Public Class KbotForm
         Return If(k_sub Is Nothing, String.Empty, k_sub.SursaSector)
     End Function
 
-    ''' <summary>Slice 0113-05: the choices (key, name) the subunit selector has for a sector+source; empty when none is known.</summary>
-    Friend Function SubunitChoicesOf(k_ss As String) As List(Of KeyValuePair(Of String, String))
-        Dim k_all As IEnumerable(Of SubunitateInfo) = If(_subunitati, Enumerable.Empty(Of SubunitateInfo)())
-        Return k_all.Where(Function(k_s) String.Equals(k_s.SursaSector, k_ss, StringComparison.OrdinalIgnoreCase)).
-            Select(Function(k_s) New KeyValuePair(Of String, String)(k_s.IdSubunitate.ToString(CultureInfo.InvariantCulture), k_s.Denumire)).ToList()
+    ''' <summary>Slice 0113-05 / 0113-07: the subunits (key, source and name) of the year in force, as the selector lists them (without «Toate»); empty when none is known.</summary>
+    Friend Function SubunitChoices() As List(Of KeyValuePair(Of String, String))
+        Return SubunitsOfYear().
+            Select(Function(k_s) New KeyValuePair(Of String, String)(k_s.IdSubunitate.ToString(CultureInfo.InvariantCulture), PopupPeriod.ChoiceText(k_s))).ToList()
     End Function
 
     ''' <summary>Moves the selector to a key without raising <see cref="SubunitPicked"/> (a page that could not follow a pick puts it back).</summary>
@@ -58,11 +59,27 @@ Partial Public Class KbotForm
         capBar.SetSelectorKey(KBotCaptionBar.SelectorSubunit, k_key)
     End Sub
 
-    ' The operator picked a subunit in the title bar (called from CapBar_PeriodChanged).
-    Private Sub OnSubunitPicked(k_key As String)
-        SetSubunitKey(k_key)
+    ' The operator picked a choice of the subunit selector in the title bar (called from CapBar_PeriodChanged). Slice 0113-07:
+    '   - «Toate»: the source filter is lifted (the tree is read again); the subunit in force stays the one the pages work on,
+    '     so SubunitPicked is NOT raised;
+    '   - a subunit: it becomes the one in force, the source moves to its source (the pages follow the session's period event),
+    '     then the pages are told, then the tree is read again when the source (or «Toate») changed.
+    Private Async Function OnSubunitPickedAsync(k_key As String) As Task
+        If String.Equals(k_key, SS_TOATE, StringComparison.Ordinal) Then
+            capBar.SetSelectorKey(KBotCaptionBar.SelectorSubunit, SS_TOATE)
+            If ApplySourceKey(SS_TOATE) AndAlso _grupaActiva Is Nothing Then Await LoadTreeAsync().ConfigureAwait(True)
+            Return
+        End If
+        Dim k_id As Integer
+        If Not Integer.TryParse(k_key, NumberStyles.Integer, CultureInfo.InvariantCulture, k_id) Then
+            Throw New ArgumentException($"Subunitate necunoscută: '{k_key}'.", NameOf(k_key))
+        End If
+        Dim k_ss As String = SubunitSourceOf(k_id)
+        SetSubunitKey(k_key)   ' before the source: the selector that follows the period event must keep this one
+        Dim k_reload As Boolean = Not String.IsNullOrEmpty(k_ss) AndAlso ApplySourceKey(k_ss)
         RaiseEvent SubunitPicked(k_key)
-    End Sub
+        If k_reload AndAlso _grupaActiva Is Nothing Then Await LoadTreeAsync().ConfigureAwait(True)
+    End Function
 
     ' The year or the source changed (and the first time after login): the choices follow the source; the subunits are read when not read yet for this database.
     ' UI boundary (event handler): logs and swallows.
@@ -75,20 +92,37 @@ Partial Public Class KbotForm
         End Try
     End Sub
 
-    ' Fills the selector with the subunits of the source in force and keeps the one in force when it is still among them (else the default one, else the first).
+    ' Slice 0113-07: the subunits that have a source in the year in force (a subunit whose source the year does not have could not be
+    ' picked: the period of that year has no such source). Periods not read yet = every subunit. A subunit with no source stays in.
+    Private Function SubunitsOfYear() As List(Of SubunitateInfo)
+        Dim k_all As List(Of SubunitateInfo) = If(_subunitati, New List(Of SubunitateInfo)()).ToList()
+        Dim k_an As Integer? = AnulAles()
+        If _state.Periods Is Nothing OrElse Not k_an.HasValue Then Return k_all
+        Dim k_sources As List(Of String) = _state.Periods.Where(Function(k_p) k_p.AN = k_an.Value).Select(Function(k_p) k_p.SS).ToList()
+        Return k_all.Where(Function(k_s) String.IsNullOrEmpty(k_s.SursaSector) OrElse
+            k_sources.Any(Function(k_x) String.Equals(k_x, k_s.SursaSector, StringComparison.OrdinalIgnoreCase))).ToList()
+    End Function
+
+    ' Fills the selector with «Toate» and every subunit of the year, and keeps the one in force when it is still among the ones of the source
+    ' in force (every one on «Toate»), else the default one, else the first. The selector shows «Toate» while the source filter is lifted.
     Private Sub ApplySubunitSelector()
-        Dim k_all As IReadOnlyList(Of SubunitateInfo) = If(_subunitati, New List(Of SubunitateInfo)())
-        Dim k_choices As List(Of SubunitateInfo) = If(_session.ToateSursele OrElse String.IsNullOrEmpty(_session.SectorSursa), k_all.ToList(),
-            k_all.Where(Function(k_s) String.Equals(k_s.SursaSector, _session.SectorSursa, StringComparison.OrdinalIgnoreCase)).ToList())
+        Dim k_year As List(Of SubunitateInfo) = SubunitsOfYear()
+        Dim k_pool As List(Of SubunitateInfo) = If(_session.ToateSursele OrElse String.IsNullOrEmpty(_session.SectorSursa), k_year,
+            k_year.Where(Function(k_s) String.Equals(k_s.SursaSector, _session.SectorSursa, StringComparison.OrdinalIgnoreCase)).ToList())
         Dim k_keep As Integer? = _subunitCurent
-        Dim k_pick As SubunitateInfo = k_choices.FirstOrDefault(Function(k_s) k_keep.HasValue AndAlso k_s.IdSubunitate = k_keep.Value)
-        If k_pick Is Nothing Then k_pick = k_choices.FirstOrDefault(Function(k_s) k_s.Implicita)
-        If k_pick Is Nothing Then k_pick = k_choices.FirstOrDefault()
+        Dim k_pick As SubunitateInfo = k_pool.FirstOrDefault(Function(k_s) k_keep.HasValue AndAlso k_s.IdSubunitate = k_keep.Value)
+        If k_pick Is Nothing Then k_pick = k_pool.FirstOrDefault(Function(k_s) k_s.Implicita)
+        If k_pick Is Nothing Then k_pick = k_pool.FirstOrDefault()
         _subunitCurent = If(k_pick Is Nothing, Nothing, CType(k_pick.IdSubunitate, Integer?))
-        capBar.SetSelectorItems(KBotCaptionBar.SelectorSubunit,
-            k_choices.Select(Function(k_s) New KeyValuePair(Of String, String)(k_s.IdSubunitate.ToString(CultureInfo.InvariantCulture), k_s.Denumire)),
-            If(k_pick Is Nothing, Nothing, k_pick.IdSubunitate.ToString(CultureInfo.InvariantCulture)))
-        capBar.SetSelectorShown(KBotCaptionBar.SelectorSubunit, k_choices.Count >= 2)
+
+        Dim k_drawn As Boolean = k_year.Count >= 2   ' with one subunit there is nothing to choose, and no source to choose either
+        Dim k_items As New List(Of KeyValuePair(Of String, String))()
+        If k_drawn Then k_items.Add(New KeyValuePair(Of String, String)(SS_TOATE, "Toate"))
+        k_items.AddRange(SubunitChoices())
+        Dim k_key As String = If(k_pick Is Nothing, Nothing, k_pick.IdSubunitate.ToString(CultureInfo.InvariantCulture))
+        If k_drawn AndAlso _session.ToateSursele Then k_key = SS_TOATE
+        capBar.SetSelectorItems(KBotCaptionBar.SelectorSubunit, k_items, k_key)
+        capBar.SetSelectorShown(KBotCaptionBar.SelectorSubunit, k_drawn)
     End Sub
 
     ' UI boundary (async Sub): logs and swallows; without the list the selector simply stays hidden.

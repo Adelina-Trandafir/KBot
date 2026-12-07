@@ -201,7 +201,7 @@ Public Class CommandsView
                     txtParam.Focus()
                     Return
                 End If
-                If Not UiRun.Confirm("Se șterg TOATE datele contabile din baza " & _context.SelectedDb & ": toate tabelele TZ_ (note, documente, operații, plan de conturi, solduri, jurnale, șabloane, subunități, OP-uri, setări) și legăturile facturilor primite cu operațiile (EF_PrimiteOperatii)." & vbLf &
+                If Not UiRun.Confirm("Se șterg TOATE datele contabile din baza " & _context.SelectedDb & ": toate tabelele TZ_ (note, documente, operații, plan de conturi, solduri, jurnale, subunități, OP-uri, setări), cele de burse (Burse_), de șabloane (Sablon_), de salarii (Salarii) și legăturile facturilor primite cu operațiile (EF_PrimiteOperatii)." & vbLf &
                                      "Partenerii, clasificațiile, FX_, AD_, VC_ și facturile primite nu se ating. Operația NU se poate anula și rămâne în Jurnal. Continuați?", "Golire date contabile") Then Return
             ElseIf k_command.Writes Then
                 If Not UiRun.Confirm("Comanda «" & k_command.Title & "» scrie în " & k_target & "." & vbLf & "Continuați?", "Comenzi") Then Return

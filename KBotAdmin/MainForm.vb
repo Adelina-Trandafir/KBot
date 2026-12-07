@@ -447,16 +447,14 @@ Public Class MainForm
             Await UiRun.Guard("MainForm.RefreshAllAsync", _context,
                 Async Function()
                     _context.Say("Se citesc bazele de date...")
-                    Dim k_dbs As DatabasesResult = Await _client.CallAsync(Of DatabasesResult)("databases")
+                    Dim k_dbs As DatabasesResult = Await _client.CallAsync(Of DatabasesResult)("databases", "--no-stats")   ' ME02-10: never the sizes (see DescribeDb)
                     k_dbs.Databases.RemoveAll(Function(k_d) Not k_d.Exists) ' a database that is not on the server appears nowhere
                     _context.Databases = k_dbs.Databases
                     Dim k_acc As AccountsResult = Await _client.CallAsync(Of AccountsResult)("accounts")
                     _accounts = k_acc.Accounts
                     BuildDbTree()
                     ShowPendingRequests(Math.Max(0, k_dbs.PendingRequests))
-                    Dim k_errors As Integer = k_dbs.Databases.Sum(Function(k_d) k_d.Err24)
-                    capBar.Text = "KBotAdmin - " & k_dbs.Databases.Count.ToString(CultureInfo.InvariantCulture) & " baze, " &
-                                  k_errors.ToString(CultureInfo.InvariantCulture) & " erori în ultimele 24 h"
+                    capBar.Text = "KBotAdmin - " & k_dbs.Databases.Count.ToString(CultureInfo.InvariantCulture) & " baze"
                     _context.Say("Gata. Server: " & k_dbs.ServerTime.Replace("T", " "))
                 End Function)
         Finally
@@ -584,10 +582,16 @@ Public Class MainForm
     Private Shared Function DescribeDb(k_db As DatabaseInfo) As String
         Dim k_text As New System.Text.StringBuilder()
         k_text.Append(k_db.Db).Append(" - ").AppendLine(k_db.Name)
-        k_text.Append("Conturi: ").Append(k_db.Accounts).Append(",  tabele: ").Append(k_db.Tables).Append(",  ")
-        k_text.Append(k_db.Mb.ToString("0.#", CultureInfo.InvariantCulture)).AppendLine(" MB")
-        k_text.Append("Ultima scriere: ").AppendLine(If(String.IsNullOrEmpty(k_db.LastWrite), "-", k_db.LastWrite.Replace("T", " ")))
-        k_text.Append("Erori 24 h: ").Append(k_db.Err24).Append(",  avertismente: ").Append(k_db.Warn24).AppendLine()
+        k_text.Append("Conturi: ").Append(k_db.Accounts)
+        If k_db.Tables = 0 AndAlso k_db.Mb = 0 AndAlso String.IsNullOrEmpty(k_db.LastWrite) Then
+            ' ME02-10: the list is read without sizes and error counts (reading them loaded the server), so there is nothing to show about them.
+            k_text.AppendLine()
+        Else
+            k_text.Append(",  tabele: ").Append(k_db.Tables).Append(",  ")
+            k_text.Append(k_db.Mb.ToString("0.#", CultureInfo.InvariantCulture)).AppendLine(" MB")
+            k_text.Append("Ultima scriere: ").AppendLine(If(String.IsNullOrEmpty(k_db.LastWrite), "-", k_db.LastWrite.Replace("T", " ")))
+            k_text.Append("Erori 24 h: ").Append(k_db.Err24).Append(",  avertismente: ").Append(k_db.Warn24).AppendLine()
+        End If
         k_text.Append("Schemă în așteptare: ").Append(k_db.SyncPending)
         If k_db.SyncDestructive > 0 Then k_text.Append(" (").Append(k_db.SyncDestructive).Append(" distructive)")
         If k_db.SyncErrors > 0 Then k_text.Append(", ").Append(k_db.SyncErrors).Append(" cu eroare")

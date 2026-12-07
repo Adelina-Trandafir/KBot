@@ -40,7 +40,8 @@ Partial Public Class KeReceptiiView
         _labelOf.Clear()
         Dim k_known As List(Of EFacturaKeReceptiiAngajament) = angajamente.KnownData()
         If k_known.Count = 0 Then Return
-        Dim k_choices As New List(Of Object) From {NeAleasa}
+        ClasificatiiNamesCache.EnsureLoaded()
+        Dim k_choices As New List(Of ClasificatiiComboItem)()
         For Each k_i As EFacturaKeIndicator In k_known.SelectMany(Function(k_d) k_d.Indicatori)
             If Not k_i.IdClsf.HasValue OrElse _labelOf.ContainsKey(k_i.IdClsf.Value) Then Continue For
             ' Only the classification code, no name (operator, 18.10.2026); two indicators with the same code get the id added so the labels stay distinct.
@@ -48,7 +49,9 @@ Partial Public Class KeReceptiiView
             If _byLabel.ContainsKey(k_label) Then k_label = $"{k_i.Clsf} ({k_i.IdClsf.Value})"
             _byLabel(k_label) = k_i.IdClsf.Value
             _labelOf(k_i.IdClsf.Value) = k_label
-            k_choices.Add(k_label)
+            Dim k_item As ClasificatiiComboItem = ClasificatiiComboFeed.FromIndicator(k_i)
+            k_item.Denumire = String.Empty    ' only the code, no name (operator, 18.10.2026)
+            k_choices.Add(k_item)
         Next
         For Each k_id As Integer In _checked
             For Each k_l As EFacturaKeLinie In _states(k_id).Linii
@@ -56,13 +59,13 @@ Partial Public Class KeReceptiiView
                     Dim k_label As String = $"{k_l.Clsf} (nu e indicator al angajamentului)"
                     _byLabel(k_label) = k_l.IdClsf.Value
                     _labelOf(k_l.IdClsf.Value) = k_label
-                    k_choices.Add(k_label)
+                    k_choices.Add(ClasificatiiComboItem.FromCode(k_l.IdClsf.Value, k_l.Clsf, String.Empty, String.Empty))
                 End If
             Next
         Next
         _filling = True
         Try
-            gridLinii.Column(ColLClsf).ComboItems = k_choices
+            _clsfSettings.Items = k_choices
             For Each k_row As KBotDataRow In gridLinii.Rows
                 Dim k_init As Integer? = CType(k_row.Tag, LineTag).InitClsf
                 Dim k_current As String = Convert.ToString(k_row(ColLClsf), CultureInfo.InvariantCulture)
@@ -76,6 +79,22 @@ Partial Public Class KeReceptiiView
         gridLinii.Invalidate()
         QueueReshape()   ' slice KE20-04: a row whose classification is not on the new list became an empty row
     End Sub
+
+    ' What the cell holds for a classification picked in the tree: its label («Nealeasa» for the "none" row).
+    Private Function ClsfCellValue(k_item As ClasificatiiComboItem) As Object
+        If k_item.IsNone Then Return NeAleasa
+        Dim k_label As String = Nothing
+        Return If(_labelOf.TryGetValue(k_item.IdClsf, k_label), k_label, k_item.Clsf)
+    End Function
+
+    ' The classification the cell's label stands for; Nothing when the label is none of the choices.
+    Private Function ClsfItemOfCell(k_value As Object) As ClasificatiiComboItem
+        Dim k_text As String = Convert.ToString(k_value, CultureInfo.InvariantCulture)
+        If String.Equals(k_text, NeAleasa, StringComparison.Ordinal) Then Return ClasificatiiComboItem.CreateNone(NeAleasa)
+        Dim k_id As Integer = 0
+        If k_text Is Nothing OrElse Not _byLabel.TryGetValue(k_text, k_id) Then Return Nothing
+        Return _clsfSettings.Items?.FirstOrDefault(Function(k_x) k_x.IdClsf = k_id)
+    End Function
 
     ' The classification the row stands for: the one picked from the list; before any angajament was opened the row keeps the one its invoice had.
     Private Function ChosenClass(k_row As KBotDataRow) As Integer?

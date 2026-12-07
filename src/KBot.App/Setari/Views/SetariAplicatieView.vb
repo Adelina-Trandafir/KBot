@@ -1,4 +1,5 @@
 Option Strict On
+Imports KBot.Api
 Imports KBot.Common
 Imports KBot.Controls
 Imports KBot.Theming
@@ -46,9 +47,20 @@ Public Class SetariAplicatieView
     Private Const PAGE_DOCUMENTE As String = "documente"
     Private Const PAGE_KBOT As String = "kbot"
     Private Const PAGE_AVACONT As String = "avacont"   ' slice AV08-01 (SetariAplicatieView.Avacont.vb)
+    Private Const PAGE_FINANTARE As String = "finantare"   ' slice 0114-32: the page «Finantare.Org», after AVACONT
 
+    ' Slice 0114-32: the server client of the page «Finantare.Org»; built at the first click on its tab.
+    Private ReadOnly _apiClient As IApiClient
+    Private _finantare As SetariFinantareView
+
+    ''' <summary>Designer only.</summary>
     Public Sub New()
+        Me.New(Nothing)
+    End Sub
+
+    Public Sub New(k_apiClient As IApiClient)
         InitializeComponent()
+        _apiClient = k_apiClient
         BuildCombos()
         ' Raises SelectionChanged, which shows the first tab.
         navPagini.SelectedKey = PAGE_GENERALE
@@ -64,13 +76,21 @@ Public Class SetariAplicatieView
                 Case PAGE_DOCUMENTE : page = tlyPaginaDocumente
                 Case PAGE_KBOT : page = tlyPaginaKbot
                 Case PAGE_AVACONT : page = tlyPaginaAvacont
+                Case PAGE_FINANTARE : page = pnlFinantare
                 Case Else
                     ' No silent no-ops: a tab added in the designer and forgotten here must show.
                     Throw New ArgumentException("Pagină necunoscută în setările aplicației: «" & key & "».")
             End Select
-            For Each p As Control In New Control() {tlyGenerale, tlyPaginaDocumente, tlyPaginaKbot, tlyPaginaAvacont}
+            If String.Equals(key, PAGE_FINANTARE, StringComparison.Ordinal) AndAlso _finantare Is Nothing AndAlso _apiClient IsNot Nothing Then
+                _finantare = New SetariFinantareView(_apiClient)
+                SetariChild.Embed(pnlFinantare, _finantare,
+                                  Sub(k_text) RaiseEvent StatusChanged(k_text),
+                                  Sub(k_busy) RaiseEvent BusyChanged(k_busy))
+            End If
+            For Each p As Control In New Control() {tlyGenerale, tlyPaginaDocumente, tlyPaginaKbot, tlyPaginaAvacont, pnlFinantare}
                 p.Visible = ReferenceEquals(p, page)
             Next
+            If ReferenceEquals(page, pnlFinantare) AndAlso _finantare IsNot Nothing Then _finantare.Activated()
         Catch ex As Exception
             ' UI boundary (event handler): log and swallow.
             GlobalErrorLog.Write("SetariAplicatieView.NavPagini_SelectionChanged", ex)
@@ -126,7 +146,6 @@ Public Class SetariAplicatieView
     ' selected tab -> back to the switches, so the page never shows a tab without its button.
     Private Sub AplicaOptiunileAvansate(shown As Boolean)
         navPagini.SetItemVisible(PAGE_DOCUMENTE, shown)
-        chkCapturi.Visible = shown   ' slice 0000-02: help capture mode lives under the advanced options
         If Not shown AndAlso String.Equals(navPagini.SelectedKey, PAGE_DOCUMENTE, StringComparison.Ordinal) Then
             navPagini.SelectedKey = PAGE_GENERALE
         End If
@@ -161,12 +180,6 @@ Public Class SetariAplicatieView
         End Try
     End Sub
 
-    ' Slice 0000-02: the help screenshot mode (menu entry + «Capturi pentru ajutor» window).
-    Private Sub ChkCapturi_CheckedChanged(sender As Object, e As EventArgs) Handles chkCapturi.CheckedChanged
-        SalveazaComutator(Sub(s) s.HelpCaptureMode = chkCapturi.Checked,
-                          If(chkCapturi.Checked, "Modul de capturi pentru ajutor e pornit.", "Modul de capturi pentru ajutor e oprit."))
-    End Sub
-
     Public ReadOnly Property ViewKey As String Implements ISetariView.ViewKey
         Get
             Return "aplicatie"
@@ -174,7 +187,7 @@ Public Class SetariAplicatieView
     End Property
 
     Public Function CanClose() As Boolean Implements ISetariView.CanClose
-        Return True
+        Return _finantare Is Nothing OrElse _finantare.CanClose()
     End Function
 
     Public Sub Activated() Implements ISetariView.Activated
@@ -183,6 +196,7 @@ Public Class SetariAplicatieView
             IncarcaDocumentele()
             IncarcaArborele()
             IncarcaAvacont()
+            If _finantare IsNot Nothing AndAlso pnlFinantare.Visible Then _finantare.Activated()
         Catch ex As Exception
             GlobalErrorLog.Write("SetariAplicatieView.Activated", ex)
         End Try
@@ -235,7 +249,6 @@ Public Class SetariAplicatieView
             chkTutorialInitial.Checked = s.ShowStartTutorial
             chkAvertismentAdobe.Checked = s.ShowAdobeAdvice
             chkAvansate.Checked = s.AdvancedOptions
-            chkCapturi.Checked = s.HelpCaptureMode
             AplicaOptiunileAvansate(s.AdvancedOptions)
         Finally
             _suppress = False
@@ -714,7 +727,7 @@ Public Class SetariAplicatieView
             Dim p As ThemePalette = scheme.Palette
             BackColor = scheme.PanelBack()
             For Each t As Control In New Control() {tlyGenerale, tlyComutatoare, tlyPaginaDocumente, tlyDocumente,
-                                                   tlyPaginaKbot, tlyArbore, tlyPaginaAvacont}
+                                                   tlyPaginaKbot, tlyArbore, tlyPaginaAvacont, pnlFinantare}
                 t.BackColor = scheme.PanelBack()
             Next
             For Each caption As Label In New Label() {lblVerbose, lblAdobeMotor, lblExcelRibbon,

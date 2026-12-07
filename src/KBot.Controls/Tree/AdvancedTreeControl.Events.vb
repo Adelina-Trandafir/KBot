@@ -17,4 +17,11 @@
     ''' demand reads the rest here and calls <see cref="RerunSearch"/> when they are in.
     ''' </summary>
     Public Event SearchStarting(searchText As String)
+
+    ''' <summary>
+    ''' Slice 0093-08: the search filter of the tree turned on, changed or went off (a search ran, the text dropped under 3 characters, the
+    ''' search band closed). <see cref="SearchFinished"/> fires only when a search runs; this one also covers the end of it. A host that
+    ''' counts the rows on screen reads <see cref="SearchFilterActive"/> / <see cref="IsShownBySearch"/> when it fires.
+    ''' </summary>
+    Public Event SearchFilterChanged()
 End Class

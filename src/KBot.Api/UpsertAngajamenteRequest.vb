@@ -77,9 +77,7 @@ End Class
 
 ' Wire DTO for ONE row of GET /api/forexe/tree. Property names ARE the JSON keys
 ' (JsonSerializer PropertyNamingPolicy=Nothing) — they must match routes/forexe/
-' tree.py exactly. Unlike the list route this one DOES carry Salarii: it is a real
-' qFX_MAIN_TREE_DESCRIERE row-source column (the deprecation applies to the list
-' path only). Note AreOrd here vs AreORD on the POCO — the JSON key wins on the
+' tree.py exactly. Slice 0131: IdTip / TipAngajament replaced Salarii. Note AreOrd here vs AreORD on the POCO — the JSON key wins on the
 ' wire; ApiClient maps it across.
 Public NotInheritable Class GetTreeRow
     Public Property CodAngajament As String
@@ -94,7 +92,8 @@ Public NotInheritable Class GetTreeRow
     Public Property DataDefinitivare As Date?
     Public Property Incarcat As Boolean
     Public Property Preluat As Boolean
-    Public Property Salarii As Boolean
+    Public Property IdTip As Integer?
+    Public Property TipAngajament As String
     Public Property Ascuns As Boolean
     Public Property Surse As String
     Public Property AreIndicatori As Boolean
@@ -362,7 +361,6 @@ Public NotInheritable Class GetDdfAntetRow
     Public Property part_ang As Boolean
     Public Property cod_fiscal As String
     Public Property nume_partener As String
-    Public Property salarii As Boolean
     Public Property incarcat As Boolean
     Public Property preluat As Boolean
     ' Slice 0081-02: FX_DDF.Manual -- the document was created in K-BOT.

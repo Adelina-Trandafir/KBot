@@ -27,6 +27,14 @@ Public Class SetariInfoView
     Private ReadOnly _authApi As IAuthApi
     Private ReadOnly _updates As AppUpdateService
     Private ReadOnly _exitApp As Action
+    ' Slice 0114-32: the page «Autentificare» is the second tab of this one.
+    Private ReadOnly _apiOptions As ApiOptions
+    Private ReadOnly _certificateApi As ICertificateAuthApi
+    Private _autentificare As SetariAutentificareView
+
+    ' Tab keys of navPagini (authored in the designer).
+    Private Const PAGE_INFO As String = "info"
+    Private Const PAGE_AUTENTIFICARE As String = "autentificare"
 
     Public Event StatusChanged(text As String) Implements ISetariView.StatusChanged
     Public Event BusyChanged(busy As Boolean) Implements ISetariView.BusyChanged
@@ -35,16 +43,51 @@ Public Class SetariInfoView
     ' (the change call sends it again), then cleared.
     Private _currentPassword As String
 
-    Public Sub New(session As SessionContext, authApi As IAuthApi, updates As AppUpdateService, exitApp As Action)
+    Public Sub New(session As SessionContext, authApi As IAuthApi, updates As AppUpdateService, exitApp As Action,
+                   apiOptions As ApiOptions, certificateApi As ICertificateAuthApi)
         ArgumentNullException.ThrowIfNull(session)
         ArgumentNullException.ThrowIfNull(authApi)
         ArgumentNullException.ThrowIfNull(updates)
         ArgumentNullException.ThrowIfNull(exitApp)
+        ArgumentNullException.ThrowIfNull(apiOptions)
+        ArgumentNullException.ThrowIfNull(certificateApi)
         InitializeComponent()
         _session = session
         _authApi = authApi
         _updates = updates
         _exitApp = exitApp
+        _apiOptions = apiOptions
+        _certificateApi = certificateApi
+        ' Raises SelectionChanged, which shows the first tab.
+        navPagini.SelectedKey = PAGE_INFO
+    End Sub
+
+    ' ---------------- tabs (slice 0114-32) ----------------
+
+    Private Sub NavPagini_SelectionChanged(key As String) Handles navPagini.SelectionChanged
+        Try
+            Select Case key
+                Case PAGE_INFO
+                    pnlAutentificare.Visible = False
+                    pnlInfo.Visible = True
+                Case PAGE_AUTENTIFICARE
+                    If _autentificare Is Nothing Then
+                        _autentificare = New SetariAutentificareView(_apiOptions, _session, _certificateApi)
+                        SetariChild.Embed(pnlAutentificare, _autentificare,
+                                          Sub(k_text) RaiseEvent StatusChanged(k_text),
+                                          Sub(k_busy) RaiseEvent BusyChanged(k_busy))
+                    End If
+                    pnlInfo.Visible = False
+                    pnlAutentificare.Visible = True
+                    _autentificare.Activated()
+                Case Else
+                    ' No silent no-ops: a tab added in the designer and forgotten here must show.
+                    Throw New ArgumentException("Pagina necunoscuta in informatii: '" & key & "'.")
+            End Select
+        Catch ex As Exception
+            ' UI boundary (event handler): log and swallow.
+            GlobalErrorLog.Write("SetariInfoView.NavPagini_SelectionChanged", ex)
+        End Try
     End Sub
 
     Public ReadOnly Property ViewKey As String Implements ISetariView.ViewKey
@@ -54,11 +97,12 @@ Public Class SetariInfoView
     End Property
 
     Public Function CanClose() As Boolean Implements ISetariView.CanClose
-        Return True
+        Return _autentificare Is Nothing OrElse _autentificare.CanClose()
     End Function
 
     Public Sub Activated() Implements ISetariView.Activated
         Try
+            If _autentificare IsNot Nothing AndAlso pnlAutentificare.Visible Then _autentificare.Activated()
             lblOperator.Text = If(String.IsNullOrEmpty(_session.OperatorName), "—", _session.OperatorName)
             lblUnitate.Text = If(String.IsNullOrEmpty(_session.NumeUnitate), "—", _session.NumeUnitate)
             lblRol.Text = If(String.IsNullOrEmpty(_session.Role), "—", _session.Role)
@@ -234,6 +278,8 @@ Public Class SetariInfoView
             If scheme Is Nothing Then Return
             Dim p As ThemePalette = scheme.Palette
             BackColor = scheme.PanelBack()
+            pnlInfo.BackColor = scheme.PanelBack()
+            pnlAutentificare.BackColor = scheme.PanelBack()
             tlyBody.BackColor = scheme.PanelBack()
             tlyCont.BackColor = scheme.PanelBack()
             tlyLicenta.BackColor = scheme.PanelBack()

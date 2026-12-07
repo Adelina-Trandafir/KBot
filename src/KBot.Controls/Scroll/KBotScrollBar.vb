@@ -65,6 +65,8 @@ Public NotInheritable Class KBotScrollBar
     Private _valoareLaApasare As Integer
     Private ReadOnly _repetare As New Timer()
     Private _actiuneRepetata As ScrollEventType = ScrollEventType.EndScroll
+    ' Slice DGV0-14: left button held on an arrow or on the rail (the thumb has _trage).
+    Private _apasat As Boolean
 
     ''' <summary>S-a derulat (aceeași semnătură ca la bara nativă).</summary>
     Public Event Scroll As ScrollEventHandler
@@ -189,6 +191,18 @@ Public NotInheritable Class KBotScrollBar
     Public ReadOnly Property MaxValue As Integer
         Get
             Return Math.Max(_minim, _maxim - _pasMare + 1)
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' Slice DGV0-14: True while the OPERATOR moves the bar with the mouse (thumb dragged, or an arrow or the
+    ''' rail held). False for a value set from code and for the wheel, which belongs to the host.
+    ''' </summary>
+    <Browsable(False)>
+    <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
+    Public ReadOnly Property IsInteracting As Boolean
+        Get
+            Return _trage OrElse _apasat
         End Get
     End Property
 
@@ -538,15 +552,18 @@ Public NotInheritable Class KBotScrollBar
             End If
 
             If SageataInceput().Contains(e.Location) Then
+                _apasat = True
                 PornesteRepetare(ScrollEventType.SmallDecrement)
                 Return
             End If
             If SageataSfarsit().Contains(e.Location) Then
+                _apasat = True
                 PornesteRepetare(ScrollEventType.SmallIncrement)
                 Return
             End If
 
             If TrackBounds.Contains(e.Location) AndAlso IsScrollable Then
+                _apasat = True
                 Dim inainte As Boolean = If(EsteVerticala(), e.Y > cursor.Bottom, e.X > cursor.Right)
                 PornesteRepetare(If(inainte, ScrollEventType.LargeIncrement, ScrollEventType.LargeDecrement))
             End If
@@ -576,6 +593,7 @@ Public NotInheritable Class KBotScrollBar
         MyBase.OnMouseUp(e)
         Try
             OpresteRepetare()
+            _apasat = False
             If _trage Then
                 _trage = False
                 Capture = False

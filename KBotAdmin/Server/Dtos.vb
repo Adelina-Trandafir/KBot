@@ -29,6 +29,12 @@ Public Class DatabasesResult
     Public Property ServerTime As String = String.Empty
 End Class
 
+''' <summary>ME02-10: what <c>databases --no-stats</c> leaves out (sizes and the errors of 24 h), per database, from the verb <c>databases-stats</c>. Only Db, Tables, Rows, Mb, LastWrite, Err24 and Warn24 are filled.</summary>
+Public Class DatabaseStatsResult
+    Public Property Stats As New List(Of DatabaseInfo)()
+    Public Property ErrorsWithoutDb As Integer
+End Class
+
 Public Class AccountLink
     Public Property Un As String = String.Empty
     Public Property Dc As String = String.Empty

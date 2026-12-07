@@ -106,10 +106,11 @@ Public NotInheritable Class AdminClient
         Return "'" & If(k_value, String.Empty).Replace("'", "'\''") & "'"
     End Function
 
-    Private Function CliCommand(k_verb As String, k_args As IEnumerable(Of String)) As String
+    Private Function CliCommand(k_verb As String, k_args As IEnumerable(Of String), Optional k_timing As Boolean = False) As String
         Dim k_sb As New StringBuilder()
         k_sb.Append("cd ").Append(Quote(_settings.RemoteRoot))
-        k_sb.Append(" && PYTHONIOENCODING=utf-8 PYTHONUNBUFFERED=1 ").Append(Quote(_settings.RemotePython))
+        ' ME02-09: KBOT_ADMIN_TIMING=1 makes admin_cli print its stage times on stderr (a server file not yet published ignores it).
+        k_sb.Append(" && ").Append(If(k_timing, "KBOT_ADMIN_TIMING=1 ", String.Empty)).Append("PYTHONIOENCODING=utf-8 PYTHONUNBUFFERED=1 ").Append(Quote(_settings.RemotePython))
         k_sb.Append(" -m routes.admin_cli.admin_cli ").Append(k_verb)
         For Each k_arg As String In k_args
             k_sb.Append(" ").Append(Quote(k_arg))
@@ -120,23 +121,104 @@ Public NotInheritable Class AdminClient
     ''' <summary>Runs one admin_cli verb and returns its <c>data</c> element, or throws AdminException.</summary>
     Public Async Function CallRawAsync(k_verb As String, ParamArray k_args As String()) As Task(Of JsonElement)
         Dim k_failure As Exception = Nothing
+        Dim k_times As New CallTimingLog.CallTimes()
+        Dim k_result As SshResult = Nothing
         ServerWork.Begin()
         Try
-            Dim k_command As String = CliCommand(k_verb, k_args)
+            Dim k_command As String = CliCommand(k_verb, k_args, True)
+            CallTimingLog.WriteStart(k_verb, k_args)
+            Dim k_gateStart As Long = Stopwatch.GetTimestamp()
             Await _gate.WaitAsync().ConfigureAwait(True)
-            Dim k_result As SshResult
+            k_times.GateWaitMs = CLng(Stopwatch.GetElapsedTime(k_gateStart).TotalMilliseconds)
             Try
-                k_result = Await Task.Run(Function() LiveSession().Run(k_command)).ConfigureAwait(True)
+                k_result = Await Task.Run(
+                    Function()
+                        Dim k_connectStart As Long = Stopwatch.GetTimestamp()
+                        Dim k_session As SshSession = LiveSession()
+                        k_times.ReconnectMs = CLng(Stopwatch.GetElapsedTime(k_connectStart).TotalMilliseconds)
+                        Dim k_runStart As Long = Stopwatch.GetTimestamp()
+                        Try
+                            Return k_session.Run(k_command)
+                        Finally
+                            k_times.SshMs = CLng(Stopwatch.GetElapsedTime(k_runStart).TotalMilliseconds)
+                        End Try
+                    End Function).ConfigureAwait(True)
             Finally
                 _gate.Release()
             End Try
-            Return ParseEnvelope(k_result)
+            k_times.OutChars = k_result.StdOut.Length
+            Dim k_parseStart As Long = Stopwatch.GetTimestamp()
+            Try
+                Return ParseEnvelope(k_result)
+            Finally
+                k_times.ParseMs = CLng(Stopwatch.GetElapsedTime(k_parseStart).TotalMilliseconds)
+            End Try
         Catch ex As Exception
             ' A refusal of the server (AdminException) is logged here too, before ErrorWorking goes out.
             GlobalErrorLog.Write("AdminClient.CallRawAsync", ex)
+            k_times.Outcome = "FAIL"
             k_failure = ex
             Throw
         Finally
+            CallTimingLog.Write(k_verb, k_args, k_times, If(k_result Is Nothing, String.Empty, k_result.StdErr))
+            ServerWork.Done(k_failure)
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' ME02-10: like <see cref="CallAsync"/> but on its OWN SSH connection, outside the gate (so a slow read of sizes does not hold up every other call)
+    ''' and with a time limit. For read-only verbs that nothing else waits for. After the limit the connection is closed and the call fails with a
+    ''' readable message; the server may still finish the work by itself.
+    ''' </summary>
+    Public Async Function CallSideAsync(Of T)(k_timeoutSeconds As Integer, k_verb As String, ParamArray k_args As String()) As Task(Of T)
+        Dim k_failure As Exception = Nothing
+        Dim k_times As New CallTimingLog.CallTimes()
+        Dim k_result As SshResult = Nothing
+        ServerWork.Begin()
+        Try
+            CallTimingLog.WriteStart(k_verb & " (own connection)", k_args)
+            Dim k_command As String = CliCommand(k_verb, k_args, True)
+            Dim k_data As JsonElement
+            Using k_session As New SshSession(_settings)
+                Dim k_work As Task(Of SshResult) = Task.Run(
+                    Function()
+                        Dim k_connectStart As Long = Stopwatch.GetTimestamp()
+                        k_session.Connect()
+                        k_times.ReconnectMs = CLng(Stopwatch.GetElapsedTime(k_connectStart).TotalMilliseconds)
+                        Dim k_runStart As Long = Stopwatch.GetTimestamp()
+                        Try
+                            Return k_session.Run(k_command)
+                        Finally
+                            k_times.SshMs = CLng(Stopwatch.GetElapsedTime(k_runStart).TotalMilliseconds)
+                        End Try
+                    End Function)
+                Dim k_first As Task = Await Task.WhenAny(k_work, Task.Delay(TimeSpan.FromSeconds(k_timeoutSeconds))).ConfigureAwait(True)
+                If Not ReferenceEquals(k_first, k_work) Then
+                    k_times.Outcome = "TIMEOUT"
+                    k_times.SshMs = k_timeoutSeconds * 1000L
+                    k_session.Dispose()   ' closes the connection; the worker then ends with an error that is only logged
+                    Dim k_observed As Task = k_work.ContinueWith(Sub(k_late) GlobalErrorLog.Write("AdminClient.CallSideAsync (after the time limit)", k_late.Exception),
+                                                                 TaskContinuationOptions.OnlyOnFaulted)
+                    Throw New AdminException("Serverul nu a răspuns în " & k_timeoutSeconds.ToString(Globalization.CultureInfo.InvariantCulture) & " s (" & k_verb & ").")
+                End If
+                k_result = Await k_work.ConfigureAwait(True)
+            End Using
+            k_times.OutChars = k_result.StdOut.Length
+            Dim k_parseStart As Long = Stopwatch.GetTimestamp()
+            k_data = ParseEnvelope(k_result)
+            k_times.ParseMs = CLng(Stopwatch.GetElapsedTime(k_parseStart).TotalMilliseconds)
+            Try
+                Return JsonSerializer.Deserialize(Of T)(k_data.GetRawText(), JsonOptions)
+            Catch ex As JsonException
+                Throw New AdminException("Răspunsul serverului nu a putut fi citit (" & k_verb & ").", ex)
+            End Try
+        Catch ex As Exception
+            GlobalErrorLog.Write("AdminClient.CallSideAsync", ex)
+            If k_times.Outcome = "ok" Then k_times.Outcome = "FAIL"
+            k_failure = ex
+            Throw
+        Finally
+            CallTimingLog.Write(k_verb & " (own connection)", k_args, k_times, If(k_result Is Nothing, String.Empty, k_result.StdErr))
             ServerWork.Done(k_failure)
         End Try
     End Function
@@ -199,20 +281,42 @@ Public NotInheritable Class AdminClient
     ''' </summary>
     Public Async Function StreamLinesAsync(k_onLine As Action(Of String), k_verb As String, ParamArray k_args As String()) As Task(Of SshResult)
         Dim k_failure As Exception = Nothing
+        Dim k_label As String = CallTimingLog.StreamLabel(CliCommand(k_verb, k_args))
+        Dim k_gateMs As Long = 0
+        Dim k_runMs As Long = 0
+        Dim k_lines As Long = 0
+        Dim k_chars As Long = 0
+        Dim k_exit As Integer = -1
+        Dim k_outcome As String = "ok"
         ServerWork.Begin()
         Try
             Dim k_command As String = CliCommand(k_verb, k_args)
+            CallTimingLog.WriteStreamStart(k_label)
+            Dim k_counted As Action(Of String) =
+                Sub(k_line)
+                    k_lines += 1   ' (one worker thread at a time reads the stream)
+                    k_chars += k_line.Length
+                    k_onLine?.Invoke(k_line)
+                End Sub
+            Dim k_gateStart As Long = Stopwatch.GetTimestamp()
             Await _gate.WaitAsync().ConfigureAwait(True)
+            k_gateMs = CLng(Stopwatch.GetElapsedTime(k_gateStart).TotalMilliseconds)
+            Dim k_runStart As Long = Stopwatch.GetTimestamp()
             Try
-                Return Await Task.Run(Function() LiveSession().RunStreamingLean(k_command, k_onLine)).ConfigureAwait(True)
+                Dim k_result As SshResult = Await Task.Run(Function() LiveSession().RunStreamingLean(k_command, k_counted)).ConfigureAwait(True)
+                k_exit = k_result.ExitStatus
+                Return k_result
             Finally
+                k_runMs = CLng(Stopwatch.GetElapsedTime(k_runStart).TotalMilliseconds)
                 _gate.Release()
             End Try
         Catch ex As Exception
             GlobalErrorLog.Write("AdminClient.StreamLinesAsync", ex)
+            k_outcome = "FAIL"
             k_failure = ex
             Throw
         Finally
+            CallTimingLog.WriteStream(k_label, k_gateMs, k_runMs, k_lines, k_chars, k_exit, k_outcome)
             ServerWork.Done(k_failure)
         End Try
     End Function
@@ -265,20 +369,42 @@ Public NotInheritable Class AdminClient
     ''' </summary>
     Public Async Function StreamAsync(k_commandLine As String, k_onLine As Action(Of String)) As Task(Of SshResult)
         Dim k_failure As Exception = Nothing
+        Dim k_label As String = CallTimingLog.StreamLabel(k_commandLine)
+        Dim k_gateMs As Long = 0
+        Dim k_runMs As Long = 0
+        Dim k_lines As Long = 0
+        Dim k_chars As Long = 0
+        Dim k_exit As Integer = -1
+        Dim k_outcome As String = "ok"
         ServerWork.Begin()
         Try
+            CallTimingLog.WriteStreamStart(k_label)
+            Dim k_counted As Action(Of String) =
+                Sub(k_line)
+                    k_lines += 1
+                    k_chars += k_line.Length
+                    k_onLine?.Invoke(k_line)
+                End Sub
+            Dim k_gateStart As Long = Stopwatch.GetTimestamp()
             Await _gate.WaitAsync().ConfigureAwait(True)
+            k_gateMs = CLng(Stopwatch.GetElapsedTime(k_gateStart).TotalMilliseconds)
+            Dim k_runStart As Long = Stopwatch.GetTimestamp()
             Try
-                Return Await Task.Run(Function() LiveSession().RunStreaming(k_commandLine, k_onLine)).ConfigureAwait(True)
+                Dim k_result As SshResult = Await Task.Run(Function() LiveSession().RunStreaming(k_commandLine, k_counted)).ConfigureAwait(True)
+                k_exit = k_result.ExitStatus
+                Return k_result
             Finally
+                k_runMs = CLng(Stopwatch.GetElapsedTime(k_runStart).TotalMilliseconds)
                 _gate.Release()
             End Try
         Catch ex As Exception
             ' A refusal (AdminException, no session yet) is logged here too, before ErrorWorking goes out.
             GlobalErrorLog.Write("AdminClient.StreamAsync", ex)
+            k_outcome = "FAIL"
             k_failure = ex
             Throw
         Finally
+            CallTimingLog.WriteStream(k_label, k_gateMs, k_runMs, k_lines, k_chars, k_exit, k_outcome)
             ServerWork.Done(k_failure)
         End Try
     End Function
@@ -288,18 +414,35 @@ Public NotInheritable Class AdminClient
     ''' database (the server discovers them). <paramref name="k_allowDestructive"/> pipes the typed «DA»
     ''' the command line asks for; the caller has already asked the operator.
     ''' </summary>
-    Public Function SyncCommand(k_mode As String, k_targets As String, k_viewOnly As Boolean, k_allowDestructive As Boolean) As String
+    Public Function SyncCommand(k_mode As String, k_targets As String, k_viewOnly As Boolean, k_allowDestructive As Boolean,
+                                Optional k_tables As String = "", Optional k_planToken As String = "") As String
         If k_mode <> "SAFE" AndAlso k_mode <> "FORCE" Then Throw New ArgumentException("Mod necunoscut: " & k_mode, NameOf(k_mode))
+        ' ME21-01: k_tables limits the comparison (plan only); k_planToken runs the plan that was shown instead of comparing again.
+        If Not String.IsNullOrWhiteSpace(k_tables) AndAlso Not k_viewOnly Then Throw New ArgumentException("Tabelele limiteaza doar planul, nu executia.", NameOf(k_tables))
+        If Not String.IsNullOrWhiteSpace(k_planToken) Then
+            If k_viewOnly Then Throw New ArgumentException("Amprenta planului se dă doar la execuție.", NameOf(k_planToken))
+            If Not PlanTokenFormat.IsMatch(k_planToken) Then Throw New ArgumentException("Amprenta planului nu e valida: " & k_planToken, NameOf(k_planToken))
+        End If
         Dim k_sb As New StringBuilder()
         k_sb.Append("cd ").Append(Quote(_settings.RemoteRoot)).Append(" && ")
         If k_allowDestructive AndAlso Not k_viewOnly Then k_sb.Append("printf 'DA\n' | ")
         k_sb.Append("PYTHONIOENCODING=utf-8 PYTHONUNBUFFERED=1 ").Append(Quote(_settings.RemotePython))
         k_sb.Append(" -m routes.schema_sync.schema_sync --mode ").Append(k_mode)
         If Not String.IsNullOrWhiteSpace(k_targets) Then k_sb.Append(" --targets ").Append(Quote(k_targets))
-        k_sb.Append(If(k_viewOnly, " --view", " --run"))
+        If Not String.IsNullOrWhiteSpace(k_tables) Then k_sb.Append(" --tables ").Append(Quote(k_tables))
+        If k_viewOnly Then
+            k_sb.Append(" --view")
+        ElseIf String.IsNullOrWhiteSpace(k_planToken) Then
+            k_sb.Append(" --run")
+        Else
+            k_sb.Append(" --run-plan ").Append(Quote(k_planToken))
+        End If
         If k_allowDestructive AndAlso Not k_viewOnly Then k_sb.Append(" --allow-destructive")
         Return k_sb.ToString()
     End Function
+
+    ''' <summary>The fingerprint the server prints for a plan (16 hex digits); anything else never reaches the command line.</summary>
+    Private Shared ReadOnly PlanTokenFormat As New System.Text.RegularExpressions.Regex("^[0-9a-f]{8,64}$", System.Text.RegularExpressions.RegexOptions.CultureInvariant)
 
     ' ------------------------------------------------------------------
 

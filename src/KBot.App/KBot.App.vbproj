@@ -30,7 +30,7 @@
        AssemblyVersion: ține-l STABIL. Incrementează doar la o schimbare de interfață care
        rupe compatibilitatea și, când o faci, livrează setul COMPLET, niciodată parțial. -->
   <PropertyGroup>
-    <FileVersion>1.1.5.9</FileVersion>
+    <FileVersion>1.1.6.6</FileVersion>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
   </PropertyGroup>
 
@@ -252,6 +252,14 @@
       <DependentUpon>BursePage.vb</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
+    <Compile Update="Avacont\IntroducereDate\Burse\BursePage.Salvare.vb">
+      <DependentUpon>BursePage.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\IntroducereDate\Burse\BursePage.Elimina.vb">
+      <DependentUpon>BursePage.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Update="Avacont\Configurari\SablonOperatii\Views\SablonOperatiiView.UsedLines.vb">
       <DependentUpon>SablonOperatiiView.vb</DependentUpon>
       <SubType>Code</SubType>
@@ -285,6 +293,14 @@
     <Compile Update="KBotForm\KbotForm.Units.vb">
       <DependentUpon>KbotForm.vb</DependentUpon>
     </Compile>
+    <Compile Update="KBotForm\Navigation\KbotForm.TipAngajament.vb">
+      <DependentUpon>KbotForm.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="KBotForm\Robot\KbotForm.SumarAngajamente.vb">
+      <DependentUpon>KbotForm.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
 
 	  <Compile Update="Avacont\AvacontMain.Sidebar.vb">
 		  <DependentUpon>AvacontMain.vb</DependentUpon>
@@ -293,6 +309,10 @@
         <DependentUpon>AvacontMain.vb</DependentUpon>
       </Compile>
       <Compile Update="Avacont\AvacontMain.Modal.vb">
+        <SubType>Code</SubType>
+        <DependentUpon>AvacontMain.vb</DependentUpon>
+      </Compile>
+      <Compile Update="Avacont\AvacontMain.Adauga.vb">
         <SubType>Code</SubType>
         <DependentUpon>AvacontMain.vb</DependentUpon>
       </Compile>
@@ -535,6 +555,42 @@
     </Compile>
     <Compile Update="EFactura\Views\FacturiCumparare\FacturiCumparareView.RecepArbore.vb">
       <DependentUpon>FacturiCumparareView.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="EFactura\Views\Tree\EFacturaTree.Designer.vb">
+      <DependentUpon>EFacturaTree.vb</DependentUpon>
+    </Compile>
+    <Compile Update="EFactura\Views\Tree\EFacturaTree.vb">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="EFactura\Views\Tree\EFacturaTree.Build.vb">
+      <DependentUpon>EFacturaTree.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="EFactura\Views\Tree\EFacturaTree.Menu.vb">
+      <DependentUpon>EFacturaTree.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="EFactura\Views\Tree\EFacturaTree.Sync.vb">
+      <DependentUpon>EFacturaTree.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="EFactura\Views\Tree\EFacturaTree.Ticks.vb">
+      <DependentUpon>EFacturaTree.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="EFactura\Views\Tree\EFacturaTree.Vercon.vb">
+      <DependentUpon>EFacturaTree.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="EFactura\Views\Vercon\VerconTrimitereView.Designer.vb">
+      <DependentUpon>VerconTrimitereView.vb</DependentUpon>
+    </Compile>
+    <Compile Update="EFactura\Views\Vercon\VerconTrimitereView.vb">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Update="EFactura\Views\Vercon\VerconTrimitereView.Write.vb">
+      <DependentUpon>VerconTrimitereView.vb</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
     <Compile Update="EFactura\Views\FacturiCumparare\FacturiCumparareView.Receptii.vb">

@@ -7,7 +7,7 @@ parent: contabil
 screens: LoginForm
 keywords: login, parola, utilizator, unitate, autentificare, sesiune expirata, reautentificare, tine minte parola, token, certificat, intra cu token, inrolare token, semnatura electronica
 ---
-<!-- slice: 0001, 0063, 0072, 0081-06, 0097, 0097-02, 0097-13, 0000-200 -->
+<!-- slice: 0001, 0063, 0072, 0081-06, 0097, 0097-02, 0097-13, 0000-200, 0114-32 -->
 K-BOT pornește cu fereastra de conectare. Ea nu are butonul «?» în bara de titlu: pagina aceasta
 se deschide cu **F1**.
 
@@ -18,17 +18,17 @@ se deschide cu **F1**.
 3. Apasă **Autentificare**.
 
 K-BOT ține minte ultimul utilizator și ultima unitate folosite pe acest calculator, așa că data
-viitoare scrii doar parola. Ce se ține minte alegi în **Setări › Autentificare** —
+viitoare scrii doar parola. Ce se ține minte alegi în **Setări › Informații › Autentificare** —
 [Setări](topic:contabil.setari).
 
 > Dacă ai rolul **Director**, după conectare nu se deschide fereastra contabilului, ci lista
 > documentelor care așteaptă semnătura ta (vezi partea a treia a ajutorului).
 
 ## Intrarea cu tokenul ANAF
-<!-- slice: 0097-13, 0000-200 -->
+<!-- slice: 0097-13, 0000-200, 0114-32 -->
 
 În loc de utilizator și parolă poți intra cu certificatul de pe **tokenul ANAF**, dacă l-ai înrolat
-o dată ([cum](topic:contabil.setari), pagina «Autentificare»).
+o dată ([cum](topic:contabil.setari), fila «Autentificare» din pagina «Informații» a Setărilor).
 
 1. Conectează tokenul și apasă **Intră cu token**.
 2. Alege certificatul din listă și scrie **PIN-ul** în fereastra tokenului.
@@ -51,34 +51,35 @@ Dacă intrarea nu reușește:
 > Programul din zona de notificări (documentele de semnat) intră în continuare cu utilizator și
 > parolă.
 
-## După conectare: anul și sursa/sectorul
-<!-- slice: 0001, 0086, 0097, 0097-03 -->
+## După conectare: anul și subunitatea
+<!-- slice: 0001, 0086, 0097, 0097-03, 0113-07 -->
 
-În bara de titlu a ferestrei principale alegi **An Date** (anul de lucru) și **Sursă/Sector**
-(de exemplu 02A). Schimbarea lor reîncarcă lista de angajamente și toate ecranele. Ultima
+În bara de titlu a ferestrei principale alegi **An Date** (anul de lucru) și **Subunitate**.
+Fiecare subunitate are sursa/sectorul ei (de exemplu 02A), așa că alegând subunitatea alegi și sursa.
+Schimbarea lor reîncarcă lista de angajamente și toate ecranele. Ultima
 alegere se ține minte pentru data viitoare.
 
 Dacă ai acces la mai multe unități, poți trece la alta fără să te conectezi din nou, din bara de
 titlu — [Unitatea de lucru](topic:contabil.fereastra).
 
 ## Când expiră sesiunea
-<!-- slice: 0097, 0097-13, 0000-200 -->
+<!-- slice: 0097, 0097-13, 0000-200, 0114-32 -->
 
 Sesiunea cu serverul K-BOT expiră după **20 de minute fără activitate**. La următoarea acțiune
 K-BOT te conectează din nou, pe **aceeași unitate**, în unul din două feluri:
 
 - **singur, fără nicio fereastră**, cu parola scrisă la intrare (sau cu tokenul, dacă așa ai intrat), dacă ultima conectare în
-  fereastră e mai nouă decât intervalul ales în **Setări › Autentificare** (implicit 30 de minute);
+  fereastră e mai nouă decât intervalul ales în **Setări › Informații › Autentificare** (implicit 30 de minute);
 - **cu fereastra de conectare**, altfel. Scrii din nou parola și continui de unde ai rămas.
 
 Dacă serverul refuză reconectarea singură (de exemplu parola s-a schimbat între timp ori tokenul a fost scos), apare
 fereastra. La **pornirea** K-BOT fereastra de conectare apare întotdeauna.
 
 ## «Ține minte parola până la repornirea calculatorului»
-<!-- slice: 0097, 0097-04 -->
+<!-- slice: 0097, 0097-04, 0114-32 -->
 
 Bifa aceasta apare sub parolă, indiferent dacă [opțiunile avansate](topic:avansat) sunt pornite sau
-nu, atât timp cât nu a fost ascunsă din Setări › Autentificare. Starea ei se schimbă doar cu
+nu, atât timp cât nu a fost ascunsă din Setări › Informații › Autentificare. Starea ei se schimbă doar cu
 opțiunile avansate pornite.
 
 - Bifată: parola se păstrează **criptată, pentru contul tău Windows**, până la repornirea

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Slices ORG0-01 / ORG0-02: downloads the XML (F1103) of EVERY dated budget version of a sector from finantare.org that is
+  not saved yet.
+
+  Plain parameters (text of this file): {{SECTOR}} = the sector as the site writes it ("02"),
+  {{KNOWN}} = the site's budget numbers already saved, comma separated (empty on the first run: all versions come),
+  {{SAVE_FOLDER}} = the folder of this run.
+  Secrets (only in the executor's memory, read as [[NAME]]): FIN_EMAIL, FIN_PAROLA.
+  Returned to the caller: Versiuni = JSON array of the versions to bring ({id, denumire, data}). Each file is saved
+  as buget_<id>.xml, so a run that stops half way still hands over what it brought.
+
+  What the live page showed (the operator's console logs, 04.12.2026): choosing the sector hides the table in the same
+  instant and shows it again when «getBugete» ends; before any sector is chosen the table is "visible" with 0 rows. So the
+  wait is not «the table is visible» but «a row of the CHOSEN sector is on screen»: the «Vizualizeaza» button of each row
+  carries the client, the budget number and the sector in its href (.../bugetCheltuieli/<client>/<buget>/<SECTOR>/...).
+  A version is a row whose date is shown ("Rectificare in lucru" has its date hidden: it is not taken).
+-->
+<Workflow name="FINANTARE.ORG - Buget" startUrl="https://finantare.org/accounting/#!/login">
+    <Log message="Încep descărcarea bugetelor de pe finantare.org (sector {{SECTOR}})" level="info"/>
+
+    <!-- A browser that is already logged in goes past the login page by itself. -->
+    <IfExists selector="input[name='email']" timeout="15">
+        <Fill selector="input[name='email']" value="[[FIN_EMAIL]]" LogValue="Completez e-mailul"/>
+        <Fill selector="input[name='password']" value="[[FIN_PAROLA]]" secret="true" LogValue="Completez parola"/>
+        <Click selector="button[type='submit']:has-text('Logare')" timeout="15" LogValue="Apăs «Logare»"/>
+    </IfExists>
+
+    <!-- If the login is refused this never appears and the step times out with the message below. -->
+    <WaitFor selector="select[name='ddlSector']" timeout="60"
+             LogValue="Aștept pagina cu bugete (dacă expiră: e-mailul sau parola sunt greșite)"/>
+    <WaitFor selector="select[name='ddlSector'] option:has-text('{{SECTOR}}')" state="attached" timeout="60"
+             LogValue="Aștept lista de sectoare"/>
+
+    <Select selector="select[name='ddlSector']" text="{{SECTOR}}" LogValue="Aleg sectorul {{SECTOR}}"/>
+
+    <!-- False until a row of the chosen sector is on screen; then the list of dated versions that are not saved yet. -->
+    <WaitForJS
+        expression="(() => { const want = parseInt('{{SECTOR}}', 10); const known = new Set('{{KNOWN}}'.split(',')); const rows = []; for (const r of document.querySelectorAll(`table[ng-table='vm.bugetTable'] tbody tr`)) { const a = r.querySelector('button[href*=bugetCheltuieli]'); if (!a) continue; const m = /bugetCheltuieli\/(\d+)\/(\d+)\/(\d+)\//.exec(a.getAttribute('href')); if (m === null || parseInt(m[3], 10) !== want) continue; rows.push({ row: r, id: m[2], date: r.querySelector(`td[data-title-text='Data'] span`) }); } if (rows.length === 0) return false; return JSON.stringify(rows.filter(x => x.date !== null &amp;&amp; x.date.offsetParent !== null &amp;&amp; x.date.textContent.trim() !== '' &amp;&amp; !known.has(x.id)).map(x => ({ id: x.id, denumire: x.row.querySelector(`td[data-title-text='Denumire']`).textContent.trim(), data: x.date.textContent.trim() }))); })()"
+        waitMode="truthy" saveTo="Versiuni" timeout="90" pollingMs="200"
+        LogValue="Aștept tabelul sectorului și citesc versiunile de buget"/>
+
+    <ForEachVar source="Versiuni" itemPrefix="B">
+        <Log message="Versiunea [[B.denumire]] din [[B.data]]" level="info"/>
+
+        <!-- If the export window of the previous version is still there, start again from a clean page. -->
+        <IfExists selector=".txt-modal" timeout="2">
+            <Reload/>
+            <WaitFor selector="select[name='ddlSector'] option:has-text('{{SECTOR}}')" state="attached" timeout="60"
+                     LogValue="Aștept lista de sectoare"/>
+            <Select selector="select[name='ddlSector']" text="{{SECTOR}}" LogValue="Aleg din nou sectorul {{SECTOR}}"/>
+        </IfExists>
+
+        <!-- Marks the row of this version, found by its budget number. -->
+        <WaitForJS
+            expression="(() => { document.querySelectorAll('[data-kbot-pick]').forEach(e => e.removeAttribute('data-kbot-pick')); const b = Array.from(document.querySelectorAll(`table[ng-table='vm.bugetTable'] tbody tr button[href*=bugetCheltuieli]`)).find(x => { const m = /bugetCheltuieli\/(\d+)\/(\d+)\/(\d+)\//.exec(x.getAttribute('href')); return m !== null &amp;&amp; m[2] === '[[B.id]]' &amp;&amp; parseInt(m[3], 10) === parseInt('{{SECTOR}}', 10); }); if (!b) return false; b.closest('tr').setAttribute('data-kbot-pick', '1'); return true; })()"
+            waitMode="truthy" timeout="90" pollingMs="200"
+            LogValue="Caut rândul versiunii"/>
+
+        <Click selector="tr[data-kbot-pick='1'] button:has-text('Descarca XML')" timeout="15" LogValue="Apăs «Descarca XML»"/>
+        <WaitFor selector=".txt-modal" timeout="30" LogValue="Aștept fereastra «Alege tipul de export»"/>
+        <Select selector=".txt-modal select" text="Pe programe" LogValue="Export «Pe programe»"/>
+
+        <Download selector=".txt-modal button:has-text('Salveaza')"
+                  saveFolder="{{SAVE_FOLDER}}" fileName="buget_[[B.id]].xml" timeout="60"
+                  LogValue="Apăs «Salveaza» și prind descărcarea"/>
+    </ForEachVar>
+
+    <Log message="Descărcarea s-a încheiat." level="success"/>
+</Workflow>

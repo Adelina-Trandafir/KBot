@@ -47,6 +47,58 @@ Public Class SetariForexeView
         AddHandler _controller.StateChanged, AddressOf Controller_StateChanged
         ' The controller is a singleton and outlives the page: unhook, or it keeps us alive.
         AddHandler Me.Disposed, Sub() RemoveHandler _controller.StateChanged, AddressOf Controller_StateChanged
+        ' Raises SelectionChanged, which shows the first tab.
+        navPagini.SelectedKey = PAGE_STARE
+    End Sub
+
+    ' ---------------- tabs (slice 0114-32) ----------------
+
+    ' Tab keys of navPagini (authored in the designer).
+    Private Const PAGE_STARE As String = "stare"
+    Private Const PAGE_BROWSER As String = "browser"
+    Private Const PAGE_INTERNET As String = "internet"
+    Private Const PAGE_AVANSAT As String = "avansat"
+    Private Const PAGE_FOLDERE As String = "foldere"
+
+    ' The page «Pagina FOREXE» (the style rules of the page), under the options of the browser; built at the first click on that tab.
+    Private _pagina As SetariPaginaView
+
+    Private Sub NavPagini_SelectionChanged(key As String) Handles navPagini.SelectionChanged
+        Try
+            Dim k_page As Control
+            Select Case key
+                Case PAGE_STARE : k_page = tlyPaginaStare
+                Case PAGE_BROWSER : k_page = tlyPaginaBrowser
+                Case PAGE_INTERNET : k_page = tlyPaginaInternet
+                Case PAGE_AVANSAT : k_page = tlyPaginaAvansat
+                Case PAGE_FOLDERE : k_page = tlyPaginaFoldere
+                Case Else
+                    ' No silent no-ops: a tab added in the designer and forgotten here must show.
+                    Throw New ArgumentException("Pagina necunoscuta in setarile FOREXE: '" & key & "'.")
+            End Select
+            For Each k_panel As Control In New Control() {tlyPaginaStare, tlyPaginaBrowser, tlyPaginaInternet, tlyPaginaAvansat, tlyPaginaFoldere}
+                k_panel.Visible = ReferenceEquals(k_panel, k_page)
+            Next
+            If String.Equals(key, PAGE_BROWSER, StringComparison.Ordinal) Then ArataPaginaForexe()
+        Catch ex As Exception
+            ' UI boundary (event handler): log and swallow.
+            GlobalErrorLog.Write("SetariForexeView.NavPagini_SelectionChanged", ex)
+        End Try
+    End Sub
+
+    ' «Pagina FOREXE» is an advanced page (it used to be shown only with the advanced options switch of the application page): it shows
+    ' under the browser options only while that switch is on. Called at the click on the tab and at every activation.
+    Private Sub ArataPaginaForexe()
+        Dim k_avansat As Boolean = AppSettings.Current.AdvancedOptions
+        pnlPagina.Visible = k_avansat
+        If Not k_avansat Then Return
+        If _pagina Is Nothing Then
+            _pagina = New SetariPaginaView(_controller)
+            SetariChild.Embed(pnlPagina, _pagina,
+                              Sub(k_text) RaiseEvent StatusChanged(k_text),
+                              Sub(k_busy) RaiseEvent BusyChanged(k_busy))
+        End If
+        _pagina.Activated()
     End Sub
 
     Public ReadOnly Property ViewKey As String Implements ISetariView.ViewKey
@@ -56,11 +108,12 @@ Public Class SetariForexeView
     End Property
 
     Public Function CanClose() As Boolean Implements ISetariView.CanClose
-        Return True
+        Return _pagina Is Nothing OrElse _pagina.CanClose()
     End Function
 
     Public Sub Activated() Implements ISetariView.Activated
         Try
+            If tlyPaginaBrowser.Visible Then ArataPaginaForexe()
             ActualizeazaStarea()
             ActualizeazaCertificatulMemorat()
             _suppress = True
@@ -575,7 +628,9 @@ Public Class SetariForexeView
             If scheme Is Nothing Then Return
             Dim p As ThemePalette = scheme.Palette
             BackColor = scheme.PanelBack()
-            tlyBody.BackColor = scheme.PanelBack()
+            For Each k_panel As Control In New Control() {tlyPaginaStare, tlyPaginaBrowser, pnlPagina, tlyPaginaInternet, tlyPaginaAvansat, tlyPaginaFoldere}
+                k_panel.BackColor = scheme.PanelBack()
+            Next
             tlyStare.BackColor = scheme.PanelBack()
             tlyCertificat.BackColor = scheme.PanelBack()
             tlyBrowser.BackColor = scheme.PanelBack()

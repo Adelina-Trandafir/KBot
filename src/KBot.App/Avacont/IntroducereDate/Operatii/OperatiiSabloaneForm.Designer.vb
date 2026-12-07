@@ -167,7 +167,7 @@ Partial Class OperatiiSabloaneForm
         KBotNavItem3.Key = "salarii"
         KBotNavItem3.Text = "Salarii"
         navOperatii.Items.Add(KBotNavItem3)
-        KBotNavItem4.Image = My.Resources.Resources.credit_card
+        KBotNavItem4.Image = My.Resources.Resources.burse
         KBotNavItem4.Key = "burse"
         KBotNavItem4.Text = "Burse"
         navOperatii.Items.Add(KBotNavItem4)

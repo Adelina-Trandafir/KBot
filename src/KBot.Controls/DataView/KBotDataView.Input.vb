@@ -180,6 +180,8 @@ Partial Class KBotDataView
         If banda.Kind = KBotGroupBandKind.Data Then Return False
         ' Slice KE12-03: the tick box of a header (CheckBoxes = All) ticks the whole group instead of folding it.
         If banda.Kind = KBotGroupBandKind.GroupHeader AndAlso TryToggleGroupCheck(bi, location) Then Return True
+        ' Slice 0097-15: the button of a header cell acts (or, faded, does nothing) instead of folding the group.
+        If banda.Kind = KBotGroupBandKind.GroupHeader AndAlso TryClickGroupHeaderButton(location) Then Return True
         ' Slice KE11: a header cell with a combo opens the combo instead of folding the group.
         If banda.Kind = KBotGroupBandKind.GroupHeader AndAlso TryOpenGroupHeaderCombo(bi, location.X) Then Return True
         ' Slice 02EF-02: a header cell whose aggregate can be typed over opens the number box instead of folding the group.
@@ -519,6 +521,7 @@ Partial Class KBotDataView
         MyBase.OnMouseDown(e)
         Try
             _escArmed = False
+            _headerSortArmedKey = Nothing      ' slice DGV0-13: only a plain press on a header cell arms the sort (see below)
             ' Any press closes the cell tooltip: the operator is working now, not reading.
             CancelCellTooltip()
             If HandleRowSelectorMouseDown(e) Then Return
@@ -565,6 +568,9 @@ Partial Class KBotDataView
                 _resizeStartWidth = resizeTarget.WidthPx
                 Return
             End If
+
+            ' 1a) Slice DGV0-13: a press that got this far on a header cell is a click that sorts, once released on the same column.
+            ArmHeaderSort(e.Location)
 
             ' 1b) O bandă de grup (slice 0029) — se strânge/desface și consumă apăsarea; nu e
             ' un rând, deci nu are ce selecta sub ea.
@@ -688,8 +694,15 @@ Partial Class KBotDataView
                 CancelCellTooltip()
                 Cursor = If(BandAt(bandaGrup).Kind = KBotGroupBandKind.GroupHeader AndAlso
                             GroupBandIsCollapsible(bandaGrup), Cursors.Hand, Cursors.Default)
+                ' Slice 0097-15: the picture and the button of a header band (cursor + tooltip).
+                If BandAt(bandaGrup).Kind = KBotGroupBandKind.GroupHeader Then
+                    UpdateGroupHeaderHover(e.Location)
+                Else
+                    ClearGroupHeaderHover()
+                End If
                 Return
             End If
+            ClearGroupHeaderHover()
 
             ' Cursor de redimensionare când suntem pe o margine redimensionabilă din antet.
             Dim peMargine As Boolean = HeaderResizeTarget(e.Location) IsNot Nothing
@@ -735,8 +748,12 @@ Partial Class KBotDataView
 
             If e.Button <> MouseButtons.Left Then Return
             If _showHeader AndAlso e.Y >= 0 AndAlso e.Y < HeaderBandHeight() Then
+                ' Slice DGV0-12: a group cell is not a column; its click raises nothing (no sort).
+                If IsOnHeaderGroupCell(e.Location) Then Return
                 Dim headerColumn As KBotDataColumn = ColumnAtX(e.X)
                 If headerColumn IsNot Nothing Then RaiseEvent HeaderClick(Me, New KBotCellEventArgs(headerColumn.Key, -1))
+                ' Slice DGV0-13: the click also sorts (plain = this column; Shift = adds to the sort order).
+                FinishHeaderSort(headerColumn)
                 Return
             End If
             Dim rowIndex As Integer = RowAtPoint(e.Location)
@@ -773,6 +790,7 @@ Partial Class KBotDataView
     Private Sub EndColumnResize()
         If _resizingColumn Is Nothing Then Return
         _resizingColumn = Nothing
+        _resizePartner = Nothing
         _resizeStartPercentPx.Clear()
         LayoutChanged()
     End Sub
@@ -803,12 +821,14 @@ Partial Class KBotDataView
         ClearHeaderIconHover()
         ClearFilterIconHover()
         ClearHeaderCellHover()
+        ClearGroupHeaderHover()
         CancelCellTooltip()
     End Sub
 
     ' Coloana a cărei margine dreaptă din antet e sub punct (toleranță ~4px), dacă e
     ' redimensionabilă. Nothing în rest.
     ' Slice AV02-05: in percent mode the edge may resize the column on its RIGHT; k_direction is then -1.
+    ' Slice DGV0-10: between two columns that are not the elastic one the edge moves width from one to the other (k_direction 1).
     Private Function HeaderResizeTarget(pt As Point, Optional ByRef k_direction As Integer = 1) As KBotDataColumn
         Dim k_target As KBotDataColumn = HeaderEdgeColumn(pt)
         If k_target IsNot Nothing AndAlso UsesPercentWidths() Then k_target = PercentResizeColumn(k_target, k_direction)
@@ -821,16 +841,19 @@ Partial Class KBotDataView
         ' se poată apuca pe toată înălțimea ei, nu doar pe primii 30 de pixeli.
         If Not _showHeader OrElse pt.Y >= HeaderBandHeight() Then Return Nothing
         Dim tol As Integer = ScaleDpi(4)
+        ' Slice DGV0-12: in the upper row the edge of a grouped column is the edge of a group cell, which does not resize; a column
+        ' without a group has no upper row of its own, so its edge is grabbed on the whole height.
+        Dim k_inTier As Boolean = pt.Y < HeaderGroupTierHeight()
 
         For Each cl In _frozenLayout
             Dim edge As Integer = cl.X + cl.Column.WidthPx
-            If Math.Abs(pt.X - edge) <= tol Then Return cl.Column
+            If Math.Abs(pt.X - edge) <= tol AndAlso Not (k_inTier AndAlso IsHeaderGrouped(cl.Column)) Then Return cl.Column
         Next
 
         Dim hOffset As Integer = HScrollOffset()
         For Each cl In _scrollLayout
             Dim edge As Integer = _frozenBandWidth + cl.X + cl.Column.WidthPx - hOffset
-            If Math.Abs(pt.X - edge) <= tol Then Return cl.Column
+            If Math.Abs(pt.X - edge) <= tol AndAlso Not (k_inTier AndAlso IsHeaderGrouped(cl.Column)) Then Return cl.Column
         Next
 
         Return Nothing

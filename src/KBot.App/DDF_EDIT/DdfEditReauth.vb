@@ -32,6 +32,9 @@ Public NotInheritable Class DdfEditReauth
     ''' <summary>Slice 0081-09: the program -&gt; SS map (<c>AVACONT_COMUN.DefaProgram</c>).</summary>
     Public ReadOnly Property SurseProgram As Func(Of Func(Of Task(Of List(Of DdfSursaProgram))), Task(Of List(Of DdfSursaProgram)))
 
+    ''' <summary>Slice 0131: the types of angajament.</summary>
+    Public ReadOnly Property Tipuri As Func(Of Func(Of Task(Of List(Of TipAngajament))), Task(Of List(Of TipAngajament)))
+
     Public Sub New(salvare As Func(Of Func(Of Task(Of DdfSaveRezultat)), Task(Of DdfSaveRezultat)),
                    incarcare As Func(Of Func(Of Task(Of PutDdfFisierResponse)), Task(Of PutDdfFisierResponse)),
                    descarcare As Func(Of Func(Of Task(Of PdfDownloadResult)), Task(Of PdfDownloadResult)),
@@ -39,7 +42,8 @@ Public NotInheritable Class DdfEditReauth
                    compartimente As Func(Of Func(Of Task(Of List(Of String))), Task(Of List(Of String))),
                    parteneri As Func(Of Func(Of Task(Of List(Of DdfPartener))), Task(Of List(Of DdfPartener))),
                    clasificatii As Func(Of Func(Of Task(Of List(Of DdfClasificatie))), Task(Of List(Of DdfClasificatie))),
-                   Optional surseProgram As Func(Of Func(Of Task(Of List(Of DdfSursaProgram))), Task(Of List(Of DdfSursaProgram))) = Nothing)
+                   Optional surseProgram As Func(Of Func(Of Task(Of List(Of DdfSursaProgram))), Task(Of List(Of DdfSursaProgram))) = Nothing,
+                   Optional tipuri As Func(Of Func(Of Task(Of List(Of TipAngajament))), Task(Of List(Of TipAngajament))) = Nothing)
         ArgumentNullException.ThrowIfNull(salvare)
         ArgumentNullException.ThrowIfNull(incarcare)
         ArgumentNullException.ThrowIfNull(descarcare)
@@ -61,6 +65,11 @@ Public NotInheritable Class DdfEditReauth
             _SurseProgram = Function(op As Func(Of Task(Of List(Of DdfSursaProgram)))) op()
         Else
             _SurseProgram = surseProgram
+        End If
+        If tipuri Is Nothing Then
+            _Tipuri = Function(op As Func(Of Task(Of List(Of TipAngajament)))) op()
+        Else
+            _Tipuri = tipuri
         End If
     End Sub
 End Class

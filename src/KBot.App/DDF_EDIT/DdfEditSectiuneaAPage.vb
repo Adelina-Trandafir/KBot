@@ -78,6 +78,7 @@ Public Class DdfEditSectiuneaAPage
     Private ReadOnly _clasificatii As New List(Of DdfClasificatie)()
     ' Filling the grid raises the cell events, and those are not the operator's edits.
     Private _suspenda As Boolean
+    Private _clsfSettings As ClasificatiiComboSettings     ' slice CC00-01
     Private _sAuAdusClasificatiile As Boolean
     ''' <summary>Is the grid locked? True for a document generated from <c>FX_Rezervari</c>.
     ''' A locked grid has no empty row and no delete button.</summary>
@@ -401,29 +402,54 @@ Public Class DdfEditSectiuneaAPage
     ''' Called whenever the status line is (the list, the program or the lines in use moved).
     ''' </summary>
     Private Sub ActualizeazaListaClasificatii()
-        Dim k_items As New List(Of Object)()
+        EnsureClsfSettings()
+        Dim k_items As New List(Of ClasificatiiComboItem)()
         If Not _doarCitire AndAlso _draft IsNot Nothing Then
             Dim k_libere As List(Of DdfClasificatie) = ClasificatiileLibere(Nothing)
             Dim k_propusa As String = If(SursaPropusa, String.Empty).Trim()
             If k_propusa.Length > 0 Then
                 k_libere = k_libere.OrderBy(Function(k_x) If(DdfSectiuneaAReguli.AcelasiSs(k_x.Ss, k_propusa), 0, 1)).ToList()
             End If
+            ' Slice CC00-01: the tree of the "Clasificatii" window (one capitol per source); the ones the angajament already has are also in a group at the top.
+            ' The order the list always had (the proposed source first, the angajament's first) is kept: KeepItemOrder.
             For Each k_c As DdfClasificatie In DdfSectiuneaAReguli.InAngajamentIntai(k_libere, _draft.Manual)
-                k_items.Add(New KBotComboGroupedItem(EtichetaListei(k_c), GrupulClasificatiei(k_c), String.Empty, k_c))
+                Dim k_item As ClasificatiiComboItem = ClasificatiiComboFeed.FromDdf(k_c)
+                k_item.Preferred = DdfSectiuneaAReguli.EsteInAngajament(k_c, _draft.Manual)
+                k_items.Add(k_item)
             Next
         End If
-        grd.Column(COL_CLASIFICATIE).ComboItems = k_items
+        _clsfSettings.Items = k_items
     End Sub
+
+    ' The classification cell is edited in the tree; its value stays what it always was: a KBotComboGroupedItem (label + the DdfClasificatie in its Tag).
+    Private Sub EnsureClsfSettings()
+        ClasificatiiNamesCache.EnsureLoaded()
+        If _clsfSettings IsNot Nothing Then Return
+        _clsfSettings = New ClasificatiiComboSettings() With {
+            .DisplayMode = ClasificatiiDisplayMode.CodeAndName,
+            .KeepItemOrder = True,
+            .Names = ClasificatiiNamesCache.Names,
+            .PreferredCaption = "Din angajament",
+            .CellValue = Function(k_item) CObj(AsCellValue(k_item)),
+            .ItemOfCell = Function(k_value) OfferedByLabel(Convert.ToString(k_value, _roCulture))}
+        grd.Column(COL_CLASIFICATIE).ClasificatiiSettings = _clsfSettings
+    End Sub
+
+    Private Shared Function AsCellValue(k_item As ClasificatiiComboItem) As KBotComboGroupedItem
+        Dim k_c As DdfClasificatie = DirectCast(k_item.Tag, DdfClasificatie)
+        Return New KBotComboGroupedItem(EtichetaListei(k_c), String.Empty, String.Empty, k_c)
+    End Function
+
+    ' The offered classification whose list label is k_text (case ignored); Nothing = none.
+    Private Function OfferedByLabel(k_text As String) As ClasificatiiComboItem
+        If _clsfSettings Is Nothing OrElse _clsfSettings.Items Is Nothing OrElse String.IsNullOrWhiteSpace(k_text) Then Return Nothing
+        Return _clsfSettings.Items.FirstOrDefault(
+            Function(k_x) String.Equals(EtichetaListei(DirectCast(k_x.Tag, DdfClasificatie)), k_text.Trim(), StringComparison.OrdinalIgnoreCase))
+    End Function
 
     ''' <summary>What a classification shows in the list: the code (written as forexecab writes it), then the name.</summary>
     Private Shared Function EtichetaListei(k_c As DdfClasificatie) As String
         Return DdfSendInputs.ForexeClsf(k_c.Clsf) & " — " & k_c.Denumire
-    End Function
-
-    ''' <summary>The folding header a classification is listed under.</summary>
-    Private Function GrupulClasificatiei(k_c As DdfClasificatie) As String
-        Dim k_sursa As String = If(String.IsNullOrWhiteSpace(k_c.Ss), "fără sursă", "Sursa " & k_c.Ss.Trim())
-        Return k_sursa & If(DdfSectiuneaAReguli.EsteInAngajament(k_c, _draft.Manual), " — din angajament", " — alte clasificații")
     End Function
 
     ''' <summary>
@@ -438,14 +464,9 @@ Public Class DdfEditSectiuneaAPage
         If k_linie Is Nothing AndAlso k_text.Length = 0 Then Return
         If k_linie IsNot Nothing AndAlso String.Equals(k_text, EtichetaClasificatiei(k_linie), StringComparison.Ordinal) Then Return
 
-        Dim k_gasit As KBotComboGroupedItem = Nothing
-        Dim k_oferite As IList(Of Object) = grd.Column(COL_CLASIFICATIE).ComboItems
-        If k_oferite IsNot Nothing Then
-            k_gasit = k_oferite.OfType(Of KBotComboGroupedItem)().FirstOrDefault(
-                Function(k_x) String.Equals(k_x.Text, k_text, StringComparison.OrdinalIgnoreCase))
-        End If
+        Dim k_gasit As ClasificatiiComboItem = OfferedByLabel(k_text)
         If k_gasit IsNot Nothing Then
-            e.ProposedValue = k_gasit
+            e.ProposedValue = AsCellValue(k_gasit)
             Return
         End If
         KBotMessage.Show(Me, $"Alegeți o clasificație din listă (clasificațiile programului «{_draft?.Program}» care nu sunt deja folosite).",

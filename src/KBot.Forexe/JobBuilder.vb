@@ -155,6 +155,25 @@ Namespace KBot.Forexe
         End Function
 
         ''' <summary>
+        ''' «adlop - Sumar Angajamente.wfl» (slice 0097-14): the Excel of the active angajamente, downloaded into
+        ''' <paramref name="folder"/> as <see cref="WorkflowCatalog.SumarAngajamenteFisier"/>. Nothing comes back in the
+        ''' result; the caller reads the file.
+        ''' </summary>
+        Public Shared Function BuildSumarAngajamente(folder As String) As JobRequest
+            If String.IsNullOrWhiteSpace(folder) Then
+                Throw New ArgumentException("Folderul de descărcare este obligatoriu.", NameOf(folder))
+            End If
+
+            Dim job As New JobRequest With {
+                .WorkflowName = "SumarAngajamente",
+                .WflPath = WorkflowCatalog.ResolvePath(WorkflowCatalog.SumarAngajamenteFile)
+            }
+            job.Parameters(WorkflowCatalog.VarCaleDescarcare) = folder
+            job.Parameters(WorkflowCatalog.VarNumeFisier) = WorkflowCatalog.SumarAngajamenteFisier
+            Return job
+        End Function
+
+        ''' <summary>
         ''' «adlop - Deschide Angajament.wfl» (slice 0074): search the angajament and open it in
         ''' «Modificare», then stop. No tables come back; the run either lands on the page or
         ''' fails (an &lt;Exit&gt; when the code is not in the FOREXE list).

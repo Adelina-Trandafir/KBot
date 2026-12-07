@@ -5,7 +5,7 @@ Imports MySqlConnector
 
 ''' <summary>
 ''' Slice AV20-05, step «Burse» of the data (plan <c>PLAN_AV_BURSE.md</c> §6, §9 step 1): the Access <c>BURSE_LUNI</c>, <c>BURSE_BANCI</c>, <c>BURSE_COPII</c>,
-''' <c>BURSE_Oper</c> and <c>BURSE_Opuri</c> become <c>TZ_BurseLuni</c>, <c>TZ_BurseBanci</c>, <c>TZ_BurseCopii</c>, <c>TZ_BurseOper</c> and <c>TZ_BurseOpuri</c> of the
+''' <c>BURSE_Oper</c> and <c>BURSE_Opuri</c> become <c>Burse_Luni</c>, <c>Burse_Banci</c>, <c>Burse_Copii</c>, <c>Burse_Oper</c> and <c>Burse_Opuri</c> of the
 ''' subunit of the unit.
 ''' </summary>
 ''' <remarks>
@@ -22,7 +22,7 @@ Imports MySqlConnector
 Friend NotInheritable Class AvcBurseDateStep
     Inherits AvcStep
 
-    Private Shared ReadOnly Tables As String() = {"TZ_BurseCopii", "TZ_BurseLuni", "TZ_BurseBanci", "TZ_BurseOper", "TZ_BurseOpuri"}
+    Private Shared ReadOnly Tables As String() = {"Burse_Copii", "Burse_Luni", "Burse_Banci", "Burse_Oper", "Burse_Opuri"}
 
     Private _set As AvcBurseSet
 
@@ -144,21 +144,21 @@ Friend NotInheritable Class AvcBurseDateStep
                 k_result.Orders.TryAdd(K2(k_op.IdUnitate, k_op.IdOp), 0)
             Next
         End If
-        ReadPairs(k_cn, k_transaction, "SELECT m.`IdLuna`, m.`IdLunaAccess`, s.`IdUnitateAccess` FROM `TZ_BurseLuni` m JOIN `TZ_Subunitati` s ON s.`IdSubunitate` = m.`IdSubunitate` " &
+        ReadPairs(k_cn, k_transaction, "SELECT m.`IdLuna`, m.`IdLunaAccess`, s.`IdUnitateAccess` FROM `Burse_Luni` m JOIN `TZ_Subunitati` s ON s.`IdSubunitate` = m.`IdSubunitate` " &
                   "WHERE m.`IdLunaAccess` IS NOT NULL AND s.`IdUnitateAccess` IS NOT NULL",
                   Sub(k_r) k_result.Months(K2(k_r.GetInt32(2), k_r.GetInt32(1))) = k_r.GetInt32(0))
-        ReadPairs(k_cn, k_transaction, "SELECT b.`IdBanca`, b.`IdBancaAccess`, s.`IdUnitateAccess` FROM `TZ_BurseBanci` b JOIN `TZ_Subunitati` s ON s.`IdSubunitate` = b.`IdSubunitate` " &
+        ReadPairs(k_cn, k_transaction, "SELECT b.`IdBanca`, b.`IdBancaAccess`, s.`IdUnitateAccess` FROM `Burse_Banci` b JOIN `TZ_Subunitati` s ON s.`IdSubunitate` = b.`IdSubunitate` " &
                   "WHERE b.`IdBancaAccess` IS NOT NULL AND s.`IdUnitateAccess` IS NOT NULL",
                   Sub(k_r) k_result.Banks(K2(k_r.GetInt32(2), k_r.GetInt32(1))) = k_r.GetInt32(0))
-        ReadPairs(k_cn, k_transaction, "SELECT c.`IdBursa`, c.`IdBursaAccess`, s.`IdUnitateAccess` FROM `TZ_BurseCopii` c JOIN `TZ_BurseLuni` m ON m.`IdLuna` = c.`IdLuna` " &
+        ReadPairs(k_cn, k_transaction, "SELECT c.`IdBursa`, c.`IdBursaAccess`, s.`IdUnitateAccess` FROM `Burse_Copii` c JOIN `Burse_Luni` m ON m.`IdLuna` = c.`IdLuna` " &
                   "JOIN `TZ_Subunitati` s ON s.`IdSubunitate` = m.`IdSubunitate` WHERE c.`IdBursaAccess` IS NOT NULL AND s.`IdUnitateAccess` IS NOT NULL",
                   Sub(k_r) k_result.Children(K2(k_r.GetInt32(2), k_r.GetInt32(1))) = k_r.GetInt32(0))
-        ReadPairs(k_cn, k_transaction, "SELECT o.`IdBursaOperAccess`, s.`IdUnitateAccess` FROM `TZ_BurseOper` o JOIN `TZ_BurseCopii` c ON c.`IdBursa` = o.`IdBursa` " &
-                  "JOIN `TZ_BurseLuni` m ON m.`IdLuna` = c.`IdLuna` JOIN `TZ_Subunitati` s ON s.`IdSubunitate` = m.`IdSubunitate` " &
+        ReadPairs(k_cn, k_transaction, "SELECT o.`IdBursaOperAccess`, s.`IdUnitateAccess` FROM `Burse_Oper` o JOIN `Burse_Copii` c ON c.`IdBursa` = o.`IdBursa` " &
+                  "JOIN `Burse_Luni` m ON m.`IdLuna` = c.`IdLuna` JOIN `TZ_Subunitati` s ON s.`IdSubunitate` = m.`IdSubunitate` " &
                   "WHERE o.`IdBursaOperAccess` IS NOT NULL AND s.`IdUnitateAccess` IS NOT NULL",
                   Sub(k_r) k_result.OperLinks.Add(K2(k_r.GetInt32(1), k_r.GetInt32(0))))
-        ReadPairs(k_cn, k_transaction, "SELECT o.`IdBursaOpAccess`, s.`IdUnitateAccess` FROM `TZ_BurseOpuri` o JOIN `TZ_BurseCopii` c ON c.`IdBursa` = o.`IdBursa` " &
-                  "JOIN `TZ_BurseLuni` m ON m.`IdLuna` = c.`IdLuna` JOIN `TZ_Subunitati` s ON s.`IdSubunitate` = m.`IdSubunitate` " &
+        ReadPairs(k_cn, k_transaction, "SELECT o.`IdBursaOpAccess`, s.`IdUnitateAccess` FROM `Burse_Opuri` o JOIN `Burse_Copii` c ON c.`IdBursa` = o.`IdBursa` " &
+                  "JOIN `Burse_Luni` m ON m.`IdLuna` = c.`IdLuna` JOIN `TZ_Subunitati` s ON s.`IdSubunitate` = m.`IdSubunitate` " &
                   "WHERE o.`IdBursaOpAccess` IS NOT NULL AND s.`IdUnitateAccess` IS NOT NULL",
                   Sub(k_r) k_result.OrderLinks.Add(K2(k_r.GetInt32(1), k_r.GetInt32(0))))
         Dim k_marks As New List(Of (Unit As Integer, Mark As String))()
@@ -331,28 +331,28 @@ Friend NotInheritable Class AvcBurseDateStep
             Dim k_look = LoadLookups(k_context, k_cn, Nothing, True)
             Dim k_plan = BuildPlan(k_look, k_context)
             If k_plan.FaraSubunitate.Count > 0 Then
-                k_findings.Add(New Finding(AvcKinds.SUBUNITATE_LIPSA, FindingClass.Blocant, "TZ_BurseLuni", "IdSubunitate",
+                k_findings.Add(New Finding(AvcKinds.SUBUNITATE_LIPSA, FindingClass.Blocant, "Burse_Luni", "IdSubunitate",
                     $"Unitățile {String.Join(", ", k_plan.FaraSubunitate.Select(Function(k_uid) k_context.UnitLabel(k_uid)))} au nevoie de subunități. Bifați pasul «Subunități» în aceeași migrare sau creați-le înainte."))
             End If
-            k_plan.Refused.AddFindings(k_findings, k_context, "TZ_BurseCopii")
+            k_plan.Refused.AddFindings(k_findings, k_context, "Burse_Copii")
             If k_plan.PartnersMissing.Count > 0 Then
-                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.PARTENER_LIPSA, FindingClass.Atentie, "TZ_BurseCopii", "IdPartener",
+                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.PARTENER_LIPSA, FindingClass.Atentie, "Burse_Copii", "IdPartener",
                     $"{k_plan.PartnersMissing.Count} coduri de partener nu sunt în «Parteneri»: rândul intră fără partener (nimic nu se creează).", k_plan.PartnersMissing.Count).
-                    WithDetail(String.Join(vbLf, k_plan.PartnersMissing.Take(200))), k_plan.PartnersMissingSources))
+                    WithDetail(String.Join(vbLf, k_plan.PartnersMissing)), k_plan.PartnersMissingSources))
             End If
             If k_plan.IbanLength.Count > 0 Then
-                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.REZUMAT, FindingClass.Atentie, "TZ_BurseCopii", "ContIBAN",
+                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.REZUMAT, FindingClass.Atentie, "Burse_Copii", "ContIBAN",
                     $"{k_plan.IbanLength.Count} burse au un IBAN cu altă lungime decât 24: se aduc ca în Access (baza nu verifică IBAN-ul); de corectat din Access sau din K-BOT.", k_plan.IbanLength.Count).
-                    WithDetail(String.Join(vbLf, k_plan.IbanLength.Take(200))), k_plan.IbanLengthSources))
+                    WithDetail(String.Join(vbLf, k_plan.IbanLength)), k_plan.IbanLengthSources))
             End If
             If k_plan.CnpInvalid.Count > 0 Then
-                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.REZUMAT, FindingClass.Atentie, "TZ_BurseCopii", "CNP",
+                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.REZUMAT, FindingClass.Atentie, "Burse_Copii", "CNP",
                     $"{k_plan.CnpInvalid.Count} burse au un CNP care nu trece validarea: se aduc ca în Access.", k_plan.CnpInvalid.Count).
-                    WithDetail(String.Join(vbLf, k_plan.CnpInvalid.Take(200))), k_plan.CnpInvalidSources))
+                    WithDetail(String.Join(vbLf, k_plan.CnpInvalid)), k_plan.CnpInvalidSources))
             End If
             Dim k_newChildren As Integer = k_plan.Children.Where(Function(k_c) Not k_look.Children.ContainsKey(K2(k_c.IdUnitate, k_c.Id))).Count()
             RowsToWrite = k_newChildren
-            k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Informativ, "TZ_BurseCopii", String.Empty,
+            k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Informativ, "Burse_Copii", String.Empty,
                                        $"{k_plan.Months.Count} luni, {k_plan.Banks.Count} bănci, {k_plan.Children.Count} burse ({k_newChildren} noi), " &
                                        $"{k_plan.Opers.Count} legături de operații, {k_plan.Orders.Count} legături de ordine (din {_set.Months.Count} / {_set.Banks.Count} / " &
                                        $"{_set.Children.Count} / {_set.Opers.Count} / {_set.Orders.Count} în Access).", k_newChildren))
@@ -398,7 +398,7 @@ Friend NotInheritable Class AvcBurseDateStep
             If k_plan.Refused.Count > 0 Then
                 Throw New InvalidOperationException($"Bursele nu se pot scrie: {k_plan.Refused.FirstText()}. Verificați din nou.")
             End If
-            k_dump.WriteComment("TZ_BurseCopii", "Fostele BURSE_LUNI / BURSE_BANCI / BURSE_COPII / BURSE_Oper / BURSE_Opuri; id-urile Access în coloanele *Access (o repetare adaugă doar ce lipsește).")
+            k_dump.WriteComment("Burse_Copii", "Fostele BURSE_LUNI / BURSE_BANCI / BURSE_COPII / BURSE_Oper / BURSE_Opuri; id-urile Access în coloanele *Access (o repetare adaugă doar ce lipsește).")
             Dim k_count As New Dictionary(Of String, Integer)(StringComparer.Ordinal)
             For Each k_table In Tables
                 k_count(k_table) = 0
@@ -413,9 +413,9 @@ Friend NotInheritable Class AvcBurseDateStep
                 k_cancel.ThrowIfCancellationRequested()
                 Dim k_key As String = K2(k_row.IdUnitate, k_row.Id)
                 If k_monthRef.ContainsKey(k_key) Then Continue For
-                k_monthRef(k_key) = k_batch.Insert("TZ_BurseLuni", $"luna Access {k_row.Id}", New Dictionary(Of String, Object)(StringComparer.Ordinal) From {
+                k_monthRef(k_key) = k_batch.Insert("Burse_Luni", $"luna Access {k_row.Id}", New Dictionary(Of String, Object)(StringComparer.Ordinal) From {
                     {"IdSubunitate", k_look.Subunits(k_row.IdUnitate)}, {"An", k_row.YearNumber}, {"Luna", k_row.MonthNumber}, {"Total", OptM(k_row.Total)}, {"IdLunaAccess", k_row.Id}}, True)
-                k_count("TZ_BurseLuni") += 1
+                k_count("Burse_Luni") += 1
             Next
             Dim k_bankRef As New Dictionary(Of String, AvcRef)(StringComparer.Ordinal)
             For Each k_pair In k_look.Banks
@@ -425,11 +425,11 @@ Friend NotInheritable Class AvcBurseDateStep
                 k_cancel.ThrowIfCancellationRequested()
                 Dim k_key As String = K2(k_row.IdUnitate, k_row.Id)
                 If k_bankRef.ContainsKey(k_key) Then Continue For
-                k_bankRef(k_key) = k_batch.Insert("TZ_BurseBanci", $"banca Access {k_row.Id}", New Dictionary(Of String, Object)(StringComparer.Ordinal) From {
+                k_bankRef(k_key) = k_batch.Insert("Burse_Banci", $"banca Access {k_row.Id}", New Dictionary(Of String, Object)(StringComparer.Ordinal) From {
                     {"IdSubunitate", k_look.Subunits(k_row.IdUnitate)}, {"Banca", k_row.Name}, {"BIC", OptS(k_row.Bic)}, {"IdPartener", PartnerValue(k_look, k_row.IdUnitate, k_row.PartnerCode)},
                     {"Conventie", If(k_row.Convention, 1, 0)}, {"NrOPME", OptS(k_row.OpmeNumber)}, {"DataDoc", OptD(k_row.DocDate)}, {"Total", OptM(k_row.Total)},
                     {"IdBancaAccess", k_row.Id}}, True)
-                k_count("TZ_BurseBanci") += 1
+                k_count("Burse_Banci") += 1
             Next
             Dim k_childRef As New Dictionary(Of String, AvcRef)(StringComparer.Ordinal)
             For Each k_pair In k_look.Children
@@ -439,36 +439,36 @@ Friend NotInheritable Class AvcBurseDateStep
             For Each k_row In k_plan.Children
                 k_cancel.ThrowIfCancellationRequested()
                 k_done += 1
-                k_context.Tick(k_done, k_plan.Children.Count, "«TZ_BurseCopii»")
+                k_context.Tick(k_done, k_plan.Children.Count, "«Burse_Copii»")
                 Dim k_key As String = K2(k_row.IdUnitate, k_row.Id)
                 If k_childRef.ContainsKey(k_key) Then Continue For
-                k_childRef(k_key) = k_batch.Insert("TZ_BurseCopii", $"bursa Access {k_row.Id}", New Dictionary(Of String, Object)(StringComparer.Ordinal) From {
+                k_childRef(k_key) = k_batch.Insert("Burse_Copii", $"bursa Access {k_row.Id}", New Dictionary(Of String, Object)(StringComparer.Ordinal) From {
                     {"IdLuna", k_monthRef(K2(k_row.IdUnitate, k_row.IdMonth.Value))}, {"IdBanca", k_bankRef(K2(k_row.IdUnitate, k_row.IdBank.Value))},
                     {"IdPartener", PartnerValue(k_look, k_row.IdUnitate, k_row.PartnerCode)}, {"NrCrt", OptI(k_row.SeqNo)}, {"NumeCopil", k_row.ChildName},
                     {"NumeTitular", k_row.HolderName}, {"ContIBAN", k_row.Iban}, {"CNP", k_row.Cnp}, {"Suma", k_row.Amount}, {"Explicatie", k_row.Explanation},
                     {"AmprentaRand", k_row.Fingerprint}, {"IdBursaAccess", k_row.Id}}, True)
-                k_count("TZ_BurseCopii") += 1
+                k_count("Burse_Copii") += 1
             Next
             For Each k_link In k_plan.Opers
                 k_cancel.ThrowIfCancellationRequested()
                 Dim k_row = k_link.Row
                 If k_look.OperLinks.Contains(K2(k_row.IdUnitate, k_row.Id)) Then Continue For
-                k_batch.Insert("TZ_BurseOper", $"legătura BURSE_Oper {k_row.Id}", New Dictionary(Of String, Object)(StringComparer.Ordinal) From {
+                k_batch.Insert("Burse_Oper", $"legătura BURSE_Oper {k_row.Id}", New Dictionary(Of String, Object)(StringComparer.Ordinal) From {
                     {"IdBursa", k_childRef(K2(k_row.IdUnitate, k_row.IdChild.Value))}, {"IdOper", k_link.IdOper}, {"Tip", k_row.Kind}, {"IdBursaOperAccess", k_row.Id}})
-                k_count("TZ_BurseOper") += 1
+                k_count("Burse_Oper") += 1
             Next
             For Each k_link In k_plan.Orders
                 k_cancel.ThrowIfCancellationRequested()
                 Dim k_row = k_link.Row
                 If k_look.OrderLinks.Contains(K2(k_row.IdUnitate, k_row.Id)) Then Continue For
-                k_batch.Insert("TZ_BurseOpuri", $"legătura BURSE_Opuri {k_row.Id}", New Dictionary(Of String, Object)(StringComparer.Ordinal) From {
+                k_batch.Insert("Burse_Opuri", $"legătura BURSE_Opuri {k_row.Id}", New Dictionary(Of String, Object)(StringComparer.Ordinal) From {
                     {"IdBursa", k_childRef(K2(k_row.IdUnitate, k_row.IdChild.Value))}, {"IdOP", k_link.IdOp}, {"IdBursaOpAccess", k_row.Id}})
-                k_count("TZ_BurseOpuri") += 1
+                k_count("Burse_Opuri") += 1
             Next
             k_batch.Flush()
             k_dump.FlushAll()
-            k_progress.Report($"«TZ_BurseCopii»: {k_count("TZ_BurseLuni")} luni, {k_count("TZ_BurseBanci")} bănci, {k_count("TZ_BurseCopii")} burse, " &
-                              $"{k_count("TZ_BurseOper")} legături de operații, {k_count("TZ_BurseOpuri")} legături de ordine (confirmate la COMMIT).")
+            k_progress.Report($"«Burse_Copii»: {k_count("Burse_Luni")} luni, {k_count("Burse_Banci")} bănci, {k_count("Burse_Copii")} burse, " &
+                              $"{k_count("Burse_Oper")} legături de operații, {k_count("Burse_Opuri")} legături de ordine (confirmate la COMMIT).")
             Return Tables.Select(Function(k_t) New AvcWritten(k_t, k_count(k_t))).ToList()
         Catch ex As OperationCanceledException
             Throw

@@ -71,6 +71,12 @@ forexe_bp = Blueprint("forexe", __name__)
 from . import angajamente  # noqa: E402,F401
 from . import tree  # noqa: E402,F401
 from . import sumar  # noqa: E402,F401
+# sumar_angajamente.py -> POST /api/forexe/sumar-angajamente: K-BOT's budget + totals for a list of angajamente,
+# next to what FOREXE's «Informatii complete angajamente active» export says (slice 0097-14).
+from . import sumar_angajamente  # noqa: E402,F401
+# sumar_angajamente_versiuni.py -> POST/GET /api/forexe/sumar-angajamente/versiuni[/<id>]: the HISTORY of that list,
+# a new version only when something changed (slice 0097-14, sql/0097_14_sumar_angajamente_versiuni.sql).
+from . import sumar_angajamente_versiuni  # noqa: E402,F401
 from . import rezervari  # noqa: E402,F401
 from . import rezervari_reanaliza  # noqa: E402,F401
 # rezervari_legaturi.py -> POST /api/forexe/rezervari/repara-legaturi + the finder the tree route
@@ -155,8 +161,19 @@ from . import print_count  # noqa: E402,F401
 # grupe.py = GET/POST /api/forexe/grupe..., POST .../grupe/alias: the groups of angajamente and
 # the alias of an angajament (slice 0008-02, sql/0008_02_alias_grupe.sql).
 from . import grupe  # noqa: E402,F401
+
+# tipuri_angajament.py = GET /api/forexe/ddf/tipuri-angajament + the read / write of FX_Angajamente.IdTip,
+# used by ddf_edit.py (slice 0131, sql/0131_01_*.sql).
+from . import tipuri_angajament  # noqa: E402,F401
 # receptii_observate.py = POST /api/forexe/receptii/data-schimbata: a reception whose date the
 # operator changed in the FOREXE page of K-BOT is moved to the new date BEFORE the download, so
 # step 4b does not create a second reception (slice 0076-01). After prelucrare_pasi (it reuses
 # its candidate SQL).
 from . import receptii_observate  # noqa: E402,F401
+# finantare_cont.py = GET/PUT /api/forexe/finantare/cont, POST /api/forexe/finantare/cont/acces: the
+# Finantare.Org account of a unit (e-mail + password encrypted with Fernet), slice ORG0-01.
+from . import finantare_cont  # noqa: E402,F401
+# finantare_buget.py = GET/POST /api/forexe/finantare/bugete: the history of the budget versions of
+# finantare.org, each line linked to the nomenclator only by key, slice ORG0-02. After finantare_cont
+# (it reuses its role check).
+from . import finantare_buget  # noqa: E402,F401

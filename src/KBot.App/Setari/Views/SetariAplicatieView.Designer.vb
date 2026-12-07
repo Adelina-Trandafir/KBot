@@ -22,7 +22,9 @@ Partial Class SetariAplicatieView
         Dim KBotNavItem2 As KBotNavItem = New KBotNavItem()
         Dim KBotNavItem3 As KBotNavItem = New KBotNavItem()
         Dim KBotNavItem4 As KBotNavItem = New KBotNavItem()
+        Dim KBotNavItem5 As KBotNavItem = New KBotNavItem()
         tips = New KBotToolTip(components)
+        pnlFinantare = New Panel()
         cboVerbose = New KBotComboBox()
         chkLogViewer = New CheckBox()
         chkRibbonCompact = New CheckBox()
@@ -35,7 +37,6 @@ Partial Class SetariAplicatieView
         chkTutorialInitial = New CheckBox()
         chkAvertismentAdobe = New CheckBox()
         chkAvansate = New CheckBox()
-        chkCapturi = New CheckBox()
         chkKeZi = New CheckBox()
         chkProtectiePlati = New CheckBox()
         cboAdobeMotor = New KBotComboBox()
@@ -277,20 +278,6 @@ Partial Class SetariAplicatieView
         tips.SetToolTipHeader(chkAvansate, "Opțiuni avansate")
         tips.SetToolTipText(chkAvansate, "Bifat: apar paginile «Documente» (aici), «Pagina FOREXE», «Temă» și «Căi fișiere»." & vbLf & "Bifarea cere parola; debifarea nu.")
         chkAvansate.UseVisualStyleBackColor = True
-        '
-        ' chkCapturi
-        '
-        chkCapturi.AutoSize = True
-        tlyComutatoare.SetColumnSpan(chkCapturi, 2)
-        chkCapturi.Location = New Point(4, 263)
-        chkCapturi.Margin = New Padding(28, 0, 4, 10)
-        chkCapturi.Name = "chkCapturi"
-        chkCapturi.Size = New Size(300, 26)
-        chkCapturi.TabIndex = 12
-        chkCapturi.Text = "Mod capturi pentru ajutor"
-        tips.SetToolTipHeader(chkCapturi, "Capturi pentru ajutor")
-        tips.SetToolTipText(chkCapturi, "Bifat: în «Meniu» și în fereastra de ajutor apare «Capturi pentru ajutor»," & vbLf & "lista imaginilor cerute de paginile de ajutor, fiecare cu butonul «Fă poza».")
-        chkCapturi.UseVisualStyleBackColor = True
         '
         ' lblGrupFereastra
         '
@@ -582,6 +569,10 @@ Partial Class SetariAplicatieView
         KBotNavItem4.Text = "AVACONT"
         navPagini.Items.Add(KBotNavItem3)
         navPagini.Items.Add(KBotNavItem4)
+        KBotNavItem5.Image = My.Resources.Resources.Sekkyumu_Developpers_Web_Browser_32
+        KBotNavItem5.Key = "finantare"
+        KBotNavItem5.Text = "Finantare.Org"
+        navPagini.Items.Add(KBotNavItem5)
         navPagini.Location = New Point(0, 0)
         navPagini.Margin = New Padding(0)
         navPagini.Name = "navPagini"
@@ -645,13 +636,11 @@ Partial Class SetariAplicatieView
         tlyComutatoare.Controls.Add(chkProtectiePlati, 0, 14)
         tlyComutatoare.Controls.Add(lblGrupAvansat, 0, 15)
         tlyComutatoare.Controls.Add(chkAvansate, 0, 16)
-        tlyComutatoare.Controls.Add(chkCapturi, 0, 17)
         tlyComutatoare.Dock = DockStyle.Top
         tlyComutatoare.Location = New Point(28, 58)
         tlyComutatoare.Margin = New Padding(4, 0, 4, 24)
         tlyComutatoare.Name = "tlyComutatoare"
-        tlyComutatoare.RowCount = 19
-        tlyComutatoare.RowStyles.Add(New RowStyle())
+        tlyComutatoare.RowCount = 18
         tlyComutatoare.RowStyles.Add(New RowStyle())
         tlyComutatoare.RowStyles.Add(New RowStyle())
         tlyComutatoare.RowStyles.Add(New RowStyle())
@@ -982,6 +971,16 @@ Partial Class SetariAplicatieView
         tips.SetToolTipText(chkProtectieOperatii, "Bifat: în nota manuală și la modificarea unei operații, lista de conturi arată doar conturile potrivite clasificației alese, iar salvarea refuză un cont nepotrivit." & vbLf & "Debifat: se pot alege toate conturile subunității." & vbLf & "Nu se aplică operațiilor de închidere.")
         chkProtectieOperatii.UseVisualStyleBackColor = True
         '
+        ' pnlFinantare (slice 0114-32: the page «Finantare.Org», built at its first tab click)
+        '
+        pnlFinantare.Dock = DockStyle.Fill
+        pnlFinantare.Location = New Point(0, 60)
+        pnlFinantare.Margin = New Padding(0)
+        pnlFinantare.Name = "pnlFinantare"
+        pnlFinantare.Size = New Size(960, 397)
+        pnlFinantare.TabIndex = 5
+        pnlFinantare.Visible = False
+        '
         ' SetariAplicatieView
         '
         AutoScaleDimensions = New SizeF(144F, 144F)
@@ -990,6 +989,7 @@ Partial Class SetariAplicatieView
         Controls.Add(tlyPaginaDocumente)
         Controls.Add(tlyPaginaKbot)
         Controls.Add(tlyPaginaAvacont)
+        Controls.Add(pnlFinantare)
         Controls.Add(navPagini)
         Name = "SetariAplicatieView"
         Size = New Size(960, 457)
@@ -1012,6 +1012,7 @@ Partial Class SetariAplicatieView
     End Sub
 
     Friend WithEvents tips As KBotToolTip
+    Friend WithEvents pnlFinantare As Panel
     Friend WithEvents navPagini As KBotNavList
     Friend WithEvents tlyGenerale As KBotTableLayoutPanel
     Friend WithEvents lblTitluComutatoare As Label
@@ -1029,7 +1030,6 @@ Partial Class SetariAplicatieView
     Friend WithEvents chkTutorialInitial As CheckBox
     Friend WithEvents chkAvertismentAdobe As CheckBox
     Friend WithEvents chkAvansate As CheckBox
-    Friend WithEvents chkCapturi As CheckBox
     Friend WithEvents chkKeZi As CheckBox
     Friend WithEvents chkProtectiePlati As CheckBox
     Friend WithEvents lblGrupFereastra As Label

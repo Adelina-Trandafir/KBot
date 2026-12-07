@@ -32,6 +32,7 @@ Partial Class AvacontMain
         Dim historyButton As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim btnPopupRestore As New Controls.KBotRibbonButton()
         Dim KBotRibbonButton7 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
+        Dim btnSumarDescarca As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButton8 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButton9 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButton10 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
@@ -45,9 +46,6 @@ Partial Class AvacontMain
         Dim KBotRibbonButton15 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButton16 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButton17 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
-        Dim KBotRibbonGroup3 As KBot.Controls.KBotRibbonGroup = New Controls.KBotRibbonGroup()
-        Dim KBotRibbonButton18 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
-        Dim KBotRibbonButton19 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonGroup4 As KBot.Controls.KBotRibbonGroup = New Controls.KBotRibbonGroup()
         Dim KBotRibbonButton20 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButton21 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
@@ -55,9 +53,10 @@ Partial Class AvacontMain
         Dim KBotRibbonTab2 As KBot.Controls.KBotRibbonTab = New Controls.KBotRibbonTab()
         Dim KBotRibbonGroup5 As KBot.Controls.KBotRibbonGroup = New Controls.KBotRibbonGroup()
         Dim KBotRibbonButton23 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
+        Dim KBotRibbonButtonSumarAng As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonGroup6 As KBot.Controls.KBotRibbonGroup = New Controls.KBotRibbonGroup()
-        Dim KBotRibbonButton24 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
-        Dim KBotRibbonButton25 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
+        Dim btnAngajamentAdauga As New Controls.KBotRibbonButton()
+        Dim KBotRibbonGroup15 As KBot.Controls.KBotRibbonGroup = New Controls.KBotRibbonGroup()
         Dim KBotRibbonGroup7 As KBot.Controls.KBotRibbonGroup = New Controls.KBotRibbonGroup()
         Dim KBotRibbonButton26 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButtonOmise As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
@@ -67,7 +66,6 @@ Partial Class AvacontMain
         Dim KBotRibbonButton29 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonGroup9 As KBot.Controls.KBotRibbonGroup = New Controls.KBotRibbonGroup()
         Dim KBotRibbonButton30 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
-        Dim KBotRibbonTab4 As KBot.Controls.KBotRibbonTab = New Controls.KBotRibbonTab()
         Dim KBotRibbonGroup10 As KBot.Controls.KBotRibbonGroup = New Controls.KBotRibbonGroup()
         Dim KBotRibbonButton31 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButton32 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
@@ -96,6 +94,7 @@ Partial Class AvacontMain
         Dim KBotRibbonButton52 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButton53 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButton54 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
+        Dim btnTransportCadre As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim btnNotaManuala As New Controls.KBotRibbonButton()
         Dim btnSabloaneAdauga As New Controls.KBotRibbonButton()
         Dim btnSabloaneModifica As New Controls.KBotRibbonButton()
@@ -108,6 +107,9 @@ Partial Class AvacontMain
         Dim btnOperatiiStatSterge As New Controls.KBotRibbonButton()
         Dim btnOperatiiDocAdauga As New Controls.KBotRibbonButton()
         Dim btnOperatiiBurseImporta As New Controls.KBotRibbonButton()
+        Dim btnOperatiiBurseElimina As New Controls.KBotRibbonButton()
+        Dim btnSetariUnitateAnaf As New Controls.KBotRibbonButton()
+        Dim btnSetariUnitateSalveaza As New Controls.KBotRibbonButton()
         Dim btnOperatiiOpModifica As New Controls.KBotRibbonButton()
         Dim btnOperatiiOpSterge As New Controls.KBotRibbonButton()
         Dim btnOperatiiDocSterge As New Controls.KBotRibbonButton()
@@ -233,6 +235,12 @@ Partial Class AvacontMain
         KBotRibbonButton7.ToolTipHeader = "Asociază parteneri"
         KBotRibbonButton7.ToolTipText = "Asociază angajamentul cu unul sau mai mulți parteneri." & vbLf & "Asocierea se scrie pe documentul de fundamentare; un partener deja asociat nu se adaugă a doua oară."
         KBotRibbonButton7.Visible = False
+        btnSumarDescarca.Image = My.Resources.Resources.Jonas_Rask_Danish_Royalty_Free_Refresh_32
+        btnSumarDescarca.Key = "sumar_descarca_lista"
+        btnSumarDescarca.Text = "Descarcă lista"
+        btnSumarDescarca.ToolTipHeader = "Descarcă lista angajamentelor active"
+        btnSumarDescarca.ToolTipText = "Descarcă din nou din FOREXE lista angajamentelor active și o compară cu ce are K-BOT." & vbLf & "Se face și singură, o dată pe zi, la conectare."
+        btnSumarDescarca.Visible = False
         KBotRibbonButton8.Image = My.Resources.Resources.Icojam_Blue_Bits_Pinion_settings_24
         KBotRibbonButton8.Key = "rezervari_repara"
         KBotRibbonButton8.Text = "Repară..."
@@ -342,6 +350,7 @@ Partial Class AvacontMain
         btnClasificatiiAdauga.ToolTipText = "Deschide fereastra de adăugare pentru pagina activă din Clasificații."
         btnClasificatiiAdauga.Visible = False
         ribbon.RightGroup.Buttons.Add(KBotRibbonButton7)
+        ribbon.RightGroup.Buttons.Add(btnSumarDescarca)
         ribbon.RightGroup.Buttons.Add(KBotRibbonButton8)
         ribbon.RightGroup.Buttons.Add(KBotRibbonButton9)
         ribbon.RightGroup.Buttons.Add(KBotRibbonButton10)
@@ -575,13 +584,34 @@ Partial Class AvacontMain
         btnOperatiiDocSterge.ToolTipText = "Șterge documentul de pe ecran, cu operațiile lui."
         btnOperatiiDocSterge.Visible = False
         ribbon.RightGroup.Buttons.Add(btnOperatiiDocSterge)
-        btnOperatiiBurseImporta.Image = My.Resources.Resources.folder_open
+        btnOperatiiBurseImporta.Image = My.Resources.Resources.plus_green
         btnOperatiiBurseImporta.Key = "operatii_burse_importa"
-        btnOperatiiBurseImporta.Text = "Importă Excel"
-        btnOperatiiBurseImporta.ToolTipHeader = "Importă burse din Excel"
-        btnOperatiiBurseImporta.ToolTipText = "Alegeți un fișier Excel cu burse, câte o foaie pe bancă. Dacă un singur rând are CNP, IBAN sau sumă greșită, nu se importă nimic."
+        btnOperatiiBurseImporta.Text = "Importă Stat"
+        btnOperatiiBurseImporta.ToolTipHeader = "Importă Stat"
+        btnOperatiiBurseImporta.ToolTipText = "Alegeți cum se importă statul de burse: din Excel (câte o foaie pe bancă; dacă un singur rând are CNP, IBAN sau sumă greșită, nu se importă nimic) sau din OPME."
         btnOperatiiBurseImporta.Visible = False
         ribbon.RightGroup.Buttons.Add(btnOperatiiBurseImporta)
+        btnOperatiiBurseElimina.Image = My.Resources.Resources.minus_red
+        btnOperatiiBurseElimina.Key = "operatii_burse_elimina"
+        btnOperatiiBurseElimina.Text = "Elimină debifații"
+        btnOperatiiBurseElimina.ToolTipHeader = "Elimină debifații"
+        btnOperatiiBurseElimina.ToolTipText = "Scoate din operațiile contabile bursele deja operate ale căror bife sunt șterse. Rămân în lună, neoperate."
+        btnOperatiiBurseElimina.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnOperatiiBurseElimina)
+        btnSetariUnitateAnaf.Image = My.Resources.Resources.anaf
+        btnSetariUnitateAnaf.Key = "setari_unitate_anaf"
+        btnSetariUnitateAnaf.Text = "Preia de la ANAF"
+        btnSetariUnitateAnaf.ToolTipHeader = "Preia de la ANAF"
+        btnSetariUnitateAnaf.ToolTipText = "Completează denumirea, județul, orașul și adresa unității după codul ei fiscal, de la ANAF. Ce ați scris în aceste câmpuri se înlocuiește."
+        btnSetariUnitateAnaf.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnSetariUnitateAnaf)
+        btnSetariUnitateSalveaza.Image = My.Resources.Resources.save_32
+        btnSetariUnitateSalveaza.Key = "setari_unitate_salveaza"
+        btnSetariUnitateSalveaza.Text = "Salvează"
+        btnSetariUnitateSalveaza.ToolTipHeader = "Salvează"
+        btnSetariUnitateSalveaza.ToolTipText = "Scrie pe server datele unității și conturile ei, cele care au fost schimbate."
+        btnSetariUnitateSalveaza.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnSetariUnitateSalveaza)
         ribbon.SelectedTabIndex = 2
         ribbon.Size = New Size(1920, 184)
         ribbon.TabIndex = 1
@@ -599,10 +629,10 @@ Partial Class AvacontMain
         KBotRibbonButton36.Key = "plan_cont"
         KBotRibbonButton36.Text = "Plan de conturi"
         KBotRibbonButton36.ToolTipHeader = "Plan de conturi"
-        KBotRibbonButton39.Image = My.Resources.Resources.folder_open
+        KBotRibbonButton39.Image = My.Resources.Resources.Jurnale_Conta
         KBotRibbonButton39.Key = "jurnale"
-        KBotRibbonButton39.Text = "Jurnale"
-        KBotRibbonButton39.ToolTipHeader = "Jurnale"
+        KBotRibbonButton39.Text = "Jurnale Conturi"
+        KBotRibbonButton39.ToolTipHeader = "Jurnale Conturi"
         KBotRibbonButton39.ToolTipText = "Jurnalele contabile ale unității: cod și denumire."
         KBotRibbonButton36.ToolTipText = "Conturile fiecărei subunități a unității și subunitățile însele."
         KBotRibbonGroup1.Buttons.Add(KBotRibbonButton13)
@@ -640,19 +670,6 @@ Partial Class AvacontMain
         KBotRibbonGroup2.Buttons.Add(KBotRibbonButton16)
         KBotRibbonGroup2.Buttons.Add(KBotRibbonButton17)
         KBotRibbonGroup2.Text = "Configurare"
-        KBotRibbonButton18.Image = My.Resources.Resources.credit_card
-        KBotRibbonButton18.Key = "unitate_conturi"
-        KBotRibbonButton18.Text = "Conturi Unitate"
-        KBotRibbonButton18.ToolTipHeader = "Conturi Unitate"
-        KBotRibbonButton18.ToolTipText = "Conturile (IBAN) ale unității, propuse pe facturile emise."
-        KBotRibbonButton19.Image = My.Resources.Resources.kbot_64
-        KBotRibbonButton19.Key = "unitate_date"
-        KBotRibbonButton19.Text = "Date Unitate"
-        KBotRibbonButton19.ToolTipHeader = "Date Unitate"
-        KBotRibbonButton19.ToolTipText = "Datele unității ca emitent: denumire, cod fiscal, adresă, serie."
-        KBotRibbonGroup3.Buttons.Add(KBotRibbonButton18)
-        KBotRibbonGroup3.Buttons.Add(KBotRibbonButton19)
-        KBotRibbonGroup3.Text = "Unitate"
         KBotRibbonButton20.Image = My.Resources.Resources.Folder_blue_24
         KBotRibbonButton20.Key = "admin_mesaje"
         KBotRibbonButton20.Large = False
@@ -674,7 +691,6 @@ Partial Class AvacontMain
         KBotRibbonGroup4.Text = "Administrare"
         KBotRibbonTab1.Groups.Add(KBotRibbonGroup1)
         KBotRibbonTab1.Groups.Add(KBotRibbonGroup2)
-        KBotRibbonTab1.Groups.Add(KBotRibbonGroup3)
         KBotRibbonTab1.Groups.Add(KBotRibbonGroup4)
         KBotRibbonTab1.Text = "Configurări"
         KBotRibbonGroup13.Buttons.Add(KBotRibbonButton54)
@@ -683,6 +699,11 @@ Partial Class AvacontMain
         btnNotaManuala.Text = "Notă manuală"
         btnNotaManuala.ToolTipText = "Adaugă manual o operație contabilă în unitatea și anul de lucru."
         KBotRibbonGroup13.Buttons.Add(btnNotaManuala)
+        btnTransportCadre.Image = My.Resources.Resources.cells
+        btnTransportCadre.Key = "transport_cadre"
+        btnTransportCadre.Text = "Transport cadre"
+        btnTransportCadre.ToolTipText = "Pontaj și deconturi lunare pentru naveta cadrelor didactice."
+        KBotRibbonGroup13.Buttons.Add(btnTransportCadre)
         KBotRibbonGroup13.Text = "Introducere Date"
         KBotRibbonButton55.Image = My.Resources.Resources.cells
         KBotRibbonButton55.Key = "modificare_operatii"
@@ -699,28 +720,27 @@ Partial Class AvacontMain
         KBotRibbonButton23.Text = "Lista angajamentelor"
         KBotRibbonButton23.ToolTipHeader = "Angajamentele"
         KBotRibbonButton23.ToolTipText = "Arborele de angajamente și paginile lor: Sumar, Istoric, Rezervări, Recepții, Plăți, Extrase."
-        KBotRibbonButton23.SeparatorAfter = True
-        KBotRibbonButton42.Image = My.Resources.Resources.Umut_Pulat_Tulliana_2_File_locked_32
+        KBotRibbonButtonSumarAng.Image = My.Resources.Resources.Wefunction_Woofunction_Window_app_list_info_32
+        KBotRibbonButtonSumarAng.Key = "sumar_angajamente"
+        KBotRibbonButtonSumarAng.Text = "Sumar Angajamente"
+        KBotRibbonButtonSumarAng.ToolTipHeader = "Sumar Angajamente"
+        KBotRibbonButtonSumarAng.ToolTipText = "Lista angajamentelor active din FOREXE, comparată cu K-BOT: semne de exclamare la diferențe de buget, rezervări, recepții sau plăți și sincronizarea angajamentului dintr-un clic."
+        KBotRibbonButtonSumarAng.SeparatorAfter = True
+        KBotRibbonButton42.Image = My.Resources.Resources.doc_semnat
         KBotRibbonButton42.Key = "director_de_semnat"
         KBotRibbonButton42.Text = "Documente de semnat"
         KBotRibbonButton42.ToolTipHeader = "Documente de semnat"
         KBotRibbonButton42.ToolTipText = "Documentele de fundamentare care așteaptă semnătura ta (după rol), din toate unitățile tale."
         KBotRibbonButton42.Visible = False
         KBotRibbonGroup5.Buttons.Add(KBotRibbonButton23)
-        KBotRibbonGroup5.Buttons.Add(KBotRibbonButton42)
+        KBotRibbonGroup5.Buttons.Add(KBotRibbonButtonSumarAng)
         KBotRibbonGroup5.Text = "Navigare"
-        KBotRibbonButton24.Image = My.Resources.Resources.plus_green
-        KBotRibbonButton24.Key = "angajament_nou"
-        KBotRibbonButton24.Text = "Angajament nou"
-        KBotRibbonButton24.ToolTipHeader = "Angajament nou"
-        KBotRibbonButton24.ToolTipText = "Deschide formularul unui angajament nou."
-        KBotRibbonButton25.Image = My.Resources.Resources.Sekkyumu_Developpers_Web_Browser_32
-        KBotRibbonButton25.Key = "angajament_forexe"
-        KBotRibbonButton25.Text = "Creează în FOREXE"
-        KBotRibbonButton25.ToolTipHeader = "Creează angajament în FOREXE"
-        KBotRibbonButton25.ToolTipText = "Deschide formularul gol «Angajament nou» din FOREXE, în pagina «Browser FOREXE»."
-        KBotRibbonGroup6.Buttons.Add(KBotRibbonButton24)
-        KBotRibbonGroup6.Buttons.Add(KBotRibbonButton25)
+        btnAngajamentAdauga.Image = My.Resources.Resources.plus_green
+        btnAngajamentAdauga.Key = "angajament_adauga"
+        btnAngajamentAdauga.Text = "Adăugare Angajament"
+        btnAngajamentAdauga.ToolTipHeader = "Adăugare Angajament"
+        btnAngajamentAdauga.ToolTipText = "Alege unde se creează angajamentul nou: în FOREXE sau în K-BOT."
+        KBotRibbonGroup6.Buttons.Add(btnAngajamentAdauga)
         KBotRibbonGroup6.Text = "Adăugare"
         KBotRibbonButton26.Image = My.Resources.Resources.FX_RED_16
         KBotRibbonButton26.Key = "operatiuni_necorelate"
@@ -739,8 +759,12 @@ Partial Class AvacontMain
         KBotRibbonGroup7.Text = "Verificări"
         KBotRibbonTab2.Groups.Add(KBotRibbonGroup5)
         KBotRibbonTab2.Groups.Add(KBotRibbonGroup6)
+        KBotRibbonGroup15.Buttons.Add(KBotRibbonButton42)
+        KBotRibbonGroup15.Text = "Semnare"
         KBotRibbonTab2.Groups.Add(KBotRibbonGroup7)
-        KBotRibbonTab2.Text = "Angajamente"
+        KBotRibbonTab2.Groups.Add(KBotRibbonGroup10)
+        KBotRibbonTab2.Groups.Add(KBotRibbonGroup15)
+        KBotRibbonTab2.Text = "Aplicație CAB"
         KBotRibbonButton27.Image = My.Resources.Resources.ef_intrari
         KBotRibbonButton27.Key = "efactura_cumparare"
         KBotRibbonButton27.Text = "Cumpărare"
@@ -775,9 +799,7 @@ Partial Class AvacontMain
         KBotRibbonButton31.ToolTipHeader = "Extrase de cont"
         KBotRibbonButton31.ToolTipText = "Toate extrasele de cont ale bazei. Cele noi se descarcă din FOREXE cu «Descarcă extrase»."
         KBotRibbonGroup10.Buttons.Add(KBotRibbonButton31)
-        KBotRibbonGroup10.Text = "Documente"
-        KBotRibbonTab4.Groups.Add(KBotRibbonGroup10)
-        KBotRibbonTab4.Text = "Extrase"
+        KBotRibbonGroup10.Text = "Extrase"
         KBotRibbonButton34.Image = My.Resources.Resources.print
         KBotRibbonButton34.Key = "vercon_rapoarte"
         KBotRibbonButton34.Text = "Rapoarte"
@@ -803,7 +825,6 @@ Partial Class AvacontMain
         ribbon.Tabs.Add(KBotRibbonTab7)
         ribbon.Tabs.Add(KBotRibbonTab2)
         ribbon.Tabs.Add(KBotRibbonTab3)
-        ribbon.Tabs.Add(KBotRibbonTab4)
         ribbon.Tabs.Add(KBotRibbonTab5)
         ribbon.Tabs.Add(KBotRibbonTab6)
         ribbon.Tooltip = tips

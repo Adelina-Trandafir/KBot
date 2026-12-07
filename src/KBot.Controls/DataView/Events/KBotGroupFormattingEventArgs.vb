@@ -84,6 +84,72 @@ Public NotInheritable Class KBotGroupFormattingEventArgs
     ''' <summary>Fontul benzii.</summary>
     Public Property Font As Font
 
+    ''' <summary>
+    ''' Slice 0097-15. A picture drawn on a HEADER band, between the folding triangle and the title (a status mark). Nothing = none.
+    ''' The picture stays the host's: the grid draws it and never disposes it. Shrunk (proportions kept) to fit the band.
+    ''' </summary>
+    Public Property Image As Image
+
+    ''' <summary>Slice 0097-15. The tooltip of <see cref="Image"/> (empty = none).</summary>
+    Public Property ImageTooltip As String
+
+    ''' <summary>Slice 0097-15. Header band, columns with <c>GroupHeaderButton</c>: False = the button of THIS group is drawn faded and does nothing. Default True.</summary>
+    Public Property ButtonEnabled As Boolean
+
+    ''' <summary>Slice 0097-15. Header band, columns with <c>GroupHeaderButton</c>: False = no button at all for THIS group. Default True.</summary>
+    Public Property ButtonVisible As Boolean
+
+    ''' <summary>Slice 0097-15. The tooltip of the group's header button (empty = none).</summary>
+    Public Property ButtonTooltip As String
+
+    ''' <summary>
+    ''' Slice 0097-15. Header band: the key of the column from whose left edge the TITLE starts (it then stands over that column, not right after the
+    ''' folding triangle and the picture, which stay at the left). Empty (default) or a column that is not on screen = right after them.
+    ''' </summary>
+    Public Property TitleColumnKey As String
+
+    Private ReadOnly _aggregateStyles As New Dictionary(Of String, KeyValuePair(Of Color, Font))(StringComparer.Ordinal)
+
+    ''' <summary>
+    ''' Slice 0097-15. The colour (and, when not Nothing, the font) of the AGGREGATE shown under one column on this header band, instead of the
+    ''' band's own (a total that differs from a reference, in red). Only for the band being painted.
+    ''' </summary>
+    Public Sub SetAggregateStyle(columnKey As String, fore As Color, Optional font As Font = Nothing)
+        If String.IsNullOrEmpty(columnKey) Then Throw New ArgumentException("Cheia coloanei este goală.", NameOf(columnKey))
+        _aggregateStyles(columnKey) = New KeyValuePair(Of Color, Font)(fore, font)
+    End Sub
+
+    ''' <summary>
+    ''' Slice 0097-15. Header band: the inner left and right padding (logical px) of the AGGREGATES (totals) drawn on it. -1 (default) = the grid's own 8 px.
+    ''' </summary>
+    Public Property AggregatePaddingX As Integer
+
+    Private ReadOnly _cellTexts As New Dictionary(Of String, String)(StringComparer.Ordinal)
+
+    ''' <summary>
+    ''' Slice 0097-15. Header band: a TEXT drawn under one column, in that column's cell, aligned like the cells of the column (the code, the description and the source
+    ''' of an angajament, each in its own column, while its lines leave those cells empty). Only for the band being painted. The title (<see cref="Caption"/>) is
+    ''' usually left empty then. A text with a line feed is drawn on TWO lines (the second dimmer): the band should be tall enough (<c>KBotGroupLevel.HeaderHeight</c>).
+    ''' </summary>
+    Public Sub SetCellText(columnKey As String, text As String)
+        If String.IsNullOrEmpty(columnKey) Then Throw New ArgumentException("Cheia coloanei este goală.", NameOf(columnKey))
+        _cellTexts(columnKey) = If(text, String.Empty)
+    End Sub
+
+    ''' <summary>The text set for a column (see <see cref="SetCellText"/>); False = none.</summary>
+    Friend Function TryGetCellText(columnKey As String, ByRef text As String) As Boolean
+        Return _cellTexts.TryGetValue(columnKey, text)
+    End Function
+
+    ''' <summary>The style set for the aggregate of a column (see <see cref="SetAggregateStyle"/>); False = none, the band's own applies.</summary>
+    Friend Function TryGetAggregateStyle(columnKey As String, ByRef fore As Color, ByRef font As Font) As Boolean
+        Dim k_style As KeyValuePair(Of Color, Font) = Nothing
+        If Not _aggregateStyles.TryGetValue(columnKey, k_style) Then Return False
+        fore = k_style.Key
+        If k_style.Value IsNot Nothing Then font = k_style.Value
+        Return True
+    End Function
+
     ''' <summary>Re-inițializează instanța refolosită înaintea unei noi ridicări.</summary>
     Friend Sub Reset(bandKind As KBotGroupBandKind, level As Integer, groupLevel As KBotGroupLevel,
                      value As Object, displayValue As String, rowCount As Integer, collapsed As Boolean,
@@ -99,6 +165,15 @@ Public NotInheritable Class KBotGroupFormattingEventArgs
         Me.BackColor = back
         Me.ForeColor = fore
         Me.Font = font
+        Image = Nothing
+        ImageTooltip = String.Empty
+        ButtonEnabled = True
+        ButtonVisible = True
+        ButtonTooltip = String.Empty
+        TitleColumnKey = String.Empty
+        AggregatePaddingX = -1
+        _aggregateStyles.Clear()
+        _cellTexts.Clear()
     End Sub
 
 End Class

@@ -1,0 +1,131 @@
+<article id="avacont-opme" aria-label="Macheta Ordin de plată multiplu">
+  <style>
+    #avacont-opme {
+      color-scheme: light dark;
+      --av-surface: light-dark(#fff, #20252b);
+      --av-band: light-dark(#eef1f4, #292f37);
+      --av-line: light-dark(#cbd4df, #495462);
+      --av-text: light-dark(#192637, #edf2f8);
+      --av-secondary: light-dark(#465970, #b9c9dc);
+      --av-selected: light-dark(#e2effd, #2c435d);
+      --av-accent: light-dark(#245785, #a5cbf3);
+      --av-on-accent: light-dark(#fff, #172635);
+      font: 14px/1.35 "Segoe UI", Arial, sans-serif;
+      color: var(--av-text);
+      background: var(--av-surface);
+      border: 1px solid var(--av-line);
+    }
+    #avacont-opme * { box-sizing: border-box; }
+    #avacont-opme h2, #avacont-opme h3, #avacont-opme p { margin: 0; }
+    #avacont-opme > header { padding: 14px 16px; background: var(--av-band); border-bottom: 1px solid var(--av-line); }
+    #avacont-opme h2 { font-size: 19px; font-weight: 600; }
+    #avacont-opme h3, #avacont-opme .grid-footer, #avacont-opme th, #avacont-opme > footer { font: bold 12px Calibri, "Segoe UI", sans-serif; }
+    #avacont-opme .layout { display: grid; grid-template-columns: minmax(0, 0.35fr) minmax(0, 1fr); }
+    #avacont-opme aside, #avacont-opme .document { min-width: 0; padding: 12px 16px 16px; }
+    #avacont-opme aside { border-right: 1px solid var(--av-line); }
+    #avacont-opme h3 { display: flex; align-items: center; min-height: 30px; background: var(--av-band); padding: 0 8px; }
+    #avacont-opme aside details { margin-top: 8px; }
+    #avacont-opme aside summary { padding: 6px 8px; background: var(--av-selected); }
+    #avacont-opme aside ul { padding-left: 21px; margin: 6px 0 0; }
+    #avacont-opme aside li { padding: 2px 0; }
+    #avacont-opme .heading { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 12px; margin-bottom: 13px; }
+    #avacont-opme dl { display: flex; flex-wrap: wrap; gap: 7px 10px; margin: 0; }
+    #avacont-opme dt, #avacont-opme .account { color: var(--av-secondary); font-size: 12px; }
+    #avacont-opme dd { margin: 2px 0 0; min-height: 27px; padding: 4px 8px; border: 1px solid var(--av-line); }
+    #avacont-opme .scroll-table { overflow-x: auto; }
+    #avacont-opme table { width: 100%; border-collapse: collapse; }
+    #avacont-opme th, #avacont-opme td { text-align: left; padding: 5px 7px; height: 30px; border-bottom: 1px solid var(--av-line); }
+    #avacont-opme th { background: var(--av-band); }
+    #avacont-opme .numeric { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #avacont-opme .grid-footer, #avacont-opme > footer { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 30px; background: var(--av-band); padding: 6px 8px; }
+    #avacont-opme .grid-footer output { margin-left: auto; }
+    #avacont-opme .command, #avacont-opme button { border: 1px solid var(--av-line); padding: 5px 8px; background: var(--av-surface); color: var(--av-text); font: inherit; }
+    #avacont-opme .export { margin-left: auto; background: var(--av-accent); color: var(--av-on-accent); }
+    #avacont-opme .picker { margin: 12px 0 0; padding-top: 9px; border-top: 1px solid var(--av-line); }
+    #avacont-opme .picker p { margin: 8px 0; }
+    #avacont-opme .picker button { margin-top: 8px; }
+    #avacont-opme input { accent-color: var(--av-accent); }
+    #avacont-opme > footer { border-top: 1px solid var(--av-line); padding-inline: 16px; }
+    #avacont-opme > footer span:last-child { margin-left: auto; }
+    @media (max-width: 680px) {
+      #avacont-opme .layout { grid-template-columns: minmax(0, 1fr); }
+      #avacont-opme aside { border-right: 0; border-bottom: 1px solid var(--av-line); }
+    }
+  </style>
+  <header><h2>Ordin de plată multiplu (OPME)</h2></header>
+  <div class="layout">
+    <aside aria-label="Arborele ordinelor multiple salvate">
+      <h3>Ordine multiple salvate</h3>
+      <details open>
+        <summary>OPME 28 · 02.12.2026<br><span class="account">4.840,50 lei</span></summary>
+        <ul><li>OP 184 · 1.280,00 lei</li><li>OP 183 · 3.560,50 lei</li></ul>
+      </details>
+    </aside>
+    <section class="document" aria-label="Antetul și ordinele documentului OPME">
+      <div class="heading">
+        <dl>
+          <div><dt>Nr. document</dt><dd>28</dd></div>
+          <div><dt>Data documentului</dt><dd>02.12.2026</dd></div>
+          <div><dt>Denumire plătitor</dt><dd>Unitatea exemplu</dd></div>
+          <div><dt>Cod fiscal plătitor</dt><dd>••••••01</dd></div>
+        </dl>
+        <span class="command export">Exportă în XML</span>
+      </div>
+      <h3>OP-uri incluse</h3>
+      <div class="scroll-table">
+        <table>
+          <thead><tr><th scope="col">Nr. OP</th><th scope="col">Cont unitate</th><th scope="col">Cont beneficiar</th><th scope="col">Beneficiar</th><th scope="col">Explicație</th><th scope="col" class="numeric">Valoare (lei)</th></tr></thead>
+          <tbody>
+            <tr data-order="184" data-cents="128000"><td>184</td><td>RO•• 1001</td><td>RO•• 2042</td><td>Papetărie Exemplu SRL</td><td>Materiale de birou</td><td class="numeric">1.280,00</td></tr>
+            <tr data-order="183" data-cents="356050"><td>183</td><td>RO•• 1001</td><td>RO•• 2031</td><td>Servicii Exemplu SRL</td><td>Întreținere</td><td class="numeric">3.560,50</td></tr>
+            <tr data-order="181" data-cents="45000" hidden><td>181</td><td>RO•• 1001</td><td>RO•• 2064</td><td>Transport Exemplu SRL</td><td>Transport</td><td class="numeric">450,00</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="grid-footer">
+        <button type="button" data-open-picker aria-controls="avacont-opme-picker" aria-expanded="false">Adaugă / Elimină OP-uri</button>
+        <output aria-live="polite">Total OPME · 4.840,50 lei</output>
+      </div>
+      <section id="avacont-opme-picker" class="picker" hidden aria-label="Alege ordinele pentru OPME">
+        <h3>Alege OP-urile pentru OPME</h3>
+        <p>Poți grupa OP-uri din aceeași zi · 02.12.2026</p>
+        <table>
+          <thead><tr><th scope="col">Nr. OP</th><th scope="col">Beneficiar</th><th scope="col" class="numeric">Valoare (lei)</th></tr></thead>
+          <tbody>
+            <tr><td><label><input type="checkbox" value="184" checked> 184</label></td><td>Papetărie Exemplu SRL</td><td class="numeric">1.280,00</td></tr>
+            <tr><td><label><input type="checkbox" value="183" checked> 183</label></td><td>Servicii Exemplu SRL</td><td class="numeric">3.560,50</td></tr>
+            <tr><td><label><input type="checkbox" value="181"> 181</label></td><td>Transport Exemplu SRL</td><td class="numeric">450,00</td></tr>
+          </tbody>
+        </table>
+        <button type="button" data-apply-picker>Aplică selecția</button>
+      </section>
+    </section>
+  </div>
+  <footer aria-label="Comenzile formularului"><span class="command">Adaugă OPME</span><span class="command">Modifică</span><span class="command">Șterge</span><span class="command">Salvează</span><span class="command">Renunță</span><span class="command">Ieșire</span></footer>
+  <script>
+    (() => {
+      const root = document.getElementById("avacont-opme");
+      const picker = document.getElementById("avacont-opme-picker");
+      const opener = root.querySelector("[data-open-picker]");
+      const orders = root.querySelectorAll("[data-order]");
+      const format = new Intl.NumberFormat("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      opener.addEventListener("click", () => {
+        picker.hidden = !picker.hidden;
+        opener.setAttribute("aria-expanded", String(!picker.hidden));
+      });
+      root.querySelector("[data-apply-picker]").addEventListener("click", () => {
+        const selected = new Set();
+        for (const input of picker.querySelectorAll("input:checked")) selected.add(input.value);
+        let totalCents = 0;
+        for (const row of orders) {
+          row.hidden = !selected.has(row.dataset.order);
+          if (!row.hidden) totalCents += Number(row.dataset.cents);
+        }
+        root.querySelector("output").textContent = "Total propus · " + format.format(totalCents / 100) + " lei";
+        picker.hidden = true;
+        opener.setAttribute("aria-expanded", "false");
+        opener.focus();
+      });
+    })();
+  </script>
+</article>

@@ -79,6 +79,9 @@ Partial Public Class KBotComboBox
     Private _editable As Boolean = False
     Private _limitToList As Boolean = True
     Private _placeholderText As String = String.Empty
+    Private _placeholderInTextBox As Boolean = False   ' slice CC00-01
+    Private _selectTextOnClick As Boolean = False      ' slice CC00-01
+    Private _selectOnMouseUp As Boolean = False
 
     ' The last ACCEPTED text: what the field goes back to when LimitToList is on and the operator
     ' typed something that is not in the list. Kept up to date on every selection change, except
@@ -141,6 +144,7 @@ Partial Public Class KBotComboBox
         AddHandler _edit.MouseEnter, AddressOf Edit_MouseEnter
         AddHandler _edit.MouseLeave, AddressOf Edit_MouseLeave
         AddHandler _edit.MouseDown, AddressOf Edit_MouseDown
+        AddHandler _edit.MouseUp, AddressOf Edit_MouseUp
         AddHandler _edit.MouseWheel, AddressOf Edit_MouseWheel
         AddHandler _edit.HandleCreated, AddressOf Edit_HandleCreated
         Controls.Add(_edit)
@@ -421,6 +425,55 @@ Partial Public Class KBotComboBox
             Invalidate()
         End Set
     End Property
+
+    ''' <summary>
+    ''' Slice CC00-01. Editable only: the <see cref="PlaceholderText"/> is also shown inside the text box while it is empty and not focused, as pale text that goes away
+    ''' the moment the box is clicked (or reached by Tab). Off (default) = the placeholder is shown only by a combo that cannot be typed in, as before.
+    ''' </summary>
+    <Category("K-BOT Combo")>
+    <Description("Editable: show the placeholder inside the empty text box; it goes away when the box gets the focus.")>
+    <DefaultValue(False)>
+    Public Property PlaceholderInTextBox As Boolean
+        Get
+            Return _placeholderInTextBox
+        End Get
+        Set(value As Boolean)
+            _placeholderInTextBox = value
+            _edit.Invalidate()
+        End Set
+    End Property
+
+    ''' <summary>
+    ''' Slice CC00-01. Editable only: a click into the text box, a pick from the list and Enter select the whole text, so the next key replaces it. Off (default) =
+    ''' the caret goes where it was clicked / to the end.
+    ''' </summary>
+    <Category("K-BOT Combo")>
+    <Description("Editable: a click into the text box, a pick and Enter select the whole text.")>
+    <DefaultValue(False)>
+    Public Property SelectTextOnClick As Boolean
+        Get
+            Return _selectTextOnClick
+        End Get
+        Set(value As Boolean)
+            _selectTextOnClick = value
+        End Set
+    End Property
+
+    ' What the empty box shows pale: the host's text, or, with classification settings, the "no classification" text while that row is chosen.
+    Friend Function CurrentPlaceholder() As String
+        Dim k_special As String = _treeSettings?.PlaceholderOverride(Me)
+        Return If(k_special, _placeholderText)
+    End Function
+
+    ' True when the text box has to draw the placeholder itself now.
+    Friend Function EditShowsPlaceholder() As Boolean
+        Return _placeholderInTextBox AndAlso _editable AndAlso _edit.TextLength = 0 AndAlso Not _edit.Focused AndAlso CurrentPlaceholder().Length > 0
+    End Function
+
+    ' How the text box lays the placeholder out: like its own text.
+    Friend Function EditPlaceholderFlags() As TextFormatFlags
+        Return HorizontalFlags() Or TextFormatFlags.VerticalCenter Or TextFormatFlags.SingleLine Or TextFormatFlags.EndEllipsis Or TextFormatFlags.NoPrefix
+    End Function
 
     ''' <summary>
     ''' What happens to typed text that is NOT in the list. On (the default) = the field goes back
@@ -752,8 +805,7 @@ Partial Public Class KBotComboBox
                 End If
                 Return
             End If
-            Dim match As Integer = If(typed.Length = 0, -1, FindStringExact(typed))
-            If match < 0 AndAlso _findAsYouType AndAlso typed.Length > 0 Then match = UniquePrefixMatch(typed)
+            Dim match As Integer = If(typed.Length = 0, If(_treeSettings Is Nothing, -1, _treeSettings.EmptyTextItem(Me)), ResolveTypedText(typed))
 
             _committing = True
             Try
@@ -783,6 +835,17 @@ Partial Public Class KBotComboBox
         End Try
     End Sub
 
+    ''' <summary>
+    ''' The item the typed text stands for when the field is committed (-1 = none). The default: the item with exactly that caption, else, with
+    ''' <see cref="FindAsYouType"/>, the one item whose caption starts with it. Slice CC00-01: <see cref="ClasificatiiCombo"/> also accepts a code or a name.
+    ''' </summary>
+    Private Function ResolveTypedText(k_typed As String) As Integer
+        If _treeSettings IsNot Nothing Then Return _treeSettings.ResolveTypedText(Me, k_typed)
+        Dim k_match As Integer = FindStringExact(k_typed)
+        If k_match < 0 AndAlso _findAsYouType AndAlso k_typed.Length > 0 Then k_match = UniquePrefixMatch(k_typed)
+        Return k_match
+    End Function
+
     ''' <summary>Typed text filters the choices. A value is obtained only by selecting a row.</summary>
     <DefaultValue(False)>
     Public Property RequireExplicitSelection As Boolean
@@ -797,8 +860,12 @@ Partial Public Class KBotComboBox
         SetSelectedIndexCore(itemIndex, writeText:=False)
         _lastAcceptedText = caption
         If _editable Then
-            _edit.SelectionStart = _edit.TextLength
-            _edit.SelectionLength = 0
+            If _selectTextOnClick AndAlso _edit.TextLength > 0 Then
+                _edit.SelectAll()
+            Else
+                _edit.SelectionStart = _edit.TextLength
+                _edit.SelectionLength = 0
+            End If
         End If
         Invalidate()
     End Sub
@@ -907,7 +974,10 @@ Partial Public Class KBotComboBox
                 e.SuppressKeyPress = True
                 Return
             End If
-            If e.KeyCode = Keys.Enter AndAlso _editable Then CommitText()
+            If e.KeyCode = Keys.Enter AndAlso _editable Then
+                CommitText()
+                If _selectTextOnClick AndAlso _edit.TextLength > 0 Then _edit.SelectAll()
+            End If
         Catch ex As Exception
             GlobalErrorLog.Write("KBotComboBox.OnKeyDown", ex)
         End Try
@@ -1502,7 +1572,7 @@ Partial Public Class KBotComboBox
             If _edit.Visible Then Return
             Dim caption As String = Text
             Dim pale As Boolean = (caption.Length = 0)
-            If pale Then caption = _placeholderText
+            If pale Then caption = CurrentPlaceholder()
             If caption.Length = 0 Then Return
             TextRenderer.DrawText(g, caption, Font, TextArea(),
                                   If(Enabled AndAlso Not pale, ForeColor, ThemeManager.Current.Palette.DisabledTextColor),
@@ -1599,7 +1669,20 @@ Partial Public Class KBotComboBox
     End Sub
 
     Private Sub Edit_FocusChanged(sender As Object, e As EventArgs)
+        ' A click that gives the box its focus selects the text when the mouse comes up (SelectTextOnClick); Tab-in selects it by itself.
+        _selectOnMouseUp = _selectTextOnClick AndAlso _edit.Focused AndAlso (MouseButtons And MouseButtons.Left) = MouseButtons.Left
         Invalidate()
+        _edit.Invalidate()
+    End Sub
+
+    Private Sub Edit_MouseUp(sender As Object, e As MouseEventArgs)
+        Try
+            If Not _selectOnMouseUp Then Return
+            _selectOnMouseUp = False
+            If e.Button = MouseButtons.Left AndAlso _edit.SelectionLength = 0 AndAlso _edit.TextLength > 0 Then _edit.SelectAll()
+        Catch ex As Exception
+            GlobalErrorLog.Write("KBotComboBox.Edit_MouseUp", ex)
+        End Try
     End Sub
 
     Private Sub Edit_HandleCreated(sender As Object, e As EventArgs)
@@ -1767,4 +1850,21 @@ Friend NotInheritable Class KBotComboEdit
         If _owner.WantsKey(keyData) Then Return True
         Return MyBase.IsInputKey(keyData)
     End Function
+
+    Private Const WM_PAINT As Integer = &HF
+
+    ' Slice CC00-01: the pale placeholder inside the empty box (it is gone as soon as the box has the focus or any text).
+    Protected Overrides Sub WndProc(ByRef m As Message)
+        MyBase.WndProc(m)
+        If m.Msg <> WM_PAINT Then Return
+        Try
+            If Not _owner.EditShowsPlaceholder() Then Return
+            Using g As Graphics = Graphics.FromHwnd(Handle)
+                TextRenderer.DrawText(g, _owner.CurrentPlaceholder(), Font, ClientRectangle,
+                                      ThemeManager.Current.Palette.DisabledTextColor, BackColor, _owner.EditPlaceholderFlags())
+            End Using
+        Catch ex As Exception
+            GlobalErrorLog.Write("KBotComboEdit.WndProc", ex)
+        End Try
+    End Sub
 End Class

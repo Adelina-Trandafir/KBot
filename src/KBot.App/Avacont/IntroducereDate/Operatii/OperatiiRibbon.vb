@@ -18,9 +18,11 @@ Public NotInheritable Class OperatiiRibbon
 
     ' Slice AV20-08: only the «Burse» page has this one.
     Public Const KeyImportBurse As String = "operatii_burse_importa"
+    ' Slice AV20-10: takes the unticked, operated beneficiaries out of their operations.
+    Public Const KeyEliminaBurse As String = "operatii_burse_elimina"
 
     Public Shared ReadOnly Keys As IReadOnlyList(Of String) = {KeyNewStat, KeySave, KeyDiscard, KeyRenameStat, KeyDeleteStat, KeyAddDocument, KeyEditOperation,
-                                                                KeyDeleteOperation, KeyDeleteDocument, KeyImportBurse}
+                                                                KeyDeleteOperation, KeyDeleteDocument, KeyImportBurse, KeyEliminaBurse}
 
     Private Sub New()
     End Sub
@@ -33,7 +35,7 @@ Public NotInheritable Class OperatiiRibbon
                 Return If(k_canSave, ViewButtonState.Enabled, ViewButtonState.Dimmed)
             Case KeyDiscard
                 Return If(k_canDiscard, ViewButtonState.Enabled, ViewButtonState.Dimmed)
-            Case KeyNewStat, KeyRenameStat, KeyDeleteStat, KeyAddDocument, KeyEditOperation, KeyDeleteOperation, KeyDeleteDocument, KeyImportBurse
+            Case KeyNewStat, KeyRenameStat, KeyDeleteStat, KeyAddDocument, KeyEditOperation, KeyDeleteOperation, KeyDeleteDocument, KeyImportBurse, KeyEliminaBurse
                 Return ViewButtonState.Hidden
             Case Else
                 Throw New ArgumentException($"Unknown ribbon key '{k_key}'.", NameOf(k_key))

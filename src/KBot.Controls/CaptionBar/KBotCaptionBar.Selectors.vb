@@ -49,6 +49,8 @@ Partial Public NotInheritable Class KBotCaptionBar
         Public Key As String
         ' The host can hide it (the sector selector hides when the tree is sorted by date).
         Public Shown As Boolean = True
+        ' Slice 0113-07: never drawn, whatever it holds (borrowed choices too, unless they may be picked); the host still reads and writes it.
+        Public Concealed As Boolean
         Public Hover As Boolean
         Public Active As Boolean
         ' Where the box was drawn last (client coordinates); Empty = not drawn.
@@ -79,6 +81,9 @@ Partial Public NotInheritable Class KBotCaptionBar
 
         Public ReadOnly Property Visible As Boolean
             Get
+                ' Borrowed choices the operator may PICK (the window's own selector, which has no bar of its own while maximised) are
+                ' drawn even on a concealed selector: the window works on that choice. Shown-only ones are not.
+                If Concealed AndAlso (Borrowed Is Nothing OrElse Not Borrowed.CanPick) Then Return False
                 If Borrowed IsNot Nothing Then Return Borrowed.Items.Count >= MinChoices
                 Return Shown AndAlso Items.Count >= MinChoices
             End Get
@@ -198,6 +203,25 @@ Partial Public NotInheritable Class KBotCaptionBar
         If s.Shown = shown Then Return
         s.Shown = shown
         If Not shown Then
+            s.Rect = Rectangle.Empty
+            s.TextRect = Rectangle.Empty
+            s.Hover = False
+        End If
+        Invalidate()
+        RaiseEvent SelectorsStateChanged(Me, EventArgs.Empty)
+    End Sub
+
+    ''' <summary>
+    ''' Slice 0113-07: a concealed selector is never drawn (nor picked), but keeps its choices and its key: the host goes on
+    ''' reading and writing it as a state holder (the application's bar conceals «Sursă/Sector», the subunit stands for it).
+    ''' Unlike <see cref="SetSelectorShown"/> nothing else switches it on again, and it holds for shown-only borrowed choices too
+    ''' (borrowed choices the operator may pick are still drawn: a maximised popup window works on them).
+    ''' </summary>
+    Public Sub SetSelectorConcealed(selector As String, concealed As Boolean)
+        Dim s As TitleSelector = Sel(selector)
+        If s.Concealed = concealed Then Return
+        s.Concealed = concealed
+        If concealed Then
             s.Rect = Rectangle.Empty
             s.TextRect = Rectangle.Empty
             s.Hover = False

@@ -4,29 +4,53 @@ title: Setări și aspect
 part: contabil
 order: 80
 parent: contabil
-screens: SetariForm, SetariInfoView, SetariAplicatieView, SetariForexeView, SetariMultithreadView, SetariExtraseView, SetariAutentificareView, SetariSemnareDdfView
+screens: SetariForm, SetariInfoView, SetariAplicatieView, SetariUnitateView, SetariForexeView, SetariMultithreadView, SetariExtraseView, SetariAutentificareView, SetariSemnareDdfView, SetariFinantareView
 keywords: token, certificat, inrolare token, intra cu token, setari, configurare, configurare k-bot, tema, marime text, parola, informatii, autentificare, sesiune expirata, reafiseaza fereastra, tine minte parola, uita datele memorate, certificat memorat, uita certificatul, schimbare unitate, fereastra marita, tot ecranul, full screen, maximizat, la pornire, tur initial, nu mai arata turul, tutorial initial, tutorialul de inceput, nu mai arata tutorialul, mini-meniu, meniul din pagina
 open: setari:aplicatie
 ---
-<!-- slice: 0072, 0072-01, 0100-02, 0113, 0114, 0118, 0124-08 -->
-Setările se deschid din ribbon, **Configurări › Configurare › «Configurare K-BOT»**, ca pagină a ferestrei
-principale; le închizi cu **«Închide»** din dreapta ribbonului sau cu Esc ([Ribbonul](topic:contabil.ribbon)).
+<!-- slice: 0072, 0072-01, 0100-02, 0113, 0114, 0118, 0124-08, ORG0-01, 0114-31, 0114-32 -->
+Setările se deschid din ribbon, **Configurări › Configurare › «Configurare K-BOT»**, într-o **fereastră de sine
+stătătoare** (de aceeași lățime cu «Operații contabile»), peste fereastra principală. Cât e deschisă, din ribbon merge
+doar capătul din dreapta: **«Închide»** o închide (tot așa o închid Esc sau butonul ei), iar pagina din fața ta poate avea acolo
+butoane proprii — la **Unitate**, **«Preia de la ANAF»** și **«Salvează»** ([Ribbonul](topic:contabil.ribbon)).
 Jurnalele și istoria versiunilor nu mai sunt pagini aici: au machetele lor, **«Jurnal activitate»** și **«Istoric
 versiuni»**, în același grup al ribbonului — [Jurnal activitate](topic:contabil.jurnal),
 [Actualizarea K-BOT](topic:contabil.actualizare).
 
-<!-- capture: setari | caption: Setările, deschise ca pagină a ferestrei principale | goto: setari:aplicatie | redo: 2026-11-24 18:00 | why: AV08-01: pagina «Aplicație» are o filă nouă, «AVACONT»; înainte, 0113 / 0118: setările sunt acum o pagină a ferestrei principale (fără bara de titlu proprie și fără «Închide»), iar paginile «Istoric versiuni» și «Jurnal» au ieșit din lista din stânga; înainte, 0078-14: pagina «Aplicație» are un comutator nou, «Avertizează dacă Adobe e mai vechi de 2025» (sub tutorialul de început); înainte, 000T-07: pagina «Aplicație» are un comutator nou, «Arată tutorialul de început la pornirea K-BOT» (sub turul inițial); înainte, 0100-02: comutatoarele regrupate (Fereastra principală, FOREXE, Avansat) și rândul «Descărcări multiple» (apare doar când unitatea o permite). -->
+<!-- capture: setari | caption: Fereastra de setări | goto: setari:aplicatie | redo: 2026-12-05 18:00 | why: 0114-32: setările sunt o fereastră popup, iar paginile Autentificare, Finantare.Org, Semnare DDF și Pagina FOREXE sunt file ale altor pagini; înainte, AV08-01: pagina «Aplicație» are o filă nouă, «AVACONT»; înainte, 0113 / 0118: paginile «Istoric versiuni» și «Jurnal» au ieșit din lista din stânga; înainte, 0078-14: pagina «Aplicație» are un comutator nou, «Avertizează dacă Adobe e mai vechi de 2025» (sub tutorialul de început); înainte, 000T-07: pagina «Aplicație» are un comutator nou, «Arată tutorialul de început la pornirea K-BOT» (sub turul inițial); înainte, 0100-02: comutatoarele regrupate (Fereastra principală, FOREXE, Avansat) și rândul «Descărcări multiple» (apare doar când unitatea o permite). -->
+
+Lista din stânga are paginile de mai jos; unele au **file** sus (o bară orizontală), ca să nu stea paginile una sub alta:
 
 | Pagina | Ce găsești |
 |--------|------------|
-| **Informații** | datele sesiunii (utilizator, unitate, an, versiunile K-BOT), **schimbarea parolei** și «Caută actualizări» |
-| **Aplicație** | comutatoarele de zi cu zi, opțiunile listei de angajamente (sortare, coloane) și fila **AVACONT** (operațiile contabile) |
-| **FOREXE** | certificatul memorat, mini-meniul din pagina FOREXE, testul de viteză și timpii de așteptare ai robotului — mai jos |
+| **Informații** | fila **Informații**: datele sesiunii (utilizator, unitate, an, versiunile K-BOT), **schimbarea parolei** și «Caută actualizări»; fila **Autentificare**: ce ține minte fereastra de conectare, ce se întâmplă când expiră sesiunea, tokenul și adresa serverului K-BOT — mai jos |
+| **Aplicație** | filele **Generale** (comutatoarele de zi cu zi), **Documente** (doar cu opțiunile avansate), **KBOT** (opțiunile listei de angajamente: sortare, coloane), **AVACONT** (operațiile contabile) și **Finantare.Org** — mai jos |
+| **Unitate** | fila **Date unitate**: datele unității ca emitent de facturi, iar **sub ele** conturile ei bancare; fila **Semnare DDF** — [E-Factura: facturile emise](topic:contabil.efactura), [Conturile unității emitente](topic:contabil.efactura.conturi), mai jos |
+| **FOREXE** | filele **Starea** (starea robotului și certificatul memorat), **Browser** (opțiunile browserului și, cu opțiunile avansate, regulile paginii FOREXE), **Internet** (viteza internetului și timpii de așteptare), **Avansat** (proba și reîncărcarea, istoricul) și **Foldere** — mai jos |
 | **Descărcări multiple** | **apare doar dacă unitatea permite descărcarea pe mai multe taburi** — câte angajamente se descarcă deodată și actualizarea la conectare — [Mai multe descărcări deodată](topic:contabil.forexe.descarcare-multipla) |
 | **Extrase** | coloanele grilelor de extrase — vezi [Extrase de cont](topic:contabil.vederi.extrase) |
-| **Autentificare** | ce ține minte fereastra de conectare, ce se întâmplă când expiră sesiunea și adresa serverului K-BOT — mai jos |
 
-Setările se salvează pe măsură ce le schimbi.
+Setările se salvează pe măsură ce le schimbi. **Excepția este pagina Unitate**: acolo scrii datele și conturile, apoi apeși
+**«Salvează»** din ribbon.
+
+## Pagina «Unitate»
+<!-- slice: 0114-31, 0114-32 -->
+
+Pagina are două file.
+
+**Date unitate.** Sus sunt datele unității ca emitent de facturi (denumire, cod fiscal, județ, oraș, adresă, telefon, e-mail, seria și
+primul număr), iar **sub ele** tabelul cu **conturile bancare (IBAN)** ale unității. Cele două butoane ale paginii sunt în ribbon, în
+grupul din dreapta, cât timp fila e pe ecran:
+
+- **«Preia de la ANAF»** — aduce denumirea, județul, orașul și adresa după codul fiscal al unității și le scrie imediat (te întreabă
+  înainte, pentru că ce ai scris în aceste câmpuri se înlocuiește);
+- **«Salvează»** — scrie ce ai schimbat: datele unității, conturile, sau amândouă. E stins cât nu ai schimbat nimic.
+
+Tabelul de conturi are în subsol un **«+»** care adaugă un rând; IBAN-ul se scrie direct în tabel (maximum 34 de caractere), iar
+banca se deduce din cod la salvare. Un cont **se poate modifica, dar nu se șterge** și nu se poate lăsa gol; un rând nou pe care
+nu-l vrei îl scoți apăsând Esc de două ori pe el.
+
+**Semnare DDF.** Rolul care semnează Secțiunea A — mai jos, la «Semnare DDF».
 
 ## Istoricul navigării: cele două butoane
 <!-- slice: 0097-09 -->
@@ -85,16 +109,16 @@ Fila **AVACONT** are, la **«Operații contabile»**, bifa **«Protecție opera�
 clasificației alese, iar salvarea refuză un cont nepotrivit; debifată, poți alege orice cont al subunității. Bifa e a ta:
 fiecare utilizator are bifa lui.
 
-## Pagina «FOREXE»: mini-meniul din pagină
-<!-- slice: 0097-02 -->
+## Pagina «FOREXE», fila «Browser»: mini-meniul din pagină
+<!-- slice: 0097-02, 0114-32 -->
 
 **«Arată mini-meniul K-BOT în pagina FOREXE (mărire / micșorare, starea urmăririi)»** — **bifată
 la început.** Debifată, micul meniu K-BOT din colțul paginii FOREXE nu se mai vede; K-BOT urmărește
 în continuare ce salvezi în pagină. Se aplică imediat —
 [Vederea «Browser FOREXE»](topic:contabil.forexe.browser).
 
-## Pagina «FOREXE»: rezervări fără revizie
-<!-- slice: 0114-29 -->
+## Pagina «FOREXE», fila «Browser»: rezervări fără revizie
+<!-- slice: 0114-29, 0114-32 -->
 
 **«Oprește rezervarea nouă dacă angajamentul are rezervări fără revizie de fundamentare»** —
 **bifată la început.** Bifată, în pagina FOREXE nu poți începe o rezervare nouă cât timp angajamentul
@@ -102,16 +126,19 @@ are rezervări fără revizie; K-BOT arată mesajul «Rezervarea nu a început»
 începe fără nicio verificare și mesajul nu mai apare. Se aplică imediat —
 [Vederea «Browser FOREXE»](topic:contabil.forexe.browser).
 
-## Pagina «FOREXE»: operațiuni înainte de semnare
-<!-- slice: 0081-14 -->
+## Pagina «FOREXE», fila «Browser»: operațiuni înainte de semnare
+<!-- slice: 0081-14, 0114-32 -->
 
 **«Permite salvarea operațiunilor în FOREXE înainte de semnarea DDF»** este debifată la început.
 Cu bifa pusă, poți trimite o ciornă DDF, relua o trimitere întreruptă și definitiva sau derula un
 angajament nou înainte de semnarea Secțiunii A. Bifa se salvează pe acest calculator și se aplică
 la următoarea operațiune. [Trimiterea în FOREXE](topic:contabil.ddf.trimitere)
 
-## Pagina «FOREXE»: certificatul memorat
-<!-- slice: 0072, 0097 -->
+## Pagina «FOREXE», fila «Starea»: certificatul memorat
+<!-- slice: 0072, 0097, 0114-32 -->
+
+Fila **Starea** arată ce face robotul acum (**Sesiune FOREXE**: Conectat / Neconectat, și certificatul sesiunii) și, dedesubt,
+certificatul memorat.
 
 **«Certificatul memorat»** arată certificatul pe care «Conectare» îl folosește fără să te mai
 întrebe. **«Uită certificatul»** îl șterge; la următoarea conectare îl alegi din nou. Șterge și regula
@@ -126,8 +153,22 @@ conexiunea FOREXE se închide oricum:
 - **bifată** — certificatul memorat se uită odată cu conexiunea, iar «Conectare» ți-l cere din nou.
   Bifeaz-o dacă unitățile tale au certificate diferite.
 
-## Pagina «Autentificare»
-<!-- slice: 0063, 0072, 0097, 0097-04, 0097-05, 0097-13, 0000-200 -->
+## Pagina «FOREXE»: filele «Internet», «Avansat» și «Foldere»
+<!-- slice: 0114-32 -->
+
+- **Internet** — **«Viteza internetului și așteptările»**: viteza măsurată (butonul **«Testează viteza»**), bifa «Validează de 2×» și
+  **«Timpii de așteptare din WFL»**.
+- **Avansat** — **«Probă și reîncărcare»** (modul probă și modul reîncărcare, cu explicația lor) și **«Istoric (avansat)»**, care
+  **se vede doar cu opțiunile avansate pornite**.
+- **Foldere** — folderele pe care le citește și le scrie robotul. Se schimbă din pagina **Căi fișiere** (se vede doar cu opțiunile
+  avansate pornite — [Căi fișiere](topic:avansat.foldere)), nu de aici.
+- **Browser** — mai sus; sub opțiunile browserului apare, **doar cu opțiunile avansate pornite**, tabelul regulilor paginii FOREXE —
+  [Pagina FOREXE](topic:avansat.pagina).
+
+## Pagina «Informații», fila «Autentificare»
+<!-- slice: 0063, 0072, 0097, 0097-04, 0097-05, 0097-13, 0000-200, 0114-32 -->
+
+Fila **Autentificare** se alege din bara de sus a paginii **Informații**.
 
 **«Fereastra de autentificare»** — ce ține minte fereastra de conectare pe acest calculator:
 
@@ -170,18 +211,45 @@ invers. Un certificat poate fi înrolat pe un singur cont.
 **«Serverul»** — adresa serverului K-BOT și timpul maxim de așteptare. Adresa e fixată în program
 și nu se schimbă de aici.
 
-<!-- capture: setari-autentificare | caption: Pagina «Autentificare» din Setări | goto: setari:autentificare | redo: 2026-12-01 12:00 | why: 0097-13: sectiunea «Tokenul meu» intre «In timpul lucrului» si «Serverul» -->
+<!-- capture: setari-autentificare | caption: Fila «Autentificare» din Setări › Informații | goto: setari:info | prepare: Alegeți fila «Autentificare» din bara de sus a paginii «Informații». | redo: 2026-12-05 18:00 | why: 0114-32: «Autentificare» nu mai e pagină în lista din stânga, ci fila a doua a paginii «Informații»; înainte, 0097-13: sectiunea «Tokenul meu» intre «In timpul lucrului» si «Serverul» -->
 
-## Pagina «Semnare DDF»
-<!-- slice: 0124-05, 0124-08 -->
+## Pagina «Unitate», fila «Semnare DDF»
+<!-- slice: 0124-05, 0124-08, 0114-32 -->
 
-Aici stabilești **ce rol semnează Secțiunea A** a unui document de fundamentare nou, în funcție de **compartimentul**
+Fila **Semnare DDF** se alege din bara de sus a paginii **Unitate**. Aici stabilești **ce rol semnează Secțiunea A** a unui document de fundamentare nou, în funcție de **compartimentul**
 documentului. Lista are câte un rând pentru fiecare compartiment folosit de documentele unității; în a doua coloană
 alegi rolul (Contabil, Împuternicit, Secretar, Administrator sau Director) sau «(niciun rol)». Nimic nu se aplică până la
 **«Salvează»**; **«Reîncarcă»** aruncă alegerile nesalvate.
 
 Rolul ales se aplică documentelor **noi**, generate de acum înainte. Un compartiment fără rol oprește generarea unui document nou,
 cu un mesaj care îl numește. Vezi [Cine semnează A](topic:contabil.ddf.semnare).
+
+## Pagina «Aplicație», fila «Finantare.Org»
+<!-- slice: ORG0-01, ORG0-02, 0114-32 -->
+
+Fila **Finantare.Org** vine după **AVACONT**, în bara de sus a paginii **Aplicație**. Aici ții **contul unității pe finantare.org**, descarci **bugetele** de acolo și vezi istoricul versiunilor.
+
+**Contul.** Scrie e-mailul și parola contului, apoi **«Salvează»**. Parola se păstrează criptat pe server, doar pentru această
+unitate, și **nu se mai afișează**: câmpul rămâne gol după salvare. Dacă schimbi doar e-mailul, lasă parola goală și rămâne cea
+salvată.
+
+**Descarcă bugetele.** Butonul salvează întâi versiunile deja descărcate pe acest calculator și încă nepăstrate, apoi pornește
+robotul, care intră pe finantare.org cu contul salvat și descarcă **versiunile de buget cu dată** care lipsesc: prima dată le
+aduce pe toate, apoi numai pe cele noi. «Rectificare in lucru», care
+nu are dată, nu se ia. Fiecare versiune cuprinde **toate sursele** unității, așa că sursa aleasă în bara de sus nu contează.
+Butonul cere întâi contul salvat. Browserul robotului nu se vede pe ecran.
+
+Se păstrează **numai bugetul unității în care ești**: codul fiscal din fișier trebuie să fie al unității. Dacă pe finantare.org
+este contul altei unități, robotul se oprește la prima versiune, iar un mesaj arată cele două coduri fiscale.
+
+Fiecare linie de buget se leagă de clasificația ei din nomenclator (**Clasificații**, respectiv clasificațiile de venituri).
+Dacă o linie nu are clasificația, sau are mai multe care se potrivesc, **versiunea respectivă nu se salvează deloc**, iar un
+mesaj numește liniile. Pune la punct nomenclatorul și apasă din nou butonul: versiunile rămase se salvează din fișierele deja
+descărcate, fără o nouă descărcare.
+
+Istoricul apare dedesubt ca un **arbore**: versiunea (data și denumirea de pe site, cea mai nouă prima), sursa și programul, apoi
+**Cheltuieli** (pe cod funcțional și cod economic) și **Venituri**. Suma din dreapta este creditul bugetar pe primul an;
+cheltuielile și veniturile nu se adună între ele. Trecând cu mouse-ul peste o linie vezi și ceilalți ani și angajamentele.
 
 ## Tema și mărimea textului
 <!-- slice: 0028-09, 0036, 0036-01 -->

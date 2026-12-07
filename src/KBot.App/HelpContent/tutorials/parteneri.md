@@ -30,12 +30,12 @@ target: ParteneriForm.tree
 Aici sunt <b>partenerii unității</b>. Alegi unul ca să-i vezi datele în dreapta și ca să-l editezi. Cu <b>lupa</b> din capul listei cauți după cod, denumire sau cod fiscal. Apasă «Înainte» (săgeata verde cu bară, jos în dreapta, ⇥).
 
 ## Ce arată lista
-<!-- slice: 000T-14, AV19-01, 0000-202 -->
+<!-- slice: 000T-14, AV19-01, 0000-202, AV20-12 -->
 target: ParteneriForm.tree
 part: header.right
 optional: yes
-why: Alegerile sunt doar filtre ale listei; nu schimbă nimic în date.
-Lista arată partenerii care apar pe un document (DDF sau ORD). <b>Iconița din dreapta capului</b> adaugă în listă și partenerii <b>fără activitate</b>, cei <b>cu sold inițial</b>, cei <b>cu angajamente</b>, <b>partenerii interni</b> sau <b>beneficiarii de burse</b>. Apoi apasă «Înainte» (săgeata verde cu bară, jos în dreapta, ⇥).
+why: Alegerea stabilește ce rânduri vezi în listă.
+Din <b>iconița din dreapta antetului</b> alege o opțiune din <b>Furnizori</b>, <b>Parteneri</b> sau <b>Persoane fizice</b>. Lista arată doar rezultatele opțiunii alese. <b>Toți</b> afișează rândurile vizibile din grupă, iar <b>Ascunși</b> afișează rândurile ascunse. Apoi apasă «Înainte» (săgeata verde cu bară, jos în dreapta, ⇥).
 
 ## Adăugare
 <!-- slice: 000T-10, 000T-14 -->

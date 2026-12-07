@@ -1,0 +1,295 @@
+<article id="avacont-popup-ordine" aria-label="Avacont · Ordine de plată și OPME">
+  <style>
+    #avacont-popup-ordine {
+      color-scheme: light dark;
+      --av-surface: light-dark(#fff, #20252b);
+      --av-band: light-dark(#edf1f5, #2a3038);
+      --av-workspace: light-dark(#e1e7ee, #171b20);
+      --av-line: light-dark(#cbd4df, #495463);
+      --av-text: light-dark(#182537, #edf2f8);
+      --av-muted: light-dark(#465970, #b9c9dc);
+      --av-selected: light-dark(#e0edfc, #2b445e);
+      --av-accent: light-dark(#245785, #a5cbf3);
+      --av-on-accent: light-dark(#fff, #172635);
+      background: var(--av-workspace);
+      border: 1px solid var(--av-line);
+      color: var(--av-text);
+      font: 14px/1.35 "Segoe UI", Arial, sans-serif;
+    }
+    #avacont-popup-ordine * { box-sizing: border-box; }
+    #avacont-popup-ordine h2, #avacont-popup-ordine h3, #avacont-popup-ordine p { margin: 0; }
+    #avacont-popup-ordine .main-title { padding: 8px 14px; background: var(--av-surface); font-weight: 600; }
+    #avacont-popup-ordine .ribbon { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-block: 1px solid var(--av-line); background: var(--av-band); }
+    #avacont-popup-ordine .ribbon-group { display: flex; justify-content: flex-end; flex-wrap: wrap; align-items: stretch; gap: 6px; }
+    #avacont-popup-ordine .action { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border: 1px solid var(--av-line); background: var(--av-surface); color: var(--av-text); font: inherit; }
+    #avacont-popup-ordine .action.primary { color: var(--av-on-accent); background: var(--av-accent); border-color: var(--av-accent); }
+    #avacont-popup-ordine .close { border-left: 1px solid var(--av-line); padding-left: 7px; display: flex; }
+    #avacont-popup-ordine .reports { position: relative; }
+    #avacont-popup-ordine .reports ul { position: absolute; z-index: 1; inset: 100% 0 auto auto; width: max-content; margin: 3px 0 0; padding: 5px; list-style: none; background: var(--av-surface); border: 1px solid var(--av-line); }
+    #avacont-popup-ordine .reports li { padding: 5px 8px; }
+    #avacont-popup-ordine .popup { margin: 14px; background: var(--av-surface); border: 1px solid var(--av-line); }
+    #avacont-popup-ordine .popup-title { background: var(--av-band); padding: 9px 12px; border-bottom: 1px solid var(--av-line); }
+    #avacont-popup-ordine h2 { font-size: 16px; }
+    #avacont-popup-ordine .popup-work { display: grid; grid-template-columns: clamp(106px, 17%, 174px) minmax(0, 1fr); }
+    #avacont-popup-ordine .navlist { display: flex; flex-direction: column; gap: 4px; background: var(--av-band); border-right: 1px solid var(--av-line); padding: 8px; }
+    #avacont-popup-ordine .view-host { min-width: 0; }
+    #avacont-popup-ordine .navlist button { display: flex; align-items: center; gap: 7px; width: 100%; min-height: 36px; border: 1px solid transparent; border-radius: 8px; background: transparent; padding: 5px 8px; color: var(--av-text); font: inherit; text-align: left; }
+    #avacont-popup-ordine .navlist button[aria-pressed="true"] { background: var(--av-selected); border-color: var(--av-line); font-weight: 600; }
+    #avacont-popup-ordine .navlist svg { flex: 0 0 auto; color: var(--av-accent); }
+    #avacont-popup-ordine .layout { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1fr); }
+    #avacont-popup-ordine .opme { grid-template-columns: minmax(0, .32fr) minmax(0, 1fr); }
+    #avacont-popup-ordine .layout > section, #avacont-popup-ordine aside { min-width: 0; padding: 10px 12px 12px; }
+    #avacont-popup-ordine .layout > :first-child { border-right: 1px solid var(--av-line); }
+    #avacont-popup-ordine h3, #avacont-popup-ordine th, #avacont-popup-ordine .total { font: bold 12px Calibri, "Segoe UI", sans-serif; background: var(--av-band); }
+    #avacont-popup-ordine h3, #avacont-popup-ordine .total { padding: 0 7px; min-height: 30px; display: flex; align-items: center; }
+    #avacont-popup-ordine dl { margin: 7px 0 12px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 9px; }
+    #avacont-popup-ordine .opme dl { grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); }
+    #avacont-popup-ordine .full { grid-column: 1 / -1; }
+    #avacont-popup-ordine dt, #avacont-popup-ordine .muted { color: var(--av-muted); font-size: 12px; }
+    #avacont-popup-ordine dd { margin: 2px 0 0; padding: 5px 7px; border: 1px solid var(--av-line); overflow-wrap: anywhere; }
+    #avacont-popup-ordine .scroll-table { overflow-x: auto; }
+    #avacont-popup-ordine table { width: 100%; border-collapse: collapse; }
+    #avacont-popup-ordine th, #avacont-popup-ordine td { height: 30px; text-align: left; padding: 4px 7px; border-bottom: 1px solid var(--av-line); }
+    #avacont-popup-ordine .numeric { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #avacont-popup-ordine tr:has([aria-pressed="true"]), #avacont-popup-ordine .saved summary { background: var(--av-selected); }
+    #avacont-popup-ordine .pick-op { border: 0; background: transparent; color: var(--av-accent); font: inherit; padding: 2px 0; text-decoration: underline; }
+    #avacont-popup-ordine .related { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
+    #avacont-popup-ordine .related span { background: var(--av-band); padding: 4px 6px; font-size: 12px; }
+    #avacont-popup-ordine .related span:first-child { background: var(--av-selected); }
+    #avacont-popup-ordine .saved { margin-top: 6px; }
+    #avacont-popup-ordine .saved summary { padding: 5px 7px; }
+    #avacont-popup-ordine .saved ul { margin: 6px 0; padding-left: 21px; }
+    #avacont-popup-ordine .opme-heading { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 7px; }
+    #avacont-popup-ordine .opme-heading dl { flex: 1 1 360px; }
+    #avacont-popup-ordine .opme-heading .action { margin: 7px 0 7px auto; }
+    #avacont-popup-ordine .total { flex-wrap: wrap; gap: 7px; padding-block: 4px; }
+    #avacont-popup-ordine .total output { margin-left: auto; }
+    #avacont-popup-ordine .picker { margin-top: 12px; border-top: 1px solid var(--av-line); padding-top: 8px; }
+    #avacont-popup-ordine .picker p { margin: 6px 0; }
+    #avacont-popup-ordine .picker button { margin-top: 7px; }
+    #avacont-popup-ordine input { accent-color: var(--av-accent); }
+    @media (max-width: 660px) {
+      #avacont-popup-ordine .layout { grid-template-columns: minmax(0, 1fr); }
+      #avacont-popup-ordine .layout > :first-child { border-right: 0; border-bottom: 1px solid var(--av-line); }
+      #avacont-popup-ordine #avc-op-view .op-list { order: -1; border-bottom: 1px solid var(--av-line); }
+      #avacont-popup-ordine #avc-op-view .detail { border-bottom: 0; }
+    }
+    @media (max-width: 480px) {
+      #avacont-popup-ordine .popup { margin: 8px; }
+      #avacont-popup-ordine .navlist { padding: 5px; }
+      #avacont-popup-ordine .navlist svg { display: none; }
+    }
+    @media (pointer: coarse) {
+      #avacont-popup-ordine button, #avacont-popup-ordine summary { min-height: 44px; }
+    }
+    #avacont-popup-ordine [hidden] { display: none !important; }
+  </style>
+  <div class="main-title">K-BOT · Avacont</div>
+  <div class="ribbon" aria-label="Ribbon-ul ferestrei principale, comenzile din dreapta">
+    <div id="avc-active-ribbon">
+      <div class="ribbon-group" aria-label="Comenzi OP Cod Bare">
+        <span class="action"><i data-lucide="plus" aria-hidden="true"></i>Adaugă OP</span>
+        <span class="action"><i data-lucide="pencil" aria-hidden="true"></i>Modifică OP</span>
+        <span class="action"><i data-lucide="save" aria-hidden="true"></i>Salvează OP</span>
+        <span class="action"><i data-lucide="undo-2" aria-hidden="true"></i>Renunță</span>
+        <details class="reports">
+          <summary class="action"><i data-lucide="printer" aria-hidden="true"></i>Rapoarte ▾</summary>
+          <ul><li>Listează OP-ul selectat</li><li>Selectează OP-uri pentru listare</li><li>Rapoarte și anexe</li></ul>
+        </details>
+      </div>
+    </div>
+    <template id="avc-opme-ribbon">
+      <div class="ribbon-group" aria-label="Comenzi OP Multiplu">
+        <span class="action"><i data-lucide="plus" aria-hidden="true"></i>Adaugă OPME</span>
+        <span class="action"><i data-lucide="pencil" aria-hidden="true"></i>Modifică</span>
+        <span class="action"><i data-lucide="trash-2" aria-hidden="true"></i>Șterge</span>
+        <span class="action"><i data-lucide="save" aria-hidden="true"></i>Salvează</span>
+        <span class="action"><i data-lucide="undo-2" aria-hidden="true"></i>Renunță</span>
+      </div>
+    </template>
+    <div class="close"><span class="action"><i data-lucide="x" aria-hidden="true"></i>Închide</span></div>
+  </div>
+  <section class="popup" role="dialog" aria-labelledby="avc-popup-title">
+    <div class="popup-title"><h2 id="avc-popup-title">Ordine de plată</h2></div>
+    <div class="popup-work">
+      <nav class="navlist" aria-label="Tip ordin de plată">
+        <button id="avc-op-nav" type="button" data-view="op" aria-controls="avc-active-view avc-active-ribbon" aria-pressed="true"><i data-lucide="barcode" aria-hidden="true"></i>OP Cod Bare</button>
+        <button id="avc-opme-nav" type="button" data-view="opme" aria-controls="avc-active-view avc-active-ribbon" aria-pressed="false"><i data-lucide="layers" aria-hidden="true"></i>OP Multiplu</button>
+      </nav>
+      <div class="view-host" id="avc-active-view">
+        <section class="layout" id="avc-op-view" aria-labelledby="avc-op-nav">
+          <section class="detail" aria-label="Detaliile OP-ului selectat">
+            <h3>Detalii OP&nbsp;<span data-field="number">184</span></h3>
+            <dl>
+              <div><dt>Data emiterii</dt><dd data-field="date">02.12.2026</dd></div>
+              <div><dt>Valoare</dt><dd data-field="amount">1.280,00 lei</dd></div>
+              <div class="full"><dt>Explicație</dt><dd data-field="reason">Materiale de birou · factura 427</dd></div>
+            </dl>
+            <h3>Plătitor și beneficiar</h3>
+            <dl>
+              <div><dt>Plătitor</dt><dd>Unitatea exemplu</dd></div>
+              <div><dt>Beneficiar</dt><dd data-field="name">Papetărie Exemplu SRL</dd></div>
+              <div><dt>CUI plătitor</dt><dd>••••••01</dd></div>
+              <div><dt>CUI beneficiar</dt><dd data-field="tax">••••••42</dd></div>
+              <div><dt>IBAN plătitor</dt><dd>RO•• •••• •••• 1001</dd></div>
+              <div><dt>IBAN beneficiar</dt><dd data-field="iban">RO•• •••• •••• 2042</dd></div>
+              <div><dt>Cod angajament</dt><dd>••••••</dd></div>
+              <div><dt>Indicator</dt><dd>•••</dd></div>
+            </dl>
+          </section>
+          <section class="op-list" aria-label="Lista OP-urilor salvate">
+            <h3>OP-uri salvate</h3>
+            <div class="scroll-table">
+              <table>
+                <thead><tr><th scope="col">Nr. OP ↓</th><th scope="col">Data</th><th scope="col">Beneficiar</th><th scope="col" class="numeric">Valoare (lei)</th></tr></thead>
+                <tbody>
+                  <tr><td><button class="pick-op" type="button" aria-pressed="true" data-op="184" data-reason="Materiale de birou · factura 427" data-tax="42">184</button></td><td>02.12.2026</td><td>Papetărie Exemplu SRL</td><td class="numeric">1.280,00</td></tr>
+                  <tr><td><button class="pick-op" type="button" aria-pressed="false" data-op="183" data-reason="Servicii de întreținere · factura 108" data-tax="31">183</button></td><td>02.12.2026</td><td>Servicii Exemplu SRL</td><td class="numeric">3.560,50</td></tr>
+                  <tr><td><button class="pick-op" type="button" aria-pressed="false" data-op="182" data-reason="Consumabile · factura 86" data-tax="18">182</button></td><td>01.12.2026</td><td>Furnizor Exemplu SRL</td><td class="numeric">645,00</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="related"><span>Facturi asociate</span><span>Facturi neasociate</span><span>Facturi an anterior</span></div>
+            <table>
+              <thead><tr><th scope="col">Nr. factură</th><th scope="col" class="numeric">Sumă alocată (lei)</th></tr></thead>
+              <tbody><tr><td data-field="invoice">427</td><td class="numeric" data-field="allocation">1.280,00</td></tr></tbody>
+            </table>
+          </section>
+        </section>
+      </div>
+      <template id="avc-opme-view-template">
+        <section class="layout opme" id="avc-opme-view" aria-labelledby="avc-opme-nav">
+          <aside aria-label="Arborele ordinelor multiple salvate">
+            <h3>Ordine multiple salvate</h3>
+            <details class="saved" open>
+              <summary>OPME 28 · 02.12.2026<br><span class="muted">4.840,50 lei</span></summary>
+              <ul><li>OP 184 · 1.280,00 lei</li><li>OP 183 · 3.560,50 lei</li></ul>
+            </details>
+          </aside>
+          <section aria-label="Antetul și ordinele documentului OPME">
+            <div class="opme-heading">
+              <dl>
+                <div><dt>Nr. document</dt><dd>28</dd></div>
+                <div><dt>Data documentului</dt><dd>02.12.2026</dd></div>
+                <div><dt>Denumire plătitor</dt><dd>Unitatea exemplu</dd></div>
+                <div><dt>Cod fiscal plătitor</dt><dd>••••••01</dd></div>
+              </dl>
+              <span class="action primary"><i data-lucide="file-code" aria-hidden="true"></i>Exportă în XML</span>
+            </div>
+            <h3>OP-uri incluse</h3>
+            <div class="scroll-table">
+              <table>
+                <thead><tr><th scope="col">Nr. OP</th><th scope="col">Cont unitate</th><th scope="col">Cont beneficiar</th><th scope="col">Beneficiar</th><th scope="col">Explicație</th><th scope="col" class="numeric">Valoare (lei)</th></tr></thead>
+                <tbody>
+                  <tr data-order="184" data-cents="128000"><td>184</td><td>RO•• 1001</td><td>RO•• 2042</td><td>Papetărie Exemplu SRL</td><td>Materiale de birou</td><td class="numeric">1.280,00</td></tr>
+                  <tr data-order="183" data-cents="356050"><td>183</td><td>RO•• 1001</td><td>RO•• 2031</td><td>Servicii Exemplu SRL</td><td>Întreținere</td><td class="numeric">3.560,50</td></tr>
+                  <tr data-order="181" data-cents="45000" hidden><td>181</td><td>RO•• 1001</td><td>RO•• 2064</td><td>Transport Exemplu SRL</td><td>Transport</td><td class="numeric">450,00</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="total">
+              <button class="action" type="button" data-open-picker aria-controls="avc-opme-popup-picker" aria-expanded="false">Adaugă / Elimină OP-uri</button>
+              <output aria-live="polite">Total OPME · 4.840,50 lei</output>
+            </div>
+            <section id="avc-opme-popup-picker" class="picker" hidden aria-label="Alege ordinele pentru OPME">
+              <h3>Alege OP-urile pentru OPME</h3>
+              <p>Poți grupa OP-uri din aceeași zi · 02.12.2026</p>
+              <table>
+                <thead><tr><th scope="col">Nr. OP</th><th scope="col">Beneficiar</th><th scope="col" class="numeric">Valoare (lei)</th></tr></thead>
+                <tbody>
+                  <tr><td><label><input type="checkbox" value="184" checked> 184</label></td><td>Papetărie Exemplu SRL</td><td class="numeric">1.280,00</td></tr>
+                  <tr><td><label><input type="checkbox" value="183" checked> 183</label></td><td>Servicii Exemplu SRL</td><td class="numeric">3.560,50</td></tr>
+                  <tr><td><label><input type="checkbox" value="181"> 181</label></td><td>Transport Exemplu SRL</td><td class="numeric">450,00</td></tr>
+                </tbody>
+              </table>
+              <button class="action" type="button" data-apply-picker>Aplică selecția</button>
+            </section>
+          </section>
+        </section>
+      </template>
+    </div>
+  </section>
+  <script>
+    (() => {
+      const root = document.getElementById("avacont-popup-ordine");
+      const navItems = root.querySelectorAll("[data-view]");
+      const ribbonHost = root.querySelector("#avc-active-ribbon");
+      const viewHost = root.querySelector("#avc-active-view");
+      const views = {
+        op: {
+          panel: viewHost.firstElementChild,
+          ribbon: ribbonHost.firstElementChild
+        },
+        opme: {
+          panel: root.querySelector("#avc-opme-view-template").content.firstElementChild,
+          ribbon: root.querySelector("#avc-opme-ribbon").content.firstElementChild
+        }
+      };
+      const reports = views.op.ribbon.querySelector(".reports");
+      const picker = views.opme.panel.querySelector("#avc-opme-popup-picker");
+      const opener = views.opme.panel.querySelector("[data-open-picker]");
+      const orderButtons = views.op.panel.querySelectorAll("[data-op]");
+      const orders = views.opme.panel.querySelectorAll("[data-order]");
+      const format = new Intl.NumberFormat("ro-RO", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      function selectView(p_selected) {
+        const view = views[p_selected.dataset.view];
+        if (viewHost.firstElementChild === view.panel) return;
+        reports.open = false;
+        ribbonHost.replaceChildren(view.ribbon);
+        viewHost.replaceChildren(view.panel);
+        for (const item of navItems) {
+          item.setAttribute("aria-pressed", String(item === p_selected));
+        }
+        globalThis.lucide?.createIcons({ attrs: { width: 16, height: 16 } });
+      }
+      for (const item of navItems) {
+        item.addEventListener("click", () => selectView(item));
+        item.addEventListener("keydown", (p_event) => {
+          if (p_event.key !== "ArrowUp" && p_event.key !== "ArrowDown") return;
+          p_event.preventDefault();
+          const next = item === navItems[0] ? navItems[1] : navItems[0];
+          selectView(next);
+          next.focus();
+        });
+      }
+      for (const button of orderButtons) {
+        button.addEventListener("click", () => {
+          const cells = button.closest("tr").cells;
+          const values = {
+            number: button.dataset.op,
+            date: cells[1].textContent,
+            name: cells[2].textContent,
+            amount: cells[3].textContent + " lei",
+            reason: button.dataset.reason,
+            tax: "••••••" + button.dataset.tax,
+            iban: "RO•• •••• •••• 20" + button.dataset.tax,
+            invoice: button.dataset.reason.split(" ").at(-1),
+            allocation: cells[3].textContent
+          };
+          for (const item of orderButtons) item.setAttribute("aria-pressed", String(item === button));
+          for (const [field, value] of Object.entries(values)) {
+            views.op.panel.querySelector('[data-field="' + field + '"]').textContent = value;
+          }
+        });
+      }
+      opener.addEventListener("click", () => {
+        picker.hidden = !picker.hidden;
+        opener.setAttribute("aria-expanded", String(!picker.hidden));
+        if (!picker.hidden) picker.querySelector("input").focus();
+      });
+      picker.querySelector("[data-apply-picker]").addEventListener("click", () => {
+        const selected = new Set();
+        for (const input of picker.querySelectorAll("input:checked")) selected.add(input.value);
+        let totalCents = 0;
+        for (const row of orders) {
+          row.hidden = !selected.has(row.dataset.order);
+          if (!row.hidden) totalCents += Number(row.dataset.cents);
+        }
+        views.opme.panel.querySelector("output").textContent = "Total propus · " + format.format(totalCents / 100) + " lei";
+        picker.hidden = true;
+        opener.setAttribute("aria-expanded", "false");
+        opener.focus();
+      });
+    })();
+  </script>
+</article>

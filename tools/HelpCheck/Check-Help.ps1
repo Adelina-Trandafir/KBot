@@ -169,7 +169,7 @@ foreach ($t in $topics) {
 $PartsByType = @{
     'AdvancedTreeControl' = @('header', 'header.search', 'header.right', 'columns', 'node.icon', 'footer', 'footer.left', 'footer.right', 'footer.collapse')
     'KBotDataView'        = @('header', 'header.filter', 'rows', 'footer', 'footer.left', 'footer.right', 'footer.collapse')
-    'KBotCaptionBar'      = @('icon', 'title', 'unit', 'year', 'ss', 'options', 'theme', 'help', 'minimize', 'maximize', 'close')
+    'KBotCaptionBar'      = @('icon', 'title', 'unit', 'year', 'ss', 'subunit', 'options', 'theme', 'help', 'minimize', 'maximize', 'close')
     'KBotNavList'         = @('collapse')   # plus item:<Key>
     'KBotHelpList'        = @('tutorials')   # slice 000T-07: the popup's tutorials block
 }
@@ -259,9 +259,17 @@ function Test-SliceId([string]$id, [string]$where) {
     elseif ($id -match '^DGV0(-\d{2})?$') {
         $ok = ($statusIndex -match '(?m)^\|\s*DGV0[\s|/-]') -or [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
     }
+    # Slice ORG0 (the Finantare.Org robot, family ORG0-nn): the id is ORG0-NN, with a row in the index and a worklog.
+    elseif ($id -match '^ORG0(-\d{2})?$') {
+        $ok = ($statusIndex -match '(?m)^\|\s*ORG0[\s|/-]') -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
+    }
     # Slice CHAT (the shared chat in K-BOT.app, CHAT-08 on): the id is CHAT-NN, with a worklog or a row in the index.
     elseif ($id -match '^CHAT-\d{2}$') {
         $ok = ($statusIndex -match '(?m)^\|\s*CHAT[\s|/-]') -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
+    }
+    # Slice ME (AVC.Migrator / AVACONT, family MEnn-nn; ME10-01): a row in the index and a worklog.
+    elseif ($id -match '^(ME\d{2})(-\d{2})?$') {
+        $ok = ($statusIndex -match "(?m)^\|\s*$($Matches[1])[\s|/-]") -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
     }
     elseif ($id -match '^(\d{4})(-\d{2})?$') {
         $ok = ($statusIndex -match "(?m)^\|\s*$($Matches[1])[\s|/-]") -or

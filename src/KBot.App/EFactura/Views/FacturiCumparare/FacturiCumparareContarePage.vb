@@ -164,8 +164,7 @@ Public Class FacturiCumparareContarePage
             Dim k_evidence As List(Of EFacturaContariExistenta) = k_b.Operatii.Where(Function(k_o) String.Equals(k_o.Faza, "E", StringComparison.Ordinal)).ToList()
             Dim k_payments As List(Of EFacturaContariExistenta) = k_b.Operatii.Where(Function(k_o) String.Equals(k_o.Faza, "P", StringComparison.Ordinal)).ToList()
             If k_b.Clasificatie IsNot Nothing Then
-                Dim k_text As String = $"{k_b.Clasificatie.Clsf}  {k_b.Clasificatie.Denumire}"
-                cmbClsf.Items.Add(New KBotComboGroupedItem(k_text, "Clasificația operațiilor înregistrate", k_text, k_b.Clasificatie.IdClsf))
+                cmbClsf.SetClasificatii({ClasificatiiComboFeed.FromContari(k_b.Clasificatie)}, Nothing)
                 cmbClsf.SelectedIndex = 0
             Else
                 cmbClsf.PlaceholderText = "Fără clasificație"
@@ -351,48 +350,26 @@ Public Class FacturiCumparareContarePage
         End Get
     End Property
 
-    ' SLICE-01EF-08: article headers only expand or collapse. Each selectable leaf carries its classification ID.
+    ' Slice CC00-01: the classifications of the invoice as the tree of the "Clasificatii" window; those the supplier is set up with are also listed in a group at the
+    ' top (the Preferred ones). Each item carries its classification id and the domain object.
     Private Sub FillClassifications(k_r As EFacturaContariRaspuns)
-        Dim k_leaves As New List(Of KBotComboGroupedItem)()
-        Dim k_ordered = k_r.Clasificatii.
+        ' The order the combo always had: the supplier's first, then by article, name and code (the items keep it: KeepItemOrder).
+        Dim k_items As List(Of ClasificatiiComboItem) = k_r.Clasificatii.
             Select(Function(k_c) New With {.Classification = k_c, .Article = _clsfArticle.Match(k_c.Clsf).Groups(1).Value}).
             OrderByDescending(Function(k_x) k_x.Classification.AlePartenerului).
             ThenBy(Function(k_x) k_x.Article.Length = 0).
             ThenBy(Function(k_x) k_x.Article, StringComparer.Ordinal).
             ThenBy(Function(k_x) k_x.Classification.Denumire, _clsfNameComparer).
-            ThenBy(Function(k_x) k_x.Classification.Clsf, StringComparer.Ordinal)
-        For Each k_entry In k_ordered
-            Dim k_c As EFacturaContariClsf = k_entry.Classification
-            Dim k_branch As String = If(k_entry.Article.Length > 0, $"Articol {k_entry.Article}", "Alte clasificații")
-            If k_c.AlePartenerului Then k_branch &= " · configurate pentru furnizor"
-            Dim k_text As String = $"{k_c.Clsf}  {k_c.Denumire}"
-            k_leaves.Add(New KBotComboGroupedItem(k_text, k_branch, k_text, k_c.IdClsf))
-        Next
-
-        If Not k_leaves.SequenceEqual(cmbClsf.Items.Cast(Of KBotComboGroupedItem)()) Then
-            cmbClsf.BeginUpdate()
-            Try
-                cmbClsf.Items.Clear()
-                cmbClsf.Items.AddRange(k_leaves)
-            Finally
-                cmbClsf.EndUpdate()
-            End Try
+            ThenBy(Function(k_x) k_x.Classification.Clsf, StringComparer.Ordinal).
+            Select(Function(k_x) ClasificatiiComboFeed.FromContari(k_x.Classification)).ToList()
+        Dim k_shown As List(Of ClasificatiiComboItem) = cmbClsf.Items.Cast(Of ClasificatiiComboItem)().ToList()
+        If Not k_items.OrderBy(Function(k_x) k_x.IdClsf).Select(Function(k_x) (k_x.IdClsf, k_x.Preferred)).
+                SequenceEqual(k_shown.OrderBy(Function(k_x) k_x.IdClsf).Select(Function(k_x) (k_x.IdClsf, k_x.Preferred))) Then
+            ClasificatiiNamesCache.EnsureLoaded()
+            cmbClsf.SetClasificatii(k_items, ClasificatiiNamesCache.Names)
         End If
-        cmbClsf.Enabled = k_leaves.Count > 0
-        Dim k_selected As Integer = If(k_r.Clasificatie Is Nothing, -1,
-            k_leaves.FindIndex(Function(k_leaf) CInt(k_leaf.Tag) = k_r.Clasificatie.IdClsf))
-        If k_selected < 0 Then
-            cmbClsf.Text = String.Empty
-        Else
-            cmbClsf.SelectedIndex = k_selected
-        End If
-    End Sub
-
-    Private Sub Clsf_UpdateDropDownWidth(sender As Object, e As EventArgs) Handles cmbClsf.HandleCreated, cmbClsf.SizeChanged, cmbClsf.DpiChangedAfterParent
-        If Not cmbClsf.IsHandleCreated Then Return
-        Dim k_scale As Single = AppScaling.FactorFor(cmbClsf)
-        Dim k_width As Integer = CInt(Math.Ceiling(cmbClsf.Width / k_scale))
-        cmbClsf.DropDownWidth = Math.Max(680, k_width + 240)
+        cmbClsf.Enabled = k_items.Count > 0
+        If k_r.Clasificatie Is Nothing OrElse Not cmbClsf.TrySelectIdClsf(k_r.Clasificatie.IdClsf) Then cmbClsf.Text = String.Empty
     End Sub
 
     ' The templates of one kind: a row each, the chosen one is the current row. The explanation of a template is shown; the journal only when two templates would look alike.
@@ -525,8 +502,9 @@ Public Class FacturiCumparareContarePage
     Private Sub CmbClsf_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cmbClsf.SelectedIndexChanged
         Try
             If _filling OrElse cmbClsf.SelectedIndex < 0 Then Return
-            Dim k_leaf As KBotComboGroupedItem = DirectCast(cmbClsf.SelectedItem, KBotComboGroupedItem)
-            RaiseEvent ClasificatieAleasa(CInt(k_leaf.Tag))
+            Dim k_id As Integer? = cmbClsf.SelectedIdClsf
+            If Not k_id.HasValue Then Return
+            RaiseEvent ClasificatieAleasa(k_id.Value)
         Catch ex As Exception
             GlobalErrorLog.Write("FacturiCumparareContarePage.CmbClsf_SelectedIndexChanged", ex)
         End Try

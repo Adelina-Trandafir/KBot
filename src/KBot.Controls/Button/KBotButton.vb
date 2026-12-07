@@ -28,6 +28,16 @@ Public Class KBotButton
     Private _hover As Boolean
     Private _pressed As Boolean
     Private _spaceDown As Boolean
+    Private _image As Image
+    Private _isToggle As Boolean
+    Private _toggleValue As Boolean
+    Private _toggleGroup As String = String.Empty
+
+    ''' <summary>
+    ''' The value of a toggle button changed (<see cref="ToggleValue"/>), by a click or by code --
+    ''' also when a sibling of the same <see cref="ToggleGroup"/> was chosen and this one let go.
+    ''' </summary>
+    Public Event ToggleValueChanged As EventHandler
 
     Public Sub New()
         SetStyle(ControlStyles.UserPaint Or ControlStyles.AllPaintingInWmPaint Or
@@ -54,6 +64,82 @@ Public Class KBotButton
             Invalidate()
         End Set
     End Property
+
+    <Category("Appearance")>
+    <Description("Pictograma de pe față. Fără text stă la mijloc; cu text stă în stânga lui. Gol = fără pictogramă.")>
+    Public Property Image As Image
+        Get
+            Return _image
+        End Get
+        Set(k_value As Image)
+            If ReferenceEquals(_image, k_value) Then Return
+            _image = k_value
+            Invalidate()
+        End Set
+    End Property
+
+    Private Function ShouldSerializeImage() As Boolean
+        Return _image IsNot Nothing
+    End Function
+
+    Private Sub ResetImage()
+        Image = Nothing
+    End Sub
+
+    <Category("Behavior")>
+    <Description("Buton cu două stări: un clic îl apasă și rămâne apăsat (ToggleValue = True), al doilea îl ridică. Cu ToggleGroup, se comportă ca un buton de opțiune.")>
+    <DefaultValue(False)>
+    Public Property IsToggleButton As Boolean
+        Get
+            Return _isToggle
+        End Get
+        Set(k_value As Boolean)
+            If _isToggle = k_value Then Return
+            _isToggle = k_value
+            Invalidate()
+        End Set
+    End Property
+
+    <Category("Behavior")>
+    <Description("Starea unui buton cu două stări: True = apăsat. Contează doar când IsToggleButton este True.")>
+    <DefaultValue(False)>
+    Public Property ToggleValue As Boolean
+        Get
+            Return _toggleValue
+        End Get
+        Set(k_value As Boolean)
+            If _toggleValue = k_value Then Return
+            _toggleValue = k_value
+            Invalidate()
+            ' Like an option button: choosing this one lets go of the others of its group.
+            If k_value AndAlso _isToggle Then ReleaseGroupSiblings()
+            RaiseEvent ToggleValueChanged(Me, EventArgs.Empty)
+        End Set
+    End Property
+
+    <Category("Behavior")>
+    <Description("Numele grupului: butoanele cu două stări cu același nume, din același container, se aleg unul câte unul (ca niște butoane de opțiune), iar un clic pe cel ales nu-l ridică. Gol = buton de sine stătător.")>
+    <DefaultValue("")>
+    Public Property ToggleGroup As String
+        Get
+            Return _toggleGroup
+        End Get
+        Set(k_value As String)
+            _toggleGroup = If(k_value, String.Empty)
+        End Set
+    End Property
+
+    ' The other toggle buttons of the same parent and the same non-empty group let go.
+    Private Sub ReleaseGroupSiblings()
+        If _toggleGroup.Length = 0 OrElse Parent Is Nothing Then Return
+        For Each k_sibling As Control In Parent.Controls
+            Dim k_other As KBotButton = TryCast(k_sibling, KBotButton)
+            If k_other Is Nothing OrElse ReferenceEquals(k_other, Me) Then Continue For
+            If k_other._isToggle AndAlso String.Equals(k_other._toggleGroup, _toggleGroup, StringComparison.OrdinalIgnoreCase) Then
+                k_other.ToggleValue = False
+            End If
+        Next
+    End Sub
 
     <Category("Behavior")>
     <Description("Rezultatul pe care îl primește fereastra când se apasă butonul.")>
@@ -88,7 +174,8 @@ Public Class KBotButton
         Dim k_text As Size = TextRenderer.MeasureText(If(Text, String.Empty), Font,
                                                       New Size(Integer.MaxValue, Integer.MaxValue),
                                                       TextFormatFlags.NoPadding Or TextFormatFlags.NoPrefix)
-        Return New Size(k_text.Width + ThemeShapes.ScaleDpi(Me, 28), Math.Max(k_text.Height + ThemeShapes.ScaleDpi(Me, 14), ThemeShapes.ScaleDpi(Me, 30)))
+        Dim k_img As Integer = If(_image Is Nothing, 0, _image.Width + If(String.IsNullOrEmpty(Text), 0, ThemeShapes.ScaleDpi(Me, 4)))
+        Return New Size(k_text.Width + k_img + ThemeShapes.ScaleDpi(Me, 28), Math.Max(k_text.Height + ThemeShapes.ScaleDpi(Me, 14), ThemeShapes.ScaleDpi(Me, 30)))
     End Function
 
     ' ---------------- input ----------------
@@ -146,6 +233,11 @@ Public Class KBotButton
     End Function
 
     Protected Overrides Sub OnClick(k_e As EventArgs)
+        ' A toggle changes state BEFORE the Click handlers run, so they read the new value. In a group the
+        ' chosen one stays chosen; alone it flips.
+        If _isToggle AndAlso Enabled Then
+            ToggleValue = If(_toggleGroup.Length > 0, True, Not _toggleValue)
+        End If
         ' Like Button: a result on the button closes the dialog it sits in.
         If _dialogResult <> DialogResult.None Then
             Dim k_form As Form = FindForm()
@@ -201,8 +293,9 @@ Public Class KBotButton
                 k_border = k_back
                 k_text = k_p.AccentTextColor
             Else
-                k_back = If(_pressed, k_p.ButtonPressedColor, If(_hover, k_p.ButtonHoverColor, k_p.ButtonBackColor))
-                k_border = If(_isDefault OrElse Focused, k_p.AccentColor, k_p.ButtonBorderColor)
+                Dim k_on As Boolean = _isToggle AndAlso _toggleValue
+                k_back = If(_pressed OrElse k_on, k_p.ButtonPressedColor, If(_hover, k_p.ButtonHoverColor, k_p.ButtonBackColor))
+                k_border = If(_isDefault OrElse Focused OrElse k_on, k_p.AccentColor, k_p.ButtonBorderColor)
                 k_text = k_p.ButtonTextColor
             End If
 
@@ -234,6 +327,33 @@ Public Class KBotButton
             Dim k_offset As Integer = If(_pressed, 1, 0)
             Dim k_area As New Rectangle(ThemeShapes.ScaleDpi(Me, 6) + k_offset, k_offset,
                                         Math.Max(1, Width - ThemeShapes.ScaleDpi(Me, 12)), Height)
+
+            ' The icon: centred when there is no text (shrunk to fit, never enlarged), else to the left
+            ' of the text, which then takes what is left.
+            If _image IsNot Nothing Then
+                Dim k_hasText As Boolean = Not String.IsNullOrEmpty(Text)
+                Dim k_pad As Integer = ThemeShapes.ScaleDpi(Me, If(k_hasText, 6, 3))
+                Dim k_fitW As Integer = Math.Max(1, If(k_hasText, Height, Width) - 2 * k_pad)
+                Dim k_fitH As Integer = Math.Max(1, Height - 2 * k_pad)
+                Dim k_ratio As Double = Math.Min(1.0R, Math.Min(k_fitW / CDbl(_image.Width), k_fitH / CDbl(_image.Height)))
+                Dim k_iw As Integer = Math.Max(1, CInt(_image.Width * k_ratio))
+                Dim k_ih As Integer = Math.Max(1, CInt(_image.Height * k_ratio))
+                Dim k_ix As Integer = If(k_hasText, ThemeShapes.ScaleDpi(Me, 8), (Width - k_iw) \ 2) + k_offset
+                Dim k_iy As Integer = (Height - k_ih) \ 2 + k_offset
+                k_g.InterpolationMode = InterpolationMode.HighQualityBicubic
+                Dim k_target As New Rectangle(k_ix, k_iy, k_iw, k_ih)
+                If Enabled Then
+                    k_g.DrawImage(_image, k_target)
+                Else
+                    Using k_small As New Bitmap(_image, k_iw, k_ih)
+                        ControlPaint.DrawImageDisabled(k_g, k_small, k_ix, k_iy, k_back)
+                    End Using
+                End If
+                If k_hasText Then
+                    Dim k_shift As Integer = k_ix + k_iw + ThemeShapes.ScaleDpi(Me, 4)
+                    k_area = New Rectangle(k_shift, k_offset, Math.Max(1, Width - k_shift - ThemeShapes.ScaleDpi(Me, 6)), Height)
+                End If
+            End If
             TextRenderer.DrawText(k_g, If(Text, String.Empty), Font, k_area, k_text,
                                   TextFormatFlags.HorizontalCenter Or TextFormatFlags.VerticalCenter Or
                                   TextFormatFlags.EndEllipsis Or TextFormatFlags.NoPrefix Or TextFormatFlags.SingleLine)

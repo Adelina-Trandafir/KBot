@@ -4,6 +4,7 @@ Imports System.Threading.Tasks
 Imports KBot.Api
 Imports KBot.Common
 Imports KBot.Controls
+Imports KBot.Domain
 Imports KBot.Theming
 
 ''' <summary>
@@ -12,8 +13,8 @@ Imports KBot.Theming
 ''' what this window was before) and «Venituri» (<see cref="ClasificatiiVenituriView"/>, the revenue classifications, read the first time the page is
 ''' shown). Before the other page takes over, and before the window closes, the page in front settles what it has pending (the question of unsaved
 ''' changes); Cancel keeps the operator where they are.
-''' Slice AV10-01: a MODAL window of the main window (a popup). Its own title bar carries the «Sursa/Sector» selector, which starts on the source of
-''' the main window and changes this window only (<see cref="PopupPeriod"/>); the year is the one the window opened with.
+''' Slice AV10-01: a MODAL window of the main window (a popup). Its own title bar carries the subunit selector (slice 0113-07: «Sursa/Sector» is concealed, the subunit stands for it), which starts
+''' on the subunit / source of the main window and changes this window only (<see cref="PopupPeriod"/>); the year is the one the window opened with.
 ''' </summary>
 Public Class ClasificatiiForm
     Implements IViewRibbon, IKeepsMinimumWidth
@@ -42,15 +43,17 @@ Public Class ClasificatiiForm
     ''' <param name="k_api">The expenses side («Buget» page).</param>
     ''' <param name="k_venituriApi">The revenue side («Venituri» page). Nothing = the page is not offered (the API client lacks it).</param>
     ''' <param name="k_session">The application's session: the working year (the year opened) and the sector+source the window starts on.</param>
-    ''' <param name="k_sources">The choices of the application's source selector (key, text), offered on this window's title bar.</param>
+    ''' <param name="k_sources">The choices of the application's source selector (key, text): the sources the window may work on.</param>
+    ''' <param name="k_subunits">Every subunit of the unit: the title bar of the window lists them (slice 0113-07), not the sources.</param>
+    ''' <param name="k_idSubunitate">The subunit in force in the main window; Nothing = none.</param>
     Public Sub New(k_api As INomenclatoareApi, k_venituriApi As IClasificatiiVenituriApi, k_gate As ReauthGate, k_session As SessionContext,
-                   k_sources As IEnumerable(Of KeyValuePair(Of String, String)))
+                   k_sources As IEnumerable(Of KeyValuePair(Of String, String)), k_subunits As IEnumerable(Of SubunitateInfo), k_idSubunitate As Integer?)
         ArgumentNullException.ThrowIfNull(k_api)
         ArgumentNullException.ThrowIfNull(k_gate)
         ArgumentNullException.ThrowIfNull(k_session)
         InitializeComponent()
         _gate = k_gate
-        _period = New PopupPeriod(k_session, k_sources)
+        _period = New PopupPeriod(k_session, k_sources, k_subunits, k_idSubunitate)
         _session = _period.Session   ' the pages follow the window's own source, not the application's
         _venituriApi = k_venituriApi
         _api = k_api
@@ -59,20 +62,20 @@ Public Class ClasificatiiForm
         SetCaption()
     End Sub
 
-    ' ── The source selector of the title bar (slice AV10-01) ────────────────────
+    ' ── The subunit selector of the title bar (slice AV10-01; subunits instead of sources since 0113-07) ────
 
     ' UI boundary (event of the window's caption bar; also of the application's bar while the window is maximised): the page in front settles its
-    ' pending changes first; on Cancel the selector stays where it is (it never moves by itself).
+    ' pending changes first; on Cancel the selector stays where it is (it never moves by itself). A subunit moves the source to its own.
     Private Async Sub CapBar_SelectorChanged(sender As Object, e As CaptionSelectorChangedEventArgs) Handles capBar.SelectorChanged
         Try
             If _period Is Nothing OrElse _picking OrElse _switching OrElse
-               Not String.Equals(e.Selector, KBotCaptionBar.SelectorSector, StringComparison.Ordinal) OrElse
-               String.Equals(e.Key, _period.CurrentKey, StringComparison.Ordinal) Then Return
+               Not String.Equals(e.Selector, KBotCaptionBar.SelectorSubunit, StringComparison.Ordinal) OrElse
+               String.Equals(e.Key, _period.SubunitKey, StringComparison.Ordinal) Then Return
             _picking = True
             Try
                 If Not Await ActivePage.CommitAsync().ConfigureAwait(True) Then Return
                 If IsDisposed Then Return
-                _period.Pick(capBar, e.Key)
+                _period.PickSubunit(capBar, e.Key)
             Finally
                 _picking = False
             End Try

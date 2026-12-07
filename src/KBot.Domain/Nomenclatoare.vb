@@ -258,8 +258,15 @@ Public NotInheritable Class Partener
     Public Property Adresa As String = String.Empty
     ''' <summary>The server keeps the type of a saved partner and writes "1" on a new one; the window does not show it.</summary>
     Public Property Tip As String = String.Empty
-    ''' <summary>Slice AV19-01: which kind of the list the partner belongs to (see <see cref="PartenerGrup"/>).</summary>
+    ''' <summary>Classification used by the partner editor and ANAF.</summary>
     Public Property Grup As PartenerGrup = PartenerGrup.Furnizor
+    ''' <summary>Whether this partner corresponds to a row in AVACONT_COMUN.Furnizori.</summary>
+    Public Property InFurnizori As Boolean
+    ''' <summary>Whether Tip differs from 2 and the fiscal code matches a CNP in Persoane.</summary>
+    Public Property InPersoane As Boolean
+    Public Property AreAngajamente As Boolean
+    ''' <summary>The catalog's single representative per supplier fiscal code for ANAF and beneficiary choices.</summary>
+    Public Property ReprezentantFurnizor As Boolean
     Public Property Ascuns As Boolean
     ''' <summary>True when a DDF / ORD document uses the partner (it cannot be deleted then).</summary>
     Public Property Activ As Boolean
@@ -274,14 +281,15 @@ Public NotInheritable Class Partener
     Public Property Beneficiari As New List(Of PartenerBeneficiar)()
 End Class
 
-''' <summary>The kinds of partners the «Parteneri» window lists (slice AV19-01).</summary>
+''' <summary>The kinds of partners used by the editor and ANAF.</summary>
 Public Enum PartenerGrup
-    ''' <summary>Tip 1 with a fiscal code of its own, one per fiscal code.</summary>
+    ''' <summary>Tip 1 with a fiscal code of its own.</summary>
     Furnizor
-    ''' <summary>Tip 2, or the unit's own code: its code links nothing; shown by the «Parteneri interni» choice.</summary>
+    ''' <summary>Tip 2, or the unit's own code. Its code links nothing.</summary>
     Intern
-    ''' <summary>Tip 3, a scholarship beneficiary, one per CNP; shown by the «Beneficiari burse» choice.</summary>
+    ''' <summary>Tip 3, a scholarship beneficiary.</summary>
     Burse
+    Altul
 End Enum
 
 ''' <summary>One bank account of a partner (slice AV19-01).</summary>
@@ -303,11 +311,7 @@ Public NotInheritable Class ClasificatieOption
     Public Property IdUnitate As Integer?
 End Class
 
-''' <summary>
-''' Everything the «Parteneri» window shows: the suppliers (Tip "1", a fiscal code other than the unit's own, one per
-''' fiscal code) and, since slice AV19-01, the internal partners and the scholarship beneficiaries
-''' (<see cref="Partener.Grup"/>).
-''' </summary>
+''' <summary>The unit database's partners and the reference data used by the «Parteneri» window.</summary>
 Public NotInheritable Class ParteneriCatalog
     Public Property Partners As New List(Of Partener)()
     Public Property Clasificatii As New List(Of ClasificatieOption)()

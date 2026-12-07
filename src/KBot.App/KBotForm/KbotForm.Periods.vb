@@ -153,6 +153,24 @@ Partial Public Class KbotForm
         End Try
     End Sub
 
+    ''' <summary>
+    ''' Slice 0113-07: moves the (concealed) source selector to <paramref name="k_key"/> -- a source, or «Toate» -- and tells the
+    ''' session, the page «Sumar Angajamente» and the server (the last source is remembered). True = the key changed, so the
+    ''' caller reads the tree again; False = it was already there (nothing done).
+    ''' </summary>
+    Private Function ApplySourceKey(k_key As String) As Boolean
+        Try
+            If String.Equals(SsAles(), k_key, StringComparison.Ordinal) Then Return False
+            capBar.SetSelectorKey(KBotCaptionBar.SelectorSector, k_key)
+            ApplySelectedPeriod(persist:=True)
+            AnuntaSursaSumarAngajamente(k_key)
+            Return True
+        Catch ex As Exception
+            GlobalErrorLog.Write("MainForm.ApplySourceKey", ex)
+            Throw
+        End Try
+    End Function
+
     ' Fire-and-forget: remembering the SS must not block the user; a failure is logged.
     ' Async Sub with try/catch = cannot bring the application down.
     Private Async Sub PersistLastSs(ss As String)
@@ -175,14 +193,17 @@ Partial Public Class KbotForm
                 Case KBotCaptionBar.SelectorYear
                     capBar.SetSelectorKey(KBotCaptionBar.SelectorYear, e.Key)
                     LoadSsForSelectedYear()
+                    ' Slice 0097-15: the page «Sumar Angajamente» follows the source of the bar.
+                    AnuntaSursaSumarAngajamente(SsAles())
                     Await LoadTreeAsync()
                 Case KBotCaptionBar.SelectorSector
-                    capBar.SetSelectorKey(KBotCaptionBar.SelectorSector, e.Key)
-                    ApplySelectedPeriod(persist:=True)
+                    ' Slice 0113-07: concealed on the application's bar, so no pick reaches here; kept for the selector's contract.
+                    ApplySourceKey(e.Key)
                     Await LoadTreeAsync()
                 Case KBotCaptionBar.SelectorSubunit
                     ' Slice AV01-06: the «Plan de conturi» window moves the selector itself once the pick went through.
-                    OnSubunitPicked(e.Key)
+                    ' Slice 0113-07: the pick moves the source too («Toate» lifts it).
+                    Await OnSubunitPickedAsync(e.Key)
             End Select
         Catch ex As Exception
             ' UI boundary: a handler cannot re-throw (it would bring the process down) -- log and swallow.

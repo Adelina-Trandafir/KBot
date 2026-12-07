@@ -35,6 +35,7 @@ Partial Class DataViewPlaygroundForm
     Friend WithEvents chkHeader As System.Windows.Forms.CheckBox
     Friend WithEvents chkAlt As System.Windows.Forms.CheckBox
     Friend WithEvents chkReadOnly As System.Windows.Forms.CheckBox
+    Friend WithEvents chkHeaderGroup As System.Windows.Forms.CheckBox
     Friend WithEvents btnClearFilters As System.Windows.Forms.Button
     Friend WithEvents chkColFilterable As System.Windows.Forms.CheckBox
     Friend WithEvents btnAutoSize As System.Windows.Forms.Button
@@ -133,6 +134,7 @@ Partial Class DataViewPlaygroundForm
         chkHeader = New CheckBox()
         chkAlt = New CheckBox()
         chkReadOnly = New CheckBox()
+        chkHeaderGroup = New CheckBox()
         btnClearFilters = New Button()
         btnAutoSize = New Button()
         btnReset = New Button()
@@ -335,6 +337,7 @@ Partial Class DataViewPlaygroundForm
         flowLeft.Controls.Add(chkHeader)
         flowLeft.Controls.Add(chkAlt)
         flowLeft.Controls.Add(chkReadOnly)
+        flowLeft.Controls.Add(chkHeaderGroup)
         flowLeft.Controls.Add(btnClearFilters)
         flowLeft.Controls.Add(btnAutoSize)
         flowLeft.Controls.Add(btnReset)
@@ -557,6 +560,15 @@ Partial Class DataViewPlaygroundForm
         chkReadOnly.Size = New Size(147, 29)
         chkReadOnly.TabIndex = 15
         chkReadOnly.Text = "ReadOnlyGrid"
+        ' 
+        ' chkHeaderGroup (slice DGV0-15: two-row header, so the menu can be seen under it too)
+        ' 
+        chkHeaderGroup.AutoSize = True
+        chkHeaderGroup.Location = New Point(11, 517)
+        chkHeaderGroup.Name = "chkHeaderGroup"
+        chkHeaderGroup.Size = New Size(147, 29)
+        chkHeaderGroup.TabIndex = 200
+        chkHeaderGroup.Text = "Antet pe 2 rânduri"
         ' 
         ' btnClearFilters
         ' 

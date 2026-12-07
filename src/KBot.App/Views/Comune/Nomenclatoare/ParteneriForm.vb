@@ -14,15 +14,10 @@ Imports KBot.Theming
 ''' «Adaugare / editare parteneri» (slice 0087-02, operator 26.09.2026): the Access partner form
 ''' with the list turned into a tree on the left (code in the first column, name in the second,
 ''' search in the header) and the partner's details on the right, with its «Coduri angajament»
-''' typed straight in the grid (Insert adds a row, «✕» removes one). The filter
-''' «Ascunde partenerii fara activitate» is kept; the Burse one is not. A new partner goes into the
-''' unit of the working sector-source.
-''' <para>Slice 0093: the list has the suppliers (Tip "1" with a fiscal code other than the unit's own, one per fiscal
-''' code; the Tip field is not shown). Leaving the fiscal code (or Enter) asks ANAF and fills the name and the address;
-''' a fiscal code another partner already has is refused.</para>
-''' <para>Slice AV19-01: a partner has a list of bank accounts (partial <c>Conturi</c>); the choices «Parteneri interni»
-''' and «Beneficiari burse» of the list header add those partners. The codes and the balances are in the partials
-''' <c>Coduri</c> and <c>Solduri</c>.</para>
+''' typed straight in the grid (Insert adds a row, «✕» removes one). A new partner goes into the unit of the working sector-source.
+''' <para>Leaving the fiscal code (or Enter) asks ANAF and fills the name and address. The partner's accounts, codes and
+''' balances are in <c>Conturi</c>, <c>Coduri</c> and <c>Solduri</c>.</para>
+''' <para>SLICE-AV20-12: the list header selects one exclusive supplier, partner or natural-person filter.</para>
 ''' <para>Slice 0093-06: a modal window of the main window (the size of «Operatii contabile»); its buttons stay in the ribbon.</para>
 ''' </summary>
 Public Class ParteneriForm
@@ -76,20 +71,25 @@ Public Class ParteneriForm
     Private _soldReady As Boolean
     Private _soldTouched As Boolean
     Private _soldVersion As Integer
-    ' The choices of the popup of the list header (slices AV01-09, AV19-01). The list always has the suppliers that appear on a document (DDF / ORD);
-    ' each choice ADDS a kind: suppliers without activity, with an opening balance this year, with commitment codes; internal partners; scholarship
-    ' beneficiaries.
-    Private _showNoActivity As Boolean
-    Private _showWithSold As Boolean
-    Private _showWithCodes As Boolean
-    Private _showInternal As Boolean
-    Private _showScholar As Boolean
+    Private Enum ListGroup
+        Suppliers
+        Partners
+        People
+    End Enum
+
+    Private Enum ListMode
+        All
+        NoActivity
+        OpeningBalance
+        Commitments
+        Internal
+        Scholarships
+        Hidden
+    End Enum
+
+    Private _listFilter As (Category As ListGroup, Mode As ListMode) = (ListGroup.Suppliers, ListMode.All)
+    Private _filterMenuClosedOnIcon As Long = -1000
     Private _withSold As New HashSet(Of Integer)()
-    Private Const MenuNoActivity As String = "fara_activitate"
-    Private Const MenuWithSold As String = "cu_sold"
-    Private Const MenuWithCodes As String = "cu_angajamente"
-    Private Const MenuInternal As String = "interni"
-    Private Const MenuScholar As String = "burse"
 
     ''' <summary>Designer only.</summary>
     Public Sub New()
@@ -191,7 +191,7 @@ Public Class ParteneriForm
         Dim shown As Integer = 0
         For Each p As Partener In _catalog.Partners.OrderBy(Function(x) x.Denumire, RomanianText).
                 ThenBy(Function(x) x.Ss, RomanianText)
-            If Not IsListed(p, selectId) Then Continue For
+            If Not IsListed(p) Then Continue For
             Dim name As String = Escape(p.Denumire)
             If severalUnits Then name &= $" ({p.Ss})"
             Dim node As AdvancedTreeControl.TreeItem = tree.AddItem(
@@ -220,68 +220,113 @@ Public Class ParteneriForm
         Return If(text, String.Empty).Replace("<", "‹").Replace(">", "›").Replace("~~~", "~ ~ ~")
     End Function
 
-    ' Is the partner in the list? The suppliers on a document always are; the popup of the header adds the other kinds. The partner being shown
-    ' (just saved, or picked) never disappears under the operator.
-    Private Function IsListed(k_p As Partener, k_selectId As Integer?) As Boolean
-        ' Slice 0093-02: choosing the partners for the ANAF synchronisation shows every supplier, the hidden ones and the ones without activity
-        ' too. Internal partners and scholarship beneficiaries are never synchronised (slice AV19-01).
-        If _anafSelecting Then Return k_p.Grup = PartenerGrup.Furnizor
-        If k_selectId.HasValue AndAlso Nullable.Equals(k_p.IdPartener, k_selectId) Then Return True
-        ' Slice AV19-01: these two kinds come only through their own choice, all of them.
-        If k_p.Grup = PartenerGrup.Intern Then Return _showInternal
-        If k_p.Grup = PartenerGrup.Burse Then Return _showScholar
-        If k_p.Activ OrElse _showNoActivity Then Return True
-        If _showWithCodes AndAlso k_p.Coduri.Count > 0 Then Return True
-        Return _showWithSold AndAlso k_p.IdPartener.HasValue AndAlso _withSold.Contains(k_p.IdPartener.Value)
+    Private Function IsListed(p_partner As Partener) As Boolean
+        If _anafSelecting Then Return p_partner.ReprezentantFurnizor
+        If p_partner.Ascuns <> (_listFilter.Mode = ListMode.Hidden) Then Return False
+
+        Select Case _listFilter.Category
+            Case ListGroup.Suppliers
+                If Not p_partner.InFurnizori Then Return False
+            Case ListGroup.Partners
+                If p_partner.InFurnizori Then Return False
+            Case ListGroup.People
+                If Not p_partner.InPersoane Then Return False
+        End Select
+
+        Select Case _listFilter.Mode
+            Case ListMode.NoActivity
+                Return Not p_partner.Activ
+            Case ListMode.OpeningBalance
+                Return p_partner.IdPartener.HasValue AndAlso _withSold.Contains(p_partner.IdPartener.Value)
+            Case ListMode.Commitments
+                Return p_partner.AreAngajamente
+            Case ListMode.Internal
+                Return p_partner.Tip = "1"
+            Case ListMode.Scholarships
+                Return p_partner.Tip = "3"
+            Case Else
+                Return True
+        End Select
     End Function
 
-    ' The icon of the list header opens the menu of the kinds. A second press on the icon closes it (the press already did, so without
-    ' the guard it would reopen at once).
-    Private Sub Tree_HeaderRightIconClicked(e As MouseEventArgs) Handles tree.HeaderRightIconClicked
+    Private Sub Tree_HeaderRightIconClicked(p_e As MouseEventArgs) Handles tree.HeaderRightIconClicked
         Try
-            If CustomPopup.ClosedJustNow Then Return
-            Dim k_anchor As Rectangle = tree.HeaderRightIconRect
-            If k_anchor.IsEmpty Then Return
-            ' Slice 0093-02: while the partners are chosen for the ANAF synchronisation the menu has its three quick choices; the usual ones come back after.
-            Dim k_rows As List(Of CustomPopupItem) = If(_anafSelecting, AnafMenuRows(), New List(Of CustomPopupItem) From {
-                New CustomPopupItem(MenuNoActivity, "Arată partenerii fără &activitate") With {.Checked = _showNoActivity},
-                New CustomPopupItem(MenuWithSold, "Arată partenerii cu &sold inițial") With {.Checked = _showWithSold},
-                New CustomPopupItem(MenuWithCodes, "Arată partenerii cu a&ngajamente") With {.Checked = _showWithCodes},
-                New CustomPopupItem(MenuInternal, "Parteneri &interni") With {.Checked = _showInternal},
-                New CustomPopupItem(MenuScholar, "Beneficiari &burse") With {.Checked = _showScholar}})
-            ' NOT in a «Using»: shown modeless, the popup disposes itself when it closes.
-            Dim k_menu As New CustomPopup(k_rows)
-            AddHandler k_menu.ItemClicked, AddressOf TreeMenu_ItemClicked
-            k_menu.ShowBelow(tree, k_anchor)
+            Dim anchor As Rectangle = tree.HeaderRightIconRect
+            If anchor.IsEmpty OrElse _busy Then Return
+            If _anafSelecting Then
+                If CustomPopup.ClosedJustNow Then Return
+                Dim menu As New CustomPopup(AnafMenuRows())
+                AddHandler menu.ItemClicked, AddressOf AnafMenu_ItemClicked
+                menu.ShowBelow(tree, anchor)
+                Return
+            End If
+            ' The menu dismisses on mouse-down before the header icon raises its click.
+            If Environment.TickCount64 - _filterMenuClosedOnIcon < 250 Then Return
+            BuildFilterMenu()
+            filterMenu.ShowAt(tree, tree.PointToScreen(New Point(anchor.Left, anchor.Bottom)))
         Catch ex As Exception
             GlobalErrorLog.Write("ParteneriForm.Tree_HeaderRightIconClicked", ex)
         End Try
     End Sub
 
-    Private Sub TreeMenu_ItemClicked(sender As Object, e As CustomPopupItemEventArgs)
+    Private Sub BuildFilterMenu()
+        Dim suppliers As New KBotMenuItem("furnizori", "Furnizori", My.Resources.Resources.binvoice)
+        suppliers.Items.AddRange({
+            FilterItem(ListGroup.Suppliers, ListMode.All, "Toți", My.Resources.Resources.table),
+            KBotMenuItem.Separator(),
+            FilterItem(ListGroup.Suppliers, ListMode.NoActivity, "Fără activitate", My.Resources.Resources.stop_round),
+            FilterItem(ListGroup.Suppliers, ListMode.OpeningBalance, "Cu sold inițial", My.Resources.Resources.numerar),
+            FilterItem(ListGroup.Suppliers, ListMode.Commitments, "Cu angajament", My.Resources.Resources.Ang),
+            KBotMenuItem.Separator(),
+            FilterItem(ListGroup.Suppliers, ListMode.Hidden, "Ascunși", My.Resources.Resources.minus_red)})
+
+        Dim partners As New KBotMenuItem("parteneri", "Parteneri", My.Resources.Resources.folder_open)
+        partners.Items.AddRange({
+            FilterItem(ListGroup.Partners, ListMode.All, "Toți", My.Resources.Resources.table),
+            KBotMenuItem.Separator(),
+            FilterItem(ListGroup.Partners, ListMode.Internal, "Interni", My.Resources.Resources.application),
+            FilterItem(ListGroup.Partners, ListMode.Scholarships, "Burse", My.Resources.Resources.card),
+            KBotMenuItem.Separator(),
+            FilterItem(ListGroup.Partners, ListMode.Hidden, "Ascunși", My.Resources.Resources.minus_red)})
+
+        Dim people As New KBotMenuItem("persoane", "Persoane fizice", FacturaIcons.Client(ThemeManager.Current.Palette, 20))
+        people.Items.AddRange({
+            FilterItem(ListGroup.People, ListMode.All, "Toți", My.Resources.Resources.table),
+            KBotMenuItem.Separator(),
+            FilterItem(ListGroup.People, ListMode.Scholarships, "Burse", My.Resources.Resources.card),
+            KBotMenuItem.Separator(),
+            FilterItem(ListGroup.People, ListMode.Hidden, "Ascunși", My.Resources.Resources.minus_red)})
+
+        filterMenu.Items.Clear()
+        filterMenu.Items.AddRange({suppliers, partners, people})
+    End Sub
+
+    Private Function FilterItem(p_group As ListGroup, p_mode As ListMode, p_text As String, p_icon As Image) As KBotMenuItem
+        Dim active As Boolean = _listFilter.Category = p_group AndAlso _listFilter.Mode = p_mode
+        Return New KBotMenuItem($"{p_group}_{p_mode}", p_text, p_icon) With {
+            .Tag = (p_group, p_mode), .ShortcutText = If(active, "✓", String.Empty)}
+    End Function
+
+    Private Sub FilterMenu_ItemClicked(p_sender As Object, p_e As KBotMenuItemClickedEventArgs) Handles filterMenu.ItemClicked
         Try
-            ' Slice 0093-02: the quick choices of the ANAF synchronisation tick rows; they do not rebuild the list.
-            If _anafSelecting Then
-                ApplyAnafMenu(e.Item.Key)
-                Return
-            End If
-            Select Case e.Item.Key
-                Case MenuNoActivity
-                    _showNoActivity = Not _showNoActivity
-                Case MenuWithSold
-                    _showWithSold = Not _showWithSold
-                Case MenuWithCodes
-                    _showWithCodes = Not _showWithCodes
-                Case MenuInternal
-                    _showInternal = Not _showInternal
-                Case MenuScholar
-                    _showScholar = Not _showScholar
-                Case Else
-                    Return
-            End Select
+            _listFilter = DirectCast(p_e.Item.Tag, ValueTuple(Of ListGroup, ListMode))
             BuildTree(_current?.IdPartener)
         Catch ex As Exception
-            GlobalErrorLog.Write("ParteneriForm.TreeMenu_ItemClicked", ex)
+            GlobalErrorLog.Write("ParteneriForm.FilterMenu_ItemClicked", ex)
+        End Try
+    End Sub
+
+    Private Sub FilterMenu_Closed(p_sender As Object, p_e As EventArgs) Handles filterMenu.Closed
+        If tree.IsHandleCreated AndAlso tree.RectangleToScreen(tree.HeaderRightIconRect).Contains(Control.MousePosition) Then
+            _filterMenuClosedOnIcon = Environment.TickCount64
+        End If
+    End Sub
+
+    Private Sub AnafMenu_ItemClicked(p_sender As Object, p_e As CustomPopupItemEventArgs)
+        Try
+            ApplyAnafMenu(p_e.Item.Key)
+        Catch ex As Exception
+            GlobalErrorLog.Write("ParteneriForm.AnafMenu_ItemClicked", ex)
         End Try
     End Sub
 

@@ -328,7 +328,8 @@ Public NotInheritable Class DdfDraft
     Public Property CodAngajament As String = String.Empty
     ''' <summary><c>NOT NULL</c> in the table, so a new document cannot be written without it.</summary>
     Public Property Comp As String = String.Empty
-    Public Property Salarii As Boolean
+    ''' <summary>Slice 0131: the type of the ANGAJAMENT (<c>FX_Angajamente.IdTip</c>); Nothing = per supplier.</summary>
+    Public Property IdTip As Integer?
     Public Property DataCreare As Date?
     Public Property Dc As String = String.Empty
     Public Property Program As String = String.Empty

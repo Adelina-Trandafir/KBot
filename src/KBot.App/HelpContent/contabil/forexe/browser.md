@@ -104,11 +104,11 @@ recepție, K-BOT te întreabă — după ce ieși din câmpul datei sau, cel tâ
 Poți salva și așa, dar e mai bine să alegi altă dată.
 
 ## Mini-meniul K-BOT din pagină
-<!-- slice: 0073, 0097-02 -->
+<!-- slice: 0073, 0097-02, 0114-32 -->
 
 În colțul paginii FOREXE stă un mic meniu **K-BOT**: **−**, **+** și **100%** micșorează și
 măresc pagina, iar rândul de sub ele spune dacă K-BOT urmărește o operațiune începută de tine.
 Îl poți muta trăgându-l de titlu și îl poți strânge din săgeata de lângă titlu.
 
-Dacă te încurcă, îl ascunzi din **Setări › FOREXE**: «Arată mini-meniul K-BOT în pagina
+Dacă te încurcă, îl ascunzi din **Setări › FOREXE › Browser**: «Arată mini-meniul K-BOT în pagina
 FOREXE...» — [Setări și aspect](topic:contabil.setari). K-BOT urmărește în continuare ce salvezi.

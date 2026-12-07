@@ -39,17 +39,11 @@ target: TokenForm.btnInchide
 wait: click
 Apasă <b>Închide</b> ca să te întorci în fereastra principală.
 
-## Fila Extrase
-<!-- slice: 000T-13 -->
-anchor: ribbon-tab.extrase
-wait: signal:ribbon-tab:extrase
-Fila <b>Extrase</b> deschide extrasele de cont. Apasă-o.
-
-## Fila Angajamente
-<!-- slice: 000T-13 -->
-anchor: ribbon-tab.angajamente
-wait: signal:ribbon-tab:angajamente
-Fila <b>Angajamente</b> are tot ce ține de angajamente. Apasă-o.
+## Fila Aplicație CAB
+<!-- slice: 000T-13, 0114-31 -->
+anchor: ribbon-tab.aplicatie-cab
+wait: signal:ribbon-tab:aplicatie-cab
+Fila <b>Aplicație CAB</b> are tot ce ține de angajamente și de extrasele de cont. Apasă-o.
 
 ## Lista angajamentelor
 <!-- slice: 000T-13 -->

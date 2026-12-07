@@ -6,14 +6,17 @@ order: 20
 parent: avansat
 screens: SetariPaginaView, RegulaPaginaForm
 keywords: pagina forexe, css, stil, reguli, selector, meniu lateral, latime pagina, implicite
-open: setari:pagina
+open: setari:forexe
 ---
-<!-- slice: 0073-01, 0000-179 -->
+<!-- slice: 0073-01, 0000-179, 0114-32 -->
+**Unde o găsești:** în **Setări › FOREXE**, fila **Browser**, sub opțiunile browserului (pagina nu mai are un loc al ei în lista din
+stânga; apare doar cât timp opțiunile avansate sunt pornite).
+
 K-BOT poate schimba felul în care arată pagina FOREXE din browserul lui: ascunde meniul lateral
 cât e deschis un angajament, lărgește pagina, readuce textul la mărimea normală. Aceste schimbări
-sunt **reguli de stil (CSS)** și se țin în pagina **Pagina FOREXE** din Setări.
+sunt **reguli de stil (CSS)** și se țin în **Setări › FOREXE › Browser**.
 
-<!-- capture: avansat-pagina | caption: Setări › Pagina FOREXE | goto: setari:pagina -->
+<!-- capture: avansat-pagina | caption: Setări › FOREXE › Browser, regulile paginii FOREXE | goto: setari:forexe | prepare: Alegeți fila «Browser» din bara de sus a paginii «FOREXE», cu opțiunile avansate pornite. | redo: 2026-12-05 18:00 | why: 0114-32: «Pagina FOREXE» nu mai e pagină în lista din stânga; tabelul regulilor e sub opțiunile browserului, în fila «Browser» a paginii «FOREXE» -->
 
 ## Lista regulilor
 <!-- slice: 0073-01, 0000-179 -->
@@ -41,7 +44,7 @@ scrie regulile și le trimite în pagina FOREXE deschisă.
   un angajament deschis, conținutul pe toată lățimea, pagina la 90 %, textul la 100 %, butonul
   «Înapoi» din bara de file ascuns pe pagina angajamentului).
 
-<!-- capture: avansat-regula-noua | caption: Fereastra «Regulă nouă pentru pagina FOREXE» | goto: setari:pagina | prepare: Conectați-vă la FOREXE, deschideți un angajament în browser, apoi apăsați «Regulă nouă...». -->
+<!-- capture: avansat-regula-noua | caption: Fereastra «Regulă nouă pentru pagina FOREXE» | goto: setari:forexe | prepare: Conectați-vă la FOREXE, deschideți un angajament în browser, apoi, în Setări › FOREXE › Browser, apăsați «Regulă nouă...». -->
 
 > Regulile rămân pornite și cât lucrează robotul. Dacă o regulă ascunde ceva pe care robotul
 > trebuie să-l apese, robotul o ridică doar pentru acel clic. Totuși, o regulă care ascunde

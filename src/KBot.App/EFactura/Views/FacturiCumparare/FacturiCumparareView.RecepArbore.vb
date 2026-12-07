@@ -11,69 +11,11 @@ Imports KBot.Controls
 Imports KBot.Domain
 Imports KBot.Theming
 
-' Slice KE21: the tree of the invoices while the view «Recepții» is on screen -- tick boxes (several invoices on ONE reception), the invoices the view works on, an invoice a
-' reception already covers (only looked at), the button of proposals of a supplier and the filter of the header menu. The work of the reception itself is the view's
-' (<see cref="KeReceptiiView"/>): here only the tree tells it which invoices are in discussion.
+' Slice KE21: what the view «Recepții» of the received invoices does with the invoices of the tree (the tick boxes, the filter and the buttons are the tree's, EFacturaTree).
 Partial Public Class FacturiCumparareView
 
-    Private Const KeFilterFree As String = "ke_fara"
-    Private Const KeFilterAssociated As String = "ke_asociate"
-    Private Const KeFilterAll As String = "ke_toate"
-
     Private ReadOnly _keStates As New Dictionary(Of Integer, EFacturaKeStare)()
-    Private _keFilter As String = KeFilterFree
     Private _keSetSeq As Integer
-
-    ' ── What the tree lists ──────────────────────────────────────────────────────
-
-    ' While the view «Recepții» is on screen the tree lists the invoices by the filter of the header menu (in the view of an angajament, which has no menu, all of them).
-    Private Function ReceptiiListed(k_p As EFacturaPrimita) As Boolean
-        If Math.Abs(k_p.Total) < 0.01D Then Return False   ' nothing to receive
-        If _angajamentView Then Return True
-        Select Case _keFilter
-            Case KeFilterAll : Return True
-            Case KeFilterAssociated : Return k_p.Receptii.Count > 0
-            Case Else : Return Not KeReceptiiView.IsCovered(k_p)   ' not associated IN FULL: no reception, or receptions that do not cover the whole total yet
-        End Select
-    End Function
-
-    ' Slice KE13: an invoice a reception already covers is ticked and locked (it is not received again; a press shows it, read-only, with its reception), written in the dim text
-    ' colour; the tooltip says by which receptions. Any other invoice is a plain row with an empty tick.
-    Private Sub StyleReceptiiLeaf(k_leaf As AdvancedTreeControl.TreeItem, k_p As EFacturaPrimita)
-        Dim k_locked As Boolean = KeReceptiiView.IsCovered(k_p) AndAlso Math.Abs(k_p.Total) >= 0.01D
-        k_leaf.CheckLocked = k_locked
-        k_leaf.NodeForeColor = If(k_locked, ThemeManager.Current.Palette.TextDimColor, System.Drawing.Color.Empty)
-        Dim k_tip As String = AssociationTip(k_p)
-        If k_tip.Length > 0 Then k_leaf.Tooltip = k_tip
-        tree.SetItemCheckState(k_leaf, If(k_locked, AdvancedTreeControl.TreeCheckState.Checked, AdvancedTreeControl.TreeCheckState.Unchecked))
-    End Sub
-
-    Private Shared Function AssociationTip(k_p As EFacturaPrimita) As String
-        If k_p.Receptii.Count = 0 Then Return String.Empty
-        Dim k_sum As Decimal = k_p.Receptii.Sum(Function(k_r) k_r.Suma)
-        Dim k_head As String = If(KeReceptiiView.IsCovered(k_p), "Recepționată integral.", $"Recepționată parțial: {k_sum.ToString("N2", _ro)} din {k_p.Total.ToString("N2", _ro)}.")
-        Dim k_lines As IEnumerable(Of String) = k_p.Receptii.Select(
-            Function(k_r) $"{If(k_r.DataR.HasValue, k_r.DataR.Value.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture), "recepție încă nedescărcată")} · {k_r.Suma.ToString("N2", _ro)}")
-        Return k_head & vbLf & String.Join(vbLf, k_lines) & vbLf & "Un clic pe factură arată recepția ei și clasificațiile pe care e alocată."
-    End Function
-
-    ' ── The invoices the view works on ───────────────────────────────────────────
-
-    ' The invoices ticked (the ones already covered are ticked and locked: they are not among them).
-    Private Function TickedInvoices() As List(Of EFacturaPrimita)
-        Return _nodes.Values.Where(Function(k_n) k_n.CheckState = AdvancedTreeControl.TreeCheckState.Checked AndAlso Not k_n.CheckLocked).
-            Select(Function(k_n) TryCast(k_n.Tag, EFacturaPrimita)).Where(Function(k_p) k_p IsNot Nothing).
-            OrderBy(Function(k_p) k_p.DataFact).ThenBy(Function(k_p) k_p.IdPrimita).ToList()
-    End Function
-
-    ' UI boundary (Handles the tree): a tick changed while the view «Recepții» is on screen.
-    Private Async Sub ReceptiiTickChanged()
-        Try
-            Await ApplyReceptiiSetAsync().ConfigureAwait(True)
-        Catch ex As Exception
-            GlobalErrorLog.Write("FacturiCumparareView.ReceptiiTickChanged", ex)
-        End Try
-    End Sub
 
     ''' <summary>
     ''' Gives the view the invoices it works on: the ticked ones; with none ticked, the one pressed (an invoice a reception already covers is then only looked at, read-only). The state of
@@ -82,7 +24,7 @@ Partial Public Class FacturiCumparareView
     Private Async Function ApplyReceptiiSetAsync() As Task
         Try
             Dim k_mySeq As Integer = Interlocked.Increment(_keSetSeq)
-            Dim k_invoices As List(Of EFacturaPrimita) = TickedInvoices()
+            Dim k_invoices As List(Of EFacturaPrimita) = arbore.CheckedInvoices()
             Dim k_viewOnly As Boolean
             If k_invoices.Count = 0 Then
                 Dim k_shown As EFacturaPrimita = ShownInvoice()
@@ -124,74 +66,33 @@ Partial Public Class FacturiCumparareView
         DirectCast(receptii, IKeAngajamenteHost).ShowNotice(k_text, k_kind)
     End Sub
 
-    ' ── The button of proposals of a supplier ───────────────────────────────────
+    ' ── The button of proposals of a supplier (the button is the tree's) ───────
 
-    ' Slice KE16: the invoices of a supplier that have no reception linked at all.
-    Private Shared Function FreeInvoices(k_sup As AdvancedTreeControl.TreeItem) As List(Of EFacturaPrimita)
-        Return k_sup.Children.Select(Function(k_c) TryCast(k_c.Tag, EFacturaPrimita)).
-            Where(Function(k_p) k_p IsNot Nothing AndAlso k_p.Receptii.Count = 0 AndAlso Math.Abs(k_p.Total) >= 0.01D).ToList()
-    End Function
-
-    ' Slice KE16: a supplier that has invoices without a reception gets, while the mouse is over its row, the button that opens the window of proposals (bulk link, 1 invoice = 1
-    ' reception). Only while the view «Recepții» is on screen.
-    Private Sub StyleReceptiiSupplier(k_sup As AdvancedTreeControl.TreeItem)
-        Dim k_free As Integer = FreeInvoices(k_sup).Count
-        If k_free > 0 Then
-            k_sup.RightIcon = FacturaIcons.Link(ThemeManager.Current.Palette, tree.RightIconSize.Width)
-            k_sup.ShowRightIconOnHover = True
-            k_sup.Tooltip = $"{k_free} {If(k_free = 1, "factură fără recepție", "facturi fără recepție")}. Butonul din dreapta rândului propune legarea lor de recepții."
-        End If
-    End Sub
-
-    ' UI boundary (async Sub): the button of a supplier. The window only PROPOSES (nothing is saved until the accountant presses «Leagă» in it); when it wrote links the list is read again.
-    Private Async Sub Tree_RightIconClicked(k_node As AdvancedTreeControl.TreeItem, e As MouseEventArgs) Handles tree.RightIconClicked
+    ' UI boundary (async Sub): the window only PROPOSES (nothing is saved until the accountant presses «Leagă» in it); when it wrote links the list is read again.
+    Private Async Sub Arbore_ProposalsRequested(k_free As List(Of EFacturaPrimita)) Handles arbore.ProposalsRequested
         Try
-            If Not _receptiiWide OrElse _api Is Nothing OrElse k_node Is Nothing OrElse receptii.Busy Then Return
-            Dim k_free As List(Of EFacturaPrimita) = FreeInvoices(k_node)
-            If k_free.Count = 0 Then Return
+            If _api Is Nothing OrElse receptii.Busy Then Return
             Dim k_written As Integer
             ' The supplier's angajamente are saved on the server (slice 0121-05): the window needs none sent.
-            Using k_dialog As New KePropuneriForm(_api, _gate, SupplierName(k_free), k_free.Select(Function(k_p) k_p.IdPrimita), New List(Of String)())
+            Using k_dialog As New KePropuneriForm(_api, _gate, EFacturaTree.SupplierName(k_free), k_free.Select(Function(k_p) k_p.IdPrimita), New List(Of String)())
                 If k_dialog.ShowDialog(FindForm()) <> DialogResult.OK Then Return
                 k_written = k_dialog.Legate
             End Using
             If IsDisposed Then Return
             _keStates.Clear()
-            Await LoadAsync(_idDdf).ConfigureAwait(True)
+            Await ReloadAsync().ConfigureAwait(True)
             If IsDisposed Then Return
             KeNotice($"{k_written} {If(k_written = 1, "factură legată", "facturi legate")} de recepții.", NoticeKind.Success)
         Catch ex As OperationCanceledException
             ' The host was closed.
         Catch ex As ApiException
-            GlobalErrorLog.Write("FacturiCumparareView.Tree_RightIconClicked", ex)
+            GlobalErrorLog.Write("FacturiCumparareView.Arbore_ProposalsRequested", ex)
             KeNotice(ex.Message, NoticeKind.Error)
         Catch ex As Exception
-            GlobalErrorLog.Write("FacturiCumparareView.Tree_RightIconClicked", ex)
+            GlobalErrorLog.Write("FacturiCumparareView.Arbore_ProposalsRequested", ex)
             KeNotice("Propunerile nu au putut fi făcute. Detalii în jurnalul de erori.", NoticeKind.Error)
         End Try
     End Sub
-
-    ' ── The filter of the header menu ───────────────────────────────────────────
-
-    ' Slice KE13 / 02EF-06: which invoices the tree lists while the view «Recepții» is on screen: «fără recepții» (the way it opens), «asociate» (ONLY the ones a reception is linked to) or all.
-    Private Function ReceptiiFilterItems() As List(Of CustomPopupItem)
-        Return New List(Of CustomPopupItem) From {
-            New CustomPopupItem(KeFilterFree, "Arată facturile fără &recepții") With {.Checked = String.Equals(_keFilter, KeFilterFree, StringComparison.Ordinal)},
-            New CustomPopupItem(KeFilterAssociated, "Arată facturile &asociate") With {.Checked = String.Equals(_keFilter, KeFilterAssociated, StringComparison.Ordinal)},
-            New CustomPopupItem(KeFilterAll, "Arată &toate facturile") With {.Checked = String.Equals(_keFilter, KeFilterAll, StringComparison.Ordinal)},
-            CustomPopupItem.Separator()}
-    End Function
-
-    ' UI boundary (called from OptionChosen): a row of the filter. True = it was one of the filter's rows (handled here).
-    Private Function ChooseReceptiiFilter(k_key As String) As Boolean
-        If Not (String.Equals(k_key, KeFilterFree, StringComparison.Ordinal) OrElse String.Equals(k_key, KeFilterAssociated, StringComparison.Ordinal) OrElse
-                String.Equals(k_key, KeFilterAll, StringComparison.Ordinal)) Then Return False
-        If String.Equals(k_key, _keFilter, StringComparison.Ordinal) Then Return True
-        _keFilter = k_key
-        BuildTree(If(_shownId > 0, CType(_shownId, Integer?), Nothing))
-        Dim k_ignored As Task = ApplyReceptiiSetAsync()
-        Return True
-    End Function
 
     ' ── An invoice a reception covers: the link is taken off ────────────────────
 
@@ -228,7 +129,7 @@ Partial Public Class FacturiCumparareView
                     GlobalErrorLog.Write("FacturiCumparareView.Receptii_UnlinkRequested", ex)
                 End Try
                 _keStates.Clear()
-                Await LoadAsync(_idDdf).ConfigureAwait(True)
+                Await ReloadAsync().ConfigureAwait(True)
                 If IsDisposed Then Return
                 If k_removalError IsNot Nothing Then
                     KeNotice(If(TypeOf k_removalError Is ApiException, k_removalError.Message,

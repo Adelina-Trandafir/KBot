@@ -17,6 +17,7 @@ Public Class FacturiCumparareDetaliiView
     Friend Const ViewMesaje As String = "mesaje"
     Friend Const ViewReceptii As String = "receptii"
     Friend Const ViewXml As String = "xml"
+    Friend Const ViewVercon As String = "vercon"
 
     Private Shared ReadOnly _ro As New CultureInfo("ro-RO")
 
@@ -30,6 +31,7 @@ Public Class FacturiCumparareDetaliiView
         pgPdf.Visible = String.Equals(k_key, ViewPdf, StringComparison.Ordinal)
         pgMesaje.Visible = String.Equals(k_key, ViewMesaje, StringComparison.Ordinal)
         pgXml.Visible = String.Equals(k_key, ViewXml, StringComparison.Ordinal)
+        pgVercon.Visible = String.Equals(k_key, ViewVercon, StringComparison.Ordinal)
     End Sub
 
     ''' <summary>Slice KE21: while the view «Recepții» is on screen its layout has a place for the bar of the pages (over the details and the data of the reception): the bar stands there.</summary>

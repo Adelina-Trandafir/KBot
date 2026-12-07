@@ -56,12 +56,16 @@ Partial Class FacturiPlatiPage
         Dim KBotDataColumn33 As KBotDataColumn = New KBotDataColumn()
         Dim KBotDataColumn34 As KBotDataColumn = New KBotDataColumn()
         tips = New KBotToolTip(components)
-        cmbClsf = New KBotComboBox()
+        cmbClsf = New ClasificatiiCombo()
         cmbPartener = New KBotComboBox()
         txtCodClient = New KBotTextBox()
         cmbCodAng = New KBotComboBox()
         cmbIban = New KBotComboBox()
-        tlyPagina = New KBotTableLayoutPanel()
+        splitPagina = New SplitContainer()
+        splitAntet = New SplitContainer()
+        splitSectiuni = New SplitContainer()
+        splitEvidenta = New SplitContainer()
+        splitPlata = New SplitContainer()
         tlyClsf = New KBotTableLayoutPanel()
         lblClsf = New KBotLabel()
         tlyAntet = New KBotTableLayoutPanel()
@@ -81,7 +85,26 @@ Partial Class FacturiPlatiPage
         gridPlata = New KBotDataView()
         tlyJos = New KBotTableLayoutPanel()
         lblStare = New KBotLabel()
-        tlyPagina.SuspendLayout()
+        CType(splitPagina, ComponentModel.ISupportInitialize).BeginInit()
+        splitPagina.Panel1.SuspendLayout()
+        splitPagina.Panel2.SuspendLayout()
+        splitPagina.SuspendLayout()
+        CType(splitAntet, ComponentModel.ISupportInitialize).BeginInit()
+        splitAntet.Panel1.SuspendLayout()
+        splitAntet.Panel2.SuspendLayout()
+        splitAntet.SuspendLayout()
+        CType(splitSectiuni, ComponentModel.ISupportInitialize).BeginInit()
+        splitSectiuni.Panel1.SuspendLayout()
+        splitSectiuni.Panel2.SuspendLayout()
+        splitSectiuni.SuspendLayout()
+        CType(splitEvidenta, ComponentModel.ISupportInitialize).BeginInit()
+        splitEvidenta.Panel1.SuspendLayout()
+        splitEvidenta.Panel2.SuspendLayout()
+        splitEvidenta.SuspendLayout()
+        CType(splitPlata, ComponentModel.ISupportInitialize).BeginInit()
+        splitPlata.Panel1.SuspendLayout()
+        splitPlata.Panel2.SuspendLayout()
+        splitPlata.SuspendLayout()
         tlyClsf.SuspendLayout()
         tlyAntet.SuspendLayout()
         CType(lstEvidentiere, ComponentModel.ISupportInitialize).BeginInit()
@@ -101,10 +124,8 @@ Partial Class FacturiPlatiPage
         ' 
         cmbClsf.Dock = DockStyle.Fill
         cmbClsf.Enabled = False
-        cmbClsf.FindAsYouType = True
-        cmbClsf.FindInItemOrder = True
-        cmbClsf.FitDropDownToWorkingArea = True
         cmbClsf.Font = New Font("Calibri", 10F, FontStyle.Regular, GraphicsUnit.Point, CByte(0))
+        cmbClsf.KeepItemOrder = True
         cmbClsf.Location = New Point(4, 36)
         cmbClsf.Margin = New Padding(4, 0, 4, 0)
         cmbClsf.MaxDropDownItems = 15
@@ -180,30 +201,88 @@ Partial Class FacturiPlatiPage
         cmbIban.TabIndex = 11
         tips.SetToolTipHeader(cmbIban, "Cont bancar")
         tips.SetToolTipText(cmbIban, "Contul partenerului pe care se face plata. Când sunt mai multe și niciunul «implicit», alegeți unul.")
-        ' 
-        ' tlyPagina
-        ' 
-        tlyPagina.ColumnCount = 2
-        tlyPagina.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 400F))
-        tlyPagina.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyPagina.Controls.Add(tlyClsf, 0, 0)
-        tlyPagina.Controls.Add(tlyAntet, 1, 0)
-        tlyPagina.Controls.Add(lstEvidentiere, 0, 1)
-        tlyPagina.Controls.Add(tlyView, 1, 1)
-        tlyPagina.Controls.Add(lstPlata, 0, 2)
-        tlyPagina.Controls.Add(gridPlata, 1, 2)
-        tlyPagina.Controls.Add(tlyJos, 0, 3)
-        tlyPagina.Dock = DockStyle.Fill
-        tlyPagina.Location = New Point(0, 0)
-        tlyPagina.Margin = New Padding(0)
-        tlyPagina.Name = "tlyPagina"
-        tlyPagina.RowCount = 4
-        tlyPagina.RowStyles.Add(New RowStyle(SizeType.Absolute, 84F))
-        tlyPagina.RowStyles.Add(New RowStyle(SizeType.Percent, 62F))
-        tlyPagina.RowStyles.Add(New RowStyle(SizeType.Percent, 38F))
-        tlyPagina.RowStyles.Add(New RowStyle(SizeType.Absolute, 36F))
-        tlyPagina.Size = New Size(1685, 900)
-        tlyPagina.TabIndex = 0
+        '
+        ' splitPagina
+        '
+        splitPagina.Dock = DockStyle.Fill
+        splitPagina.FixedPanel = FixedPanel.Panel1
+        splitPagina.Location = New Point(0, 0)
+        splitPagina.Margin = New Padding(0)
+        splitPagina.Name = "splitPagina"
+        splitPagina.Orientation = Orientation.Horizontal
+        splitPagina.Panel1.Controls.Add(splitAntet)
+        splitPagina.Panel2.Controls.Add(splitSectiuni)
+        splitPagina.Panel2.Controls.Add(tlyJos)
+        splitPagina.Size = New Size(1685, 900)
+        splitPagina.Panel1MinSize = 92
+        splitPagina.Panel2MinSize = 355
+        splitPagina.SplitterWidth = 6
+        splitPagina.SplitterDistance = 94
+        splitPagina.TabIndex = 0
+        '
+        ' splitAntet
+        '
+        splitAntet.Dock = DockStyle.Fill
+        splitAntet.FixedPanel = FixedPanel.Panel1
+        splitAntet.Location = New Point(0, 0)
+        splitAntet.Margin = New Padding(0)
+        splitAntet.Name = "splitAntet"
+        splitAntet.Panel1.Controls.Add(tlyClsf)
+        splitAntet.Panel2.Controls.Add(tlyAntet)
+        splitAntet.Size = New Size(1685, 94)
+        splitAntet.Panel1MinSize = 200
+        splitAntet.Panel2MinSize = 740
+        splitAntet.SplitterWidth = 6
+        splitAntet.SplitterDistance = 400
+        splitAntet.TabIndex = 0
+        '
+        ' splitSectiuni
+        '
+        splitSectiuni.Dock = DockStyle.Fill
+        splitSectiuni.Location = New Point(0, 0)
+        splitSectiuni.Margin = New Padding(0)
+        splitSectiuni.Name = "splitSectiuni"
+        splitSectiuni.Orientation = Orientation.Horizontal
+        splitSectiuni.Panel1.Controls.Add(splitEvidenta)
+        splitSectiuni.Panel2.Controls.Add(splitPlata)
+        splitSectiuni.Size = New Size(1685, 764)
+        splitSectiuni.Panel1MinSize = 181
+        splitSectiuni.Panel2MinSize = 130
+        splitSectiuni.SplitterWidth = 6
+        splitSectiuni.SplitterDistance = 470
+        splitSectiuni.TabIndex = 0
+        '
+        ' splitEvidenta
+        '
+        splitEvidenta.Dock = DockStyle.Fill
+        splitEvidenta.FixedPanel = FixedPanel.Panel1
+        splitEvidenta.Location = New Point(0, 0)
+        splitEvidenta.Margin = New Padding(0)
+        splitEvidenta.Name = "splitEvidenta"
+        splitEvidenta.Panel1.Controls.Add(lstEvidentiere)
+        splitEvidenta.Panel2.Controls.Add(tlyView)
+        splitEvidenta.Size = New Size(1685, 470)
+        splitEvidenta.Panel1MinSize = 200
+        splitEvidenta.Panel2MinSize = 420
+        splitEvidenta.SplitterWidth = 6
+        splitEvidenta.SplitterDistance = 400
+        splitEvidenta.TabIndex = 0
+        '
+        ' splitPlata
+        '
+        splitPlata.Dock = DockStyle.Fill
+        splitPlata.FixedPanel = FixedPanel.Panel1
+        splitPlata.Location = New Point(0, 0)
+        splitPlata.Margin = New Padding(0)
+        splitPlata.Name = "splitPlata"
+        splitPlata.Panel1.Controls.Add(lstPlata)
+        splitPlata.Panel2.Controls.Add(gridPlata)
+        splitPlata.Size = New Size(1685, 288)
+        splitPlata.Panel1MinSize = 200
+        splitPlata.Panel2MinSize = 420
+        splitPlata.SplitterWidth = 6
+        splitPlata.SplitterDistance = 400
+        splitPlata.TabIndex = 0
         ' 
         ' tlyClsf
         ' 
@@ -238,10 +317,10 @@ Partial Class FacturiPlatiPage
         ' 
         tlyAntet.AutoFitToTheme = False
         tlyAntet.ColumnCount = 4
-        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 240F))
-        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 260F))
-        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 440F))
+        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 27F))
+        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 19F))
+        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 20F))
+        tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 34F))
         tlyAntet.Controls.Add(lblPartener, 0, 0)
         tlyAntet.Controls.Add(lblCodClient, 1, 0)
         tlyAntet.Controls.Add(lblCodAng, 2, 0)
@@ -788,11 +867,10 @@ Partial Class FacturiPlatiPage
         ' tlyJos
         ' 
         tlyJos.ColumnCount = 1
-        tlyPagina.SetColumnSpan(tlyJos, 2)
         tlyJos.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlyJos.Controls.Add(lblStare, 0, 0)
-        tlyJos.Dock = DockStyle.Fill
-        tlyJos.Location = New Point(0, 864)
+        tlyJos.Dock = DockStyle.Bottom
+        tlyJos.Location = New Point(0, 764)
         tlyJos.Margin = New Padding(0)
         tlyJos.Name = "tlyJos"
         tlyJos.RowCount = 1
@@ -816,11 +894,30 @@ Partial Class FacturiPlatiPage
         ' 
         AutoScaleDimensions = New SizeF(144F, 144F)
         AutoScaleMode = AutoScaleMode.Dpi
-        Controls.Add(tlyPagina)
+        Controls.Add(splitPagina)
         Margin = New Padding(4)
         Name = "FacturiPlatiPage"
         Size = New Size(1685, 900)
-        tlyPagina.ResumeLayout(False)
+        splitPlata.Panel1.ResumeLayout(False)
+        splitPlata.Panel2.ResumeLayout(False)
+        CType(splitPlata, ComponentModel.ISupportInitialize).EndInit()
+        splitPlata.ResumeLayout(False)
+        splitEvidenta.Panel1.ResumeLayout(False)
+        splitEvidenta.Panel2.ResumeLayout(False)
+        CType(splitEvidenta, ComponentModel.ISupportInitialize).EndInit()
+        splitEvidenta.ResumeLayout(False)
+        splitSectiuni.Panel1.ResumeLayout(False)
+        splitSectiuni.Panel2.ResumeLayout(False)
+        CType(splitSectiuni, ComponentModel.ISupportInitialize).EndInit()
+        splitSectiuni.ResumeLayout(False)
+        splitAntet.Panel1.ResumeLayout(False)
+        splitAntet.Panel2.ResumeLayout(False)
+        CType(splitAntet, ComponentModel.ISupportInitialize).EndInit()
+        splitAntet.ResumeLayout(False)
+        splitPagina.Panel1.ResumeLayout(False)
+        splitPagina.Panel2.ResumeLayout(False)
+        CType(splitPagina, ComponentModel.ISupportInitialize).EndInit()
+        splitPagina.ResumeLayout(False)
         tlyClsf.ResumeLayout(False)
         tlyAntet.ResumeLayout(False)
         CType(lstEvidentiere, ComponentModel.ISupportInitialize).EndInit()
@@ -838,10 +935,14 @@ Partial Class FacturiPlatiPage
     End Sub
 
     Friend WithEvents tips As KBotToolTip
-    Friend WithEvents tlyPagina As KBotTableLayoutPanel
+    Friend WithEvents splitPagina As SplitContainer
+    Friend WithEvents splitAntet As SplitContainer
+    Friend WithEvents splitSectiuni As SplitContainer
+    Friend WithEvents splitEvidenta As SplitContainer
+    Friend WithEvents splitPlata As SplitContainer
     Friend WithEvents tlyClsf As KBotTableLayoutPanel
     Friend WithEvents lblClsf As KBotLabel
-    Friend WithEvents cmbClsf As KBotComboBox
+    Friend WithEvents cmbClsf As ClasificatiiCombo
     Friend WithEvents tlyAntet As KBotTableLayoutPanel
     Friend WithEvents lblPartener As KBotLabel
     Friend WithEvents lblCodClient As KBotLabel

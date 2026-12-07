@@ -51,7 +51,7 @@ Status and history: [worklog/state/KBOT_STATUS_0000-0009.md](worklog/state/KBOT_
 | The help's version (watermark date, sent with each question) | `src/KBot.App/HelpContent/help-version.txt` |
 | Question log on the server (slice 0000-21) | table `AVACONT_COMUN.FX_AjutorIntrebari` (`sql/0000_21_fx_ajutor_intrebari.sql`), route `PYTHON/routes/help_feedback.py` (`POST /api/help/feedback`) |
 | Capture list (`HelpCaptureForm`): red rows = pictures older than the tag's `redo:` moment (slice 0000-34) | `src/KBot.App/Help/HelpCaptureForm.vb`, `HelpCapture.vb` |
-| Capture mode switch | `AppSettings.HelpCaptureMode`; Setări › Aplicație «Mod capturi pentru ajutor» (visible only with advanced options) |
+| Capture mode | Debug build only (slice 0114-31): `KbotForm.HelpCaptureAvailable`; the «Mod capturi pentru ajutor» switch and `AppSettings.HelpCaptureMode` are gone |
 | Capture menu + navigation for captures/tours | `src/KBot.App/KbotForm.HelpCapture.vb` |
 
 The build copies `HelpContent\**` to `<AppDir>\Help\` (`KBot.App.vbproj`, `None Include ... Link=Help\...`). The updater writes only the files in its package, so pictures shot on a client PC in `C:\KBOT\Help\img\` survive updates.

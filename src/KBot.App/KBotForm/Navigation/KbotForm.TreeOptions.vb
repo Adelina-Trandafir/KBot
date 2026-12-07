@@ -50,14 +50,6 @@ Partial Public Class KbotForm
     Private _appliedCodWidth As Integer?
     Private _appliedSurseWidth As Integer?
 
-    ''' <summary>
-    ''' The sector selector of the title bar: shown unless a group is chosen (a group spans every source).
-    ''' Under both sorts it stays visible; a change of sort puts it on «Toate» (operator, 25.10.2026).
-    ''' </summary>
-    Private Function SectorSeVede() As Boolean
-        Return _grupaActiva Is Nothing
-    End Function
-
     ''' <summary>Called once from Load: columns as the store says, then follow its changes.</summary>
     Private Sub LeagaOptiunileArborelui()
         ApplyTreeColumns(AppSettings.Current)
@@ -90,7 +82,6 @@ Partial Public Class KbotForm
     Private Sub ApplyTreeOptionsFromStore()
         Try
             Dim s As AppSettings = AppSettings.Current
-            capBar.SetSelectorShown(KBotCaptionBar.SelectorSector, SectorSeVede())
             Dim sortChanged As Boolean = Not Nullable.Equals(_appliedSortIsDate, s.TreeSortIsDate)
             Dim colsChanged As Boolean = Not Nullable.Equals(_appliedShowCod, s.TreeShowCod) OrElse
                                          Not Nullable.Equals(_appliedShowSurse, s.TreeShowSurse) OrElse
@@ -104,8 +95,8 @@ Partial Public Class KbotForm
             _appliedDescending = s.TreeSortDescending
 
             If sortChanged AndAlso _state.TreeRows IsNot Nothing Then
-                ' A new sort starts from every source: the source selector goes to «Toate» (it stays
-                ' visible) and the tree asks the server again; the operator may then pick one source and
+                ' A new sort starts from every source: the source goes to «Toate» (the subunit selector of the
+                ' title bar shows it, slice 0113-07) and the tree asks the server again; the operator may then pick one source and
                 ' get only its angajamente, in the new order. The selected node stays selected if it is
                 ' still in the list.
                 PuneSursaPeToate()
@@ -294,7 +285,7 @@ Partial Public Class KbotForm
             Dim coloane As Image = My.Resources.Resources.cells
             Dim rows As New List(Of CustomPopupItem)()
             ' Slice 0008-02: while a group is chosen the sort rows are not offered (the group decides what
-            ' the tree shows; the sector selector of the title bar is hidden too).
+            ' the tree shows).
             If _grupaActiva Is Nothing Then
                 rows.Add(New CustomPopupItem(TREE_SORT_NAME, "Sortare după &nume", My.Resources.Resources.vertical) With {
                     .Checked = Not s.TreeSortIsDate})

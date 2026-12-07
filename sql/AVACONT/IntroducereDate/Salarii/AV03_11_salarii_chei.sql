@@ -1,3 +1,6 @@
+-- DO NOT RUN AGAIN after the renames AV01-21 (templates) and AV03-13 (payroll): the tables are now Sablon_* and Salarii*,
+-- and this script still names the old TZ_ tables.
+
 -- AV03-11: salary keys renamed and simplified; «no partner» is NULL everywhere (operator decisions, 28.11.2026). NOT RUN.
 --
 -- RUN AS a one-time query (KBotAdmin > «Interogari unice», name AV03_11_salarii_chei): it runs on AVACONT_SURSA and on the

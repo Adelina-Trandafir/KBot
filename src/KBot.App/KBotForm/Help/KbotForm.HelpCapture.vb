@@ -10,22 +10,28 @@ Partial Public Class KbotForm
     Private Const HelpCaptureMenuKey As String = "capturi_ajutor"
     Private Const AdminMenuKey As String = "admin"
 
-    ''' <summary>True while the capture mode is switched on (the advanced options only allow changing it).</summary>
-    Friend Shared ReadOnly Property HelpCaptureModeOn As Boolean
+    ''' <summary>
+    ''' Slice 0114-31: the help capture tool is an operator tool of the Debug build only, like the tutorial designer and the message
+    ''' catalog. The «Mod capturi pentru ajutor» switch of the settings window is gone.
+    ''' </summary>
+    Friend Shared ReadOnly Property HelpCaptureAvailable As Boolean
         Get
-            Return AppSettings.Current.HelpCaptureMode
+#If DEBUG Then
+            Return True
+#Else
+            Return False
+#End If
         End Get
     End Property
 
-    ' The entry follows the setting at every opening, so a change in the settings window needs no restart.
+    ' The entries follow the rules at every opening.
     Private Sub MenuNou_Opening(sender As Object, e As ComponentModel.CancelEventArgs) Handles menuNou.Opening
         Try
-            Dim shown As Boolean = HelpCaptureModeOn
+            Dim shown As Boolean = HelpCaptureAvailable
             Dim logShown As Boolean = FeatureSwitches.VizualizatorJurnaleActiv
             For Each item As KBotMenuItem In menuNou.Items
                 ' Slice 0112: the «ADMIN» folder holds the operator tools; it shows only while one of them does.
-                '   - help captures: capture mode on (0000-02);
-                '   - tutorial designer and message catalog: Debug build only (000T-10, 0112).
+                '   - help captures, tutorial designer and message catalog: Debug build only (0000-02, 000T-10, 0112, 0114-31).
                 If String.Equals(item.Key, AdminMenuKey, StringComparison.Ordinal) Then
                     Dim anyShown As Boolean = False
                     For Each child As KBotMenuItem In item.Items
@@ -101,7 +107,8 @@ Partial Public Class KbotForm
                     End If
                     Return Nothing
                 Case "setari"
-                    SetariForm.ShowFor(Me, _setariFactory)?.ShowPage(key)
+                    ' Slice 0114-32: the settings window is a modal window: opened from here it would hold this method until it closes.
+                    BeginInvoke(New Action(Sub() DeschideSetari(key)))
                     Return Nothing
                 Case Else
                     Throw New ArgumentException("Unknown capture target kind '" & kind & "'.", NameOf(target))

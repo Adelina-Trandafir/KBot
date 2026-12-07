@@ -51,7 +51,7 @@ Partial Public Class KbotForm
         ' Pages and windows: opened by the code that already opens them (which reports to the history itself).
         k_registry.Register(New MachetaType(MachetaExtrase, "Extrase de cont", "binvoice", Function(k_ref) OpenPage(AddressOf DeschideExtrasele)))
         k_registry.Register(New MachetaType(MachetaGrupe, "Grupe de angajamente", "folder_open", Function(k_ref) OpenPage(AddressOf DeschideEditorulGrupe), Nothing, False))
-        k_registry.Register(New MachetaType(MachetaSetari, "Configurare K-BOT", "settings", Function(k_ref) OpenPage(AddressOf ShowSettings)))
+        k_registry.Register(New MachetaType(MachetaSetari, "Configurare K-BOT", "settings", Function(k_ref) OpenPage(AddressOf ShowSettings), Nothing, False))   ' slice 0114-32: modal, not in the history
         k_registry.Register(New MachetaType(MachetaJurnal, "Jurnal activitate", "folder", Function(k_ref) OpenPage(AddressOf ShowLog)))
         k_registry.Register(New MachetaType(MachetaClasificatii, "Clasificații cheltuieli", "cells", Function(k_ref) OpenPage(AddressOf DeschideClasificatiile), Nothing, False))   ' slice AV10-01: modal, not in the history
         k_registry.Register(New MachetaType(MachetaParteneri, "Parteneri", "binvoice", Function(k_ref) OpenPage(AddressOf DeschidePartenerii), Nothing, False))   ' slice 0093-06: modal, not in the history
@@ -65,6 +65,7 @@ Partial Public Class KbotForm
         k_registry.Register(New MachetaType(MachetaAdechitRapoarte, "ADECHIT Rapoarte", "binvoice", Function(k_ref) OpenPage(AddressOf DeschideAdechitRapoarte)))
         k_registry.Register(New MachetaType(MachetaVerconRapoarte, "VERCON Rapoarte", "binvoice", Function(k_ref) OpenPage(AddressOf DeschideVerconRapoarte)))
         k_registry.Register(New MachetaType(MachetaIstoricVersiuni,"Istoric versiuni", "istoric", Function(k_ref) OpenPage(AddressOf DeschideIstoricVersiuni)))
+        k_registry.Register(New MachetaType(MachetaSumarAngajamente, "Sumar Angajamente", "folder_open", Function(k_ref) OpenPage(AddressOf DeschideSumarAngajamente), Nothing, False))   ' slice 0097-14; 0097-15: a modal window, not in the history
         k_registry.Register(New MachetaType(MachetaAjutor, "Ajutor", "folder", AddressOf OpenHelpMachetaAsync))
         k_registry.Register(New MachetaType(MachetaAngajamente, "Lista angajamentelor", "folder_open", AddressOf OpenListaMachetaAsync))
         k_registry.Register(New MachetaType(MachetaCabNote, "Operațiuni necorelate", "FX_RED_16", AddressOf OpenCabNotesMachetaAsync, Nothing, False))

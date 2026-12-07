@@ -34,7 +34,6 @@ Public NotInheritable Class DdfAntet
     Public Property PartAng As Boolean
     Public Property CodFiscal As String = String.Empty
     Public Property NumePartener As String = String.Empty
-    Public Property Salarii As Boolean
     Public Property Incarcat As Boolean
     Public Property Preluat As Boolean
     ''' <summary>Slice 0081-02: <c>FX_DDF.Manual</c> -- the document was created in K-BOT

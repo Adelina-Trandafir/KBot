@@ -81,7 +81,7 @@ Public NotInheritable Class DdfDraftFactory
             .Cual = ultima.Cual,
             .CodAngajament = ultima.CodAngajament,
             .Comp = ultima.Comp,
-            .Salarii = ultima.Salarii,
+            .IdTip = ultima.IdTip,
             .DataCreare = ultima.DataCreare,
             .Dc = ultima.Dc,
             .Program = ultima.Program,

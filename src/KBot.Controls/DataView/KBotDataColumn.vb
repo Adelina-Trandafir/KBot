@@ -155,6 +155,28 @@ Public NotInheritable Class KBotDataColumn
         End Set
     End Property
 
+    ''' <summary>
+    ''' Slice DGV0-12: the title of a GROUP of columns, drawn in an upper header row over this column and the neighbouring visible
+    ''' ones that carry the same text. Empty (default) = no group: the column takes the whole band as before. The group title takes the
+    ''' font and <see cref="HeaderTextAlign"/> of the first column of the group. Columns that are not neighbours do not join.
+    ''' </summary>
+    <Category("K-BOT: Header")>
+    <Description("Titlul grupului: coloanele vecine cu același text au deasupra un singur titlu, pe un al doilea rând al antetului. Gol = fără grup.")>
+    <DefaultValue("")>
+    Public Property HeaderGroup As String
+        Get
+            Return _headerGroup
+        End Get
+        Set(value As String)
+            value = If(value, String.Empty)
+            If String.Equals(_headerGroup, value, StringComparison.Ordinal) Then Return
+            _headerGroup = value
+            ' The band gets (or loses) its upper row: a layout pass, not just a repaint.
+            Owner?.OnColumnHeaderChanged()
+        End Set
+    End Property
+    Private _headerGroup As String = String.Empty
+
     <Category("K-BOT: Header")>
     <Description("Alinierea textului din antet.")>
     Public Property HeaderTextAlign As ContentAlignment
@@ -838,6 +860,16 @@ Public NotInheritable Class KBotDataColumn
     Public Property AllowFiltering As Boolean = True
 
     ''' <summary>
+    ''' Slice DGV0-13: a click on the header of THIS column sorts the grid by it (click = this column; again = other direction;
+    ''' again = no sort; Shift+click adds it to the sort order). Default True. Turned off where the header click means something else
+    ''' (the tick-all column of a document). Columns of type Button and ProgressBar never sort.
+    ''' </summary>
+    <Category("K-BOT: Filtrare")>
+    <Description("Un clic pe antetul acestei coloane sorteaza grila dupa ea (Shift+clic o adauga la ordinea de sortare). Oprit, antetul nu sorteaza.")>
+    <DefaultValue(True)>
+    Public Property AllowSort As Boolean = True
+
+    ''' <summary>
     ''' Image of the filter button while the column is NOT filtered. <c>Nothing</c> (default) = the
     ''' plain funnel. A filtered column shows a state image instead (slice DGV0-03).
     ''' </summary>
@@ -1268,6 +1300,16 @@ Public NotInheritable Class KBotDataColumn
     Public Property GroupHeaderEdit As Boolean = False
 
     ''' <summary>
+    ''' Slice 0097-15. Button columns of a GROUPED grid: the header band of every group draws the button of the column under it (the data rows
+    ''' of the group usually hide theirs with <c>CellFormatting.HideButton</c>). A click on it raises <c>GroupHeaderButtonClick</c> with the rows of the group;
+    ''' the host decides, per group, whether it is live and what its tooltip says (<c>GroupFormatting</c>: <c>ButtonEnabled</c>, <c>ButtonVisible</c>, <c>ButtonTooltip</c>).
+    ''' </summary>
+    <Category("K-BOT")>
+    <Description("Coloana Button, grila grupata: banda de antet a fiecarui grup deseneaza butonul coloanei; click-ul se da gazdei cu randurile grupului.")>
+    <DefaultValue(False)>
+    Public Property GroupHeaderButton As Boolean = False
+
+    ''' <summary>
     ''' English (slice 0016): set by the auto-hide pass when THIS column was hidden for lack of
     ''' room (never by the caller). Recomputed from scratch every layout, so a widened grid
     ''' brings the column back. Friend — the caller toggles <see cref="AutoHide"/>, not this.
@@ -1573,10 +1615,17 @@ Public NotInheritable Class KBotDataColumn
         End Get
     End Property
 
+    ' Slice 0097-15: the two standard flat buttons (delete, synchronise): whole cell, no border, no margin, no padding, hover wash.
+    Private ReadOnly Property IsStandardButton As Boolean
+        Get
+            Return _buttonKind = KBotButtonKind.Delete OrElse _buttonKind = KBotButtonKind.Sync
+        End Get
+    End Property
+
     ' What the view reads (never the raw properties): the standard delete button overrides them.
     Friend ReadOnly Property EffectiveButtonText As String
         Get
-            Return If(IsDeleteButton, DeleteGlyph, _buttonText)
+            Return If(IsDeleteButton, DeleteGlyph, If(_buttonKind = KBotButtonKind.Sync, String.Empty, _buttonText))
         End Get
     End Property
 
@@ -1588,44 +1637,44 @@ Public NotInheritable Class KBotDataColumn
 
     Friend ReadOnly Property EffectiveButtonBackColor As Color
         Get
-            Return If(IsDeleteButton, Color.Transparent, _buttonBackColor)
+            Return If(IsStandardButton, Color.Transparent, _buttonBackColor)
         End Get
     End Property
 
     Friend ReadOnly Property EffectiveButtonBorderColor As Color
         Get
-            Return If(IsDeleteButton, Color.Empty, _buttonBorderColor)
+            Return If(IsStandardButton, Color.Empty, _buttonBorderColor)
         End Get
     End Property
 
     Friend ReadOnly Property EffectiveButtonBorders As KBotBorderSides
         Get
-            Return If(IsDeleteButton, KBotBorderSides.None, _buttonBorders)
+            Return If(IsStandardButton, KBotBorderSides.None, _buttonBorders)
         End Get
     End Property
 
     Friend ReadOnly Property EffectiveButtonPadding As Padding
         Get
-            Return If(IsDeleteButton, Padding.Empty, _buttonPadding)
+            Return If(IsStandardButton, Padding.Empty, _buttonPadding)
         End Get
     End Property
 
     Friend ReadOnly Property EffectiveButtonMargin As Padding
         Get
-            Return If(IsDeleteButton, Padding.Empty, _buttonMargin)
+            Return If(IsStandardButton, Padding.Empty, _buttonMargin)
         End Get
     End Property
 
     Friend ReadOnly Property EffectiveButtonSize As Size
         Get
-            Return If(IsDeleteButton, Size.Empty, _buttonSize)
+            Return If(IsStandardButton, Size.Empty, _buttonSize)
         End Get
     End Property
 
     ''' <summary>True when the mouse over the button must be tracked: the delete button always, a custom one when it has a hover colour.</summary>
     Friend ReadOnly Property ButtonHasHover As Boolean
         Get
-            Return IsDeleteButton OrElse Not _buttonHoverBackColor.IsEmpty
+            Return IsStandardButton OrElse Not _buttonHoverBackColor.IsEmpty
         End Get
     End Property
 
@@ -2097,6 +2146,27 @@ Public NotInheritable Class KBotDataColumn
     <Browsable(False)>
     <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
     Public Property ComboItems As IList(Of Object)
+
+    ''' <summary>
+    ''' Slice CC00-01. Combo columns only: the column holds CLASSIFICATIONS. Its cells keep a <see cref="ClasificatiiComboItem"/>, the editor is the tree of
+    ''' the "Clasificatii" window (the same as <see cref="ClasificatiiCombo"/>: opens on the current one, can start folded, finds by code and name) and
+    ''' the cell shows the text of <see cref="ClasificatiiComboSettings.DisplayMode"/>. The list of a cell is <see cref="ClasificatiiComboSettings.Items"/>,
+    ''' or what the grid's <c>ComboItemsRequested</c> hands over. Setting it also sets <see cref="ValueFormatter"/>, when that is still empty.
+    ''' Not serialized by the designer (set in code).
+    ''' </summary>
+    <Browsable(False)>
+    <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
+    Public Property ClasificatiiSettings As ClasificatiiComboSettings
+        Get
+            Return _clasificatiiSettings
+        End Get
+        Set(k_value As ClasificatiiComboSettings)
+            _clasificatiiSettings = k_value
+            If k_value IsNot Nothing AndAlso ValueFormatter Is Nothing Then ValueFormatter = AddressOf k_value.FaceOf
+        End Set
+    End Property
+
+    Private _clasificatiiSettings As ClasificatiiComboSettings
 
     ''' <summary>
     ''' Minimum width of the opened list of a <see cref="KBotColumnType.Combo"/> cell, in logical px (96 dpi, scaled at runtime). 0 = as wide as the cell.

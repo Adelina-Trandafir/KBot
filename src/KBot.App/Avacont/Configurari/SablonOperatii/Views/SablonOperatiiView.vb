@@ -76,6 +76,10 @@ Public Class SablonOperatiiView
     ' Slice AV04-01: the sector+source of a template is the one of its subunit; a journal has none, so every journal can be chosen.
     Private _idSubunitate As Integer?
     Private _subunitSs As String = String.Empty
+    ' Slice 0113-07: the subunits the window offers. With «Toate» in force (the session) every one is a ROOT of the tree with its own templates under it,
+    ' as in the salary templates; the subunit of the node being worked on then becomes the one in force (_idSubunitate / _subunitSs), so everything below
+    ' (accounts, classifications, a new template) keeps reading those two.
+    Private _subunits As New List(Of SubunitateInfo)()
     Private _tip As String = "M"
     Private _catalog As SabloaneOperatiiCatalog
     ' The templates of THIS type as read, with the edits typed since.
@@ -112,8 +116,10 @@ Public Class SablonOperatiiView
     ''' <param name="k_tip"><c>M</c> or <c>A</c>.</param>
     ''' <param name="k_idSubunitate">The subunit in force (the title bar's); the templates of that subunit show and a new template belongs to it. Nothing = the unit has none.</param>
     ''' <param name="k_subunitSs">The sector+source of that subunit: with «Toate» in the title bar it is the source that shows.</param>
+    ''' <param name="k_subunits">The subunits the window offers (slice 0113-07): the roots of the tree while «Toate» is in force. Nothing = none (the tree then shows the one subunit only).</param>
     Public Sub Bind(k_api As ISablonOperatiiApi, k_gate As ReauthGate, k_session As SessionContext, k_tip As String,
-                    Optional k_idSubunitate As Integer? = Nothing, Optional k_subunitSs As String = Nothing)
+                    Optional k_idSubunitate As Integer? = Nothing, Optional k_subunitSs As String = Nothing,
+                    Optional k_subunits As IEnumerable(Of SubunitateInfo) = Nothing)
         Try
             ArgumentNullException.ThrowIfNull(k_api)
             ArgumentNullException.ThrowIfNull(k_gate)
@@ -126,6 +132,7 @@ Public Class SablonOperatiiView
             _session = k_session
             _idSubunitate = k_idSubunitate
             _subunitSs = If(k_subunitSs, String.Empty)
+            _subunits = If(k_subunits, Enumerable.Empty(Of SubunitateInfo)()).Where(Function(k_s) k_s.Activ).ToList()
             _tip = k_tip
             If Not _bound Then
                 _bound = True
@@ -263,6 +270,15 @@ Public Class SablonOperatiiView
             Next
             gridLinii.Column(ColPartD).ComboItems = k_partners
             gridLinii.Column(ColPartC).ComboItems = k_partners
+            ' Slice CC00-01: the classification cell is edited in the tree of the "Clasificatii" window; the cell keeps the code text, as before.
+            ' The names of the upper levels are the shared ones; the article names this catalog holds fill in until the shared read ends. The order of the list is the template's own.
+            ClasificatiiNamesCache.EnsureLoaded()
+            For Each k_articol As String In _catalog.ClasificatiiLinii.Select(Function(k_x) k_x.Articol).Distinct(StringComparer.Ordinal)
+                Dim k_articolName As String = NameOf6(k_articol.Replace(".", String.Empty) & "00", String.Empty)
+                If k_articolName.Length > 0 Then ClasificatiiNamesCache.Names.Articol.TryAdd(k_articol, k_articolName)
+            Next
+            gridLinii.Column(ColClsf).ClasificatiiSettings = New ClasificatiiComboSettings() With {
+                .Names = ClasificatiiNamesCache.Names, .KeepItemOrder = True, .CellValue = Function(k_item) CObj(k_item.Clsf)}
             Dim k_departments As List(Of Object) = _catalog.Sabloane.Select(Function(k_s) k_s.Compartiment).
                 Where(Function(k_t) Not String.IsNullOrWhiteSpace(k_t)).Distinct(StringComparer.OrdinalIgnoreCase).
                 OrderBy(Function(k_t) k_t, StringComparer.OrdinalIgnoreCase).Select(Function(k_t) CObj(k_t)).ToList()
@@ -291,8 +307,59 @@ Public Class SablonOperatiiView
         Return If(_subunitSs.Length > 0, _subunitSs, SsFilter())
     End Function
 
-    ' The templates of the subunit in force (nothing is common between subunits).
+    ''' <summary>
+    ''' Slice 0113-07: the window moved to another subunit (its source is in force on the session too). The page keeps what it has in memory; call
+    ''' <see cref="RebuildFromMemory"/> once the session knows the new period. «Toate» needs no call: the tree reads the session.
+    ''' </summary>
+    Public Sub SetSubunit(k_id As Integer?, k_ss As String)
+        _idSubunitate = k_id
+        _subunitSs = If(k_ss, String.Empty)
+    End Sub
+
+    ''' <summary>Lays the tree out again from the templates in memory (nothing is read from the server). Nothing while the page is not loaded or is busy.</summary>
+    Public Sub RebuildFromMemory()
+        Try
+            If IsDisposed OrElse Not _loaded OrElse _busy Then Return
+            RebuildView(Nothing)
+        Catch ex As Exception
+            GlobalErrorLog.Write("SablonOperatiiView.RebuildFromMemory", ex)
+        End Try
+    End Sub
+
+    ' «Toate» is in force and the window offers subunits: every subunit is a root of the tree.
+    Private Function ToateMode() As Boolean
+        Return _session IsNot Nothing AndAlso _session.ToateSursele AndAlso _subunits.Count > 0
+    End Function
+
+    ' The caption of a root: «65.02 · Name (02A)»; the source follows because several roots can carry the same chapter.
+    Private Shared Function SubunitCaption(k_s As SubunitateInfo) As String
+        Dim k_text As String = If(String.IsNullOrWhiteSpace(k_s.Capitol), k_s.Denumire, If(String.IsNullOrWhiteSpace(k_s.Denumire), k_s.Capitol, $"{k_s.Capitol} · {k_s.Denumire}"))
+        Return If(String.IsNullOrEmpty(k_s.SursaSector), k_text, $"{k_text} ({k_s.SursaSector})")
+    End Function
+
+    ' The subunit of the node being worked on becomes the one in force (only while «Toate» lays the tree out by subunit).
+    Private Sub UseSubunit(k_id As Integer)
+        If Not ToateMode() Then Return
+        Dim k_sub As SubunitateInfo = _subunits.FirstOrDefault(Function(k_s) k_s.IdSubunitate = k_id)
+        If k_sub Is Nothing Then Return
+        _idSubunitate = k_sub.IdSubunitate
+        _subunitSs = k_sub.SursaSector
+    End Sub
+
+    ' The root above a node carries its subunit.
+    Private Sub UseRootOf(k_node As AdvancedTreeControl.TreeItem)
+        If Not ToateMode() Then Return
+        Dim k_top As AdvancedTreeControl.TreeItem = k_node
+        While k_top IsNot Nothing AndAlso k_top.Parent IsNot Nothing
+            k_top = k_top.Parent
+        End While
+        Dim k_sub As SubunitateInfo = TryCast(k_top?.Tag, SubunitateInfo)
+        If k_sub IsNot Nothing Then UseSubunit(k_sub.IdSubunitate)
+    End Sub
+
+    ' The templates of the subunit in force (nothing is common between subunits); every one while «Toate» lays the tree out by subunit.
     Private Function ShownTemplates() As IEnumerable(Of SablonOperatieInfo)
+        If ToateMode() Then Return _all
         If Not _idSubunitate.HasValue Then Return _all
         Return _all.Where(Function(k_s) k_s.IdSubunitate = _idSubunitate.Value)
     End Function
@@ -335,6 +402,22 @@ Public Class SablonOperatiiView
 
     Private Sub BuildTreeA()
         Dim k_folder As Image = My.Resources.Resources.folder_open
+        If ToateMode() Then
+            ' Slice 0113-07: every subunit is a root, its templates under it; the «+» of the root adds one to that subunit.
+            For Each k_s As SubunitateInfo In _subunits
+                Dim k_chapter As AdvancedTreeControl.TreeItem = tree.AddItem(
+                    $"S|{k_s.IdSubunitate.ToString(CultureInfo.InvariantCulture)}", Escape(SubunitCaption(k_s)),
+                    pLeftIconClosed:=k_folder, pLeftIconOpen:=k_folder, pExpanded:=True)
+                k_chapter.Tag = k_s
+                k_chapter.RightIcon = My.Resources.Resources.plus_green
+                k_chapter.ShowRightIconOnHover = True
+                For Each k_t As SablonOperatieInfo In _all.Where(Function(k_x) k_x.IdSubunitate = k_s.IdSubunitate).
+                        OrderBy(Function(k_x) k_x.Explicatie, StringComparer.CurrentCultureIgnoreCase)
+                    AddOperationNode(k_t, k_chapter)
+                Next
+            Next
+            Return
+        End If
         Dim k_root As AdvancedTreeControl.TreeItem = tree.AddItem(
             KeyAdd, "‹ Adaugă operație diversă ›", pLeftIconClosed:=k_folder, pLeftIconOpen:=k_folder, pExpanded:=True)
         k_root.Bold = True
@@ -347,8 +430,26 @@ Public Class SablonOperatiiView
     ' The last level before the operations (the paragraph, or the article when the paragraph is «00») carries the «+» that adds an operation. A node is bold when
     ' an operation hangs under it.
     Private Sub BuildTreeM()
+        If Not ToateMode() Then
+            BuildTreeMUnder(Nothing, SubunitSource(), ShownTemplates().ToList(), String.Empty)
+            Return
+        End If
+        ' Slice 0113-07: every subunit is a root; under it the tree of its own source, with its own templates.
         Dim k_folder As Image = My.Resources.Resources.folder_open
-        Dim k_ss As String = SubunitSource()
+        For Each k_s As SubunitateInfo In _subunits
+            Dim k_chapter As AdvancedTreeControl.TreeItem = tree.AddItem(
+                $"S|{k_s.IdSubunitate.ToString(CultureInfo.InvariantCulture)}", Escape(SubunitCaption(k_s)),
+                pLeftIconClosed:=k_folder, pLeftIconOpen:=k_folder, pExpanded:=True)
+            k_chapter.Tag = k_s
+            BuildTreeMUnder(k_chapter, If(String.IsNullOrEmpty(k_s.SursaSector), Nothing, k_s.SursaSector),
+                            _all.Where(Function(k_x) k_x.IdSubunitate = k_s.IdSubunitate).ToList(), $"S{k_s.IdSubunitate.ToString(CultureInfo.InvariantCulture)}|")
+        Next
+    End Sub
+
+    ' The classification tree of ONE source with the templates k_shown, hung under k_under (Nothing = at the top). k_prefix keeps the keys of the nodes
+    ' unique when several subunits are laid out in the same tree.
+    Private Sub BuildTreeMUnder(k_under As AdvancedTreeControl.TreeItem, k_ss As String, k_shown As List(Of SablonOperatieInfo), k_prefix As String)
+        Dim k_folder As Image = My.Resources.Resources.folder_open
         Dim k_forms As New Dictionary(Of String, List(Of String))(StringComparer.Ordinal)
         For Each k_c As SablonClasificatieInfo In _catalog.Clasificatii
             If k_ss IsNot Nothing AndAlso Not String.Equals(k_c.SursaSector, k_ss, StringComparison.Ordinal) Then Continue For
@@ -356,7 +457,6 @@ Public Class SablonOperatiiView
             If Not k_forms.ContainsKey(k_c.Cheie) Then k_forms(k_c.Cheie) = New List(Of String)()
             k_forms(k_c.Cheie).AddRange(k_c.Forme.Where(Function(k_f) Not k_forms(k_c.Cheie).Contains(k_f)))
         Next
-        Dim k_shown As List(Of SablonOperatieInfo) = ShownTemplates().ToList()
         For Each k_t As SablonOperatieInfo In k_shown
             If Not String.IsNullOrEmpty(k_t.Cheie) AndAlso Not k_forms.ContainsKey(k_t.Cheie) Then k_forms(k_t.Cheie) = New List(Of String)()
         Next
@@ -373,28 +473,28 @@ Public Class SablonOperatiiView
             Dim k_parent As AdvancedTreeControl.TreeItem
             If k_p.Length < 7 Then
                 If k_other Is Nothing Then
-                    k_other = tree.AddItem("T|?", "Alte clasificații", pLeftIconClosed:=k_folder, pLeftIconOpen:=k_folder, pExpanded:=True)
+                    k_other = tree.AddItem(k_prefix & "T|?", "Alte clasificații", k_under, pLeftIconClosed:=k_folder, pLeftIconOpen:=k_folder, pExpanded:=True)
                 End If
-                k_parent = tree.AddItem($"C|{k_cheie}", Escape(k_cheie), k_other)
+                k_parent = tree.AddItem($"{k_prefix}C|{k_cheie}", Escape(k_cheie), k_other)
             Else
                 Dim k_titleCode As String = k_p(4) & "0000"
                 Dim k_articleCode As String = k_p(4) & k_p(5) & "00"
                 Dim k_title As AdvancedTreeControl.TreeItem = Nothing
                 If Not k_titles.TryGetValue(k_titleCode, k_title) Then
-                    k_title = tree.AddItem($"T|{k_titleCode}", Escape(NameOf6(k_titleCode, "TITLUL " & k_p(4))),
+                    k_title = tree.AddItem($"{k_prefix}T|{k_titleCode}", Escape(NameOf6(k_titleCode, "TITLUL " & k_p(4))), k_under,
                                            pLeftIconClosed:=k_folder, pLeftIconOpen:=k_folder, pExpanded:=True)
                     k_titles(k_titleCode) = k_title
                 End If
                 Dim k_article As AdvancedTreeControl.TreeItem = Nothing
                 If Not k_articles.TryGetValue(k_articleCode, k_article) Then
-                    k_article = tree.AddItem($"R|{k_articleCode}", $"({k_p(4)}.{k_p(5)}) {Escape(NameOf6(k_articleCode, String.Empty))}", k_title,
+                    k_article = tree.AddItem($"{k_prefix}R|{k_articleCode}", $"({k_p(4)}.{k_p(5)}) {Escape(NameOf6(k_articleCode, String.Empty))}", k_title,
                                              pLeftIconClosed:=k_folder, pLeftIconOpen:=k_folder)
                     k_articles(k_articleCode) = k_article
                 End If
                 k_parent = k_article
                 ' Paragraph «00» is the article itself: its operations hang straight under the article.
                 If Not String.Equals(k_p(6), "00", StringComparison.Ordinal) Then
-                    k_parent = tree.AddItem($"C|{k_cheie}", $"{k_p(6)} - {Escape(NameOf6(k_p(4) & k_p(5) & k_p(6), String.Empty))}", k_article,
+                    k_parent = tree.AddItem($"{k_prefix}C|{k_cheie}", $"{k_p(6)} - {Escape(NameOf6(k_p(4) & k_p(5) & k_p(6), String.Empty))}", k_article,
                                             pLeftIconClosed:=k_folder, pLeftIconOpen:=k_folder)
                 End If
             End If
@@ -406,7 +506,7 @@ Public Class SablonOperatiiView
         ' A type-M template whose key is empty (it should not exist) still shows, so it can be repaired or deleted.
         Dim k_orphans As List(Of SablonOperatieInfo) = k_shown.Where(Function(k_s) String.IsNullOrEmpty(k_s.Cheie)).ToList()
         If k_orphans.Count > 0 Then
-            Dim k_root As AdvancedTreeControl.TreeItem = tree.AddItem("T|-", "Fără clasificație", pLeftIconClosed:=k_folder, pLeftIconOpen:=k_folder, pExpanded:=True)
+            Dim k_root As AdvancedTreeControl.TreeItem = tree.AddItem(k_prefix & "T|-", "Fără clasificație", k_under, pLeftIconClosed:=k_folder, pLeftIconOpen:=k_folder, pExpanded:=True)
             For Each k_t As SablonOperatieInfo In k_orphans
                 AddOperationNode(k_t, k_root)
             Next
@@ -485,6 +585,7 @@ Public Class SablonOperatiiView
                 If k_template IsNot _current Then ShowTemplate(k_template)
                 Return
             End If
+            UseRootOf(k_node)   ' slice 0113-07: a node under a subunit root works in that subunit
             ' Type A keeps its first row «Adauga operatie diversa»; type M adds with the «+» of the classification.
             If Not IsTypeM() AndAlso String.Equals(k_node.Key, KeyAdd, StringComparison.Ordinal) Then AddTemplate(String.Empty)
         Catch ex As Exception
@@ -502,6 +603,12 @@ Public Class SablonOperatiiView
             Dim k_template As SablonOperatieInfo = TryCast(k_node.Tag, SablonOperatieInfo)
             If k_template IsNot Nothing Then
                 ShowOperationMenu(k_template)
+                Return
+            End If
+            ' Slice 0113-07: the «+» of a subunit root (type A, «Toate») adds a template to that subunit.
+            If ToateMode() AndAlso Not IsTypeM() AndAlso TypeOf k_node.Tag Is SubunitateInfo Then
+                UseRootOf(k_node)
+                AddTemplate(String.Empty)
                 Return
             End If
             AddUnderNode(k_node)
@@ -629,6 +736,8 @@ Public Class SablonOperatiiView
         _filling = True
         Try
             _current = k_template
+            ' Slice 0113-07: with «Toate» the template's own subunit is the one in force (its source decides the accounts and classifications of the lines).
+            If k_template IsNot Nothing Then UseSubunit(k_template.IdSubunitate)
             If k_template Is Nothing Then
                 txtExplicatie.Text = String.Empty
                 cmbJurnal.SelectedIndex = -1
@@ -830,7 +939,7 @@ Public Class SablonOperatiiView
         Return If(k_starts.Count = 1, k_starts(0), Nothing)
     End Function
 
-    ' The classifications offered to a line of type A, in the sector+source of the operation, as a two-level tree: the article (header) and its paragraphs.
+    ' The classifications offered to a line of type A, in the sector+source of the operation, as the tree of the "Clasificatii" window (slice CC00-01).
     Private Function ClsfListFor(k_ss As String) As ClsfList
         Dim k_key As String = If(k_ss, String.Empty)
         Dim k_list As ClsfList = Nothing
@@ -841,8 +950,7 @@ Public Class SablonOperatiiView
                 OrderBy(Function(k_x) k_x.Articol, StringComparer.Ordinal).ThenBy(Function(k_x) k_x.Alineat, StringComparer.Ordinal).
                 ThenBy(Function(k_x) k_x.Clsf, StringComparer.Ordinal)
             If k_list.ByText.ContainsKey(k_c.Clsf) Then Continue For
-            Dim k_group As String = $"({k_c.Articol}) {NameOf6(k_c.Articol.Replace(".", String.Empty) & "00", String.Empty)}".TrimEnd()
-            k_list.Items.Add(New KBotComboGroupedItem(k_c.Clsf, k_group, $"{k_c.Clsf} - {k_c.Denumire}", k_c.IdClsf))
+            k_list.Items.Add(ClasificatiiComboFeed.FromSablon(k_c))
             k_list.ByText(k_c.Clsf) = k_c
         Next
         _clsfCache(k_key) = k_list

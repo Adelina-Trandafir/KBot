@@ -2,7 +2,7 @@ Imports KBot.Controls
 
 <Global.Microsoft.VisualBasic.CompilerServices.DesignerGenerated()>
 Partial Class SetariForm
-    Inherits Global.KBot.Theming.KBotShellForm
+    Inherits Global.KBot.Theming.KBotModalForm
 
     <System.Diagnostics.DebuggerNonUserCode()>
     Protected Overrides Sub Dispose(disposing As Boolean)
@@ -24,13 +24,10 @@ Partial Class SetariForm
         Dim KBotNavItem2 As KBotNavItem = New KBotNavItem()
         Dim KBotNavItem3 As KBotNavItem = New KBotNavItem()
         Dim KBotNavItem4 As KBotNavItem = New KBotNavItem()
-        Dim KBotNavItem5 As KBotNavItem = New KBotNavItem()
         Dim KBotNavItem6 As KBotNavItem = New KBotNavItem()
-        Dim KBotNavItem9 As KBotNavItem = New KBotNavItem()
         Dim KBotNavItem10 As KBotNavItem = New KBotNavItem()
         Dim KBotNavItem12 As KBotNavItem = New KBotNavItem()
-        Dim KBotNavItem13 As KBotNavItem = New KBotNavItem()
-        Dim KBotNavItem14 As KBotNavItem = New KBotNavItem()
+        Dim KBotNavItem16 As KBotNavItem = New KBotNavItem()
         tips = New KBotToolTip(components)
         btnClose = New Button()
         pnlRoot = New Panel()
@@ -118,6 +115,9 @@ Partial Class SetariForm
         KBotNavItem2.Image = My.Resources.Resources.settings__1_
         KBotNavItem2.Key = "aplicatie"
         KBotNavItem2.Text = "Aplicație"
+        KBotNavItem16.Image = My.Resources.Resources.kbot_64
+        KBotNavItem16.Key = "unitate"
+        KBotNavItem16.Text = "Unitate"
         KBotNavItem3.Image = My.Resources.Resources.butonforexebug2022
         KBotNavItem3.Key = "forexe"
         KBotNavItem3.Text = "FOREXE"
@@ -125,38 +125,22 @@ Partial Class SetariForm
         KBotNavItem12.Key = "multithread"
         KBotNavItem12.Text = "Descărcări multiple"
         KBotNavItem12.Visible = False
-        KBotNavItem13.Image = My.Resources.Resources.folder_open
-        KBotNavItem13.Key = "access"
-        KBotNavItem13.Text = "Access"
-        KBotNavItem13.Visible = False
-        KBotNavItem9.Image = My.Resources.Resources.Sekkyumu_Developpers_Web_Browser_32
-        KBotNavItem9.Key = "pagina"
-        KBotNavItem9.Text = "Pagina FOREXE"
         KBotNavItem10.Image = My.Resources.Resources.binvoice
         KBotNavItem10.Key = "extrase"
         KBotNavItem10.Text = "Extrase"
-        KBotNavItem14.Image = My.Resources.Resources.Umut_Pulat_Tulliana_2_File_locked_32
-        KBotNavItem14.Key = "semnareddf"
-        KBotNavItem14.Text = "Semnare DDF"
         KBotNavItem4.Image = My.Resources.Resources.Papirus_Team_Papirus_Apps_Preferences_desktop_theme_24
         KBotNavItem4.Key = "tema"
         KBotNavItem4.Text = "Temă"
-        KBotNavItem5.Image = My.Resources.Resources.Umut_Pulat_Tulliana_2_File_locked_32
-        KBotNavItem5.Key = "autentificare"
-        KBotNavItem5.Text = "Autentificare"
         KBotNavItem6.Image = My.Resources.Resources.folder_open
         KBotNavItem6.Key = "foldere"
         KBotNavItem6.Text = "Căi fișiere"
         navViews.Items.Add(KBotNavItem1)
         navViews.Items.Add(KBotNavItem2)
+        navViews.Items.Add(KBotNavItem16)
         navViews.Items.Add(KBotNavItem3)
         navViews.Items.Add(KBotNavItem12)
-        navViews.Items.Add(KBotNavItem13)
-        navViews.Items.Add(KBotNavItem9)
         navViews.Items.Add(KBotNavItem10)
-        navViews.Items.Add(KBotNavItem14)
         navViews.Items.Add(KBotNavItem4)
-        navViews.Items.Add(KBotNavItem5)
         navViews.Items.Add(KBotNavItem6)
         navViews.Location = New Point(11, 13)
         navViews.Margin = New Padding(4, 5, 4, 5)
@@ -235,11 +219,11 @@ Partial Class SetariForm
         ' 
         AutoScaleDimensions = New SizeF(144F, 144F)
         AutoScaleMode = AutoScaleMode.Dpi
-        ClientSize = New Size(1200, 900)
+        ClientSize = New Size(1900, 1000)
         Controls.Add(pnlRoot)
         FormBorderStyle = FormBorderStyle.None
         Margin = New Padding(4, 5, 4, 5)
-        MinimumSize = New Size(1000, 760)
+        MinimumSize = New Size(1900, 1000)
         Name = "SetariForm"
         Padding = New Padding(1, 2, 1, 2)
         ShowInTaskbar = False

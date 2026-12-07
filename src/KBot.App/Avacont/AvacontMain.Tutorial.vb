@@ -14,7 +14,7 @@ Imports KBot.Theming
 Partial Public Class AvacontMain
     Implements IKBotTutorialHost
 
-    ''' <summary>Anchor prefix: <c>ribbon-tab.&lt;name&gt;</c> = that tab of the ribbon (<c>configurari</c>, <c>angajamente</c>, <c>e-factura</c>, <c>extrase</c>).</summary>
+    ''' <summary>Anchor prefix: <c>ribbon-tab.&lt;name&gt;</c> = that tab of the ribbon (<c>configurari</c>, <c>introducere-date</c>, <c>aplicatie-cab</c>, <c>e-factura</c>).</summary>
     Friend Const AnchorRibbonTabPrefix As String = "ribbon-tab."
 
     ''' <summary>Anchor prefix: <c>ribbon.&lt;key&gt;</c> = the ribbon button with that key (<c>ribbon.ef_token</c>); <c>ribbon.right</c> = the right-hand end of the panel.</summary>

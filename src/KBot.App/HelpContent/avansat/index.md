@@ -30,9 +30,9 @@ timp paginile sunt ascunse.
 > neatenție. Nu o da operatorilor care nu au nevoie de ea.
 
 ## Ștergerea ultimei luni din istoric
-<!-- slice: 0092-01, 0000-68 -->
+<!-- slice: 0092-01, 0000-68, 0114-32 -->
 
-În **Setări › FOREXE**, secțiunea **Istoric (avansat)** (se vede doar cât timp opțiunile avansate
+În **Setări › FOREXE › Avansat**, secțiunea **Istoric (avansat)** (se vede doar cât timp opțiunile avansate
 sunt pornite) arată ultima lună din istoricul FOREXE și ce conține: rânduri de istoric,
 angajamente, rezervări, recepții și plăți. Butonul **«Șterge ultima lună din istoric…»** o șterge,
 ca valorile ei să se refacă la următoarea descărcare din FOREXE.
@@ -45,9 +45,9 @@ ca valorile ei să se refacă la următoarea descărcare din FOREXE.
 - După ștergere, reîncarcă arborele și descarcă din nou din FOREXE angajamentele lunii.
 
 ## Browserul fără mască
-<!-- slice: 0097-11 -->
+<!-- slice: 0097-11, 0114-32 -->
 
-În **Setări › FOREXE**, secțiunea **Browserul**, bifa **«Nu acoperi browserul în timpul lucrului robotului»** (se vede doar cât timp opțiunile avansate sunt pornite). Bifată, pagina FOREXE nu mai e acoperită cu fundalul și cardul «K-BOT lucrează în FOREXE» cât lucrează robotul: vezi exact ce face. Se aplică imediat. Pagina rămâne blocată pentru mouse și tastatură până termină robotul, ca să nu strici ce face. Browserul se vede doar cât e andocat, cu butonul de arătare a browserului din consolă.
+În **Setări › FOREXE › Browser**, secțiunea **Browserul**, bifa **«Nu acoperi browserul în timpul lucrului robotului»** (se vede doar cât timp opțiunile avansate sunt pornite). Bifată, pagina FOREXE nu mai e acoperită cu fundalul și cardul «K-BOT lucrează în FOREXE» cât lucrează robotul: vezi exact ce face. Se aplică imediat. Pagina rămâne blocată pentru mouse și tastatură până termină robotul, ca să nu strici ce face. Browserul se vede doar cât e andocat, cu butonul de arătare a browserului din consolă.
 
 Cât timp opțiunile avansate sunt pornite, ajutorul arată și această parte, iar manualul exportat
 din fereastra de ajutor conține toate cele trei părți.

@@ -118,6 +118,18 @@ Public Class KBotThemedForm
         End Set
     End Property
 
+    ''' <summary>
+    ''' False (default): a borderless form gets the rounded corners of Windows 11 (see
+    ''' <c>ThemeManager.Apply</c>). A form that sticks to something above it (a drop-down under a
+    ''' grid header, slice DGV0-15) overrides this with True and keeps square corners. Windows only
+    ''' offers all four or none, so the bottom corners go square too.
+    ''' </summary>
+    Protected Friend Overridable ReadOnly Property SquareCorners As Boolean
+        Get
+            Return False
+        End Get
+    End Property
+
     ' ── Slice 0069: the borderless shadow ─────────────────────────────────────
 
     ''' <summary>

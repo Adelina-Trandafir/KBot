@@ -36,7 +36,7 @@ Public Class NotaManualaView
     Private _context As NotaManualaContext
     Private _conturi As Dictionary(Of Integer, NotaManualaAlegere)
     Private _conturiGrupate As Dictionary(Of Integer, KBotComboGroupedItem)
-    Private _clasificatiiGrupate As Dictionary(Of Integer, KBotComboGroupedItem)
+    Private _clasificatiiGrupate As Dictionary(Of Integer, ClasificatiiComboItem)
     Private _parteneri As Dictionary(Of Integer, NotaManualaAlegere)
     Private _optiuniCont As List(Of Object)
     Private _optiuniPartener As List(Of Object)
@@ -156,14 +156,15 @@ Public Class NotaManualaView
         cmbNota.CaptionSelector = Function(item) DirectCast(item, NotaManualaNota).NumarNC.ToString(Ro)
         cmbNota.Items.AddRange(_context.Note.OrderByDescending(Function(n) n.NumarNC).Cast(Of Object)().ToList())
         IncarcaAntet()
-        cmbClsf.Items.Clear()
-        cmbClsf.Items.Add(FaraClsf)
-        Dim clasificatii = _context.Clasificatii.OrderBy(Function(c) c.Articol, Alfabetic).ThenBy(Function(c) c.Cod, Alfabetic).
-            ThenBy(Function(c) c.Denumire, Alfabetic).
-            Select(Function(c) New KBotComboGroupedItem(c.ToString(), If(String.IsNullOrWhiteSpace(c.Articol), "Fără articol", c.Articol), c.ToString(), c)).ToList()
-        _clasificatiiGrupate = clasificatii.ToDictionary(Function(c) DirectCast(c.Tag, NotaManualaAlegere).Id)
-        cmbClsf.Items.AddRange(clasificatii.Cast(Of Object)())
-        cmbClsf.SelectedItem = FaraClsf
+        ' Slice CC00-01: the tree of the "Clasificatii" window; «Fără clasificație» is its first row, a choice of its own (its Tag is FaraClsf, so DinGrup gives it back).
+        cmbClsf.NoneText = FaraClsf.Denumire
+        cmbClsf.NoneTag = FaraClsf
+        ClasificatiiNamesCache.EnsureLoaded()
+        cmbClsf.SetClasificatii(_context.Clasificatii.OrderBy(Function(c) c.Articol, Alfabetic).ThenBy(Function(c) c.Cod, Alfabetic).
+            ThenBy(Function(c) c.Denumire, Alfabetic).Select(AddressOf ClasificatiiComboFeed.FromAlegere), ClasificatiiNamesCache.Names)
+        _clasificatiiGrupate = cmbClsf.Items.Cast(Of ClasificatiiComboItem)().Where(Function(c) Not c.IsNone).
+            ToDictionary(Function(c) DirectCast(c.Tag, NotaManualaAlegere).Id)
+        cmbClsf.SelectNone()
         cmbJurnal.Items.Clear()
         cmbJurnal.Items.AddRange(SorteazaAlegere(_context.Jurnale))
         _conturi = _context.Conturi.ToDictionary(Function(c) c.Id)
@@ -201,6 +202,8 @@ Public Class NotaManualaView
     End Function
 
     Private Shared Function DinGrup(item As Object) As NotaManualaAlegere
+        Dim k_clsf As ClasificatiiComboItem = TryCast(item, ClasificatiiComboItem)
+        If k_clsf IsNot Nothing Then Return TryCast(k_clsf.Tag, NotaManualaAlegere)
         Return TryCast(If(TryCast(item, KBotComboGroupedItem)?.Tag, item), NotaManualaAlegere)
     End Function
 
@@ -214,9 +217,8 @@ Public Class NotaManualaView
         chkChelt.Checked = operatie.Chelt <> 0
         chkCfpp.Checked = operatie.Cfpp <> 0
         cmbJurnal.SelectedItem = _context.Jurnale.FirstOrDefault(Function(j) j.Id = operatie.IdJurnal)
-        Dim clsf As KBotComboGroupedItem = Nothing
-        _clasificatiiGrupate.TryGetValue(operatie.IdClsf.GetValueOrDefault(), clsf)
-        cmbClsf.SelectedItem = If(CObj(clsf), FaraClsf)
+        Dim clsf As ClasificatiiComboItem = Nothing
+        If _clasificatiiGrupate.TryGetValue(operatie.IdClsf.GetValueOrDefault(), clsf) Then cmbClsf.SelectedClasificatie = clsf Else cmbClsf.SelectNone()
         IncarcaLinii(gridDebit, detalii.Debit)
         IncarcaLinii(gridCredit, detalii.Credit)
     End Sub

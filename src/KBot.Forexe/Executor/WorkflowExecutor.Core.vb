@@ -208,6 +208,13 @@ Partial Public Class WorkflowExecutor
         _excelProcessor = processor
     End Sub
 
+    ' Slice ORG0-02: see JobRequest.DownloadCheck.
+    Private _downloadCheck As Action(Of String)
+
+    Public Sub SetDownloadCheck(check As Action(Of String))
+        _downloadCheck = check
+    End Sub
+
     Public Sub SetVariable(name As String, value As String)
         If String.IsNullOrEmpty(name) Then Return
 

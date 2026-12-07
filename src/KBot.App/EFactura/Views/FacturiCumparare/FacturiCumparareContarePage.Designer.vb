@@ -34,7 +34,7 @@ Partial Class FacturiCumparareContarePage
         Dim resources As System.ComponentModel.ComponentResourceManager = New System.ComponentModel.ComponentResourceManager(GetType(FacturiCumparareContarePage))
         Dim KBotDataColumn14 As KBotDataColumn = New KBotDataColumn()
         tips = New KBotToolTip(components)
-        cmbClsf = New KBotComboBox()
+        cmbClsf = New ClasificatiiCombo()
         txtCodClient = New KBotTextBox()
         cmbCodAng = New KBotComboBox()
         cmbIban = New KBotComboBox()
@@ -65,16 +65,14 @@ Partial Class FacturiCumparareContarePage
         ' cmbClsf
         ' 
         cmbClsf.Dock = DockStyle.Fill
-        cmbClsf.Editable = True
-        cmbClsf.FindAsYouType = True
-        cmbClsf.FindInItemOrder = True
-        cmbClsf.FitDropDownToWorkingArea = True
         cmbClsf.Font = New Font("Calibri", 10F, FontStyle.Regular, GraphicsUnit.Point, CByte(0))
+        cmbClsf.KeepItemOrder = True
         cmbClsf.Location = New Point(0, 53)
         cmbClsf.Margin = New Padding(0, 4, 6, 4)
         cmbClsf.MaxDropDownItems = 15
         cmbClsf.Name = "cmbClsf"
         cmbClsf.PlaceholderText = "Alegeți clasificația bugetară"
+        cmbClsf.PreferredCaption = "Configurate pentru furnizor"
         cmbClsf.Size = New Size(339, 40)
         cmbClsf.TabIndex = 4
         tips.SetToolTipHeader(cmbClsf, "Clasificația bugetară")
@@ -530,7 +528,7 @@ Partial Class FacturiCumparareContarePage
     Friend WithEvents lblCodAng As Global.KBot.Controls.KBotLabel
     Friend WithEvents lblIban As Global.KBot.Controls.KBotLabel
     Friend WithEvents lblFelOp As Global.KBot.Controls.KBotLabel
-    Friend WithEvents cmbClsf As KBotComboBox
+    Friend WithEvents cmbClsf As ClasificatiiCombo
     Friend WithEvents txtCodClient As KBotTextBox
     Friend WithEvents cmbCodAng As KBotComboBox
     Friend WithEvents cmbIban As KBotComboBox

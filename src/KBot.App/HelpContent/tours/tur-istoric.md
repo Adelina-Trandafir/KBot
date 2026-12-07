@@ -33,10 +33,10 @@ target: IstoricView.grid
 Fiecare rezervare, recepție și plată a angajamentului, așa cum le are FOREXE.
 
 ## Tabel › Pâlnia unei coloane
-<!-- slice: 0028-03, 0030, 0000-23, DGV0-03, 0000-190 -->
+<!-- slice: 0028-03, 0030, 0000-23, DGV0-03, 0000-190, DGV0-15, 0000-212 -->
 target: IstoricView.grid
 part: header.filter
-Deschide meniul coloanei, cu trei file: Sortare, Filtrare, Grupare. Bifezi valorile pe care vrei să le vezi; fără nicio bifă se văd toate. Pe o coloană filtrată semnul se schimbă: plus verde pentru valori bifate, creion pentru o condiție, literele A și Z când e și sortată. Pâlnia apare când treci cu mouse-ul peste antetul coloanei; unde e pus un filtru rămâne la vedere.
+Deschide meniul coloanei, cu lista valorilor de bifat (și, unde coloana se poate grupa, un buton de grupare sus). Bifezi valorile pe care vrei să le vezi; fără nicio bifă se văd toate. Pe o coloană filtrată semnul se schimbă: plus verde pentru valori bifate, creion pentru o condiție, literele A și Z când e și sortată. Pâlnia apare când treci cu mouse-ul peste antetul coloanei; unde e pus un filtru rămâne la vedere.
 
 ## Tabel › Totaluri
 <!-- slice: 0022, 0000-23 -->

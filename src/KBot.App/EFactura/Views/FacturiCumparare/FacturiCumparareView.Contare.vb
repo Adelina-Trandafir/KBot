@@ -17,9 +17,6 @@ Imports KBot.Theming
 ' («Renunță» takes all off). Every change of the ticks, of the classification, of the templates or of a value to pay asks the server to calculate again and the page shows the answer.
 Partial Public Class FacturiCumparareView
 
-    Private Const ContareUnaMacar As String = "Trebuie să rămână bifată cel puțin o factură. Pentru a renunța la tot, folosiți «Renunță»."
-
-    Private _contare As Boolean
     Private _contareSeq As Integer
     Private _contareSupplier As String = String.Empty
     Private _contareClsf As Integer?
@@ -32,7 +29,6 @@ Partial Public Class FacturiCumparareView
     Private _contareCod As Integer?
     Private _contareCont As Integer?
     Private ReadOnly _contarePlatit As New Dictionary(Of Integer, Decimal)()
-    Private ReadOnly _tickedIds As New HashSet(Of Integer)()
     Private _contareUltim As EFacturaContariRaspuns
     Private _subunitHost As ISubunitHost
     Private _contareSalveaza As Boolean
@@ -55,7 +51,7 @@ Partial Public Class FacturiCumparareView
     ' made so far are dropped and the page is calculated again. UI boundary (async Sub): logs and swallows.
     Private Async Sub HostSubunitPicked(k_key As String)
         Try
-            If Not Visible OrElse Not _contare Then Return
+            If Not Visible OrElse Not InContare Then Return
             _contareClsf = Nothing
             _contareCod = Nothing
             _contareCont = Nothing
@@ -67,49 +63,47 @@ Partial Public Class FacturiCumparareView
         End Try
     End Sub
 
-    ' The shown view changed: the tick boxes appear with «Contari» and go with it. UI boundary (called from ShowPage): logs and swallows.
-    Private Sub SetContareMode(k_active As Boolean)
+    Private ReadOnly Property InContare As Boolean
+        Get
+            Return arbore.TickMode = EFacturaTickMode.Contare
+        End Get
+    End Property
+
+    ' «Contari» came on screen or left it. UI boundary: logs and swallows.
+    Private Sub ContareShownChanged()
         Try
-            If k_active = _contare Then Return
-            _contare = k_active AndAlso Not _angajamentView
-            If _items.Count > 0 Then BuildTree(If(_shownId > 0, CType(_shownId, Integer?), Nothing))
-            If _contare Then
+            If InContare Then
                 ' Nothing ticked: when the invoice shown already has operations they are shown (slice 03EF-13).
-                Dim k_ignored As Task = If(_tickedIds.Count > 0, RefreshContareAsync(), ShowBookedAsync())   ' never throws: it reports into the page
+                Dim k_ignored As Task = If(arbore.ContareCount > 0, RefreshContareAsync(), ShowBookedAsync())   ' never throws: it reports into the page
             Else
                 _contareSeq += 1
             End If
         Catch ex As Exception
-            GlobalErrorLog.Write("FacturiCumparareView.SetContareMode", ex)
+            GlobalErrorLog.Write("FacturiCumparareView.ContareShownChanged", ex)
         End Try
     End Sub
 
-    ' The ticks that BuildTree gives back to the leaves after a rebuild (it runs with _treeLoading, so no event comes out of it).
-    Private Sub RestoreTicks()
-        If Not _contare Then Return
-        For Each k_id As Integer In _tickedIds.ToList()
-            Dim k_leaf As AdvancedTreeControl.TreeItem = Nothing
-            If _nodes.TryGetValue(k_id, k_leaf) Then
-                tree.SetItemCheckState(k_leaf, AdvancedTreeControl.TreeCheckState.Checked)
-            Else
-                _tickedIds.Remove(k_id)
-            End If
-        Next
+    ' UI boundary: «Adaugă operații contabile» of the tree.
+    Private Async Sub Arbore_AccountingRequested(k_p As EFacturaPrimita) Handles arbore.AccountingRequested
+        Try
+            Await StartContareAsync(k_p).ConfigureAwait(True)
+        Catch ex As Exception
+            GlobalErrorLog.Write("FacturiCumparareView.Arbore_AccountingRequested", ex)
+        End Try
     End Sub
 
-    ' The tick box of an invoice is drawn only while «Contari» is the shown view and a booking is on (an invoice is ticked): then EVERY invoice has one (slice 03EF-09),
-    ' but only the invoices of one supplier stay ticked: ticking another supplier's invoice unticks the others (Tree_NodeChecked).
-    Private Function ContareBox(k_p As EFacturaPrimita) As Boolean
-        Return _contare AndAlso _contareSupplier.Length > 0
-    End Function
-
-    ' Puts the tick boxes (back) on the leaves without rebuilding the tree: the supplier changed or went away.
-    Private Sub ApplyContareBoxes()
-        For Each k_pair As KeyValuePair(Of Integer, AdvancedTreeControl.TreeItem) In _nodes
-            Dim k_p As EFacturaPrimita = TryCast(k_pair.Value.Tag, EFacturaPrimita)
-            k_pair.Value.HasCheckBox = k_p IsNot Nothing AndAlso (ContareBox(k_p) OrElse _receptiiWide)
-        Next
-        tree.Invalidate()
+    ' UI boundary (async Sub): the ticks of «Contari» or of «Recepții» changed.
+    Private Async Sub Arbore_TicksChanged() Handles arbore.TicksChanged
+        Try
+            If _receptiiWide Then
+                Await ApplyReceptiiSetAsync().ConfigureAwait(True)
+            ElseIf InContare Then
+                _contarePartnerAsked = False   ' a new set of ticks: an unresolved partner is asked again
+                Await RefreshContareAsync().ConfigureAwait(True)
+            End If
+        Catch ex As Exception
+            GlobalErrorLog.Write("FacturiCumparareView.Arbore_TicksChanged", ex)
+        End Try
     End Sub
 
     ''' <summary>
@@ -119,17 +113,14 @@ Partial Public Class FacturiCumparareView
     Private Async Function StartContareAsync(k_p As EFacturaPrimita) As Task
         Try
             ClearTicks()
-            _tickedIds.Add(k_p.IdPrimita)
-            _contareSupplier = SupplierKey(k_p)
-            If Not _contare Then
-                ' The page comes on screen: the tree is rebuilt with the boxes and the tick, and the page asks for the calculation (SetContareMode).
+            arbore.StartContare(k_p)
+            _contareSupplier = EFacturaTree.SupplierKey(k_p)
+            If Not InContare Then
+                ' The page comes on screen: the tree is rebuilt with the boxes and the tick, and the page asks for the calculation.
                 detalii.navDetaliu.SelectedKey = FacturiCumparareDetaliiView.ViewContare
                 ShowPage(FacturiCumparareDetaliiView.ViewContare)
                 Return
             End If
-            ApplyContareBoxes()
-            RestoreTicks()
-            tree.Invalidate()
             Await RefreshContareAsync().ConfigureAwait(True)
         Catch ex As Exception
             GlobalErrorLog.Write("FacturiCumparareView.StartContareAsync", ex)
@@ -143,11 +134,10 @@ Partial Public Class FacturiCumparareView
     Private Sub ResetContare()
         _contareSeq += 1
         _contareUltim = Nothing
-        _tickedIds.Clear()
+        arbore.ClearContareTicks()
         _contareSupplier = String.Empty
         ResetContareChoices()
         detalii.pgContare.ShowEmpty()
-        ApplyContareBoxes()
         NotifyContare()
     End Sub
 
@@ -163,82 +153,19 @@ Partial Public Class FacturiCumparareView
         _contarePlatit.Clear()
     End Sub
 
-    Private Function TickedNow() As List(Of Integer)
-        Return _nodes.Where(Function(k_pair) k_pair.Value.CheckState = AdvancedTreeControl.TreeCheckState.Checked).Select(Function(k_pair) k_pair.Key).ToList()
-    End Function
-
-    Private Function SupplierOfInvoice(k_id As Integer) As String
-        Dim k_p As EFacturaPrimita = TryCast(_nodes(k_id).Tag, EFacturaPrimita)
-        Return If(k_p Is Nothing, String.Empty, SupplierKey(k_p))
-    End Function
-
-    ' UI boundary (async Sub): a tick changed (an invoice was ticked or unticked; a tick on another supplier's invoice replaces the ticks of the old one): the evidence grid gets (or loses) its row.
-    Private Async Sub Tree_NodeChecked(k_node As AdvancedTreeControl.TreeItem) Handles tree.NodeChecked
-        Try
-            If _treeLoading Then Return
-            If _receptiiWide Then
-                ReceptiiTickChanged()   ' slice KE21: several invoices on one reception
-                Return
-            End If
-            If Not _contare Then Return
-            Dim k_ticked As List(Of Integer) = TickedNow()
-            If k_ticked.Count = 0 Then
-                ' At least one invoice stays ticked: the tick that was just taken off is put back.
-                _treeLoading = True
-                Try
-                    tree.SetItemCheckState(k_node, AdvancedTreeControl.TreeCheckState.Checked)
-                Finally
-                    _treeLoading = False
-                End Try
-                ntfMesaj.Show(ContareUnaMacar, NoticeKind.Warning)
-                ntfMesaj.Visible = True
-                Return
-            End If
-            ' Slice 03EF-09: an invoice of ANOTHER supplier was ticked: the ones ticked for the old supplier are taken off, the booking moves to the new supplier
-            ' and the page is calculated again for it (the page drops what was typed for the old one).
-            Dim k_ticked1 As EFacturaPrimita = TryCast(k_node.Tag, EFacturaPrimita)
-            If k_ticked1 IsNot Nothing AndAlso k_node.CheckState = AdvancedTreeControl.TreeCheckState.Checked AndAlso
-               Not String.Equals(SupplierKey(k_ticked1), _contareSupplier, StringComparison.Ordinal) Then
-                _treeLoading = True
-                Try
-                    For Each k_id As Integer In k_ticked
-                        Dim k_leaf As AdvancedTreeControl.TreeItem = Nothing
-                        If k_id <> k_ticked1.IdPrimita AndAlso _nodes.TryGetValue(k_id, k_leaf) Then
-                            tree.SetItemCheckState(k_leaf, AdvancedTreeControl.TreeCheckState.Unchecked)
-                        End If
-                    Next
-                Finally
-                    _treeLoading = False
-                End Try
-                k_ticked = New List(Of Integer) From {k_ticked1.IdPrimita}
-                _contareSupplier = SupplierKey(k_ticked1)
-                ResetContareChoices()
-                tree.Invalidate()
-            End If
-            _tickedIds.Clear()
-            For Each k_id As Integer In k_ticked
-                _tickedIds.Add(k_id)
-            Next
-            _contarePartnerAsked = False   ' a new set of ticks: an unresolved partner is asked again
-            Await RefreshContareAsync().ConfigureAwait(True)
-        Catch ex As Exception
-            GlobalErrorLog.Write("FacturiCumparareView.Tree_NodeChecked", ex)
-        End Try
-    End Sub
-
     ''' <summary>Asks the server for the calculation of the ticked invoices and puts it on the page; a failure becomes a line on the page and in the notice. Never throws.</summary>
     Private Async Function RefreshContareAsync() As Task
         Try
-            Dim k_ids As List(Of Integer) = _tickedIds.Where(Function(k_id) _nodes.ContainsKey(k_id)).OrderBy(Function(k_id) k_id).ToList()
+            Dim k_ids As List(Of Integer) = arbore.ContareIds()
             If k_ids.Count = 0 Then
                 _contareSeq += 1
                 _contareSupplier = String.Empty
                 ResetContareChoices()
                 detalii.pgContare.ShowEmpty()
-                ApplyContareBoxes()
+                arbore.ApplyContareBoxes()
                 Return
             End If
-            Dim k_supplier As String = SupplierOfInvoice(k_ids(0))
+            Dim k_supplier As String = arbore.SupplierKeyOf(k_ids(0))
             If Not String.Equals(k_supplier, _contareSupplier, StringComparison.Ordinal) Then
                 ResetContareChoices()
                 _contareSupplier = k_supplier
@@ -369,7 +296,7 @@ Partial Public Class FacturiCumparareView
 
     ' The shown invoice as the LIST holds it: only the list carries NrOperatii (the detail read of an invoice does not, it is always 0 there).
     Private Function ShownListed() As EFacturaPrimita
-        Return _items.FirstOrDefault(Function(k_p) k_p.IdPrimita = _shownId)
+        Return arbore.Find(_shownId)
     End Function
 
     ' Slice 03EF-13: the invoice shown (clicked in the tree) already has accounting operations and no booking is in progress: the page shows them, read only (the
@@ -377,7 +304,7 @@ Partial Public Class FacturiCumparareView
     ' Never throws: a failure becomes a line in the notice.
     Private Async Function ShowBookedAsync() As Task
         Try
-            If Not _contare OrElse _tickedIds.Count > 0 Then Return
+            If Not InContare OrElse arbore.ContareCount > 0 Then Return
             Dim k_p As EFacturaPrimita = ShownListed()
             If k_p Is Nothing OrElse k_p.NrOperatii = 0 Then
                 _contareSeq += 1
@@ -388,7 +315,7 @@ Partial Public Class FacturiCumparareView
             Dim k_id As Integer = k_p.IdPrimita
             Dim k_mySeq As Integer = Interlocked.Increment(_contareSeq)
             Dim k_booked As EFacturaContariExistente = Await _gate.RunAsync(Function() _api.GetContariExistenteAsync(k_id, _cts.Token)).ConfigureAwait(True)
-            If IsDisposed OrElse k_mySeq <> _contareSeq OrElse _tickedIds.Count > 0 OrElse k_id <> _shownId Then Return
+            If IsDisposed OrElse k_mySeq <> _contareSeq OrElse arbore.ContareCount > 0 OrElse k_id <> _shownId Then Return
             detalii.pgContare.ShowBooked(k_booked)
             NotifyContare()
         Catch ex As OperationCanceledException
@@ -404,15 +331,6 @@ Partial Public Class FacturiCumparareView
 
     ' Takes every tick off the tree and empties the page. Raises no tick event.
     Private Sub ClearTicks()
-        _treeLoading = True
-        Try
-            For Each k_id As Integer In _tickedIds.ToList()
-                Dim k_leaf As AdvancedTreeControl.TreeItem = Nothing
-                If _nodes.TryGetValue(k_id, k_leaf) Then tree.SetItemCheckState(k_leaf, AdvancedTreeControl.TreeCheckState.Unchecked)
-            Next
-        Finally
-            _treeLoading = False
-        End Try
         ResetContare()
     End Sub
 
@@ -450,7 +368,7 @@ Partial Public Class FacturiCumparareView
                 k_request.DataOP = detalii.pgContare.DataOP()
                 k_request.ExplicatieOP = detalii.pgContare.ExplicatieOP()
             End If
-            k_request.Ids.AddRange(_tickedIds.Where(Function(k_id) _nodes.ContainsKey(k_id)).OrderBy(Function(k_id) k_id))
+            k_request.Ids.AddRange(arbore.ContareIds())
             For Each k_row As EFacturaContariRand In k_answer.Evidenta
                 k_request.Platit(k_row.IdPrimita) = k_row.Platit   ' the amounts shown are the ones booked
                 If Not String.Equals(k_request.[Mod], "plata", StringComparison.Ordinal) Then k_request.EvidentaAsteptata(k_row.IdPrimita) = k_row.Suma
@@ -466,7 +384,7 @@ Partial Public Class FacturiCumparareView
             KBotMessage.Show(FindForm(), $"Salvare efectuată: nota contabilă {k_saved.NumarNC.ToString(CultureInfo.CurrentCulture)} ({k_saved.Subunitate}), " &
                              $"{k_saved.NrOperatii.ToString(CultureInfo.CurrentCulture)} operații." & k_op, "Contări", MessageBoxButtons.OK, MessageBoxIcon.Information)
             ClearTicks()
-            Await LoadAsync(_idDdf).ConfigureAwait(True)
+            Await ReloadAsync().ConfigureAwait(True)
             Await ShowBookedAsync().ConfigureAwait(True)   ' slice 03EF-13: what was just saved
         Catch ex As OperationCanceledException
             ' The host was closed.
@@ -503,7 +421,7 @@ Partial Public Class FacturiCumparareView
                                 MessageBoxButtons.YesNo, MessageBoxIcon.Warning) <> DialogResult.Yes Then Return
             Dim k_idOp As Integer = k_pay.IdOP.Value
             Await _gate.RunAsync(Function() _api.DeleteContariPlataAsync(k_idOp, _cts.Token)).ConfigureAwait(True)
-            Await LoadAsync(_idDdf).ConfigureAwait(True)
+            Await ReloadAsync().ConfigureAwait(True)
             Await ShowBookedAsync().ConfigureAwait(True)
         Catch ex As OperationCanceledException
             ' The host was closed.
@@ -536,19 +454,19 @@ Partial Public Class FacturiCumparareView
 
     ' Booking is in progress while at least one invoice is ticked.
     Private Function ContareEditing() As Boolean
-        Return _contare AndAlso _tickedIds.Count > 0
+        Return InContare AndAlso arbore.ContareCount > 0
     End Function
 
     ''' <summary>The view «Contari» is on screen (the group of the ribbon takes its name).</summary>
     Public ReadOnly Property ContareRibbonVisible As Boolean
         Get
-            Return _contare
+            Return InContare
         End Get
     End Property
 
     ''' <summary>The button <paramref name="k_key"/> of the ribbon is on screen: «Adaugă» before the booking, «Salvează» and «Renunță» in its place while it lasts, the other two always.</summary>
     Public Function ContareRibbonShown(k_key As String) As Boolean
-        If Not _contare Then Return False
+        If Not InContare Then Return False
         Select Case k_key
             Case RibbonContareAdauga
                 Return Not ContareEditing()
@@ -580,7 +498,7 @@ Partial Public Class FacturiCumparareView
                 Return k_pay IsNot Nothing AndAlso k_pay.IdOP.HasValue AndAlso Not k_pay.Blocat
             Case RibbonContareAscunde
                 ' An invoice with accounting operations cannot be archived (the server refuses); one already archived can be taken out.
-                Return k_p IsNot Nothing AndAlso (_archived.ContainsKey(k_p.IdPrimita) OrElse (k_listed IsNot Nothing AndAlso k_listed.NrOperatii = 0))
+                Return k_p IsNot Nothing AndAlso (arbore.IsArchived(k_p.IdPrimita) OrElse (k_listed IsNot Nothing AndAlso k_listed.NrOperatii = 0))
             Case Else
                 Throw New ArgumentException($"Buton necunoscut al vederii Contări: {k_key}", NameOf(k_key))
         End Select
@@ -590,7 +508,7 @@ Partial Public Class FacturiCumparareView
     Public Function ContareRibbonText(k_key As String) As String
         If Not String.Equals(k_key, RibbonContareAscunde, StringComparison.Ordinal) Then Return String.Empty
         Dim k_p As EFacturaPrimita = ShownInvoice()
-        Return If(k_p IsNot Nothing AndAlso _archived.ContainsKey(k_p.IdPrimita), "Scoate din arhivă", "Ascunde...")
+        Return If(k_p IsNot Nothing AndAlso arbore.IsArchived(k_p.IdPrimita), "Scoate din arhivă", "Ascunde...")
     End Function
 
     ''' <summary>The tooltip of the button when it carries news: «Salvează» adds what the foot of the page used to say (the supplier, the warnings, the bookings). Empty = the designer's text stays.</summary>
@@ -624,17 +542,17 @@ Partial Public Class FacturiCumparareView
                 Case RibbonContareSalveazaCa
                     If k_p Is Nothing OrElse k_anchor Is Nothing OrElse k_rect.IsEmpty OrElse CustomPopup.ClosedJustNow Then Return
                     Dim k_items As New List(Of CustomPopupItem) From {
-                        New CustomPopupItem(MenuZip, "Arhivă &ZIP"),
-                        New CustomPopupItem(MenuXml, "Fișier &XML")}
+                        New CustomPopupItem(EFacturaTree.MenuZip, "Arhivă &ZIP"),
+                        New CustomPopupItem(EFacturaTree.MenuXml, "Fișier &XML")}
                     Dim k_menu As New CustomPopup(k_items)
                     Dim k_invoice As EFacturaPrimita = k_p
-                    AddHandler k_menu.ItemClicked, Sub(k_sender As Object, k_args As CustomPopupItemEventArgs) RunMenuAction(k_args.Item.Key, k_invoice)
+                    AddHandler k_menu.ItemClicked, Sub(k_sender As Object, k_args As CustomPopupItemEventArgs) arbore.RunInvoiceCommand(k_args.Item.Key, k_invoice)
                     k_menu.ShowBelow(k_anchor, k_rect)
                 Case RibbonContareStergePlata
                     If ContareRibbonEnabled(k_key) Then DeletePayment()
                 Case RibbonContareAscunde
                     If k_p Is Nothing Then Return
-                    RunMenuAction(If(_archived.ContainsKey(k_p.IdPrimita), MenuScoateArhiva, MenuArhiveaza), k_p)
+                    arbore.RunInvoiceCommand(If(arbore.IsArchived(k_p.IdPrimita), EFacturaTree.MenuScoateArhiva, EFacturaTree.MenuArhiveaza), k_p)
                 Case Else
                     Throw New ArgumentException($"Buton necunoscut al vederii Contări: {k_key}", NameOf(k_key))
             End Select

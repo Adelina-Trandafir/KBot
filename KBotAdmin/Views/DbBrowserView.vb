@@ -43,12 +43,6 @@ Public Class DbBrowserView
     ''' <summary>What the title of a query result starts with, so it can never be taken for the name of a table.</summary>
     Private Const QueryTitlePrefix As String = "Interogare: "
 
-    ''' <summary>The groups the owner named: prefix of the table name -> what the group shows. Any other prefix shows as it is. The groups are ordered by the name they show.</summary>
-    Private Shared ReadOnly GroupNames As New Dictionary(Of String, String)(StringComparer.Ordinal) From {
-        {"AD_", "ADECHIT"}, {"EF_", "EFACTURA"}, {"FX_", "FOREXE"}, {"TZ_", "AVACONT"}, {"VC_", "VERCON"},
-        {"Parteneri_", "PARTENERI"}, {"Clasificatii_", "CLASIFICATII"}}
-    ''' <summary>Groups made by a longer prefix; a table named like the prefix without «_» is that group's own table (a click on the group opens it, the others are under it).</summary>
-    Private Shared ReadOnly LongPrefixes As String() = {"Parteneri_", "Clasificatii_"}
     Private Const BlobText As String = "<BLOB>"
     Private Const IdWidth As Integer = 100
     Private Const CellPad As Integer = 16
@@ -246,6 +240,7 @@ Public Class DbBrowserView
     Private ReadOnly _tablesCache As New Dictionary(Of String, DbTablesResult)(StringComparer.OrdinalIgnoreCase)
     ''' <summary>Every view read so far (with the pages «Încarcă încă» added), by database + <see cref="NavNode.Key"/>: not asked again until «Reîncarcă».</summary>
     Private ReadOnly _viewCache As New Dictionary(Of String, DbTableResult)(StringComparer.Ordinal)
+    Private ReadOnly _keys As New DbKeyCatalog()   ' ME02-11: the foreign keys of each database, read once (forgotten with the rest by «Reîncarcă»)
     ''' <summary>
     ''' The columns of the open table whose cells lead to other tables, each with True when the column is a foreign key of this table (it leads OUT, to the
     ''' tables it points at; the accent colour) and False when it is only pointed at by other tables (it leads IN, to the tables that refer to it; the success
@@ -390,6 +385,7 @@ Public Class DbBrowserView
                           _viewCache.Keys.Where(Function(k_k) k_k.StartsWith(k_db & "|", StringComparison.OrdinalIgnoreCase)).Count().ToString(CultureInfo.InvariantCulture) & ", pick lists " &
                           _distinctCache.Keys.Where(Function(k_k) k_k.StartsWith(k_db & "|", StringComparison.OrdinalIgnoreCase)).Count().ToString(CultureInfo.InvariantCulture))
         _tablesCache.Remove(k_db)
+        _keys.Remove(k_db)
         Dim k_prefix As String = k_db & "|"
         For Each k_key As String In _viewCache.Keys.Where(Function(k_k) k_k.StartsWith(k_prefix, StringComparison.OrdinalIgnoreCase)).ToList()
             _viewCache.Remove(k_key)
@@ -398,110 +394,6 @@ Public Class DbBrowserView
             _distinctCache.Remove(k_key)
         Next
     End Sub
-
-    Private Sub BuildTree(k_result As DbTablesResult, k_keep As String)
-        treeTables.Clear()
-        _treeItems.Clear()
-        treeTables.RootExpander = True   ' no single root: every group is a root that must open
-        Dim k_select As AdvancedTreeControl.TreeItem = Nothing
-        If Not String.Equals(k_result.Db, CommonDb, StringComparison.OrdinalIgnoreCase) Then AddQueryGroup()   ' the queries run on the unit databases only
-        Dim k_groups As IEnumerable(Of IGrouping(Of String, DbTableSummary)) = k_result.Tables.GroupBy(Function(k_t) GroupOf(k_t.Name), StringComparer.Ordinal).
-            OrderBy(Function(k_g) If(String.Equals(k_g.Key, NoGroup, StringComparison.Ordinal), 0, 1)).ThenBy(Function(k_g) GroupCaption(k_g.Key), StringComparer.OrdinalIgnoreCase)
-        For Each k_group As IGrouping(Of String, DbTableSummary) In k_groups
-            Dim k_holdsKept As Boolean = k_group.Any(Function(k_t) String.Equals(k_t.Name, k_keep, StringComparison.Ordinal))
-            ' The table named like the prefix (Parteneri for «Parteneri_») is the group's own: the group row opens it, the rest is under it.
-            Dim k_own As DbTableSummary = k_group.FirstOrDefault(Function(k_t) String.Equals(k_t.Name, k_group.Key.TrimEnd("_"c), StringComparison.OrdinalIgnoreCase) AndAlso LongPrefixes.Contains(k_group.Key))
-            Dim k_members As List(Of DbTableSummary) = k_group.Where(Function(k_t) k_own Is Nothing OrElse Not ReferenceEquals(k_t, k_own)).ToList()
-            Dim k_root As AdvancedTreeControl.TreeItem = treeTables.AddItem("g:" & k_group.Key, GroupCaption(k_group.Key) & "~~~" & k_members.Count.ToString(CultureInfo.CurrentCulture),
-                                                                          Nothing, Nothing, Nothing, Nothing, If(k_own Is Nothing, GroupTagPrefix & k_group.Key, TablePrefix & k_own.Name), k_holdsKept)
-            If k_own IsNot Nothing Then
-                k_root.Tooltip = DescribeTable(k_own)
-                _treeItems(k_own.Name) = k_root
-                If String.Equals(k_own.Name, k_keep, StringComparison.Ordinal) Then k_select = k_root
-            End If
-            For Each k_table As DbTableSummary In k_members
-                Dim k_isView As Boolean = String.Equals(k_table.Kind, "VIEW", StringComparison.OrdinalIgnoreCase)
-                Dim k_right As String = If(k_isView, "vizualizare", "~" & k_table.RowsEst.ToString("N0", CultureInfo.CurrentCulture))
-                Dim k_item As AdvancedTreeControl.TreeItem = treeTables.AddItem("t:" & k_table.Name, ShortName(k_table.Name, k_group.Key) & "~~~" & k_right, k_root,
-                                                                               Nothing, Nothing, Nothing, TablePrefix & k_table.Name)
-                k_item.Tooltip = DescribeTable(k_table)
-                _treeItems(k_table.Name) = k_item
-                If String.Equals(k_table.Name, k_keep, StringComparison.Ordinal) Then k_select = k_item
-            Next
-        Next
-        If k_select IsNot Nothing Then treeTables.SelectAndReveal(k_select)
-        If _queryMode AndAlso _lastQuery IsNot Nothing Then RevealInTree(QueryPrefix & _lastQuery.Id)
-    End Sub
-
-    ''' <summary>
-    ''' The group «_Interogari», first in the tree: one row per query FILE of the queries folder, read now (see <see cref="QueryCatalog"/>). A file that cannot be
-    ''' read is a row marked «(greșit)»; a missing folder is one row saying where it was looked for. A click on a good row opens its parameter window
-    ''' (<see cref="RunQueryFromTreeAsync"/>).
-    ''' </summary>
-    Private Sub AddQueryGroup()
-        Dim k_folder As String = QueriesFolder()
-        Dim k_catalog As QueryCatalogResult = QueryCatalog.Load(k_folder)
-        _queryProblems.Clear()
-        Dim k_root As AdvancedTreeControl.TreeItem = treeTables.AddItem("g:" & QueryGroup, QueryGroup & "~~~" & k_catalog.Queries.Count.ToString(CultureInfo.CurrentCulture),
-                                                                      Nothing, Nothing, Nothing, Nothing, GroupTagPrefix & QueryGroup, _queryMode)
-        k_root.Tooltip = "Interogări scrise de proprietar, care rulează pe baza aleasă. Un clic pe una deschide fereastra cu parametrii ei." & vbLf &
-                         "Fișierele sunt în " & If(k_folder = String.Empty, "(folderul nu a fost găsit)", k_folder) & "; «Reîncarcă» le citește din nou."
-        If Not k_catalog.FolderFound Then
-            AddQueryProblem(k_root, "_folder", "Folderul interogărilor nu a fost găsit", "Folderul interogărilor nu există" & If(k_folder = String.Empty, ": nu am găsit KBot.sln deasupra programului și «QueriesFolder» din admin_settings.json e gol.", ": " & k_folder))
-        End If
-        For Each k_query As QueryDef In k_catalog.Queries
-            Dim k_item As AdvancedTreeControl.TreeItem = treeTables.AddItem("q:" & k_query.Id, k_query.Title & "~~~interogare", k_root, Nothing, Nothing, Nothing, QueryPrefix & k_query.Id)
-            k_item.Tooltip = k_query.Title & vbLf & k_query.Description
-            _treeItems(QueryPrefix & k_query.Id) = k_item
-        Next
-        For Each k_problem As KeyValuePair(Of String, String) In k_catalog.Problems
-            AddQueryProblem(k_root, k_problem.Key, k_problem.Key & " (greșit)", k_problem.Value)
-        Next
-    End Sub
-
-    Private Sub AddQueryProblem(k_root As AdvancedTreeControl.TreeItem, k_id As String, k_caption As String, k_message As String)
-        _queryProblems(k_id) = k_message
-        Dim k_item As AdvancedTreeControl.TreeItem = treeTables.AddItem("qe:" & k_id, k_caption & "~~~citește-mă", k_root, Nothing, Nothing, Nothing, QueryProblemPrefix & k_id)
-        k_item.Tooltip = k_message
-    End Sub
-
-    Private Function QueriesFolder() As String
-        Return If(_context Is Nothing, String.Empty, _context.Client.Settings.EffectiveQueriesFolder())
-    End Function
-
-    ''' <summary>The name a table shows under its group: without the prefix the group already says (AD_Prezenta -> Prezenta). The tag, the tooltip and every call to the server keep the full name.</summary>
-    Private Shared Function ShortName(k_name As String, k_groupKey As String) As String
-        Return If(Not String.Equals(k_groupKey, NoGroup, StringComparison.Ordinal) AndAlso k_name.Length > k_groupKey.Length, k_name.Substring(k_groupKey.Length), k_name)
-    End Function
-
-    Private Shared Function GroupCaption(k_key As String) As String
-        Dim k_name As String = Nothing
-        Return If(GroupNames.TryGetValue(k_key, k_name), k_name, k_key)
-    End Function
-
-    ''' <summary>The group of a table: its first three characters when they are of the form «AD_» / «VC_» / «FX_» (two letters or digits and an underscore), else the group «_Fara Grupare».</summary>
-    Private Shared Function GroupOf(k_name As String) As String
-        ' Long prefixes (Parteneri_, Clasificatii_): the table named exactly like the prefix without the underscore belongs to the group too (it is the group's own table).
-        For Each k_long As String In LongPrefixes
-            If String.Equals(k_name, k_long.TrimEnd("_"c), StringComparison.OrdinalIgnoreCase) OrElse
-               (k_name.Length > k_long.Length AndAlso k_name.StartsWith(k_long, StringComparison.OrdinalIgnoreCase)) Then Return k_long
-        Next
-        If k_name.Length > 3 AndAlso k_name(2) = "_"c AndAlso Char.IsLetterOrDigit(k_name(0)) AndAlso Char.IsLetterOrDigit(k_name(1)) Then
-            Return k_name.Substring(0, 3).ToUpperInvariant()
-        End If
-        Return NoGroup
-    End Function
-
-    Private Shared Function DescribeTable(k_table As DbTableSummary) As String
-        Dim k_text As New StringBuilder()
-        k_text.AppendLine(k_table.Name)
-        k_text.Append("Coloane: ").Append(k_table.ColumnsN.ToString(CultureInfo.CurrentCulture))
-        k_text.Append(",  rânduri (estimat): ").AppendLine(k_table.RowsEst.ToString("N0", CultureInfo.CurrentCulture))
-        k_text.Append("Date: ").Append(UiRun.FormatBytes(k_table.DataBytes)).Append(",  indexuri: ").Append(UiRun.FormatBytes(k_table.IndexBytes))
-        If Not String.IsNullOrWhiteSpace(k_table.Engine) Then k_text.AppendLine().Append("Motor: ").Append(k_table.Engine)
-        If Not String.IsNullOrWhiteSpace(k_table.Comment) Then k_text.AppendLine().Append(k_table.Comment)
-        Return k_text.ToString()
-    End Function
 
     Private Sub TreeTables_NodeMouseUp(k_node As AdvancedTreeControl.TreeItem, e As MouseEventArgs) Handles treeTables.NodeMouseUp
         ' A query opens a window: only a left click does it (a table opens on any button, as before).
@@ -611,8 +503,16 @@ Public Class DbBrowserView
             TableNavLog.Write("OPEN", "db-table " & String.Join(" ", ViewArgs(k_node, Nothing)))
             Await UiRun.Guard("DbBrowserView.OpenNodeAsync", _context,
                 Async Function()
+                    Dim k_keyDb As String = NodeDb(k_node)
+                    If Not _keys.Has(k_keyDb) Then
+                        _context.Say("Se citesc cheile străine din " & k_keyDb & "...")
+                        _keys.Store(Await _context.Client.CallAsync(Of DbKeysResult)("db-keys", "--db", k_keyDb))
+                    End If
                     _context.Say("Se citește " & k_node.Caption & "...")
-                    k_result = Await _context.Client.CallAsync(Of DbTableResult)("db-table", ViewArgs(k_node, Nothing).ToArray())
+                    Dim k_tableArgs As List(Of String) = ViewArgs(k_node, Nothing)
+                    k_tableArgs.Add("--no-keys")   ' the keys come from the catalog
+                    k_result = Await _context.Client.CallAsync(Of DbTableResult)("db-table", k_tableArgs.ToArray())
+                    _keys.Fill(k_keyDb, k_result)
                 End Function)
             If k_result Is Nothing OrElse k_id <> _request Then
                 TableNavLog.Write("OPEN", "request #" & k_id.ToString(CultureInfo.InvariantCulture) & " NOT shown: " &

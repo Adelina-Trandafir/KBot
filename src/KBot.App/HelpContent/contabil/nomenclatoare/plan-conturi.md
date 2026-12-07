@@ -7,7 +7,7 @@ parent: contabil.nomenclatoare
 screens: PlanContForm, PlanContConturiView, PlanContSolduriView, SubunitateEditForm
 keywords: plan de conturi, modificare, export excel, sector, sursa, conturi, cont, subunitate, subunitati, capitol, analitic, simbol, clasificatie functionala, clasificatie economica, zecimale salarii, zec2, solduri initiale, rulaje, sold initial, rulaj cumulat
 ---
-<!-- slice: AV01-04, 0093-06, 0000-192, AV10-01 -->
+<!-- slice: AV01-04, 0093-06, 0000-192, AV10-01, 0113-07 -->
 Din ribbon, fila **Configurări › Date › Plan de conturi** se deschide planul de conturi al unei **subunități**.
 O subunitate este o altă unitate subordonată, cu contabilitatea ei: de ea țin **capitolul** (de exemplu 65.01),
 **sectorul și sursa** (de exemplu 01A) și numărul de zecimale al salariilor.
@@ -23,16 +23,16 @@ caseta nu se vede și nu ocupă loc. În arborele de conturi, **săgețile** de 
 de grupare (clasă, cont de bază, clasificație) nu se întâmplă nimic.
 
 ## Subunitatea
-<!-- slice: AV01-04, AV01-06, AV04-01, 0000-185, AV10-01 -->
+<!-- slice: AV01-04, AV01-06, AV04-01, 0000-185, AV10-01, 0113-07 -->
 
-- În plan se văd conturile cu **sectorul și sursa subunității**, iar subunitatea este cea a **sursei și sectorului alese în bara de titlu
-  a ferestrei** (de exemplu 02A). Lista **«Sursă/Sector»** pornește de la alegerea din fereastra principală și schimbă numai această
-  fereastră. Când schimbi sursa, planul de conturi se încarcă din nou pentru ea. Dacă nicio subunitate
+- În plan se văd conturile cu **sectorul și sursa subunității**, iar subunitatea este cea aleasă în lista **«Subunitate»** din bara de titlu
+  a ferestrei, cu **sursa și sectorul ei** (de exemplu 02A). Lista pornește de la alegerea din fereastra principală și schimbă numai această
+  fereastră; alegând o subunitate treci și pe sursa ei, iar planul de conturi se încarcă din nou. Dacă nicio subunitate
   nu are sursa aleasă, planul rămâne gol.
 - Un cont nu este numai al unei subunități: **subunitățile cu aceeași sursă văd aceleași conturi**, cu aceleași solduri inițiale. Un simbol
   de cont există o singură dată în unitate.
-- Dacă **mai multe subunități au aceeași sursă**, pe bara de titlu a ferestrei apare, lângă sursă, o listă **«Subunitate»** cu numele lor (la deschidere, cea aleasă în fereastra principală). Pe
-  **«Toate»** lista cuprinde toate subunitățile unității.
+- Lista **«Subunitate»** de pe bara de titlu apare când sunt cel puțin două subunități și cuprinde **«Toate»** și numele lor (la deschidere, cea aleasă în fereastra principală). Pe
+  **«Toate»** planul arată subunitatea rămasă pe ecran, dar sursa nu mai e limitată.
 - Sectorul și sursa subunității sunt cele **propuse unui cont nou** când bara de titlu a ferestrei este pe «Toate»; fiecare cont își are propriul
   sector și propria sursă. Dacă salvezi un cont cu altă sursă decât a subunității, K-BOT îți spune cu ce sursă l-a salvat: contul nu mai
   apare în lista de pe ecran, ci la subunitățile cu sursa lui.

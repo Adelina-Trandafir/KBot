@@ -18,7 +18,12 @@ Partial Class SetariInfoView
     <System.Diagnostics.DebuggerStepThrough()>
     Private Sub InitializeComponent()
         components = New ComponentModel.Container()
+        Dim KBotNavItem1 As KBotNavItem = New KBotNavItem()
+        Dim KBotNavItem2 As KBotNavItem = New KBotNavItem()
         tips = New KBotToolTip(components)
+        navPagini = New KBotNavList()
+        pnlInfo = New Panel()
+        pnlAutentificare = New Panel()
         tlyBody = New KBotTableLayoutPanel()
         lblTitluCont = New Label()
         tlyCont = New KBotTableLayoutPanel()
@@ -50,11 +55,54 @@ Partial Class SetariInfoView
         txtParolaConfirmare = New KBotTextField()
         btnSchimbaParola = New Button()
         ntfParola = New KBotNotice()
+        CType(navPagini, ComponentModel.ISupportInitialize).BeginInit()
+        pnlInfo.SuspendLayout()
         tlyBody.SuspendLayout()
         tlyCont.SuspendLayout()
         tlyLicenta.SuspendLayout()
         tlyParola.SuspendLayout()
         SuspendLayout()
+        '
+        ' navPagini (slice 0114-32: «Informatii» | «Autentificare»)
+        '
+        navPagini.Dock = DockStyle.Top
+        navPagini.ItemCornerRadius = 8
+        navPagini.ItemPadding = New Padding(6)
+        KBotNavItem1.Image = My.Resources.Resources.Wefunction_Woofunction_Window_app_list_info_32
+        KBotNavItem1.Key = "info"
+        KBotNavItem1.Text = "Informații"
+        KBotNavItem2.Image = My.Resources.Resources.Umut_Pulat_Tulliana_2_File_locked_32
+        KBotNavItem2.Key = "autentificare"
+        KBotNavItem2.Text = "Autentificare"
+        navPagini.Items.Add(KBotNavItem1)
+        navPagini.Items.Add(KBotNavItem2)
+        navPagini.Location = New Point(0, 0)
+        navPagini.Margin = New Padding(0)
+        navPagini.Name = "navPagini"
+        navPagini.Orientation = KBotNavOrientation.Horizontal
+        navPagini.SelectedKey = Nothing
+        navPagini.Size = New Size(960, 60)
+        navPagini.TabIndex = 0
+        '
+        ' pnlInfo
+        '
+        pnlInfo.Controls.Add(tlyBody)
+        pnlInfo.Dock = DockStyle.Fill
+        pnlInfo.Location = New Point(0, 60)
+        pnlInfo.Margin = New Padding(0)
+        pnlInfo.Name = "pnlInfo"
+        pnlInfo.Size = New Size(960, 780)
+        pnlInfo.TabIndex = 1
+        '
+        ' pnlAutentificare
+        '
+        pnlAutentificare.Dock = DockStyle.Fill
+        pnlAutentificare.Location = New Point(0, 60)
+        pnlAutentificare.Margin = New Padding(0)
+        pnlAutentificare.Name = "pnlAutentificare"
+        pnlAutentificare.Size = New Size(960, 780)
+        pnlAutentificare.TabIndex = 2
+        pnlAutentificare.Visible = False
         '
         ' tlyBody
         '
@@ -504,9 +552,13 @@ Partial Class SetariInfoView
         '
         AutoScaleDimensions = New SizeF(144F, 144F)
         AutoScaleMode = AutoScaleMode.Dpi
-        Controls.Add(tlyBody)
+        Controls.Add(pnlAutentificare)
+        Controls.Add(pnlInfo)
+        Controls.Add(navPagini)
         Name = "SetariInfoView"
         Size = New Size(960, 840)
+        CType(navPagini, ComponentModel.ISupportInitialize).EndInit()
+        pnlInfo.ResumeLayout(False)
         tlyBody.ResumeLayout(False)
         tlyBody.PerformLayout()
         tlyCont.ResumeLayout(False)
@@ -519,6 +571,9 @@ Partial Class SetariInfoView
     End Sub
 
     Friend WithEvents tips As KBotToolTip
+    Friend WithEvents navPagini As KBotNavList
+    Friend WithEvents pnlInfo As Panel
+    Friend WithEvents pnlAutentificare As Panel
     Friend WithEvents tlyBody As KBotTableLayoutPanel
     Friend WithEvents lblTitluCont As Label
     Friend WithEvents tlyCont As KBotTableLayoutPanel

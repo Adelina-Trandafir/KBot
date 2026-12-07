@@ -23,6 +23,10 @@ Partial Class KBotDataView
     Private _cFooterBack As Color
     Private _cFooterText As Color
     Private _cDeleteHover As Color = Color.FromArgb(70, Color.Firebrick)
+    ' Slice 0097-15: the wash of the standard synchronise button (the theme's accent, drawn OVER the row).
+    Private _cSyncHover As Color = Color.FromArgb(70, Color.SteelBlue)
+    ' Slice DGV0-13: the wash of a header cell that sorts on click, under the mouse (the theme's accent, drawn OVER the band).
+    Private _cHeaderHover As Color = Color.FromArgb(40, SystemColors.Highlight)
     Private _cFooterSep As Color
     Private _cFooterBaseline As Color
     ' Benzile de GRUP (slice 0029) au și ele roluri proprii — nici antet, nici subsol de grilă:
@@ -239,6 +243,8 @@ Partial Class KBotDataView
             _cButtonText = p.ButtonTextColor
             ' Slice 0010-09: the wash of the standard delete button (it is drawn OVER the row, so it needs an alpha).
             _cDeleteHover = Color.FromArgb(70, p.ErrorColor)
+            _cSyncHover = Color.FromArgb(70, p.AccentColor)
+            _cHeaderHover = Color.FromArgb(40, p.AccentColor)     ' slice DGV0-13
             _cProgressTrack = Blend(_cRowBack, p.BorderColor, 0.4)
             _cProgressFill = p.AccentColor
 

@@ -13,7 +13,7 @@ ordonantarea platilor pe card. Doi pasi separati: statul, apoi operatiile contab
 
 ## Ce exista deja si se foloseste
 
-- Sablonul de salarii: `TZ_SablonSalarii` / `TZ_SablonSalariiLinie` (AV01-15), pe subunitate, conturi de baza.
+- Sablonul de salarii: `Sablon_Salarii` / `Sablon_SalariiLinie` (AV01-15), pe subunitate, conturi de baza.
 - Tabelele contabile `TZ_Documente` / `TZ_Oper` / `TZ_Debit` / `TZ_Credit` / `TZ_NoteC` (AV02-01), cu `Fel` = ANG / VA /
   PC / PN si `IdSalariiAccess` / `IdxAccess` pastrate pentru migrare.
 - Un singur flux de scriere a notelor: `PYTHON/routes/avacont/introducere_date/operatii/NoteC*.py` (`NoteC.salvare`,
@@ -25,11 +25,11 @@ ordonantarea platilor pe card. Doi pasi separati: statul, apoi operatiile contab
 
 | Tabel | Ce tine |
 |---|---|
-| `TZ_Salarii` (cheie `IdSalariiH`) | antetul statului: subunitate, forma (`ClsfF`), luna + an, explicatie, zecimale (0 sau 2, alese pe fiecare stat); `IdSalariiAccess` pentru migrare (statele se aduc din Access, D7) |
-| `TZ_Salarii_Stat` (cheie `IdSalarii`) | randurile ANG, unul pe articol de sablon folosit: clasificatie (doar aici), conturi + parteneri + explicatie COPIATE din sablon la incarcare (statul nu se schimba daca sablonul se schimba mai tarziu), suma |
-| `TZ_Salarii_Stat_Linii` (cheie `IdSalariiLinie`) | liniile VA / PC / PN sub un rand ANG: linia de sablon, felul, la PC linia VA platita, conturi, parteneri, CM, suma; fara clasificatie (e a randului ANG) |
-| `TZ_SalariiEdusal` | detaliile de plata din fisierul Edusal (Access `SalariiED`): numar OP, data, IBAN platitor, CUI / denumire / IBAN beneficiar, suma, explicatie, clasificatie, linia PC platita (platile vechi din Access fara linie PC: doar cheia antetului) |
-| `TZ_SalariiEdusalLegatura` | legaturile tinute minte linie Edusal <-> linie de sablon (linia se recunoaste la import dupa clasificatie + explicatia liniei + IBAN beneficiar; se salveaza cu FK spre subunitate, clasificatie si linia de sablon), ca luna urmatoare sa vina completata |
+| `Salarii` (cheie `IdSalariiH`) | antetul statului: subunitate, forma (`ClsfF`), luna + an, explicatie, zecimale (0 sau 2, alese pe fiecare stat); `IdSalariiAccess` pentru migrare (statele se aduc din Access, D7) |
+| `Salarii_Stat` (cheie `IdSalarii`) | randurile ANG, unul pe articol de sablon folosit: clasificatie (doar aici), conturi + parteneri + explicatie COPIATE din sablon la incarcare (statul nu se schimba daca sablonul se schimba mai tarziu), suma |
+| `Salarii_Stat_Linii` (cheie `IdSalariiLinie`) | liniile VA / PC / PN sub un rand ANG: linia de sablon, felul, la PC linia VA platita, conturi, parteneri, CM, suma; fara clasificatie (e a randului ANG) |
+| `Salarii_Edusal` | detaliile de plata din fisierul Edusal (Access `SalariiED`): numar OP, data, IBAN platitor, CUI / denumire / IBAN beneficiar, suma, explicatie, clasificatie, linia PC platita (platile vechi din Access fara linie PC: doar cheia antetului) |
+| `Salarii_EdusalLegatura` | legaturile tinute minte linie Edusal <-> linie de sablon (linia se recunoaste la import dupa clasificatie + explicatia liniei + IBAN beneficiar; se salveaza cu FK spre subunitate, clasificatie si linia de sablon), ca luna urmatoare sa vina completata |
 | `AVACONT_COMUN.TZ_SalariiCuvinteCheie` | aceleasi pentru toate unitatile (D6): cuvantul si felul liniei pe care il da |
 
 Operatiile contabile NU au tabel nou: o operatie ANG tine cheia randului ANG (`TZ_Oper.IdSalarii`), o operatie VA / PC / PN
@@ -45,7 +45,7 @@ inregistrata = suma operatiilor cu acea cheie. Angajamentele de salarii NU au ta
 | AV03-02 | datele: DDL pentru tabelele de mai sus + legaturile operatie -> rand ANG / linie |
 | AV03-03 | serverul statului (`/api/avacont/salarii/*`): incarcarea din sablon, calculul (doar pe server), salvarea intr-o tranzactie cu modificarea operatiilor deja generate. Regulile: «ca in Access», cu diferentele din fisa, A2 |
 | AV03-04 | pagina «Salarii» in fereastra `OperatiiSabloane` (decis 25.11.2026): grila cu doar suma editabila, calculul cerut serverului, totalurile si avertismentele primite, «Zecimale» ale statului, explicatia ca in Access (cel mult 8 caractere, litere mari, implicit «SALARII»); ajutor |
-| AV03-05 | importul Edusal: XML F1129 intai, apoi XLS si CSV; CUI, clasificatie negasita = oprire cu mesaj, orice eroare afisata; cuvinte cheie editabile; fereastra de asociere cu legaturile tinute minte; `TZ_SalariiEdusal`; o plata fara linie PC nu se salveaza (mesaj); ajutor |
+| AV03-05 | importul Edusal: XML F1129 intai, apoi XLS si CSV; CUI, clasificatie negasita = oprire cu mesaj, orice eroare afisata; cuvinte cheie editabile; fereastra de asociere cu legaturile tinute minte; `Salarii_Edusal`; o plata fara linie PC nu se salveaza (mesaj); ajutor |
 | AV03-06 | arborele statelor (`AdvancedTreeControl`) + generarea operatiilor contabile in transe prin `NoteC.salvare`: suma deja inregistrata / de generat acum, un document pe fel, bifele pe fel, ordonantare la numerar pe randul `770`, an anterior = doar plati; ajutor |
 | AV03-07 | bifa «Angajament Salarii» in ribbon-ul ferestrei principale K-BOT (ca asocierea partenerilor), scrie `FX_Angajamente.Salarii`; legatura stat -> angajamente prin `FX_Indicatori`; ajutor |
 | AV03-08 | revizia DDF generata din stat - AMANAT: felul nu e hotarat (D3); fluxul 0124 nu se atinge fara operator |
@@ -67,7 +67,7 @@ Ordinea in `AvcCatalog`: ... «Sabloane de salarii» -> «State de salarii» -> 
 
 1. Pasul sablonului tine in memorie corespondenta (unitate, fel, id Access) -> `IdArticol` / `IdLinie` (sablonul nu
    are coloane cu id Access si nu se adauga). Un articol existent deja in tinta nu intra in corespondenta.
-2. Pasul statelor scrie `TZ_Salarii` (cu `IdUnitateAccess` + `IdSalariiAccess`), randurile ANG (`IdxAccess` = `IDS`),
+2. Pasul statelor scrie `Salarii` (cu `IdUnitateAccess` + `IdSalariiAccess`), randurile ANG (`IdxAccess` = `IDS`),
    apoi liniile VA, apoi PC si PN (`IdxAccess` = `IDVA` / `IDPC` / `IDPN`), apoi `SalariiED`. Clasificatiile,
    conturile compuse si partenerii se rezolva ca la operatii (cod, apoi cod fiscal, apoi partener adaugat, spus).
    `ClsfF` = capitolul + forma (65.01 + 04.02 = 650402). `EsteCM` si `Ordine` nu exista pe randul de stat: vin din
@@ -84,7 +84,7 @@ Ordinea in `AvcCatalog`: ... «Sabloane de salarii» -> «State de salarii» -> 
 
 Hotarat (operator, 26.11.2026):
 - Pot exista plati Edusal vechi fara linie PC in stat (`baza2026.accdb`: 4 din 99, statul 272, `IDPC` 98, 122, 126,
-  1020; 17.835 lei). Se aduc asa cum sunt: cu cheia antetului (`TZ_SalariiEdusal.IdSalariiH`), fara linie. Nu se
+  1020; 17.835 lei). Se aduc asa cum sunt: cu cheia antetului (`Salarii_Edusal.IdSalariiH`), fara linie. Nu se
   creeaza nicio linie. De acum, in K-BOT, o plata fara linie PC nu se salveaza.
 - Nimic inventat: randurile de stat migrate iau TOATE valorile din randul Access (niciodata din sablonul K-BOT); ce e
   gol in Access ramane gol (2 randuri ANG fara suma, statele 268 si 270: `Suma` ramane goala); `CreatedAt` = `DTQ`,
@@ -107,8 +107,8 @@ Access impreuna cu unitatea. Nimic nu se cauta dupa nume; nimic identic nu se sa
 Datele probabil nu se mai migreaza (`PLAN_AV_MIGRARE_CONFIGURARI.md`): ce priveste randurile de stat aduse din Access si
 legaturile lor (punctul 7) conteaza numai daca se mai migreaza.
 
-1. Sabloanele pastreaza numerele din Access: `TZ_SablonSalarii` (unitate + `IDS`), `TZ_SablonSalariiLinie` (`IDVA` /
-   `IDPC` / `IDPN`), `TZ_SablonOperatii` (unitate + `IDA`), `TZ_SablonOperatiiLinie` (cheia liniei, `DefaNote.ID`). «Exista deja» si
+1. Sabloanele pastreaza numerele din Access: `Sablon_Salarii` (unitate + `IDS`), `Sablon_SalariiLinie` (`IDVA` /
+   `IDPC` / `IDPN`), `Sablon_Operatii` (unitate + `IDA`), `Sablon_OperatiiLinie` (cheia liniei, `DefaNote.ID`). «Exista deja» si
    legarea statului se fac dupa ele.
 2. Randurile de stat pastreaza si numarul propriu (`IdAngajament`, `IdRetinere`, `IdPlataC`, `IdPlataN`); dispar cheile
    unice «un articol o data pe stat», «o linie de sablon o data sub un rand ANG» si cele doua pe numarul de sablon.

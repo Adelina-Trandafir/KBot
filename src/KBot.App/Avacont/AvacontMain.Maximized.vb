@@ -277,8 +277,9 @@ Partial Public Class AvacontMain
         If String.IsNullOrEmpty(k_ss) AndAlso k_subunit.HasValue Then k_ss = _kbot.SubunitSourceOf(k_subunit.Value)
         If String.IsNullOrEmpty(k_ss) Then Return
         BorrowOne(k_bar, KBotCaptionBar.SelectorSector, k_ss)
-        ' As on the application's own bar: the subunit is drawn only with two or more on the source.
-        Dim k_choices As List(Of KeyValuePair(Of String, String)) = _kbot.SubunitChoicesOf(k_ss)
+        ' As on the application's own bar (slice 0113-07: the source is never drawn there, the subunit stands for it): every subunit of
+        ' the year, drawn only with two or more.
+        Dim k_choices As List(Of KeyValuePair(Of String, String)) = _kbot.SubunitChoices()
         Dim k_key As String = If(k_subunit.HasValue, k_subunit.Value.ToString(CultureInfo.InvariantCulture), Nothing)
         If Not k_choices.Any(Function(k_p) String.Equals(k_p.Key, k_key, StringComparison.Ordinal)) Then k_key = Nothing
         k_bar.BorrowSelector(KBotCaptionBar.SelectorSubunit, k_choices, k_key, False)

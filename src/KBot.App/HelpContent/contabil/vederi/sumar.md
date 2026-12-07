@@ -11,6 +11,12 @@ open: view:sumar
 <!-- slice: 0011, 0000-14, 0108 -->
 Prima privire asupra angajamentului.
 
+## Când nu e ales niciun angajament
+<!-- slice: 0097-15 -->
+Cât timp **niciun angajament nu e ales în listă** (la deschiderea aplicației, sau după ce ai apăsat încă o dată pe angajamentul ales ca să-l **dezalegi**), «Sumar» arată în loc
+**lista angajamentelor active din FOREXE**, în **versiunea ei cea mai nouă**, fără arborele de versiuni — [Sumar Angajamente](topic:contabil.vederi.sumar-angajamente).
+Opțiunea «Arată Angajamentele Inactive» e la rotița din capul ultimei coloane. În ribbon, în grupul **Sumar** din dreapta, apare butonul **Descarcă lista**, pentru descărcarea manuală a listei din FOREXE, oricând. Butonul **Asociază parteneri** se vede **doar** când e ales un angajament (vederea obișnuită «Sumar»), nu și cât timp se arată lista. Un clic pe un angajament din listă te duce înapoi la sumarul lui.
+
 <!-- capture: sumar | caption: Vederea «Sumar» | goto: view:sumar | prepare: Selectați un angajament cu mai mulți indicatori. | redo: 2026-10-17 20:00 | why: 0114-06/14: ribbonul are in dreapta grupul machetei (langa «Inchide») si grupul vederii; meniul din subsolul listei are doua randuri; E-Factura sta sub Extrase in bara vederilor; 0114-05: arborii nu mai au iconita de descarcare a extraselor (cea cu cardul din lista angajamentelor a plecat; descarcarea e butonul din ribbon) -->
 
 **Sus**, datele angajamentului: codul, data din FOREXE, data creării și a definitivării, starea,

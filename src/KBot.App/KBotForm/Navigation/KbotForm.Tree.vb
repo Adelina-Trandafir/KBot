@@ -56,7 +56,6 @@ Partial Public Class KbotForm
         ' year (an = 0) and every source -- the group's angajamente would otherwise fall outside the
         ' year / SS of the title bar and the filtered tree would come out empty.
         Dim an As Integer = If(_grupaActiva Is Nothing, anCheie.Value, 0)
-        capBar.SetSelectorShown(KBotCaptionBar.SelectorSector, SectorSeVede())
         ' The source is the selector's choice, whatever the sort (operator, 25.10.2026): «Toate» is «*» (every
         ' source of the year), a concrete source narrows the tree to ITS angajamente, then sorted. A change of
         ' sort puts the selector back on «Toate» (KbotForm.TreeOptions.vb). A chosen group spans every source.
@@ -513,9 +512,57 @@ Partial Public Class KbotForm
         Return $"#{k_culoare.R:X2}{k_culoare.G:X2}{k_culoare.B:X2}"
     End Function
 
+    ' Slice 0097-15: True while the press that is being completed was a plain left click on the node that already IS the selection of the shell:
+    ' its release then deselects it (the «Sumar» overview comes back) instead of selecting again. Set on the press, used and cleared on the release.
+    Private _reclickPeSelectie As Boolean
+
+    ' The press: is it a re-click on the selected angajament? Only a single, plain, left click counts (not a double click, not Ctrl / Shift, not another button).
+    Private Sub Tree_NodeMouseDown(pNode As AdvancedTreeControl.TreeItem, e As MouseEventArgs) Handles tree.NodeMouseDown
+        Try
+            _reclickPeSelectie = False
+            If pNode Is Nothing OrElse e.Button <> MouseButtons.Left OrElse e.Clicks <> 1 OrElse Control.ModifierKeys <> Keys.None Then Return
+            Dim cod As String = TryCast(pNode.Tag, String)
+            If String.IsNullOrEmpty(cod) OrElse _state.CurrentInfo Is Nothing Then Return
+            _reclickPeSelectie = String.Equals(cod, _state.CurrentInfo.CodAngajament, StringComparison.OrdinalIgnoreCase)
+        Catch ex As Exception
+            GlobalErrorLog.Write("MainForm.Tree_NodeMouseDown", ex)
+        End Try
+    End Sub
+
+    ' A press on the right icon of the row (the download) is not a click on the row.
+    Private Sub Tree_RightIconCancelsReclick(pNode As AdvancedTreeControl.TreeItem, e As MouseEventArgs) Handles tree.RightIconClicked
+        _reclickPeSelectie = False
+    End Sub
+
+    ''' <summary>
+    ''' Slice 0097-15: nothing selected again. Same state as «Creeaza angajament in FOREXE» leaves (no context, the nav reduced to what needs no angajament),
+    ''' but the shell goes back to the «Sumar» view, which then shows the list of the active angajamente. The director's shell has no «Sumar»:
+    ''' <c>ApplyViewGating</c> picks its page.
+    ''' </summary>
+    Private Sub DeselecteazaAngajamentul()
+        _state.CurrentInfo = Nothing
+        tree.SelectedNode = Nothing
+        tree.Invalidate()
+        ApplyViewGating(Nothing)
+        If Not ModDirector Then
+            If Not String.Equals(ActiveViewKey, "sumar", StringComparison.Ordinal) Then
+                navViews.SelectedKey = "sumar"   ' raises SelectionChanged -> the view gets the (empty) context
+            Else
+                _state.ActiveView?.SetContext(Nothing)
+            End If
+        End If
+        RefreshInfoForm()
+    End Sub
+
     ' The list selection pushes the context (AngajamentTreeInfo) to the active view.
     Private Sub Tree_NodeMouseUp(pNode As AdvancedTreeControl.TreeItem, e As MouseEventArgs) Handles tree.NodeMouseUp
         Try
+            ' Slice 0097-15: a plain click on the angajament that is already selected deselects it.
+            If _reclickPeSelectie Then
+                _reclickPeSelectie = False
+                DeselecteazaAngajamentul()
+                Return
+            End If
             Dim info As AngajamentTreeInfo = Nothing
             Dim cod As String = If(pNode Is Nothing, Nothing, TryCast(pNode.Tag, String))
             If cod IsNot Nothing Then
@@ -531,6 +578,8 @@ Partial Public Class KbotForm
             ' node (slice 0074) - only a click, never the reload-driven SetContext above.
             TryCast(_state.ActiveView, BrowserView)?.DeschideSelectia()
             RefreshInfoForm()   ' the «Informatii interne» window, when open
+            ' Slice 0131-04: a right click also offers the type of the angajament.
+            If e.Button = MouseButtons.Right Then ArataMeniulTipului(info)
         Catch ex As Exception
             GlobalErrorLog.Write("MainForm.tree_NodeMouseUp", ex)
         End Try

@@ -7,7 +7,7 @@ parent: contabil.nomenclatoare
 screens: SabloaneForm, SablonOperatiiView, SablonSalariiView
 keywords: șabloane salarii, articole salarii, rețineri, viramente, plăți cu numerar, șabloane, sabloane, operații contabile automate, operații diverse, operații implicite, configurare operații, șablon operație
 ---
-<!-- slice: AV01-14, AV01-15, AV01-16, AV01-17, AV01-18, AV04-01, 0000-185, AV01-20, 0000-189 -->
+<!-- slice: AV01-14, AV01-15, AV01-16, AV01-17, AV01-18, AV04-01, 0000-185, AV01-20, 0000-189, 0113-07 -->
 Din ribbon, fila **Date › Șabloane** se deschide fereastra **«Șabloane»**, cu operațiile contabile pe care aplicația le face automat:
 pentru fiecare operație spui care sunt conturile de la **debit** și de la **credit** și cine este partenerul. Fereastra se deschide
 peste cea principală și trebuie închisă ca să lucrezi mai departe în aplicație. Bara verticală din stânga alege felul șabloanelor:
@@ -16,10 +16,9 @@ peste cea principală și trebuie închisă ca să lucrezi mai departe în aplic
 - **«Operații diverse»** – toate celelalte operații, care pot să nu aibă nici clasificație, nici partener;
 - **«Salarii»** – șabloanele de salarii, pe articole.
 
-Fereastra lucrează cu sursa aleasă în bara de titlu a aplicației în clipa deschiderii; sursa apare și în titlul ferestrei. Ca să lucrezi pe
-altă sursă, închizi fereastra, schimbi sursa și o deschizi din nou. La **«Salarii»**, pe **«Toate»** se văd capitolele tuturor subunităților.
+Pe **bara de titlu** a ferestrei este lista **«Subunitate»** (cu **«Toate»**); sursa/sectorul nu mai are listă proprie, ci este cea a subunității alese. Lista pornește de la alegerea din fereastra principală și schimbă **numai această fereastră**; și la fereastra mărită alegerea se face tot în bara aplicației. Alegând o subunitate, paginile arată șabloanele ei, iar un șablon nou se salvează în ea; șabloanele unei subunități nu se văd în alta.
 
-Șabloanele de operații aparțin **subunității** aleasă în bara de titlu a aplicației (lista **Subunitate** stă înaintea sursei și apare când sursa are cel puțin două subunități). Fereastra arată doar șabloanele subunității din clipa deschiderii, iar un șablon nou se salvează în ea; șabloanele unei subunități nu se văd în alta. Ca să lucrezi pe altă subunitate, închizi fereastra, o alegi în bara de titlu și deschizi fereastra din nou. Un jurnal nu ține de o sursă: la **«Cod jurnal»** apar toate jurnalele unității.
+Pe **«Toate»**, **«Operații cu clasificație»**, **«Operații diverse»** și **«Salarii»** se arată la fel: **subunitatea este rădăcina arborelui**, iar sub ea sunt șabloanele ei (la «Operații cu clasificație», arborele clasificațiilor sursei ei). **«+»** de pe subunitate (sau «Adaugă» din ribbon, cu un nod ales) adaugă un șablon în acea subunitate. Un jurnal nu ține de o sursă: la **«Cod jurnal»** apar toate jurnalele unității.
 
 În toate cele trei liste arborele din stânga ocupă **40%** din lățime, iar în dreapta partea de lucru este **blocată** până apeși
 **«Modifică»** pe o operație (sau adaugi una nouă).
@@ -35,7 +34,7 @@ Apare fiecare doar când are ce face:
 Butoanele care apar în arbore la trecerea mouse-ului fac același lucru ca înainte.
 
 ## Operații cu clasificație
-<!-- slice: AV01-14, AV01-16, AV01-17, 0010-08 -->
+<!-- slice: AV01-14, AV01-16, AV01-17, 0010-08, 0113-07 -->
 În stânga este arborele: **Titlu › Articol › Alineat**, cu denumirile din nomenclatorul de clasificații. Sub clasificații sunt operațiile ei:
 cele de **evidențiere** cu albastru, cele de **plată** cu verde. Nodurile care au operații sub ele sunt scrise **îngroșat**.
 
@@ -69,7 +68,7 @@ Listele **Cont debit** / **Cont credit** arată conturile din **planul de contur
 întocmită. O operație cu clasificație are partener pe **o singură parte**, debit sau credit: dacă bifezi una, cealaltă se debifează.
 
 ## Operații diverse
-<!-- slice: AV01-14, AV01-16, AV01-17, 0010-08 -->
+<!-- slice: AV01-14, AV01-16, AV01-17, 0010-08, 0113-07 -->
 Aceeași fereastră, dar lista este simplă: primul rând este **«‹ Adaugă operație diversă ›»** (un clic face o operație nouă), sub el sunt operațiile, în
 ordine alfabetică, cu același buton **«Modifică»** / **«Șterge»** la trecerea mouse-ului. Tipul operației este **«Alte operații contabile»**.
 
@@ -96,7 +95,7 @@ Rândul **se poate modifica**, inclusiv conturile. Operațiile înregistrate dej
 înainte le folosesc pe cele noi.
 
 ## Salarii
-<!-- slice: AV01-15, AV01-16, AV01-19, AV04-02, AV04-03, AV03-11, 0000-186, 0000-188, 0000-194, AV04-04, 0000-199 -->
+<!-- slice: AV01-15, AV01-16, AV01-19, AV04-02, AV04-03, AV03-11, 0000-186, 0000-188, 0000-194, AV04-04, 0000-199, ME10-01, 0000-156 -->
 În stânga este arborele **capitolelor** (ale subunităților sursei din bara de titlu), cu **articolele de salarii** sub ele, de felul **«10.01.01 - Înregistrare
 salarii de bază»**. Capitolele cu articole sunt scrise **îngroșat**. Pe un capitol apare la trecerea mouse-ului un **«+»**, care face un articol nou; pe un
 articol, un buton cu meniul **«Modifică»** / **«Șterge»** (**«Șterge»** scoate articolul cu toate liniile lui, după o întrebare).
@@ -109,9 +108,10 @@ articol. Clasificația se alege doar aici; în tabele nu se schimbă.
 
 - **Angajamente** – un singur rând: explicația, contul și partenerul de la debit (**C. Debit** / **P. Debit**), contul și partenerul de la credit
   (**C. Credit** / **P. Credit**). Clasificația articolului este cea scrisă în listă, în dreptul lui;
-- **Rețineri** – sumele reținute din salariu. Debitul unei rețineri este creditul articolului: îl vezi scris, dar nu îl poți schimba aici. Când schimbi contul
-  sau partenerul de credit al articolului, debitul reținerilor se schimbă după el, iar rândul de stare spune la câte rânduri. Un articol salvat apare exact
-  cum este salvat. Bifa **CM** (concediu medical) se poate pune la o singură reținere: dacă încerci a doua bifă, un mesaj numește rândul deja bifat, iar bifa
+- **Rețineri** – sumele reținute din salariu. Debitul unei rețineri noi este creditul articolului: îl vezi scris, dar nu îl poți schimba aici. Când schimbi contul
+  sau partenerul de credit al articolului, debitul reținerilor se schimbă după el. O reținere salvată deja cu **alt debit** decât creditul articolului
+  **îl păstrează**: nu se schimbă odată cu creditul și se salvează așa cum este. Rândul de stare spune la câte rânduri s-a schimbat debitul și câte și-l
+  păstrează pe al lor. Un articol salvat apare exact cum este salvat. Bifa **CM** (concediu medical) se poate pune la o singură reținere: dacă încerci a doua bifă, un mesaj numește rândul deja bifat, iar bifa
   nu se pune. Un articol care are deja mai multe rânduri bifate rămâne așa și se poate salva. Dacă ștergi o reținere pe care o plătește un virament, aplicația spune
   care virament este și întreabă: la **«Da»** reținerea se șterge, iar viramentul rămâne fără legătură cu o reținere; la **«Nu»** nu se șterge nimic;
 - **Viramente** – plata a ceea ce s-a reținut, către terți. La un virament nou contul de credit se completează cu **7700000**, dacă există în nomenclator;
@@ -141,12 +141,12 @@ când nu se poate ști care este; în ambele cazuri rândul de stare spune de ce
 Un articol **nu se salvează fără cel puțin un virament**; un articol nou vine cu un rând de virament gol, pe care îl completezi. Mesajul de la salvare spune ce lipsește.
 
 ## Salvare
-<!-- slice: AV01-14, AV01-16, AV01-19, AV01-20, 0000-189 -->
+<!-- slice: AV01-14, AV01-16, AV01-19, AV01-20, 0000-189, ME10-01, 0000-156 -->
 - **«Salvează»** din ribbon scrie toate modificările de pe lista de pe ecran (operațiile sau articolele schimbate, adăugate și șterse).
 - **«Renunță»** anulează tot ce nu este salvat pe lista de pe ecran, după o întrebare, și citește lista din nou. Dacă n-ai
   schimbat nimic, doar blochează la loc partea de lucru.
 - Dacă încerci să închizi fereastra (și cu **«Închide»** din ribbon) sau să treci la altă listă cu modificări nesalvate, aplicația întreabă dacă le salvează.
 - Mesajul care apare la salvare spune ce lipsește: o operație trebuie să aibă explicație, jurnal, cel puțin o linie cu ambele conturi,
   iar un partener anume trebuie ales cu adevărat.
-- La salarii, aplicația nu schimbă singură nimic din ce ai scris. Dacă o reținere are alt debit decât creditul articolului sau un virament plătește o
-  reținere care nu mai este în articol, **nu se salvează nimic**, iar mesajul numește linia.
+- La salarii, aplicația nu schimbă singură nimic din ce ai scris. Dacă o reținere ajunge să aibă alt debit decât creditul articolului (în afară de cele
+  salvate deja așa) sau un virament plătește o reținere care nu mai este în articol, **nu se salvează nimic**, iar mesajul numește linia.

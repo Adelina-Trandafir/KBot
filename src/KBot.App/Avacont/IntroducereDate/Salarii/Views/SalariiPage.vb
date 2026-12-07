@@ -242,7 +242,8 @@ Public Class SalariiPage
         Try
             If k_scheme Is Nothing Then Return
             BackColor = k_scheme.PanelBack()
-            For Each k_c As Control In {tlyRadacina, pnlDreapta, tlyAng, tlySus, tlyPagina, tlyFeluri, tlyTotaluri, tlyJos}
+            For Each k_c As Control In New Control() {splitPagina, splitGrile, splitAngajamente, splitVedere,
+                                                       splitFeluri, tlyTotaluri, tlyJos}
                 k_c.BackColor = k_scheme.PanelBack()
             Next
             lblStare.ForeColor = k_scheme.Palette.TextDimColor

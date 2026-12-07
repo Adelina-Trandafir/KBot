@@ -50,7 +50,7 @@ Partial Public Class FacturiForm
     End Sub
 
     ''' <summary>
-    ''' The unit's data were saved from the «Date Unitate» window of the main window's ribbon (this window is not what opened
+    ''' The unit's data were saved from the page «Unitate» of the settings window (this window is not what opened
     ''' it): the issuer this window keeps follows what was saved.
     ''' </summary>
     Public Sub UnitDataChangedElsewhere(k_furnizor As EFacturaFurnizor)
@@ -58,7 +58,7 @@ Partial Public Class FacturiForm
         ApplyMode()
     End Sub
 
-    ''' <summary>The unit's accounts were edited from the main window's ribbon: the «Cont emitent» combo offers the new list.</summary>
+    ''' <summary>The unit's accounts were edited from the page «Unitate» of the settings window: the «Cont emitent» combo offers the new list.</summary>
     Public Sub UnitAccountsChangedElsewhere()
         Dim k_task As Task = ReloadConturiAsync()
     End Sub

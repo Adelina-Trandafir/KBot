@@ -2,27 +2,27 @@ Option Strict On
 Imports System.Windows.Forms
 
 ''' <summary>
-''' Designer half of <see cref="KBotFilterPopup"/> (slice 0028-06, tabs in 0030, then each tab
-''' split into a view of its own). By the house rule ALL child controls are declared HERE, not
-''' built in code.
+''' Designer half of <see cref="KBotFilterPopup"/> (slice 0028-06; tabs in 0030; each view a
+''' control of its own; no nav bar since DGV0-15). By the house rule ALL child controls are
+''' declared HERE, not built in code.
 '''
-''' <para><b>The frame only.</b> The three tabs -- «Sortare», «Filtrare», «Grupare» -- are
-''' UserControls of their own (<c>KBotFilterPopupSortView</c>, <c>KBotFilterPopupFilterView</c>,
-''' <c>KBotFilterPopupGroupView</c>, each with its own designer file next to this one), created
-''' lazily by <c>KBotFilterPopup.vb</c> at first activation and docked <c>Fill</c> in
-''' <c>viewHost</c>, one visible at a time -- exactly as <c>KbotForm</c> and <c>SetariForm</c> host
-''' their views behind a <see cref="KBotNavList"/>. What stays here is what every tab shares:
-''' the horizontal nav bar on top, the line under it, the host panel, and the OK / «Anuleaza»
-''' bar at the bottom (shown only under the filter tab).</para>
+''' <para><b>The frame only.</b> The two views -- the filter and the grouping -- are
+''' UserControls of their own (<c>KBotFilterPopupFilterView</c>, <c>KBotFilterPopupGroupView</c>,
+''' each with its own designer file next to this one), created lazily by <c>KBotFilterPopup.vb</c>
+''' at first activation and docked <c>Fill</c> in <c>viewHost</c>, one visible at a time. What
+''' stays here is what every view shares: the header strip (painted by the grid: the column's caption on the header's own
+''' fill, as if only that header had grown; the grouping toggle sits at its right; hidden unless the column can group), the host
+''' panel, and the command bar at the bottom («Sterge» on the left, shown only when the column has
+''' a filter, and OK on the right; shown only under the filter view).</para>
 '''
 ''' <para><b>Dock order is the REVERSE of the visual order</b> (the house rule for a card
 ''' panel): the last <c>Dock = Top</c> added ends up highest. So <c>InitializeComponent</c> adds
-''' bottom-up: the host (Fill), the command bar (Bottom), the line under the navigation, then
-''' the navigation.</para>
+''' bottom-up: the frame with the host and the command bar (Fill), then the header band (Top,
+''' outside the frame, so it runs edge to edge like the header).</para>
 '''
-''' <para>The window is borderless (it is a menu); the 1px «frame» is the form's <c>Padding</c>
+''' <para>The window is borderless (it is a menu); the 1px «frame» is the padding of <c>pnlFrame</c>
 ''' plus its background, coloured from the theme in <c>OnThemeChanged</c> -- no colour is
-''' written here.</para>
+''' written here. Under the header band the frame has no top edge.</para>
 ''' </summary>
 Partial Class KBotFilterPopup
     Inherits KBot.Theming.KBotThemedForm
@@ -38,27 +38,38 @@ Partial Class KBotFilterPopup
     End Sub
 
     Private Sub InitializeComponent()
-        Dim KBotNavItem1 As KBotNavItem = New KBotNavItem()
-        Dim KBotNavItem2 As KBotNavItem = New KBotNavItem()
-        Dim KBotNavItem3 As KBotNavItem = New KBotNavItem()
+        components = New System.ComponentModel.Container()
+        pnlFrame = New Panel()
         pnlBody = New Panel()
         viewHost = New Panel()
         pnlCommands = New Panel()
         btnOk = New Button()
-        btnCancel = New Button()
-        sepNav = New Panel()
-        navFile = New KBotNavList()
+        btnClear = New Button()
+        pnlHeader = New Panel()
+        btnGrouping = New KBotButton()
+        rollTimer = New Timer(components)
+        tips = New KBotToolTip(components)
+        pnlFrame.SuspendLayout()
         pnlBody.SuspendLayout()
         pnlCommands.SuspendLayout()
-        CType(navFile, System.ComponentModel.ISupportInitialize).BeginInit()
+        pnlHeader.SuspendLayout()
         SuspendLayout()
-        ' 
+        '
+        ' pnlFrame (the 1px frame: its padding + the border colour; the code takes the top edge away under the header band)
+        '
+        pnlFrame.Controls.Add(pnlBody)
+        pnlFrame.Dock = DockStyle.Fill
+        pnlFrame.Location = New Point(0, 0)
+        pnlFrame.Margin = New Padding(0)
+        pnlFrame.Name = "pnlFrame"
+        pnlFrame.Padding = New Padding(1)
+        pnlFrame.Size = New Size(340, 560)
+        pnlFrame.TabIndex = 0
+        '
         ' pnlBody
-        ' 
+        '
         pnlBody.Controls.Add(viewHost)
         pnlBody.Controls.Add(pnlCommands)
-        pnlBody.Controls.Add(sepNav)
-        pnlBody.Controls.Add(navFile)
         pnlBody.Dock = DockStyle.Fill
         pnlBody.Location = New Point(1, 1)
         pnlBody.Margin = New Padding(0)
@@ -66,20 +77,20 @@ Partial Class KBotFilterPopup
         pnlBody.Padding = New Padding(2)
         pnlBody.Size = New Size(338, 558)
         pnlBody.TabIndex = 0
-        ' 
+        '
         ' viewHost
-        ' 
+        '
         viewHost.Dock = DockStyle.Fill
-        viewHost.Location = New Point(2, 45)
+        viewHost.Location = New Point(2, 2)
         viewHost.Margin = New Padding(0)
         viewHost.Name = "viewHost"
-        viewHost.Size = New Size(334, 448)
+        viewHost.Size = New Size(334, 491)
         viewHost.TabIndex = 2
-        ' 
+        '
         ' pnlCommands
-        ' 
+        '
         pnlCommands.Controls.Add(btnOk)
-        pnlCommands.Controls.Add(btnCancel)
+        pnlCommands.Controls.Add(btnClear)
         pnlCommands.Dock = DockStyle.Bottom
         pnlCommands.Location = New Point(2, 493)
         pnlCommands.Margin = New Padding(0)
@@ -87,9 +98,9 @@ Partial Class KBotFilterPopup
         pnlCommands.Padding = New Padding(8)
         pnlCommands.Size = New Size(334, 63)
         pnlCommands.TabIndex = 3
-        ' 
+        '
         ' btnOk
-        ' 
+        '
         btnOk.Dock = DockStyle.Right
         btnOk.Location = New Point(206, 8)
         btnOk.Name = "btnOk"
@@ -97,76 +108,81 @@ Partial Class KBotFilterPopup
         btnOk.TabIndex = 0
         btnOk.Text = "OK"
         btnOk.UseVisualStyleBackColor = True
-        ' 
-        ' btnCancel
-        ' 
-        btnCancel.DialogResult = DialogResult.Cancel
-        btnCancel.Dock = DockStyle.Left
-        btnCancel.Location = New Point(8, 8)
-        btnCancel.Name = "btnCancel"
-        btnCancel.Size = New Size(120, 47)
-        btnCancel.TabIndex = 1
-        btnCancel.Text = "Anulează"
-        btnCancel.UseVisualStyleBackColor = True
-        ' 
-        ' sepNav
-        ' 
-        sepNav.Dock = DockStyle.Top
-        sepNav.Location = New Point(2, 44)
-        sepNav.Name = "sepNav"
-        sepNav.Size = New Size(334, 1)
-        sepNav.TabIndex = 1
-        ' 
-        ' navFile
-        ' 
-        navFile.Dock = DockStyle.Top
-        navFile.IconSize = 0
-        navFile.ItemCornerRadius = 0
-        navFile.ItemPadding = New Padding(0)
-        KBotNavItem1.Key = "sortare"
-        KBotNavItem1.Text = "Sortare"
-        KBotNavItem2.Key = "filtrare"
-        KBotNavItem2.Text = "Filtrare"
-        KBotNavItem3.Key = "grupare"
-        KBotNavItem3.Text = "Grupare"
-        navFile.Items.Add(KBotNavItem1)
-        navFile.Items.Add(KBotNavItem2)
-        navFile.Items.Add(KBotNavItem3)
-        navFile.Location = New Point(2, 2)
-        navFile.Margin = New Padding(0)
-        navFile.Name = "navFile"
-        navFile.Orientation = KBotNavOrientation.Horizontal
-        navFile.SelectedKey = "filtrare"
-        navFile.Size = New Size(334, 42)
-        navFile.TabIndex = 0
-        ' 
+        '
+        ' btnClear (slice DGV0-15: where «Anuleaza» was; shown only when the column has a filter)
+        '
+        btnClear.Dock = DockStyle.Left
+        btnClear.Image = My.Resources.Resources.filter_clear_24
+        btnClear.ImageAlign = ContentAlignment.MiddleLeft
+        btnClear.Location = New Point(8, 8)
+        btnClear.Name = "btnClear"
+        btnClear.Size = New Size(120, 47)
+        btnClear.TabIndex = 1
+        btnClear.Text = " Șterge"
+        btnClear.TextAlign = ContentAlignment.MiddleRight
+        btnClear.TextImageRelation = TextImageRelation.ImageBeforeText
+        btnClear.UseVisualStyleBackColor = True
+        '
+        ' pnlHeader (slice DGV0-15: the header strip, painted by the grid; hidden unless the column can group; as tall as the header)
+        '
+        pnlHeader.Controls.Add(btnGrouping)
+        pnlHeader.Dock = DockStyle.Top
+        pnlHeader.Location = New Point(0, 0)
+        pnlHeader.Margin = New Padding(0)
+        pnlHeader.Name = "pnlHeader"
+        pnlHeader.Size = New Size(340, 42)
+        pnlHeader.TabIndex = 1
+        '
+        ' btnGrouping (the code puts it at the right end of the strip)
+        '
+        btnGrouping.Image = My.Resources.Resources.grouping
+        btnGrouping.IsToggleButton = True
+        btnGrouping.Location = New Point(308, 9)
+        btnGrouping.Name = "btnGrouping"
+        btnGrouping.Size = New Size(24, 24)
+        btnGrouping.TabIndex = 0
+        btnGrouping.TabStop = False
+        '
+        ' rollTimer (slice DGV0-15: the roll-down; runs only while the menu opens)
+        '
+        rollTimer.Interval = 15
+        '
+        ' tips
+        '
+        tips.SetToolTipHeader(btnGrouping, "Grupare")
+        tips.SetToolTipText(btnGrouping, "Grupează tabelul după această coloană și alege nivelurile de grupare. Apasă încă o dată ca să te întorci la filtre.")
+        '
         ' KBotFilterPopup
-        ' 
+        '
         AutoScaleMode = AutoScaleMode.None
-        CancelButton = btnCancel
         ClientSize = New Size(340, 560)
         ControlBox = False
-        Controls.Add(pnlBody)
+        Controls.Add(pnlFrame)
+        Controls.Add(pnlHeader)
         FormBorderStyle = FormBorderStyle.None
         KeyPreview = True
         MaximizeBox = False
         MinimizeBox = False
         Name = "KBotFilterPopup"
-        Padding = New Padding(1)
+        Padding = New Padding(0)
         ShowInTaskbar = False
         StartPosition = FormStartPosition.Manual
+        pnlFrame.ResumeLayout(False)
         pnlBody.ResumeLayout(False)
         pnlCommands.ResumeLayout(False)
-        CType(navFile, System.ComponentModel.ISupportInitialize).EndInit()
+        pnlHeader.ResumeLayout(False)
         ResumeLayout(False)
     End Sub
 
+    Friend WithEvents pnlFrame As Panel
     Friend WithEvents pnlBody As Panel
     Friend WithEvents viewHost As Panel
     Friend WithEvents pnlCommands As Panel
     Friend WithEvents btnOk As Button
-    Friend WithEvents btnCancel As Button
-    Friend WithEvents sepNav As Panel
-    Friend WithEvents navFile As KBotNavList
+    Friend WithEvents btnClear As Button
+    Friend WithEvents pnlHeader As Panel
+    Friend WithEvents btnGrouping As KBotButton
+    Friend WithEvents rollTimer As Timer
+    Friend WithEvents tips As KBotToolTip
 
 End Class

@@ -54,7 +54,6 @@ Public Class FacturiPlatiPage
     Public Sub New()
         InitializeComponent()
         cmbPartener.CaptionSelector = Function(k_o) CaptionOfItem(k_o)
-        cmbClsf.CaptionSelector = Function(k_o) CaptionOfItem(k_o)
         gridNoi.ReadOnlyGrid = False
         gridCurent.ReadOnlyGrid = False
         gridAnterior.ReadOnlyGrid = False
@@ -127,10 +126,9 @@ Public Class FacturiPlatiPage
                 For Each k_p As FacturiPlatiPartener In k_context.Parteneri
                     cmbPartener.Items.Add(CType(k_p, Object))
                 Next
-                cmbClsf.Items.Clear()
-                For Each k_c As FacturiPlatiClasificatie In k_context.Clasificatii
-                    cmbClsf.Items.Add(CType(k_c, Object))
-                Next
+                ' Slice CC00-01: the tree of the "Clasificatii" window; the domain object stays in the item's Tag.
+                ClasificatiiNamesCache.EnsureLoaded()
+                cmbClsf.SetClasificatii(k_context.Clasificatii.Select(AddressOf ClasificatiiComboFeed.FromFacturiPlati), ClasificatiiNamesCache.Names)
                 FillNotes()
             Finally
                 _filling = False
@@ -216,7 +214,7 @@ Public Class FacturiPlatiPage
     Private Async Sub CmbClsf_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cmbClsf.SelectedIndexChanged
         Try
             If _filling OrElse Not _loaded Then Return
-            Dim k_clsf As FacturiPlatiClasificatie = TryCast(cmbClsf.SelectedItem, FacturiPlatiClasificatie)
+            Dim k_clsf As FacturiPlatiClasificatie = TryCast(cmbClsf.SelectedClasificatie?.Tag, FacturiPlatiClasificatie)
             If k_clsf Is Nothing Then Return
             _classification = k_clsf
             _idSablonE = 0
@@ -851,7 +849,8 @@ Public Class FacturiPlatiPage
         Try
             If k_scheme Is Nothing Then Return
             BackColor = k_scheme.PanelBack()
-            For Each k_c As Control In {tlyPagina, tlyClsf, tlyAntet, tlyView, pnlView, tlyJos}
+            For Each k_c As Control In New Control() {splitPagina, splitAntet, splitSectiuni, splitEvidenta, splitPlata,
+                                                       tlyClsf, tlyAntet, tlyView, pnlView, tlyJos}
                 k_c.BackColor = k_scheme.PanelBack()
             Next
             ' The frame of the bar of the three views: the outer border of the grids (SLICE-0130 rule).

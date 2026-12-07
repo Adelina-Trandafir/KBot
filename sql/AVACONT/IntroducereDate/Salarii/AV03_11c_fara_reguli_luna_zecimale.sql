@@ -1,3 +1,6 @@
+-- DO NOT RUN AGAIN after the renames AV01-21 (templates) and AV03-13 (payroll): the tables are now Sablon_* and Salarii*,
+-- and this script still names the old TZ_ tables.
+
 -- AV03-11: the rules «month 1..12» and «decimals 0 or 2» are removed from TZ_Salarii (operator, 29.11.2026: fictitious months are
 -- used too; neither rule is wanted). NOT RUN.
 --

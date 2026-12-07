@@ -15,10 +15,10 @@ dreapta, jos, e semnul K-BOT, prin care ajungi la [Discuții](topic:contabil.aca
 <!-- capture: acasa | caption: Pagina «Acasă», cu cardul «Ce este nou», panoul lateral și ribbonul | prepare: Închideți machetele deschise cu «Închide» din ribbon până ajungeți pe pagina «Acasă». Lăsați cardul «Ce este nou» desfăcut și panoul lateral desfăcut. -->
 
 ## De la «Acasă» la lucru
-<!-- slice: 0113, 0114, 0114-30, AV01-13, 0093-06, 0000-192, AV10-01 -->
+<!-- slice: 0113, 0114, 0114-30, AV01-13, 0093-06, 0000-192, AV10-01, 0114-31 -->
 
-- **Lista angajamentelor** (arborele, vederile și banda FOREXE) o deschizi din ribbon: **Angajamente › Navigare ›
-  «Lista angajamentelor»**. Ea se deschide singură și când alegi «Angajament nou», «Creează în FOREXE» sau
+- **Lista angajamentelor** (arborele, vederile și banda FOREXE) o deschizi din ribbon: **Aplicație CAB › Navigare ›
+  «Lista angajamentelor»**. Ea se deschide singură și când alegi «Creează în K-BOT», «Creează în FOREXE» sau
   «Operațiuni necorelate» — [Fereastra principală](topic:contabil.fereastra).
 - Orice altă machetă (Extrase, E-Factura, Setări…) se deschide tot din ribbon, ca pagină a
   ferestrei principale. **«Parteneri»**, **«Clasificații cheltuieli»** și **«Plan de conturi»** se deschid ca ferestre peste ea.

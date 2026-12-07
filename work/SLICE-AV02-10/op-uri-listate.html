@@ -1,0 +1,115 @@
+<article id="avacont-op-listate" aria-label="Macheta Ordine de plată">
+  <style>
+    #avacont-op-listate {
+      color-scheme: light dark;
+      --av-surface: light-dark(#fff, #20252b);
+      --av-band: light-dark(#eef1f4, #292f37);
+      --av-line: light-dark(#cbd4df, #495462);
+      --av-text: light-dark(#192637, #edf2f8);
+      --av-secondary: light-dark(#465970, #b9c9dc);
+      --av-selected: light-dark(#e2effd, #2c435d);
+      --av-focus: light-dark(#195495, #9ec9fa);
+      font: 14px/1.35 "Segoe UI", Arial, sans-serif;
+      color: var(--av-text);
+      background: var(--av-surface);
+      border: 1px solid var(--av-line);
+    }
+    #avacont-op-listate * { box-sizing: border-box; }
+    #avacont-op-listate h2, #avacont-op-listate h3, #avacont-op-listate p { margin: 0; }
+    #avacont-op-listate > header { padding: 14px 16px; background: var(--av-band); border-bottom: 1px solid var(--av-line); }
+    #avacont-op-listate h2 { font-size: 19px; font-weight: 600; }
+    #avacont-op-listate h3, #avacont-op-listate th, #avacont-op-listate footer, #avacont-op-listate .tabs { font: bold 12px Calibri, "Segoe UI", sans-serif; }
+    #avacont-op-listate .layout { display: grid; grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr); }
+    #avacont-op-listate .detail, #avacont-op-listate .orders { min-width: 0; padding: 12px 16px 16px; }
+    #avacont-op-listate .orders { border-left: 1px solid var(--av-line); }
+    #avacont-op-listate h3 { display: flex; align-items: center; min-height: 30px; background: var(--av-band); padding: 0 8px; }
+    #avacont-op-listate dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 10px; margin: 9px 0 12px; }
+    #avacont-op-listate .full { grid-column: 1 / -1; }
+    #avacont-op-listate dt { color: var(--av-secondary); font-size: 12px; }
+    #avacont-op-listate dd { margin: 2px 0 0; padding: 4px 6px; border: 1px solid var(--av-line); overflow-wrap: anywhere; min-height: 27px; }
+    #avacont-op-listate table { width: 100%; border-collapse: collapse; }
+    #avacont-op-listate th, #avacont-op-listate td { text-align: left; padding: 4px 7px; height: 30px; border-bottom: 1px solid var(--av-line); }
+    #avacont-op-listate th { background: var(--av-band); }
+    #avacont-op-listate .numeric { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    #avacont-op-listate tr:has([aria-pressed="true"]) { background: var(--av-selected); }
+    #avacont-op-listate button { font: inherit; color: var(--av-focus); background: transparent; padding: 2px 0; border: 0; text-decoration: underline; }
+    #avacont-op-listate .tabs, #avacont-op-listate footer { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-height: 30px; }
+    #avacont-op-listate .tabs { margin-top: 16px; }
+    #avacont-op-listate .tabs span { padding: 6px 7px; background: var(--av-band); }
+    #avacont-op-listate .tabs span:first-child { background: var(--av-selected); }
+    #avacont-op-listate footer { background: var(--av-band); border-top: 1px solid var(--av-line); padding: 6px 16px; }
+    #avacont-op-listate footer span { border: 1px solid var(--av-line); padding: 5px 8px; background: var(--av-surface); }
+    #avacont-op-listate footer span:last-child { margin-left: auto; }
+    @media (max-width: 680px) {
+      #avacont-op-listate .layout { grid-template-columns: minmax(0, 1fr); }
+      #avacont-op-listate .orders { order: -1; border-left: 0; border-bottom: 1px solid var(--av-line); }
+    }
+  </style>
+  <header><h2>Ordine de plată</h2></header>
+  <div class="layout">
+    <section class="detail" aria-label="Detaliile ordinului selectat">
+      <h3>Detalii OP&nbsp;<span data-field="number">184</span></h3>
+      <dl>
+        <div><dt>Data emiterii</dt><dd data-field="date">02.12.2026</dd></div>
+        <div><dt>Valoare</dt><dd data-field="amount">1.280,00 lei</dd></div>
+        <div class="full"><dt>Explicație</dt><dd data-field="reason">Materiale de birou · factura 427</dd></div>
+      </dl>
+      <h3>Plătitor și beneficiar</h3>
+      <dl>
+        <div><dt>Plătitor</dt><dd>Unitatea exemplu</dd></div>
+        <div><dt>Beneficiar</dt><dd data-field="name">Papetărie Exemplu SRL</dd></div>
+        <div><dt>CUI plătitor</dt><dd>••••••01</dd></div>
+        <div><dt>CUI beneficiar</dt><dd data-field="tax">••••••42</dd></div>
+        <div><dt>IBAN plătitor</dt><dd>RO•• •••• •••• 1001</dd></div>
+        <div><dt>IBAN beneficiar</dt><dd data-field="iban">RO•• •••• •••• 2042</dd></div>
+        <div><dt>Cod angajament</dt><dd>••••••</dd></div>
+        <div><dt>Indicator</dt><dd>•••</dd></div>
+      </dl>
+    </section>
+    <section class="orders" aria-label="Lista ordinelor de plată">
+      <h3>OP-uri salvate</h3>
+      <table>
+        <thead><tr><th scope="col">Nr. OP ↓</th><th scope="col">Data</th><th scope="col">Beneficiar</th><th scope="col" class="numeric">Valoare (lei)</th></tr></thead>
+        <tbody>
+          <tr><td><button type="button" aria-pressed="true" data-op="184" data-reason="Materiale de birou · factura 427" data-tax="42">184</button></td><td>02.12.2026</td><td>Papetărie Exemplu SRL</td><td class="numeric">1.280,00</td></tr>
+          <tr><td><button type="button" aria-pressed="false" data-op="183" data-reason="Servicii de întreținere · factura 108" data-tax="31">183</button></td><td>02.12.2026</td><td>Servicii Exemplu SRL</td><td class="numeric">3.560,50</td></tr>
+          <tr><td><button type="button" aria-pressed="false" data-op="182" data-reason="Consumabile · factura 86" data-tax="18">182</button></td><td>01.12.2026</td><td>Furnizor Exemplu SRL</td><td class="numeric">645,00</td></tr>
+        </tbody>
+      </table>
+      <div class="tabs" aria-label="Panourile disponibile în formular">
+        <span>Facturi asociate</span><span>Facturi neasociate</span><span>Facturi an anterior</span>
+      </div>
+      <table>
+        <thead><tr><th scope="col">Nr. factură</th><th scope="col" class="numeric">Sumă alocată (lei)</th></tr></thead>
+        <tbody><tr><td data-field="invoice">427</td><td class="numeric" data-field="allocation">1.280,00</td></tr></tbody>
+      </table>
+    </section>
+  </div>
+  <footer aria-label="Comenzile formularului"><span>Adaugă OP</span><span>Modifică OP</span><span>Rapoarte și listare</span><span>Ieșire</span></footer>
+  <script>
+    (() => {
+      const root = document.getElementById("avacont-op-listate");
+      const buttons = root.querySelectorAll("button[data-op]");
+      root.addEventListener("click", (p_event) => {
+        const selected = p_event.target.closest("button[data-op]");
+        if (!selected) return;
+        const cells = selected.closest("tr").cells;
+        const values = {
+          number: selected.dataset.op,
+          date: cells[1].textContent,
+          name: cells[2].textContent,
+          amount: cells[3].textContent + " lei",
+          reason: selected.dataset.reason,
+          tax: "••••••" + selected.dataset.tax,
+          iban: "RO•• •••• •••• 20" + selected.dataset.tax,
+          invoice: selected.dataset.reason.split(" ").at(-1),
+          allocation: cells[3].textContent
+        };
+        for (const button of buttons) button.setAttribute("aria-pressed", String(button === selected));
+        for (const [field, value] of Object.entries(values)) {
+          root.querySelector('[data-field="' + field + '"]').textContent = value;
+        }
+      });
+    })();
+  </script>
+</article>

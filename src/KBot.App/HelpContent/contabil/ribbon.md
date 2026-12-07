@@ -5,15 +5,15 @@ part: contabil
 order: 21
 parent: contabil
 screens: AvacontMain.ribbon
-keywords: ribbon, banda, file, fila, grup, comenzi, meniu, MENIU, unde e meniul, unde a disparut meniul, strange ribbonul, ascunde banda, inchide macheta, iesire, adaugare angajamente, nomenclatoare, configurare, administrare, unitate
+keywords: aplicatie cab, adaugare angajament, jurnale conturi, ribbon, banda, file, fila, grup, comenzi, meniu, MENIU, unde e meniul, unde a disparut meniul, strange ribbonul, ascunde banda, inchide macheta, iesire, adaugare angajamente, nomenclatoare, configurare, administrare, unitate
 ---
-<!-- slice: 0114, 0114-02, 0114-04, 0114-05, 0000-85, 0000-88, 0000-89, 0114-06, 0114-07, 0114-09, 0114-10, 0114-11, 0000-90, 0123-01, 0000-119, 0123-02, 0123-05, AV01-04 -->
-Sus, sub bara de titlu, fereastra principală are **ribbonul**: o bandă cu **file** — **Configurări**, **Angajamente**,
-**E-Factura**, **Extrase**, **VERCON**, **ADECHIT** (ultimele două apar **doar când unitatea are date** în VERCON, respectiv în ADECHIT). La pornire e aleasă fila **Angajamente**. Fiecare filă are butoane strânse în **grupuri**, cu numele grupului dedesubt.
+<!-- slice: 0114, 0114-02, 0114-04, 0114-05, 0000-85, 0000-88, 0000-89, 0114-06, 0114-07, 0114-09, 0114-10, 0114-11, 0000-90, 0123-01, 0000-119, 0123-02, 0123-05, AV01-04, 0114-31 -->
+Sus, sub bara de titlu, fereastra principală are **ribbonul**: o bandă cu **file** — **Configurări**, **Introducere date**, **Aplicație CAB**,
+**E-Factura**, **VERCON**, **ADECHIT** (ultimele două apar **doar când unitatea are date** în VERCON, respectiv în ADECHIT). La pornire e aleasă fila **Aplicație CAB**. Fiecare filă are butoane strânse în **grupuri**, cu numele grupului dedesubt.
 Ribbonul a luat locul butonului **MENIU**: tot ce era în meniu e acum aici. Ținând mouse-ul pe un buton vezi o
 etichetă care spune ce face. În dreapta benzii cu file scrie utilizatorul conectat.
 
-<!-- capture: ribbon-file | caption: Ribbonul, fila «Angajamente», cu butonul «Închide» în dreapta | prepare: Deschideți «Lista angajamentelor» din ribbon (Angajamente › Navigare), ca butonul «Închide» să se vadă. Alegeți fila «Angajamente» și prindeți toată lățimea ribbonului. | redo: 2026-10-17 21:00 | why: 0114-15/16: grupul vederii poate avea mai multe butoane (Rezervari, Receptii); 0114-06/14: ribbonul are in dreapta grupul machetei (langa «Inchide») si grupul vederii; meniul din subsolul listei are doua randuri; E-Factura sta sub Extrase in bara vederilor -->
+<!-- capture: ribbon-file | caption: Ribbonul, fila «Aplicație CAB», cu butonul «Închide» în dreapta | prepare: Deschideți «Lista angajamentelor» din ribbon (Aplicație CAB › Navigare), ca butonul «Închide» să se vadă. Alegeți fila «Aplicație CAB» și prindeți toată lățimea ribbonului. | redo: 2026-12-05 12:00 | why: 0114-31: fila «Angajamente» se numește «Aplicație CAB» (cu grupurile «Extrase» și «Semnare»), «Adăugare» are un singur buton, «Unitate» a plecat din Configurări; înainte, 0114-15/16: grupul vederii poate avea mai multe butoane (Rezervari, Receptii); 0114-06/14: ribbonul are in dreapta grupul machetei (langa «Inchide») si grupul vederii; meniul din subsolul listei are doua randuri; E-Factura sta sub Extrase in bara vederilor -->
 
 ## Butonul «Istoric»
 <!-- slice: 0097-09 -->
@@ -31,28 +31,30 @@ sens invers), apoi eliberezi Ctrl pentru confirmare. Esc anulează. Funcționeaz
 [Istoricul navigării](topic:contabil.fereastra).
 
 ## Filele și butoanele
-<!-- slice: 0114, 0118, 0119, 0114-01, 0114-04, 0114-05, 0000-76, 0000-88, 0000-89, 0114-06, 0114-07, 0114-09, 0114-10, 0114-11, 0000-90, 0123-01, 0000-119, AV01-13, AV02-05, 0000-177 -->
+<!-- slice: 0114, 0118, 0119, 0114-01, 0114-04, 0114-05, 0000-76, 0000-88, 0000-89, 0114-06, 0114-07, 0114-09, 0114-10, 0114-11, 0000-90, 0123-01, 0000-119, AV01-13, AV02-05, 0000-177, 0114-31 -->
 
 | Fila | Grupul | Butoanele |
 |------|--------|-----------|
-| **Configurări** | Date | **Clasificații**, **Parteneri**, **Plan de conturi** — [Nomenclatoare](topic:contabil.nomenclatoare) |
+| **Configurări** | Date | **Clasificații**, **Parteneri**, **Plan de conturi**, **Jurnale Conturi** (jurnalele contabile ale unității), **Șabloane** — [Nomenclatoare](topic:contabil.nomenclatoare), [Jurnale](topic:contabil.nomenclatoare.jurnale) |
 | | Configurare | **Jurnal activitate** — **apare doar cât e pornit în Setări › Aplicație** — [Jurnal activitate](topic:contabil.jurnal); **Configurare K-BOT** — [Setări și aspect](topic:contabil.setari); **Istoric versiuni** — [Actualizarea K-BOT](topic:contabil.actualizare) |
-| | Unitate | **Conturi Unitate** — [Conturile unității emitente](topic:contabil.efactura.conturi); **Date Unitate** — datele unității ca emitent de facturi |
 | **Introducere date** | Introducere Date | **Operații** — operații diverse, facturi și plăți — [Operații contabile](topic:contabil.nomenclatoare.operatii) |
 | | Modificare Date | **Modificare operații** — lista operațiilor contabile, cu filtre și ștergere — [Modificare operații](topic:contabil.nomenclatoare.modificare-operatii) |
-| **Angajamente** | Navigare | **Lista angajamentelor** — arborele de angajamente cu vederile lor — [Fereastra principală](topic:contabil.fereastra) |
-| | Adăugare | **Angajament nou** — [Angajament nou](topic:contabil.ddf.nou); **Creează în FOREXE** — [Vederea «Browser FOREXE»](topic:contabil.forexe.browser) |
+| **Aplicație CAB** | Navigare | **Lista angajamentelor** — arborele de angajamente cu vederile lor — [Fereastra principală](topic:contabil.fereastra); **Sumar Angajamente** — lista angajamentelor active din FOREXE, comparată cu K-BOT — [Sumar Angajamente](topic:contabil.vederi.sumar-angajamente) |
+| | Adăugare | **Adăugare Angajament** (cu «+») — un clic deschide un meniu cu **Creează în FOREXE** — [Vederea «Browser FOREXE»](topic:contabil.forexe.browser) — și **Creează în K-BOT** — [Angajament nou](topic:contabil.ddf.nou) |
 | | Verificări | **Operațiuni necorelate** — **apare doar când ai operațiuni necorelate de rezolvat** — [Operațiuni necorelate](topic:contabil.notecab) |
+| | Extrase | **Extrase** — toate extrasele de cont ale unității — [Extrase de cont](topic:contabil.vederi.extrase) |
+| | Semnare | **Documente de semnat** — **apare doar când ai documente care așteaptă semnătura ta**, ultimul buton al filei — [Documente de semnat](topic:director.lista) |
 | **E-Factura** | E-Factura | **Cumpărare** (facturile primite), **Vânzare** (facturile emise) — [E-Factura](topic:contabil.efactura) |
 | | ANAF | **Token ANAF** — [Tokenul ANAF](topic:contabil.efactura.token); **Sincronizează facturi primite** a trecut în grupul din dreapta al machetei «Cumpărare» (vezi mai jos) |
-| **Extrase** | Documente | **Extrase** — toate extrasele de cont ale unității — [Extrase de cont](topic:contabil.vederi.extrase) |
 | **VERCON** | Vercon | **Rapoarte** — rapoartele gestiunii, cu perioadă, selecția datelor, previzualizare PDF și export Excel — [VERCON: Rapoarte](topic:contabil.vercon.rapoarte); **Trimite la Vercon** — trimite facturile primite la Vercon — [Trimiterea la Vercon](topic:contabil.efactura) |
 | **ADECHIT** | ADECHIT | **Rapoarte** — rapoartele evidenței, cu previzualizare PDF și export Excel — [ADECHIT: Rapoarte](topic:contabil.adechit) |
 
-Un buton care lucrează pe lista angajamentelor («Angajament nou», «Creează în FOREXE», «Operațiuni necorelate») o
+Un buton care lucrează pe lista angajamentelor («Creează în K-BOT», «Creează în FOREXE», «Operațiuni necorelate») o
 aduce întâi pe ecran.
 
-<!-- capture: ribbon-configurari | caption: Fila «Configurări» a ribbonului | prepare: Alegeți fila «Configurări» a ribbonului, cu «Jurnal activitate» pornit în Setări › Aplicație. | redo: 2026-10-17 20:00 | why: 0114-06/14: ribbonul are in dreapta grupul machetei (langa «Inchide») si grupul vederii; meniul din subsolul listei are doua randuri; E-Factura sta sub Extrase in bara vederilor -->
+Datele unității ca emitent de facturi și conturile ei (fostele «Date Unitate» și «Conturi Unitate» din Configurări) sunt acum pe o pagină a Setărilor, **Setări › Unitate** — [Setări](topic:contabil.setari).
+
+<!-- capture: ribbon-configurari | caption: Fila «Configurări» a ribbonului | prepare: Alegeți fila «Configurări» a ribbonului, cu «Jurnal activitate» pornit în Setări › Aplicație. | redo: 2026-12-05 12:00 | why: 0114-31: «Jurnale» se numește «Jurnale Conturi», grupul «Unitate» a plecat din Configurări; înainte, 0114-06/14: ribbonul are in dreapta grupul machetei (langa «Inchide») si grupul vederii; meniul din subsolul listei are doua randuri; E-Factura sta sub Extrase in bara vederilor -->
 
 ## Strângerea ribbonului
 <!-- slice: 0114, 0114-02, 0000-85, 0114-24, 0000-100 -->
@@ -62,7 +64,7 @@ Ca să ai mai mult loc pentru lucru, ribbonul se poate **strânge**: **dublu cli
 Cât ribbonul e strâns, un **clic pe o filă** îi arată butoanele **doar pentru o clipă**, peste fereastră, fără să mute ce ai deschis dedesubt, ca în Office. Panoul se închide singur după ce ai apăsat un buton, la un clic în altă parte, la **Esc** sau când treci în altă fereastră; un clic pe o casetă din panou (de exemplu perioada de adus la facturile primite) îl ține deschis. Alt clic pe aceeași filă îl închide, iar un clic pe altă filă îi arată butoanele ei.
 Ca să desfaci ribbonul la loc, dă **dublu clic** pe o filă sau clic pe **săgeata** din dreapta. K-BOT ține minte cum l-ai lăsat și pornește data viitoare la fel.
 
-<!-- capture: ribbon-strans | caption: Ribbonul strâns: doar numele filelor, cu «Închide» mic | prepare: Deschideți «Lista angajamentelor», apoi dați dublu clic pe numele unei file din ribbon. După captură, desfaceți ribbonul la loc cu dublu clic pe o filă. | redo: 2026-10-17 21:00 | why: 0114-15/16: grupul vederii poate avea mai multe butoane (Rezervari, Receptii); 0114-06/14: ribbonul are in dreapta grupul machetei (langa «Inchide») si grupul vederii; meniul din subsolul listei are doua randuri; E-Factura sta sub Extrase in bara vederilor -->
+<!-- capture: ribbon-strans | caption: Ribbonul strâns: doar numele filelor, cu «Închide» mic | prepare: Deschideți «Lista angajamentelor», apoi dați dublu clic pe numele unei file din ribbon. După captură, desfaceți ribbonul la loc cu dublu clic pe o filă. | redo: 2026-12-05 12:00 | why: 0114-31: fila «Angajamente» se numește «Aplicație CAB» (cu grupurile «Extrase» și «Semnare»), «Adăugare» are un singur buton, «Unitate» a plecat din Configurări; înainte, 0114-15/16: grupul vederii poate avea mai multe butoane (Rezervari, Receptii); 0114-06/14: ribbonul are in dreapta grupul machetei (langa «Inchide») si grupul vederii; meniul din subsolul listei are doua randuri; E-Factura sta sub Extrase in bara vederilor -->
 
 ## Ribbon compact
 <!-- slice: 0114-24, 0000-100 -->
@@ -100,21 +102,21 @@ La fereastra **«Parteneri»** stau în dreapta **«Ștergere»**, **«Renunță
 ei de sincronizare cu ANAF — [Parteneri](topic:contabil.nomenclatoare.parteneri).
 
 ## Unde găsești ce era în MENIU
-<!-- slice: 0114, 0118, 0119, AV01-13 -->
+<!-- slice: 0114, 0118, 0119, AV01-13, 0114-31 -->
 
 | Înainte | Acum, în ribbon |
 |---------|-----------------|
-| MENIU › Adăugare angajamente... › Angajament nou | Angajamente › Adăugare › **Angajament nou** |
-| MENIU › Adăugare angajamente... › Creează angajament în FOREXE | Angajamente › Adăugare › **Creează în FOREXE** |
-| MENIU › (!) Operațiuni necorelate | Angajamente › Verificări › **Operațiuni necorelate** |
-| MENIU › Extrase | Extrase › Documente › **Extrase** |
+| MENIU › Adăugare angajamente... › Angajament nou | Aplicație CAB › Adăugare › **Adăugare Angajament › Creează în K-BOT** |
+| MENIU › Adăugare angajamente... › Creează angajament în FOREXE | Aplicație CAB › Adăugare › **Adăugare Angajament › Creează în FOREXE** |
+| MENIU › (!) Operațiuni necorelate | Aplicație CAB › Verificări › **Operațiuni necorelate** |
+| MENIU › Extrase | Aplicație CAB › Extrase › **Extrase** |
 | MENIU › Nomenclatoare › Clasificații cheltuieli / Parteneri | Configurări › Date |
 | pictograma din stânga a arborelui › descarcă extrasele | grupul din dreapta al ribbonului › **Descarcă extrase** (cât e pe ecran lista angajamentelor sau «Extrase de cont») |
 | MENIU › E-Factura | E-Factura › E-Factura › **Vânzare** |
 | MENIU › Jurnal activitate | Configurări › Configurare › **Jurnal activitate** |
 | MENIU › Configurare K-BOT | Configurări › Configurare › **Configurare K-BOT** |
 | Setări › pagina «Istoric versiuni» | Configurări › Configurare › **Istoric versiuni** |
-| butonul din bara de titlu a ferestrei de facturi › Date Unitate / Conturi Unitate | Configurări › Unitate |
+| butonul din bara de titlu a ferestrei de facturi › Date Unitate / Conturi Unitate | Setări › **Unitate** |
 | fereastra de facturi › Token ANAF | E-Factura › ANAF |
 | fereastra de facturi › Sincronizează facturi primite | grupul din dreapta al machetei «Cumpărare»; clicul deschide lista perioadelor |
 | rotița listei › Editează grupe... | grupul din dreapta al listei angajamentelor › **Editează grupe** |

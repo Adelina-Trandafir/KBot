@@ -17,11 +17,8 @@ Imports KBot.Theming
 ' The page (FacturiCumparareListaPage) only collects the request; the work is here, with the API the view already has.
 Partial Public Class FacturiCumparareView
 
-    Private Const RootKey As String = "R"
-
     ' True while the list takes the place of the bar of views and the pages.
     Private _listShown As Boolean
-    Private _rootNode As AdvancedTreeControl.TreeItem
 
     ' ── Which surface is on screen ──────────────────────────────────────────────
 
@@ -31,29 +28,30 @@ Partial Public Class FacturiCumparareView
     ' The root was chosen: the list replaces the bar and the pages. The supplier-grouped tree has no root, so it never gets here.
     ' When a link changed meanwhile the list is read again (the tree is rebuilt and refills the list).
     Private Async Function ShowListSurfaceAsync() As Task
-        If _groupBySupplier Then Return
         ' The viewer lets go of the document before it is hidden (the same as when the window is put away).
         PutAway()
         _listShown = True
+        arbore.RootSelected = True
         detalii.Visible = False
         pgLista.Visible = True
         FillList()
         If _listStale Then
             _listStale = False
-            Await LoadAsync(_idDdf).ConfigureAwait(True)
+            Await ReloadAsync().ConfigureAwait(True)
         End If
     End Function
 
     ' An invoice was chosen (or there is nothing to list): the bar and the pages are back.
     Private Sub ShowDetailSurface()
         _listShown = False
+        arbore.RootSelected = False
         pgLista.Visible = False
         detalii.Visible = True
     End Sub
 
     ' What the tree holds now, newest first (the filters of the header menu apply, as they do to the tree).
     Private Sub FillList()
-        pgLista.SetItems(ShownItems().OrderByDescending(Function(k_x) k_x.DataFact).ThenByDescending(Function(k_x) k_x.IdPrimita))
+        pgLista.SetItems(arbore.ShownItems().OrderByDescending(Function(k_x) k_x.DataFact).ThenByDescending(Function(k_x) k_x.IdPrimita))
     End Sub
 
     ' ── The two actions ─────────────────────────────────────────────────────────
@@ -145,7 +143,7 @@ Partial Public Class FacturiCumparareView
         If k_items Is Nothing OrElse k_items.Count = 0 Then Return
         If k_items.Count = 1 Then
             Dim k_one As EFacturaPrimita = k_items(0)
-            Await SaveFileAsync(k_one, "xml", "Fișier XML (*.xml)|*.xml",
+            Await arbore.SaveFileAsync(k_one, "xml", "Fișier XML (*.xml)|*.xml",
                                 Function() _api.GetPrimitaXmlAsync(k_one.IdPrimita, _cts.Token)).ConfigureAwait(True)
             Return
         End If
@@ -170,7 +168,7 @@ Partial Public Class FacturiCumparareView
                 Try
                     Dim k_bytes As Byte() = Await _gate.RunAsync(Function() _api.GetPrimitaXmlAsync(k_id, _cts.Token)).ConfigureAwait(True)
                     If IsDisposed Then Return
-                    Dim k_target As String = UniquePath(k_folder, SuggestedName(k_p, "xml"))
+                    Dim k_target As String = UniquePath(k_folder, EFacturaTree.SuggestedName(k_p, "xml"))
                     File.WriteAllBytes(k_target, k_bytes)
                     k_done += 1
                 Catch ex As Exception When Not TypeOf ex Is OperationCanceledException

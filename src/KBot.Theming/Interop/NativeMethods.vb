@@ -22,6 +22,7 @@ Public Module NativeMethods
     ' acceptat (NU cădem pe Form.Region, care ar da margini crenelate, ne-antialiate).
     Private Const DWMWA_WINDOW_CORNER_PREFERENCE As Integer = 33
     Private Const DWMWCP_DEFAULT As Integer = 0
+    Private Const DWMWCP_DONOTROUND As Integer = 1
     Private Const DWMWCP_ROUND As Integer = 2
 
     ' -- The shadow of a borderless window (slice 0069) ---------------------------------
@@ -422,6 +423,23 @@ Public Module NativeMethods
             If Not _cornerLogged Then
                 _cornerLogged = True
                 GlobalErrorLog.Write("NativeMethods.SetRoundedCorners (OS nesuportat?)", ex)
+            End If
+        End Try
+    End Sub
+
+    ''' <summary>
+    ''' Slice DGV0-15: cere colturi DREPTE (DWMWCP_DONOTROUND) pentru o fereastra fara chenar. Windows 11
+    ''' ofera doar «toate colturile» sau «niciunul», nu colturile de sus separat; un meniu care se
+    ''' lipeste de antetul grilei le vrea drepte. Pe Windows 10 fereastra e oricum patrata.
+    ''' </summary>
+    Friend Sub SetSquareCorners(f As Form)
+        If f Is Nothing OrElse Not f.IsHandleCreated Then Return
+        Try
+            DwmSetWindowAttribute(f.Handle, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_DONOTROUND, 4)
+        Catch ex As Exception
+            If Not _cornerLogged Then
+                _cornerLogged = True
+                GlobalErrorLog.Write("NativeMethods.SetSquareCorners (OS nesuportat?)", ex)
             End If
         End Try
     End Sub

@@ -35,11 +35,10 @@ Friend NotInheritable Class AvcRefusals
         Sources(k_reason).AddRange(k_sources.Where(Function(k_source) k_source IsNot Nothing))
     End Sub
 
-    ''' <summary>One BLOCKING finding per reason, with up to 200 rows in its detail.</summary>
+    ''' <summary>One BLOCKING finding per reason, with every row in its detail (slice ME10-01).</summary>
     Public Sub AddFindings(k_findings As List(Of Finding), k_context As AvcContext, k_table As String)
         For Each k_pair In Reasons
-            Dim k_detail As String = String.Join(vbLf, k_pair.Value.Take(200)) &
-                If(k_pair.Value.Count > 200, vbLf & $"… și încă {(k_pair.Value.Count - 200).ToString(CultureInfo.InvariantCulture)}.", String.Empty)
+            Dim k_detail As String = String.Join(vbLf, k_pair.Value)
             k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.REZUMAT, FindingClass.Blocant, k_table, String.Empty,
                 $"{k_pair.Value.Count} rânduri NU se pot migra: {k_pair.Key}", k_pair.Value.Count).WithDetail(k_detail), Sources(k_pair.Key)))
         Next

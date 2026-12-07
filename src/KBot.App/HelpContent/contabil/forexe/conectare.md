@@ -26,7 +26,7 @@ un angajament) se corectează cu o notă contabilă — vezi
 [Operațiuni necorelate și note de corecție](topic:contabil.notecab).
 
 ## Setări care contează
-<!-- slice: 0072, 0091 -->
+<!-- slice: 0072, 0091, 0114-32 -->
 
-În **Setări › FOREXE** poți măsura viteza internetului și poți mări timpii de așteptare ai
+În **Setări › FOREXE › Internet** poți măsura viteza internetului și poți mări timpii de așteptare ai
 robotului, dacă FOREXE răspunde greu și citirile ies incomplete.

@@ -4,6 +4,7 @@ Imports System.Threading.Tasks
 Imports KBot.Api
 Imports KBot.Common
 Imports KBot.Controls
+Imports KBot.Domain
 Imports KBot.Theming
 
 ''' <summary>
@@ -26,6 +27,9 @@ Public Class SabloaneForm
     ' Slice AV01-18: the subunit in force when the window opened (the window is modal: the title bar cannot change meanwhile).
     Private _idSubunitate As Integer?
     Private _subunitSs As String = String.Empty
+    ' Slice 0113-07: the subunit selector of the window's bar; its private session (the application's is never written) is the one the pages follow.
+    Private _period As PopupPeriod
+    Private _picking As Boolean
     Private _activeKey As String = KeyOperatiiM
     Private _boundA As Boolean
     Private _boundSalarii As Boolean
@@ -42,8 +46,12 @@ Public Class SabloaneForm
     ''' <param name="k_session">The session: the sector+source of the title bar decides which templates show.</param>
     ''' <param name="k_idSubunitate">The subunit in force: the operation templates of that subunit show, and a new one belongs to it. Nothing = none.</param>
     ''' <param name="k_subunitSs">The sector+source of that subunit (the source that shows on «Toate»).</param>
+    ''' <param name="k_sources">The choices of the application's source selector (key, text): the sources the window may work on (slice 0113-07).</param>
+    ''' <param name="k_subunits">Every subunit of the unit: the title bar lists them with «Toate» (slice 0113-07). Nothing = no selector.</param>
     Public Sub New(k_api As ISablonOperatiiApi, k_salariiApi As ISablonSalariiApi, k_gate As ReauthGate, k_session As SessionContext,
-                   Optional k_idSubunitate As Integer? = Nothing, Optional k_subunitSs As String = Nothing)
+                   Optional k_idSubunitate As Integer? = Nothing, Optional k_subunitSs As String = Nothing,
+                   Optional k_sources As IEnumerable(Of KeyValuePair(Of String, String)) = Nothing,
+                   Optional k_subunits As IEnumerable(Of SubunitateInfo) = Nothing)
         ArgumentNullException.ThrowIfNull(k_api)
         ArgumentNullException.ThrowIfNull(k_gate)
         ArgumentNullException.ThrowIfNull(k_session)
@@ -51,17 +59,56 @@ Public Class SabloaneForm
         _api = k_api
         _salariiApi = k_salariiApi
         _gate = k_gate
-        _session = k_session
+        _period = New PopupPeriod(k_session, k_sources, k_subunits, k_idSubunitate)
+        _session = _period.Session   ' the pages follow the window's own source, not the application's
         _idSubunitate = k_idSubunitate
         _subunitSs = If(k_subunitSs, String.Empty)
+        _period.ShowOn(capBar)
         SetCaption()
+    End Sub
+
+    ' ── The subunit selector of the title bar (slice 0113-07) ───────────────────
+
+    ' UI boundary (event of the window's caption bar; also of the application's bar while the window is maximised): the page in front settles its pending
+    ' changes first; on Cancel the selector stays where it is (it never moves by itself). A subunit moves the source to its own; «Toate» lifts it, and the
+    ' operation pages then lay the tree out by subunit.
+    Private Async Sub CapBar_SelectorChanged(sender As Object, e As CaptionSelectorChangedEventArgs) Handles capBar.SelectorChanged
+        Try
+            If _period Is Nothing OrElse _picking OrElse _switching OrElse
+               Not String.Equals(e.Selector, KBotCaptionBar.SelectorSubunit, StringComparison.Ordinal) OrElse
+               String.Equals(e.Key, _period.SubunitKey, StringComparison.Ordinal) Then Return
+            _picking = True
+            Try
+                If Not Await ActivePage.CommitAsync().ConfigureAwait(True) Then Return
+                If IsDisposed Then Return
+                Dim k_id As Integer
+                If Integer.TryParse(e.Key, NumberStyles.Integer, CultureInfo.InvariantCulture, k_id) Then
+                    Dim k_sub As SubunitateInfo = _period.Subunits.FirstOrDefault(Function(k_s) k_s.IdSubunitate = k_id)
+                    If k_sub IsNot Nothing Then
+                        _idSubunitate = k_sub.IdSubunitate   ' before the source moves: the period event rebuilds the pages with it
+                        _subunitSs = k_sub.SursaSector
+                        viewOperatiiM.SetSubunit(_idSubunitate, _subunitSs)
+                        viewOperatiiA.SetSubunit(_idSubunitate, _subunitSs)
+                    End If
+                End If
+                _period.PickSubunit(capBar, e.Key)
+                ' A subunit of the same source raises no period event: the pages are laid out again for it.
+                viewOperatiiM.RebuildFromMemory()
+                viewOperatiiA.RebuildFromMemory()
+                SetCaption()
+            Finally
+                _picking = False
+            End Try
+        Catch ex As Exception
+            GlobalErrorLog.Write("SabloaneForm.CapBar_SelectorChanged", ex)
+        End Try
     End Sub
 
     ' The default page (type M) reads its templates once the window is up.
     Private Sub SabloaneForm_Load(sender As Object, e As EventArgs) Handles Me.Load
         Try
             If _api Is Nothing Then Return
-            viewOperatiiM.Bind(_api, _gate, _session, "M", _idSubunitate, _subunitSs)
+            viewOperatiiM.Bind(_api, _gate, _session, "M", _idSubunitate, _subunitSs, _period.Subunits)
         Catch ex As Exception
             GlobalErrorLog.Write("SabloaneForm.SabloaneForm_Load", ex)
         End Try
@@ -128,7 +175,7 @@ Public Class SabloaneForm
         Dim k_isSalarii As Boolean = String.Equals(k_key, KeySalarii, StringComparison.Ordinal)
         If k_isA AndAlso Not _boundA Then
             _boundA = True
-            viewOperatiiA.Bind(_api, _gate, _session, "A", _idSubunitate, _subunitSs)
+            viewOperatiiA.Bind(_api, _gate, _session, "A", _idSubunitate, _subunitSs, _period.Subunits)
         End If
         If k_isSalarii AndAlso Not _boundSalarii Then
             _boundSalarii = True

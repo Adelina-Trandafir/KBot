@@ -5,8 +5,8 @@ Imports KBot.Domain
 Imports KBot.Theming
 
 ''' <summary>
-''' The opening page of the main window: a foldable «Ce este nou» card at the top right (opened again
-''' after every update, until the operator folds it; the last versions of <c>NOUTATI.md</c>, the same text as «Setari -> Istoric
+''' The opening page of the main window: a foldable «Ce este nou» card at the top right (always folded on
+''' start; its title is dark red until the operator opens it once after an update; the last versions of <c>NOUTATI.md</c>, the same text as «Setari -> Istoric
 ''' versiuni»; read only, no selection, no focus) and the K-BOT mark in the corner. The side panel
 ''' (recent machete, recent actions, session information, session errors) belongs to the main
 ''' window, so it stays beside every page, this one included. A page of <c>AvacontMain</c>: it stays
@@ -17,6 +17,7 @@ Public Class AcasaPage
     Private ReadOnly _session As SessionContext
     Private _newsFilter As NoInteractionFilter
     Private _newsFullHeight As Integer
+    Private _newsUnseen As Boolean       ' this version's news were not opened yet: the title is dark red
     Private _newsSignature As String   ' what the news box was last filled with (see RefreshState)
     Private _arrowDown As Bitmap
     Private _arrowUp As Bitmap
@@ -32,14 +33,16 @@ Public Class AcasaPage
         HookChat()
         edNoutati.Editabil = False
         MakeNewsReadOnly()
-        ' After an update the news open by themselves, once; from then on the button decides.
-        Dim k_version As String = CurrentVersionText()
-        If Not String.Equals(AppSettings.Current.NewsSeenVersion, k_version, StringComparison.Ordinal) Then
-            AppSettings.Current.NewsSeenVersion = k_version
-            AppSettings.Current.HomeNewsCollapsed = False
-            AppSettings.Current.Save()
-        End If
-        ApplyNewsFolding(AppSettings.Current.HomeNewsCollapsed)
+        ' The card always starts folded. When this version's news were not opened yet, its title is dark red
+        ' until the operator unfolds it once.
+        _newsUnseen = Not String.Equals(AppSettings.Current.NewsSeenVersion, CurrentVersionText(), StringComparison.Ordinal)
+        ApplyNewsFolding(True)
+        ApplyNewsTitleColor()
+    End Sub
+
+    Private Sub ApplyNewsTitleColor()
+        Dim k_palette As ThemePalette = ThemeManager.Current.Palette
+        lblNoutati.ForeColor = If(_newsUnseen, k_palette.ErrorColor, k_palette.TextColor)
     End Sub
 
     Private Shared Function CurrentVersionText() As String
@@ -86,8 +89,12 @@ Public Class AcasaPage
         Try
             Dim k_fold As Boolean = edNoutati.Visible
             ApplyNewsFolding(k_fold)
-            AppSettings.Current.HomeNewsCollapsed = k_fold
-            AppSettings.Current.Save()
+            If Not k_fold AndAlso _newsUnseen Then
+                _newsUnseen = False
+                AppSettings.Current.NewsSeenVersion = CurrentVersionText()
+                AppSettings.Current.Save()
+                ApplyNewsTitleColor()
+            End If
         Catch ex As Exception
             GlobalErrorLog.Write("AcasaPage.BtnNoutati_Click", ex)
         End Try
@@ -397,7 +404,7 @@ Public Class AcasaPage
             pnlNoutati.BackColor = ThemeManager.Current.PanelBack()
             pnlNoutatiHead.BackColor = ThemeManager.Current.PanelBack()
             lblNoutati.BackColor = ThemeManager.Current.PanelBack()
-            lblNoutati.ForeColor = k_palette.TextColor
+            ApplyNewsTitleColor()
             ButtonStyles.ApplyTransparent(btnNoutati, ThemeManager.Current, k_palette.SurfaceColor, k_palette.TextColor)
             BuildNewsArrows()
             ShowNewsArrow(Not edNoutati.Visible)

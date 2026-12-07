@@ -48,21 +48,20 @@ Partial Class SalariiPage
         Dim itemPc As KBotNavItem = New KBotNavItem()
         Dim itemPn As KBotNavItem = New KBotNavItem()
         tips = New KBotToolTip(components)
-        tlyRadacina = New KBotTableLayoutPanel()
+        splitPagina = New SplitContainer()
         treeState = New AdvancedTreeControl()
-        pnlDreapta = New Panel()
-        tlyAng = New KBotTableLayoutPanel()
+        splitAngajamente = New SplitContainer()
         navAng = New KBotNavList()
         navDocAng = New KBotNavList()
         navDocFel = New KBotNavList()
         tlyTotaluri = New KBotTableLayoutPanel()
-        tlySus = New KBotTableLayoutPanel()
+        splitVedere = New SplitContainer()
         navVedere = New KBotNavList()
         navDoc = New KBotNavList()
-        tlyPagina = New KBotTableLayoutPanel()
+        splitGrile = New SplitContainer()
         gridAng = New KBotDataView()
         lblArticol = New KBotLabel()
-        tlyFeluri = New KBotTableLayoutPanel()
+        splitFeluri = New SplitContainer()
         navFel = New KBotNavList()
         gridLinii = New KBotDataView()
         lblTotaluri = New KBotLabel()
@@ -70,41 +69,53 @@ Partial Class SalariiPage
         chkZecimale = New KBotCheckBox()
         lblStare = New KBotLabel()
         btnLasate = New KBotButton()
-        tlyRadacina.SuspendLayout()
-        pnlDreapta.SuspendLayout()
-        tlyAng.SuspendLayout()
+        CType(splitPagina, ComponentModel.ISupportInitialize).BeginInit()
+        splitPagina.Panel1.SuspendLayout()
+        splitPagina.Panel2.SuspendLayout()
+        splitPagina.SuspendLayout()
+        CType(splitAngajamente, ComponentModel.ISupportInitialize).BeginInit()
+        splitAngajamente.Panel1.SuspendLayout()
+        splitAngajamente.Panel2.SuspendLayout()
+        splitAngajamente.SuspendLayout()
         CType(navAng, ComponentModel.ISupportInitialize).BeginInit()
         CType(navDocAng, ComponentModel.ISupportInitialize).BeginInit()
         CType(navDocFel, ComponentModel.ISupportInitialize).BeginInit()
         tlyTotaluri.SuspendLayout()
-        tlySus.SuspendLayout()
+        CType(splitVedere, ComponentModel.ISupportInitialize).BeginInit()
+        splitVedere.Panel1.SuspendLayout()
+        splitVedere.Panel2.SuspendLayout()
+        splitVedere.SuspendLayout()
         CType(navVedere, ComponentModel.ISupportInitialize).BeginInit()
         CType(navDoc, ComponentModel.ISupportInitialize).BeginInit()
-        tlyPagina.SuspendLayout()
+        CType(splitGrile, ComponentModel.ISupportInitialize).BeginInit()
+        splitGrile.Panel1.SuspendLayout()
+        splitGrile.Panel2.SuspendLayout()
+        splitGrile.SuspendLayout()
         CType(gridAng, ComponentModel.ISupportInitialize).BeginInit()
-        tlyFeluri.SuspendLayout()
+        CType(splitFeluri, ComponentModel.ISupportInitialize).BeginInit()
+        splitFeluri.Panel1.SuspendLayout()
+        splitFeluri.Panel2.SuspendLayout()
+        splitFeluri.SuspendLayout()
         CType(navFel, ComponentModel.ISupportInitialize).BeginInit()
         CType(gridLinii, ComponentModel.ISupportInitialize).BeginInit()
         tlyJos.SuspendLayout()
         SuspendLayout()
         '
-        ' tlyRadacina
+        ' splitPagina
         '
-        tlyRadacina.AutoFitToTheme = False
-        tlyRadacina.ColumnCount = 2
-        tlyRadacina.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 440F))
-        tlyRadacina.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyRadacina.Controls.Add(treeState, 0, 0)
-        tlyRadacina.Controls.Add(pnlDreapta, 1, 0)
-        tlyRadacina.Dock = DockStyle.Fill
-        tlyRadacina.Location = New Point(0, 0)
-        tlyRadacina.Margin = New Padding(0)
-        tlyRadacina.Name = "tlyRadacina"
-        tlyRadacina.RowCount = 1
-        tlyRadacina.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyRadacina.ScaleAbsoluteStyles = False
-        tlyRadacina.Size = New Size(1685, 900)
-        tlyRadacina.TabIndex = 0
+        splitPagina.Dock = DockStyle.Fill
+        splitPagina.FixedPanel = FixedPanel.Panel1
+        splitPagina.Location = New Point(0, 0)
+        splitPagina.Margin = New Padding(0)
+        splitPagina.Name = "splitPagina"
+        splitPagina.Panel1.Controls.Add(treeState)
+        splitPagina.Panel2.Controls.Add(splitGrile)
+        splitPagina.Size = New Size(1685, 900)
+        splitPagina.Panel1MinSize = 220
+        splitPagina.Panel2MinSize = 650
+        splitPagina.SplitterWidth = 6
+        splitPagina.SplitterDistance = 440
+        splitPagina.TabIndex = 0
         '
         ' treeState
         '
@@ -122,35 +133,21 @@ Partial Class SalariiPage
         treeState.Size = New Size(434, 900)
         treeState.TabIndex = 0
         '
-        ' pnlDreapta
+        ' splitAngajamente
         '
-        pnlDreapta.Controls.Add(tlyPagina)
-        pnlDreapta.Controls.Add(tlySus)
-        pnlDreapta.Controls.Add(tlyAng)
-        pnlDreapta.Dock = DockStyle.Fill
-        pnlDreapta.Location = New Point(440, 0)
-        pnlDreapta.Margin = New Padding(0)
-        pnlDreapta.Name = "pnlDreapta"
-        pnlDreapta.Size = New Size(1245, 900)
-        pnlDreapta.TabIndex = 1
-        '
-        ' tlyAng
-        '
-        tlyAng.AutoFitToTheme = False
-        tlyAng.ColumnCount = 2
-        tlyAng.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 220F))
-        tlyAng.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyAng.Controls.Add(navAng, 0, 0)
-        tlyAng.Controls.Add(navDocAng, 1, 0)
-        tlyAng.Dock = DockStyle.Top
-        tlyAng.Location = New Point(0, 0)
-        tlyAng.Margin = New Padding(0)
-        tlyAng.Name = "tlyAng"
-        tlyAng.RowCount = 1
-        tlyAng.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyAng.ScaleAbsoluteStyles = False
-        tlyAng.Size = New Size(1245, 45)
-        tlyAng.TabIndex = 0
+        splitAngajamente.Dock = DockStyle.Top
+        splitAngajamente.FixedPanel = FixedPanel.Panel1
+        splitAngajamente.Location = New Point(0, 0)
+        splitAngajamente.Margin = New Padding(0)
+        splitAngajamente.Name = "splitAngajamente"
+        splitAngajamente.Panel1.Controls.Add(navAng)
+        splitAngajamente.Panel2.Controls.Add(navDocAng)
+        splitAngajamente.Size = New Size(1239, 45)
+        splitAngajamente.Panel1MinSize = 140
+        splitAngajamente.Panel2MinSize = 180
+        splitAngajamente.SplitterWidth = 6
+        splitAngajamente.SplitterDistance = 220
+        splitAngajamente.TabIndex = 0
         '
         ' navAng
         '
@@ -188,24 +185,22 @@ Partial Class SalariiPage
         navDocAng.Size = New Size(1025, 44)
         navDocAng.TabIndex = 1
         '
-        ' tlySus
+        ' splitVedere
         '
-        tlySus.AutoFitToTheme = False
-        tlySus.ColumnCount = 2
-        tlySus.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 360F))
-        tlySus.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlySus.Controls.Add(navVedere, 0, 0)
-        tlySus.Controls.Add(navDoc, 1, 0)
-        tlySus.Dock = DockStyle.Top
-        tlySus.Location = New Point(0, 0)
-        tlySus.Margin = New Padding(0)
-        tlySus.Name = "tlySus"
-        tlySus.RowCount = 1
-        tlySus.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlySus.ScaleAbsoluteStyles = False
-        tlySus.Size = New Size(1245, 45)
-        tlySus.TabIndex = 0
-        tlySus.Visible = False
+        splitVedere.Dock = DockStyle.Top
+        splitVedere.FixedPanel = FixedPanel.Panel1
+        splitVedere.Location = New Point(0, 0)
+        splitVedere.Margin = New Padding(0)
+        splitVedere.Name = "splitVedere"
+        splitVedere.Panel1.Controls.Add(navVedere)
+        splitVedere.Panel2.Controls.Add(navDoc)
+        splitVedere.Size = New Size(1239, 45)
+        splitVedere.Panel1MinSize = 295
+        splitVedere.Panel2MinSize = 180
+        splitVedere.SplitterWidth = 6
+        splitVedere.SplitterDistance = 360
+        splitVedere.TabIndex = 1
+        splitVedere.Visible = False
         '
         ' navVedere
         '
@@ -241,29 +236,26 @@ Partial Class SalariiPage
         navDoc.Size = New Size(885, 45)
         navDoc.TabIndex = 1
         '
-        ' tlyPagina
+        ' splitGrile
         '
-        tlyPagina.AutoFitToTheme = False
-        tlyPagina.ColumnCount = 1
-        tlyPagina.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyPagina.Controls.Add(gridAng, 0, 0)
-        tlyPagina.Controls.Add(tlyFeluri, 0, 1)
-        tlyPagina.Controls.Add(gridLinii, 0, 2)
-        tlyPagina.Controls.Add(tlyTotaluri, 0, 3)
-        tlyPagina.Controls.Add(tlyJos, 0, 4)
-        tlyPagina.Dock = DockStyle.Fill
-        tlyPagina.Location = New Point(0, 0)
-        tlyPagina.Margin = New Padding(0)
-        tlyPagina.Name = "tlyPagina"
-        tlyPagina.RowCount = 5
-        tlyPagina.RowStyles.Add(New RowStyle(SizeType.Percent, 50F))
-        tlyPagina.RowStyles.Add(New RowStyle(SizeType.Absolute, 48F))
-        tlyPagina.RowStyles.Add(New RowStyle(SizeType.Percent, 50F))
-        tlyPagina.RowStyles.Add(New RowStyle(SizeType.Absolute, 36F))
-        tlyPagina.RowStyles.Add(New RowStyle(SizeType.Absolute, 48F))
-        tlyPagina.ScaleAbsoluteStyles = False
-        tlyPagina.Size = New Size(1245, 900)
-        tlyPagina.TabIndex = 1
+        splitGrile.Dock = DockStyle.Fill
+        splitGrile.Location = New Point(0, 0)
+        splitGrile.Margin = New Padding(0)
+        splitGrile.Name = "splitGrile"
+        splitGrile.Orientation = Orientation.Horizontal
+        splitGrile.Panel1.Controls.Add(gridAng)
+        splitGrile.Panel1.Controls.Add(splitVedere)
+        splitGrile.Panel1.Controls.Add(splitAngajamente)
+        splitGrile.Panel2.Controls.Add(gridLinii)
+        splitGrile.Panel2.Controls.Add(splitFeluri)
+        splitGrile.Panel2.Controls.Add(tlyTotaluri)
+        splitGrile.Panel2.Controls.Add(tlyJos)
+        splitGrile.Size = New Size(1239, 900)
+        splitGrile.Panel1MinSize = 220
+        splitGrile.Panel2MinSize = 262
+        splitGrile.SplitterWidth = 6
+        splitGrile.SplitterDistance = 427
+        splitGrile.TabIndex = 0
         '
         ' gridAng
         '
@@ -398,25 +390,23 @@ Partial Class SalariiPage
         gridAng.Margin = New Padding(0)
         gridAng.Name = "gridAng"
         gridAng.Size = New Size(1245, 384)
-        gridAng.TabIndex = 0
+        gridAng.TabIndex = 2
         '
-        ' tlyFeluri
+        ' splitFeluri
         '
-        tlyFeluri.AutoFitToTheme = False
-        tlyFeluri.ColumnCount = 2
-        tlyFeluri.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 440F))
-        tlyFeluri.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyFeluri.Controls.Add(navFel, 0, 0)
-        tlyFeluri.Controls.Add(navDocFel, 1, 0)
-        tlyFeluri.Dock = DockStyle.Fill
-        tlyFeluri.Location = New Point(0, 384)
-        tlyFeluri.Margin = New Padding(0, 4, 0, 0)
-        tlyFeluri.Name = "tlyFeluri"
-        tlyFeluri.RowCount = 1
-        tlyFeluri.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyFeluri.ScaleAbsoluteStyles = False
-        tlyFeluri.Size = New Size(1685, 44)
-        tlyFeluri.TabIndex = 1
+        splitFeluri.Dock = DockStyle.Top
+        splitFeluri.FixedPanel = FixedPanel.Panel1
+        splitFeluri.Location = New Point(0, 0)
+        splitFeluri.Margin = New Padding(0)
+        splitFeluri.Name = "splitFeluri"
+        splitFeluri.Panel1.Controls.Add(navFel)
+        splitFeluri.Panel2.Controls.Add(navDocFel)
+        splitFeluri.Size = New Size(1239, 48)
+        splitFeluri.Panel1MinSize = 300
+        splitFeluri.Panel2MinSize = 180
+        splitFeluri.SplitterWidth = 6
+        splitFeluri.SplitterDistance = 440
+        splitFeluri.TabIndex = 0
         '
         ' navFel
         '
@@ -609,7 +599,7 @@ Partial Class SalariiPage
         gridLinii.Margin = New Padding(0)
         gridLinii.Name = "gridLinii"
         gridLinii.Size = New Size(1245, 384)
-        gridLinii.TabIndex = 2
+        gridLinii.TabIndex = 1
         '
         ' tlyTotaluri
         '
@@ -619,15 +609,15 @@ Partial Class SalariiPage
         tlyTotaluri.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50F))
         tlyTotaluri.Controls.Add(lblArticol, 0, 0)
         tlyTotaluri.Controls.Add(lblTotaluri, 1, 0)
-        tlyTotaluri.Dock = DockStyle.Fill
-        tlyTotaluri.Location = New Point(0, 816)
+        tlyTotaluri.Dock = DockStyle.Bottom
+        tlyTotaluri.Location = New Point(0, 383)
         tlyTotaluri.Margin = New Padding(0)
         tlyTotaluri.Name = "tlyTotaluri"
         tlyTotaluri.RowCount = 1
         tlyTotaluri.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
         tlyTotaluri.ScaleAbsoluteStyles = False
         tlyTotaluri.Size = New Size(1245, 36)
-        tlyTotaluri.TabIndex = 3
+        tlyTotaluri.TabIndex = 2
         '
         ' lblTotaluri
         '
@@ -651,15 +641,15 @@ Partial Class SalariiPage
         tlyJos.Controls.Add(chkZecimale, 0, 0)
         tlyJos.Controls.Add(lblStare, 1, 0)
         tlyJos.Controls.Add(btnLasate, 2, 0)
-        tlyJos.Dock = DockStyle.Fill
-        tlyJos.Location = New Point(0, 852)
+        tlyJos.Dock = DockStyle.Bottom
+        tlyJos.Location = New Point(0, 419)
         tlyJos.Margin = New Padding(0)
         tlyJos.Name = "tlyJos"
         tlyJos.RowCount = 1
         tlyJos.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
         tlyJos.ScaleAbsoluteStyles = False
         tlyJos.Size = New Size(1685, 48)
-        tlyJos.TabIndex = 4
+        tlyJos.TabIndex = 3
         '
         ' chkZecimale
         '
@@ -702,23 +692,37 @@ Partial Class SalariiPage
         '
         AutoScaleDimensions = New SizeF(144F, 144F)
         AutoScaleMode = AutoScaleMode.Dpi
-        Controls.Add(tlyRadacina)
+        Controls.Add(splitPagina)
         Margin = New Padding(4)
         Name = "SalariiPage"
         Size = New Size(1685, 900)
-        tlyRadacina.ResumeLayout(False)
-        pnlDreapta.ResumeLayout(False)
-        tlyAng.ResumeLayout(False)
+        splitPagina.Panel1.ResumeLayout(False)
+        splitPagina.Panel2.ResumeLayout(False)
+        CType(splitPagina, ComponentModel.ISupportInitialize).EndInit()
+        splitPagina.ResumeLayout(False)
+        splitAngajamente.Panel1.ResumeLayout(False)
+        splitAngajamente.Panel2.ResumeLayout(False)
+        CType(splitAngajamente, ComponentModel.ISupportInitialize).EndInit()
+        splitAngajamente.ResumeLayout(False)
         CType(navAng, ComponentModel.ISupportInitialize).EndInit()
         CType(navDocAng, ComponentModel.ISupportInitialize).EndInit()
         CType(navDocFel, ComponentModel.ISupportInitialize).EndInit()
         tlyTotaluri.ResumeLayout(False)
-        tlySus.ResumeLayout(False)
+        splitVedere.Panel1.ResumeLayout(False)
+        splitVedere.Panel2.ResumeLayout(False)
+        CType(splitVedere, ComponentModel.ISupportInitialize).EndInit()
+        splitVedere.ResumeLayout(False)
         CType(navVedere, ComponentModel.ISupportInitialize).EndInit()
         CType(navDoc, ComponentModel.ISupportInitialize).EndInit()
-        tlyPagina.ResumeLayout(False)
+        splitGrile.Panel1.ResumeLayout(False)
+        splitGrile.Panel2.ResumeLayout(False)
+        CType(splitGrile, ComponentModel.ISupportInitialize).EndInit()
+        splitGrile.ResumeLayout(False)
         CType(gridAng, ComponentModel.ISupportInitialize).EndInit()
-        tlyFeluri.ResumeLayout(False)
+        splitFeluri.Panel1.ResumeLayout(False)
+        splitFeluri.Panel2.ResumeLayout(False)
+        CType(splitFeluri, ComponentModel.ISupportInitialize).EndInit()
+        splitFeluri.ResumeLayout(False)
         CType(navFel, ComponentModel.ISupportInitialize).EndInit()
         CType(gridLinii, ComponentModel.ISupportInitialize).EndInit()
         tlyJos.ResumeLayout(False)
@@ -726,21 +730,20 @@ Partial Class SalariiPage
     End Sub
 
     Friend WithEvents tips As KBotToolTip
-    Friend WithEvents tlyRadacina As KBotTableLayoutPanel
+    Friend WithEvents splitPagina As SplitContainer
     Friend WithEvents treeState As AdvancedTreeControl
-    Friend WithEvents pnlDreapta As Panel
-    Friend WithEvents tlyAng As KBotTableLayoutPanel
+    Friend WithEvents splitAngajamente As SplitContainer
     Friend WithEvents navAng As KBotNavList
     Friend WithEvents navDocAng As KBotNavList
     Friend WithEvents navDocFel As KBotNavList
     Friend WithEvents tlyTotaluri As KBotTableLayoutPanel
-    Friend WithEvents tlySus As KBotTableLayoutPanel
+    Friend WithEvents splitVedere As SplitContainer
     Friend WithEvents navVedere As KBotNavList
     Friend WithEvents navDoc As KBotNavList
-    Friend WithEvents tlyPagina As KBotTableLayoutPanel
+    Friend WithEvents splitGrile As SplitContainer
     Friend WithEvents gridAng As KBotDataView
     Friend WithEvents lblArticol As KBotLabel
-    Friend WithEvents tlyFeluri As KBotTableLayoutPanel
+    Friend WithEvents splitFeluri As SplitContainer
     Friend WithEvents navFel As KBotNavList
     Friend WithEvents gridLinii As KBotDataView
     Friend WithEvents lblTotaluri As KBotLabel

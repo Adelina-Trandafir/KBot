@@ -1,3 +1,6 @@
+-- DO NOT RUN AGAIN after the renames AV01-21 (templates) and AV03-13 (payroll): the tables are now Sablon_* and Salarii*,
+-- and this script still names the old TZ_ tables.
+
 -- =====================================================================================
 -- Slice AV01-14 -- RUN THIS ON `AVACONT_SURSA` ONLY (Navicat / mysql, as root), then «Sincronizare schema» on the unit database.
 --

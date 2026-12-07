@@ -317,10 +317,8 @@ Friend NotInheritable Class AvcPlanContSet
                                 k_bad As AvcPlanContBad, k_what As String)
         Dim k_total As Integer = k_bad.Texts.Count
         If k_total = 0 Then Return
-        Dim k_shown As IEnumerable(Of String) = k_bad.Texts.Take(400)
-        Dim k_more As String = If(k_total > 400, Environment.NewLine & $"… și încă {k_total - 400}", String.Empty)
         k_into.Add(New AvcPlanContIssue(k_severity, k_column, $"{k_total} {k_what}.", k_total,
-                                        String.Join(Environment.NewLine, k_shown) & k_more, k_bad.Sources))
+                                        String.Join(Environment.NewLine, k_bad.Texts), k_bad.Sources))
     End Sub
 
 End Class

@@ -1,6 +1,9 @@
 -- =====================================================================================
 -- ONE-TIME QUERY  AV20_03_01_burse        (slice AV20-03)
 --
+-- DO NOT RUN AGAIN after AV20_15_01_redenumire_burse.sql: the five tables are now Burse_*, and this script would make
+-- empty TZ_Burse* tables next to them.
+--
 -- Run it with KBotAdmin, page <Interogari unice>, TARGET <TOATE BAZELE> (AVACONT_SURSA first, then each unit; table names are
 -- NOT qualified). NOT through <Sincronizeaza unitatile> (schema_sync): it runs every INDEX DROP before any INDEX CREATE, so
 -- the drop of UK_TZ_OPuri_Oper fails on the units (errno 1553, the foreign key TZ_OPuri__Oper still needs it).

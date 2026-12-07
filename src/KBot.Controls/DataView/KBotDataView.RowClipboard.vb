@@ -304,6 +304,21 @@ Partial Class KBotDataView
         If p_col.ColumnType <> KBotColumnType.Combo Then Return value
         Dim args As New KBotComboItemsEventArgs(p_col.Key, p_rowIndex, p_col.ComboItems)
         RaiseEvent ComboItemsRequested(Me, args)
+        ' Slice CC00-01: a classification column takes the text as the full code, the face text or the cell's own text of one classification of the list.
+        Dim k_tree As ClasificatiiComboSettings = p_col.ClasificatiiSettings
+        If k_tree IsNot Nothing Then
+            Dim k_offered As IEnumerable(Of ClasificatiiComboItem) = If(args.Items IsNot Nothing AndAlso args.Items.Count > 0,
+                args.Items.OfType(Of ClasificatiiComboItem)(), If(k_tree.Items, Enumerable.Empty(Of ClasificatiiComboItem)()))
+            Dim k_hits As ClasificatiiComboItem() = k_offered.Where(
+                Function(p_item) String.Equals(p_item.Clsf, p_cell.Text, StringComparison.OrdinalIgnoreCase) OrElse
+                                 String.Equals(k_tree.FaceOf(p_item), p_cell.Text, StringComparison.CurrentCultureIgnoreCase) OrElse
+                                 (k_tree.CellValue IsNot Nothing AndAlso String.Equals(Convert.ToString(k_tree.CellValue(p_item), CultureInfo.InvariantCulture),
+                                                                                       p_cell.Text, StringComparison.OrdinalIgnoreCase))).Take(2).ToArray()
+            If k_hits.Length = 1 Then Return If(k_tree.CellValue Is Nothing, CObj(k_hits(0)), k_tree.CellValue(k_hits(0)))
+            If k_hits.Length > 1 Then Throw New FormatException("Valoarea corespunde mai multor opțiuni din listă.")
+            If p_col.ComboSelectOnly OrElse p_col.ComboRequireExplicitSelection Then Throw New FormatException("Valoarea nu se află în lista de opțiuni.")
+            Return value
+        End If
         If args.Items IsNot Nothing Then
             For Each item As Object In args.Items
                 If Object.Equals(item, value) Then Return item

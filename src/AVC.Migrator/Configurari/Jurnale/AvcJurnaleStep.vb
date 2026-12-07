@@ -13,7 +13,8 @@ Friend NotInheritable Class AvcJurnaleStep
     Inherits AvcStep
 
     Private Const Table As String = "TZ_Jurnale"
-    Private Shared ReadOnly CodRegex As New Regex("^[A-Z0-9_]{1,10}$", RegexOptions.CultureInvariant)
+    ' Slice ME10-01: a space is part of a code, which is brought exactly as Access holds it (the reader trims the ends).
+    Private Shared ReadOnly CodRegex As New Regex("^[A-Z0-9_ ]{1,10}$", RegexOptions.CultureInvariant)
 
     Private _set As AvcJurnaleSet
 
@@ -91,13 +92,14 @@ Friend NotInheritable Class AvcJurnaleStep
                 Return k_findings
             End If
 
+            ' Slice ME10-01: a bad code stops the migration with ITS finding only. The check goes on, so that the later steps still see every code
+            ' of Access and do not report the journals of all the operations as missing.
             Dim k_badRows = _set.Rows.Where(Function(k_r) Not CodRegex.IsMatch(k_r.CodTinta)).ToList()
             If k_badRows.Count > 0 Then
                 k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.JURNAL_INVALID, FindingClass.Blocant, Table, "Cod",
-                                           "coduri de jurnal pe care fereastra nu le-ar primi (de la 1 la 10 caractere: litere, cifre, _)", k_badRows.Count).
+                                           "coduri de jurnal pe care fereastra nu le-ar primi (de la 1 la 10 caractere: litere, cifre, _ și spațiu)", k_badRows.Count).
                     WithDetail(String.Join(vbLf, k_badRows.Select(Function(k_r) $"unitatea {k_context.UnitLabel(k_r.IdUnitate)}: «{k_r.Cod}»"))),
                     k_badRows.Select(Function(k_r) k_r.SourceRow)))
-                Return k_findings
             End If
 
             Dim k_existing As HashSet(Of String) = ExistingCodes(k_cn, Nothing)

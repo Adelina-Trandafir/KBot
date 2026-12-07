@@ -5,28 +5,24 @@ Imports KBot.Common
 Imports KBot.Theming
 
 ''' <summary>
-''' The «Filtrare» tab of the column menu: the list of tickable values with «(Selecteaza tot)»
-''' and a search box above it, the CONDITIONS row («Filtre text / numerice / de data») and
-''' «Sterge filtrul».
+''' The filter view of the column menu: the list of tickable values with «(Selecteaza tot)»
+''' and a search box above it, with the CONDITIONS button («Filtre text / numerice / de data»,
+''' icon only) in the place of the search icon. «Sterge» is in the popup's command bar (slice DGV0-15).
 '''
 ''' <para><b>The filter is handed over at OK, by the popup.</b> This tab works on a COPY of the
 ''' column filter (<see cref="KBotColumnFilter.Clone"/>) and only ever answers
-''' <see cref="BuildFilter"/>; «Anuleaza» and Esc leave nothing behind. Two rows are commands
-''' in their own right and go out as events: «Sterge filtrul» (<see cref="ClearRequested"/>)
-''' and the conditions row (<see cref="ConditionMenuRequested"/>) -- the submenu and the modal
+''' <see cref="BuildFilter"/>; Esc leaves nothing behind. The conditions button is a command in its own
+''' right and goes out as an event (<see cref="ConditionMenuRequested"/>) -- the submenu and the modal
 ''' operand dialog need the popup's own window (hide, suppress deactivate, owner), so the
 ''' popup opens them and writes the result back through <see cref="SetCondition"/>.</para>
 '''
-''' <para><b>What is set at construction, not in the designer:</b> the caption of «Sterge
-''' filtrul» (it names the column), whether the conditions row exists at all (logical columns
-''' have no submenu -- the two boxes in the list already say everything there is to say about a
-''' tick) and the CONTENT of the list. The controls that show them are the designer's.</para>
+''' <para><b>What is set at construction, not in the designer:</b> whether the conditions button
+''' exists at all (logical columns have no submenu -- the two boxes in the list already say
+''' everything there is to say about a tick), the title of its tooltip (it names the kind of
+''' conditions) and the CONTENT of the list. The controls that show them are the designer's.</para>
 ''' </summary>
 Friend Class KBotFilterPopupFilterView
     Implements IKBotFilterMenuView, IThemedContainer
-
-    ' The row of the conditions button in tlyFilter -- collapsed to zero on logical columns.
-    Private Const ConditionsRow As Integer = 4
 
     Private ReadOnly _columnKey As String
     Private ReadOnly _values As New List(Of String)()          ' distinct display texts, in order
@@ -39,9 +35,6 @@ Friend Class KBotFilterPopupFilterView
 
     ' While True, control events are our own echo, not the operator's.
     Private _syncing As Boolean = False
-
-    ''' <summary>The operator clicked «Sterge filtrul»: the column filter goes away and the menu closes.</summary>
-    Friend Event ClearRequested()
 
     ''' <summary>
     ''' The operator clicked the conditions row; the argument is the row's rectangle in SCREEN
@@ -72,15 +65,11 @@ Friend Class KBotFilterPopupFilterView
             _checked = New HashSet(Of String)(_working.SelectedValues, StringComparer.CurrentCultureIgnoreCase)
         End If
 
-        'btnClearFilter.Text = $"Șterge filtrul din «{If(columnCaption, String.Empty)}»"
-        btnClearFilter.Enabled = _working.IsActive
-
-        ' The button HIDES and its row collapses to zero -- otherwise an empty band would stay
-        ' in the middle of the tab (see KBotFilterEngine.AllowedOperators).
+        ' The button HIDES on logical columns (see KBotFilterEngine.AllowedOperators); its cell stays empty.
+        ' It has no caption (slice DGV0-15): the tooltip names the kind of conditions instead.
         Dim hasConditions As Boolean = KBotFilterEngine.AllowedOperators(valueType).Length > 0
         btnConditions.Visible = hasConditions
-        tlyFilter.SetRowCollapsed(ConditionsRow, Not hasConditions)
-        If hasConditions Then btnConditions.Text = KBotFilterEngine.ConditionMenuCaption(valueType) & "  ▸"
+        If hasConditions Then tips.SetToolTipHeader(btnConditions, KBotFilterEngine.ConditionMenuCaption(valueType))
 
         ' Restore an existing «Contains» in the same box without changing its saved ticks.
         If _working.Condition = KBotFilterOperator.Contains Then
@@ -195,9 +184,7 @@ Friend Class KBotFilterPopupFilterView
     ''' <summary>
     ''' The semantic colours the generic per-type rules cannot know: the surface, the separator
     ''' (a Panel, because the Label rule would make a 1px line transparent), the list that
-    ''' continues the menu surface, and the two menu rows. The red of «Sterge filtrul» comes
-    ''' from the palette, not the designer: it is the warning colour of the active scheme, not a
-    ''' Firebrick written once. The rest comes from <c>ThemeManager.Apply</c>.
+    ''' continues the menu surface, and the conditions button. The rest comes from <c>ThemeManager.Apply</c>.
     ''' </summary>
     Public Sub ApplyTheme(scheme As ThemeScheme) Implements IThemedControl.ApplyTheme
         Try
@@ -205,12 +192,10 @@ Friend Class KBotFilterPopupFilterView
             Dim p As ThemePalette = scheme.Palette
             BackColor = p.SurfaceAltColor
             tlyFilter.BackColor = p.SurfaceAltColor
-            picSearch.BackColor = p.SurfaceAltColor
             sepFilter.BackColor = p.BorderColor
             lstValues.BackColor = p.SurfaceAltColor
             lstValues.ForeColor = p.TextColor
             KBotFilterMenuLayout.ApplyMenuRow(btnConditions, p, p.TextColor)
-            KBotFilterMenuLayout.ApplyMenuRow(btnClearFilter, p, p.ErrorColor)
         Catch ex As Exception
             ' Theme boundary: log and swallow -- a throw here would break the scheme switch.
             GlobalErrorLog.Write("KBotFilterPopupFilterView.ApplyTheme", ex)
@@ -368,14 +353,6 @@ Friend Class KBotFilterPopupFilterView
             RaiseEvent ConditionMenuRequested(btnConditions.Parent.RectangleToScreen(btnConditions.Bounds))
         Catch ex As Exception
             GlobalErrorLog.Write("KBotFilterPopupFilterView.BtnConditions_Click", ex)
-        End Try
-    End Sub
-
-    Private Sub BtnClearFilter_Click(sender As Object, e As EventArgs) Handles btnClearFilter.Click
-        Try
-            RaiseEvent ClearRequested()
-        Catch ex As Exception
-            GlobalErrorLog.Write("KBotFilterPopupFilterView.BtnClearFilter_Click", ex)
         End Try
     End Sub
 

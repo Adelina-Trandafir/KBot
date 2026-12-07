@@ -7,12 +7,12 @@ parent: contabil
 screens: AvacontMain, KbotForm.tree, KbotForm.capBar, KbotForm.navViews, KbotForm.btnInfo, InternalInfoForm, GrupeForm
 keywords: grupe, grupa, alias, culoare grupa, arbore, lista angajamente, lista angajamentelor, vederi, bara de jos, cautare, unitate, schimba unitatea, alta unitate, fereastra marita, tot ecranul, maximizat, la pornire, macheta, machete, pagina, pagini, ferestre, inchide macheta, restaureaza, fereastra popup marita, maximizare fereastra
 ---
-<!-- slice: 0006, 0086, 0097-03, 0113, 0114, 0115, AV01-13, AV10-01 -->
+<!-- slice: 0006, 0086, 0097-03, 0113, 0114, 0115, AV01-13, AV10-01, 0113-07 -->
 K-BOT lucrează într-o singură **fereastră principală**:
 
 | Zona | Ce este |
 |------|---------|
-| **Sus** | bara de titlu cu **unitatea** (sau alegerea ei), **anul** și **sursa/sectorul**; sub ea **ribbonul**, cu toate comenzile — [Ribbonul](topic:contabil.ribbon) |
+| **Sus** | bara de titlu cu **unitatea** (sau alegerea ei), **anul** și **subunitatea** (care alege și sursa/sectorul); sub ea **ribbonul**, cu toate comenzile — [Ribbonul](topic:contabil.ribbon) |
 | **Stânga** | **panoul lateral**: machetele deschise, acțiunile recente, informații, erorile — [Panoul lateral](topic:contabil.panou) |
 | **Restul** | **pagina** pe care lucrezi: «Acasă» la pornire ([Pagina «Acasă»](topic:contabil.acasa)), **lista angajamentelor** sau o altă machetă (Extrase de cont, un editor, Setări…) |
 
@@ -67,7 +67,7 @@ Scurtătura funcționează și când ambele butoane de istoric sunt ascunse. Est
 ferestrele modale care cer un răspuns își păstrează tratarea tastelor.
 
 ## Pagini și ferestre
-<!-- slice: 0113, 0114, 0113-01, 0114-20, 0000-92, AV01-13, 0113-02, 0000-187, 0093-06, 0000-192, 0113-04, 0000-193, 0113-05, 0000-198, AV10-01, AV10-02 -->
+<!-- slice: 0113, 0114, 0113-01, 0114-20, 0000-92, AV01-13, 0113-02, 0000-187, 0093-06, 0000-192, 0113-04, 0000-193, 0113-05, 0000-198, AV10-01, AV10-02, 0113-07 -->
 
 K-BOT are două feluri de machete.
 
@@ -107,7 +107,7 @@ tot **spațiul paginilor**: sub ribbon și lângă panoul lateral, nu tot ecranu
 - **bara de titlu a K-BOT răspunde**: poți minimiza K-BOT, îl poți mări, micșora sau muta (fereastra mărită îl
   urmează), poți deschide temele și ajutorul de la **?** (al ferestrei mărite). **X** și butonul de istoric din bară
   stau stinse: K-BOT nu se închide cât fereastra e deschisă;
-- listele din bară (unitatea, anul, subunitatea, sursa) **se văd, dar sunt stinse** și nu se deschid. Dacă fereastra
+- listele din bară (unitatea, anul, subunitatea) **se văd, dar sunt stinse** și nu se deschid. Dacă fereastra
   lucrează pe alt an, altă subunitate sau altă sursă decât cele din bară, bara le arată pe ale ferestrei;
 - se poate alege doar din listele pe care fereastra le avea pe bara ei: **«Sursă/Sector»** la «Operații contabile», «Clasificații
   cheltuieli» și «Plan de conturi», plus **«Subunitate»** la «Plan de conturi»;
@@ -121,16 +121,17 @@ Ferestrele mici (o alegere, o confirmare, alegerea unui fișier), consola FOREXE
 interne» și fereastra de ajutor deschisă cu F1 sunt tot ferestre separate.
 
 ## Lista angajamentelor
-<!-- slice: 0009, 0777, 0777-02, 0034, 0080-03, 0095-02, 0078-08, 0098, 0000-31, 0101, 0109, 0008-02, 000T-12, 0092-01, 0000-68, 0113, 0113-01, 0114-05, 0000-89, 0114-11, 0114-12, 0114-13, 0000-90, 0114-26, 0000-120, 0114-27, 0000-121, 0097-06, 0122-10 -->
+<!-- slice: 0009, 0777, 0777-02, 0034, 0080-03, 0095-02, 0078-08, 0098, 0000-31, 0101, 0109, 0008-02, 000T-12, 0092-01, 0000-68, 0113, 0113-01, 0114-05, 0000-89, 0114-11, 0114-12, 0114-13, 0000-90, 0114-26, 0000-120, 0114-27, 0000-121, 0097-06, 0122-10, 0113-07, 0131-04, 0000-215 -->
 
 - Clic pe un angajament îl selectează; vederea din dreapta se umple cu datele lui. Cât Adobe încă
   deschide un document (în Fundamentare, Ordonanțare sau Note corecție), lista nu primește alt
   angajament — [Cât se deschide un document](topic:contabil.liste).
+- **Clic dreapta** pe un angajament îl selectează și deschide lista **«Tipul angajamentului»**, cu tipul lui bifat: «Furnizor» (angajamentul obișnuit), «Salarii», «Burse», «Alocații CES», «Transport elevi», «Transport cadre». Ce alegi se salvează pe loc. Același tip se vede și se schimbă în antetul [editorului DDF](topic:contabil.ddf.editor).
 - **Lupa** din capul listei deschide căutarea; **Esc** o golește și o închide. Toate butoanele comune
   ale arborilor și tabelelor: [Arborii și tabelele](topic:contabil.liste).
 - **Rotița** din capul listei alege sortarea și ce coloane se văd (cod, surse, dată).
 - Meniul rotiței are și rândul **«Grupe»**, **doar cât există cel puțin o grupă**: alegi o grupă ca să vezi în listă doar angajamentele ei (vezi mai jos «Grupele de angajamente»). Grupele se fac din ribbon, cu **«Editează grupe»**.
-- La fiecare schimbare a sortării (după **nume** sau după **data creării**), alegerea **Sursă/Sector** din bara de titlu trece pe **«Toate»** (lista cuprinde toate sursele anului) și rămâne la vedere. Dacă alegi apoi o sursă anume, lista arată doar angajamentele ei, în ordinea sortării alese.
+- La fiecare schimbare a sortării (după **nume** sau după **data creării**), alegerea **Subunitate** din bara de titlu trece pe **«Toate»** (lista cuprinde toate sursele anului) și rămâne la vedere. Dacă alegi apoi o subunitate anume, lista arată doar angajamentele sursei ei, în ordinea sortării alese.
 - Iconița **din dreapta, jos** (și textul «Actualizează» de lângă ea) deschide un meniu mic, deasupra ei, cu două rânduri:
   **«Descarcă angajamente NOI»** aduce din FOREXE lista angajamentelor — cele noi se adaugă, cele existente rămân cum sunt
   — [Lista de angajamente](topic:contabil.forexe.lista); **«Actualizează angajamente VRAC»** deschide fereastra în care bifezi
@@ -150,7 +151,7 @@ interne» și fereastra de ajutor deschisă cu F1 sunt tot ferestre separate.
 - Când mai multe acțiuni FOREXE așteaptă una după alta, se deschide fereastra **Coada robotului**; ea se închide singură după ce coada s-a golit. Butonul **«Coadă N»** din banda FOREXE o deschide oricând, dar se vede doar cât coada are ceva în ea — [Coada robotului](topic:contabil.forexe.coada).
 
 ## Grupele de angajamente
-<!-- slice: 0008-02, 000T-12, 0113, 0114-11, 0114-13, 0000-90 -->
+<!-- slice: 0008-02, 000T-12, 0113, 0114-11, 0114-13, 0000-90, 0113-07 -->
 
 O grupă strânge laolaltă angajamente care merg împreună. Un angajament poate fi în mai multe grupe. Fiecare grupă are un nume și o culoare.
 
@@ -161,7 +162,7 @@ Grupele se fac și se schimbă din ribbon, cu butonul **«Editează grupe»** di
 <!-- capture: grupe-meniu | caption: Rotița listei › «Grupe»: grupele | prepare: Aveți cel puțin două grupe făcute, de culori diferite. Apăsați rotița listei și apoi rândul «Grupe». | redo: 2026-10-17 20:00 | why: 0114-11: «Editează grupe...» a ieșit din meniu (e butonul din ribbon); 0114-13: rândul «Grupe» apare doar cu cel puțin o grupă -->
 
 - Alegând o grupă, lista arată **doar angajamentele ei**. Pe fiecare rând apare **aliasul** angajamentului (dacă nu are alias, denumirea), iar textul are culoarea grupei. Rândurile cu roșu, cele cu lanț care nu se închide, rămân roșii. Capul listei spune ce grupă e aleasă.
-- Cât o grupă e aleasă, meniul are în plus rândul **«Toate angajamentele»**, care readuce lista întreagă. Atunci lista cuprinde angajamentele grupei din **toți anii și din toate sursele**, așa că alegerea **Sursă/Sector** din bara de titlu și rândurile de sortare din meniul rotiței dispar până revii la «Toate angajamentele».
+- Cât o grupă e aleasă, meniul are în plus rândul **«Toate angajamentele»**, care readuce lista întreagă. Atunci lista cuprinde angajamentele grupei din **toți anii și din toate sursele**, așa că alegerea sursei prin subunitate nu mai schimbă lista, iar rândurile de sortare din meniul rotiței dispar până revii la «Toate angajamentele».
 
 <!-- capture: grupe-arbore-filtrat | caption: Lista filtrată pe o grupă: aliasul pe rânduri, culoarea grupei, capul «GRUPA: ...» | prepare: Alegeți o grupă cu angajamente, dintre care unele au alias. -->
 
@@ -210,17 +211,22 @@ O vedere apare doar dacă angajamentul selectat are date de acel fel; altfel but
 
 Alege în listă alt angajament sau rezolvă condiția și butonul apare singur. Turul ghidat al ferestrei (din «?») îți arată și vederile care lipsesc acum, cu o notă care spune că le vezi doar pentru tur.
 
-## Anul și sursa/sectorul
-<!-- slice: 0097-03, 0097-06 -->
+## Anul și subunitatea
+<!-- slice: 0097-03, 0097-06, 0113-07 -->
 
-În **bara de titlu**, după unitate, sunt două liste: **An Date** (anul de lucru) și **Sursă/Sector**
-(de exemplu 02A). Un clic pe ele arată alegerile; schimbarea oricăreia reîncarcă lista de
-angajamente și toate ecranele. Lista **Sursă/Sector** are și alegerea **«Toate»**: lista de
-angajamente cuprinde atunci toate sursele anului. O sursă anume se ține minte pentru data viitoare;
+În **bara de titlu**, după unitate, sunt două liste: **An Date** (anul de lucru) și **Subunitate**
+(apare când unitatea are cel puțin două). Fiecare subunitate are sursa/sectorul ei (de exemplu 02A),
+așa că **sursa/sectorul nu mai are listă proprie**: alegând subunitatea, K-BOT trece singur pe sursa ei.
+În listă și în caseta din bară, sursa/sectorul se scrie înaintea numelui («02A · Numele subunității»),
+la fel și în ferestrele care au lista **Subunitate** pe bara lor.
+Un clic pe listă arată alegerile; schimbarea oricăreia reîncarcă lista de
+angajamente și toate ecranele. Lista **Subunitate** are și alegerea **«Toate»**: lista de
+angajamente cuprinde atunci toate sursele anului, iar ecranele contabile rămân pe ultima
+subunitate aleasă. O subunitate anume (adică sursa ei) se ține minte pentru data viitoare;
 «Toate» nu. La schimbarea sortării listei, alegerea trece singură pe «Toate».
 
 ## Unitatea de lucru
-<!-- slice: 0097, 0113, AV01-13, AV10-01 -->
+<!-- slice: 0097, 0113, AV01-13, AV10-01, 0114-32 -->
 
 Bara de titlu arată unitatea pe care lucrezi: «K-BOT — Numele unității».
 
@@ -228,7 +234,7 @@ Dacă ai acces la **două sau mai multe unități**, numele unității devine o 
 arată unitățile tale, cu o bifă pe cea curentă. Alegi alta și K-BOT o deschide **fără să-ți
 ceară din nou parola**, ca după o conectare: lista de angajamente, anul, sursa/sectorul și vederile
 se reîncarcă pentru unitatea nouă, iar ea se ține minte pentru conectarea următoare (dacă în
-Setări › Autentificare e bifată «Ține minte și unitatea aleasă»).
+Setări › Informații › Autentificare e bifată «Ține minte și unitatea aleasă»).
 
 <!-- capture: unitate-selector | caption: Alegerea unității din bara de titlu | goto: view:sumar | prepare: Conectați-vă cu un utilizator care are acces la cel puțin două unități, deschideți «Lista angajamentelor» din ribbon, apoi faceți clic pe numele unității din bara de titlu. | redo: 2026-10-17 20:00 | why: 0114-06/14: ribbonul are in dreapta grupul machetei (langa «Inchide») si grupul vederii; meniul din subsolul listei are doua randuri; E-Factura sta sub Extrase in bara vederilor; 0114-05: arborii nu mai au iconita de descarcare a extraselor (cea cu cardul din lista angajamentelor a plecat; descarcarea e butonul din ribbon); 0114: sub bara de titlu nu mai e butonul MENIU, ci ribbonul -->
 
@@ -236,7 +242,7 @@ Setări › Autentificare e bifată «Ține minte și unitatea aleasă»).
 Dacă ești **conectat la FOREXE**, K-BOT închide singur conexiunea înainte să treacă pe unitatea
 nouă: conexiunea aparține unității pe care o părăsești, iar ce descarcă robotul se scrie în baza
 ei. Pe unitatea nouă apeși din nou «Conectare»; ea folosește certificatul memorat, afară de cazul
-în care ai bifat în Setări › FOREXE «Uită certificatul memorat când schimb unitatea din bara de
+în care ai bifat în Setări › FOREXE › Starea «Uită certificatul memorat când schimb unitatea din bara de
 titlu» — atunci ți-l cere din nou (vezi [Setări și aspect](topic:contabil.setari)).
 
 Schimbarea **nu se poate face**:

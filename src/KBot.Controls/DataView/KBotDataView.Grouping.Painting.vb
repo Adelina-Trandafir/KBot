@@ -127,9 +127,12 @@ Partial Class KBotDataView
         If cuAgregate Then DrawGroupAggregates(g, nod, bandRect, _groupArgs.Font, _groupArgs.ForeColor)
         If antet Then DrawGroupHeaderCombos(g, nod, bandRect, _groupArgs.Font, _groupArgs.ForeColor)
         If antet Then DrawGroupCheck(g, nod, bandRect)
+        ' Slice 0097-15: the buttons of the columns with GroupHeaderButton.
+        If antet Then DrawGroupHeaderButtons(g, nod, banda, bandRect)
+        If antet Then DrawGroupHeaderTexts(g, banda, bandRect)
 
         ' Titlul, după agregate (stă peste banda deja umplută) și înaintea liniei de despărțire.
-        DrawGroupCaption(g, nod, nivel, bandRect, cuAgregate, strans, antet)
+        DrawGroupCaption(g, nod, nivel, banda, bandRect, cuAgregate, strans, antet)
 
         ' Slice KE12-02: the frame of a header band (a little more visible than the grid lines).
         If antet AndAlso nivel.HeaderBorder Then
@@ -152,10 +155,12 @@ Partial Class KBotDataView
     End Sub
 
     ' Titlul + triunghiul de strângere, în zona din stânga primei coloane agregate.
-    Private Sub DrawGroupCaption(g As Graphics, nod As KBotGroupNode, nivel As KBotGroupLevel,
+    Private Sub DrawGroupCaption(g As Graphics, nod As KBotGroupNode, nivel As KBotGroupLevel, banda As KBotBand,
                                  bandRect As Rectangle, cuAgregate As Boolean, strans As Boolean,
                                  antet As Boolean)
         Dim capat As Integer = If(cuAgregate, FirstAggregatedColumnLeft(), Integer.MaxValue)
+        ' Slice 0097-15: the title never runs under the button of a header cell.
+        If antet AndAlso _groupArgs.ButtonVisible Then capat = Math.Min(capat, FirstGroupHeaderButtonLeft())
         Dim stanga As Integer = GroupIndentFor(nod.Level) + ScaleDpi(KBotDataColumn.HeaderTextPad)
         ' Slice KE12-03: a header with a tick box (CheckBoxes = All) starts its triangle and title after it.
         If antet Then stanga += GroupCheckOffset()
@@ -166,9 +171,18 @@ Partial Class KBotDataView
         If antet AndAlso nivel.EffectiveCollapsible Then
             Dim glif As Rectangle = GroupExpanderRect(bandRect, nod.Level)
             If Not glif.IsEmpty AndAlso glif.Right <= dreapta Then
-                DrawGroupExpander(g, glif, strans, _groupArgs.ForeColor)
+                ' Slice 0097-15: a group too small to fold keeps the slot (the picture and the title stay where they are in the others) but draws no triangle.
+                If CanFoldNode(nod) Then DrawGroupExpander(g, glif, strans, _groupArgs.ForeColor)
                 stanga = glif.Right + ScaleDpi(KBotDataColumn.HeaderIconGap)
             End If
+        End If
+
+        ' Slice 0097-15: the picture of the group (a status mark) comes before the title.
+        If antet Then stanga = DrawGroupHeaderImage(g, banda, bandRect, stanga, dreapta)
+        ' The title may start over a column of its own (GroupFormatting.TitleColumnKey), the triangle and the picture staying at the left.
+        If antet Then
+            Dim k_titleLeft As Integer = ColumnLeftX(_groupArgs.TitleColumnKey)
+            If k_titleLeft >= 0 Then stanga = Math.Max(stanga, k_titleLeft + ScaleDpi(KBotDataColumn.HeaderTextPad))
         End If
 
         If String.IsNullOrEmpty(_groupArgs.Caption) Then Return
@@ -245,9 +259,12 @@ Partial Class KBotDataView
         Dim cellRect As New Rectangle(x, top, col.WidthPx, height)
         If cellRect.Right < 0 OrElse cellRect.Left > ClientSize.Width Then Return
 
-        Dim padX As Integer = ScaleDpi(8)
+        ' Slice 0097-15: the host may ask for another inner padding (GroupFormatting.AggregatePaddingX).
+        Dim padX As Integer = ScaleDpi(If(_groupArgs.AggregatePaddingX >= 0, _groupArgs.AggregatePaddingX, 8))
         Dim textRect As New Rectangle(cellRect.Left + padX, cellRect.Top,
                                       Math.Max(0, cellRect.Width - 2 * padX), cellRect.Height)
+        ' Slice 0097-15: the host may colour (and embolden) the total of one column of THIS band.
+        _groupArgs.TryGetAggregateStyle(col.Key, fore, font)
         TextRenderer.DrawText(g, GroupAggregateText(nod, col), font, textRect, fore,
             HorizontalFlags(col.TextAlign) Or TextFormatFlags.VerticalCenter Or TextFormatFlags.EndEllipsis)
     End Sub

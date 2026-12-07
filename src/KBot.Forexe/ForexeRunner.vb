@@ -483,6 +483,7 @@ Namespace KBot.Forexe
                 ' Procesorul Excel pentru apelurile parseExcel din workflow. Tot HTTP-ul
                 ' (adresă + token bearer + POST) stă în ApiClient; re-login-ul e transparent.
                 _executor.SetExcelProcessor(_excelProcessor)
+                _executor.SetDownloadCheck(job.DownloadCheck)
                 _executor.SetMarcajProvider(_marcajProvider)
                 ' Operator, 28.09.2026: who takes the picture when the page holds a click.
                 _executor.SetCapturaProvider(_capturaProvider)
@@ -506,6 +507,13 @@ Namespace KBot.Forexe
 
                 Anunta("Autentificare...")
                 Dim xml As String = File.ReadAllText(job.WflPath)
+                ' Slice ORG0-01: a run that is not a FOREXE connection (the Finantare.Org robot) carries plain parameters
+                ' ({{NAME}} in the file) and secrets (only in the executor's memory, read as [[NAME]]).
+                xml = ApplyPlainParameters(xml, job)
+                _executor.ClearAllVariables()
+                For Each k_secret In job.Secrets
+                    _executor.SetVariable(k_secret.Key, k_secret.Value)
+                Next
                 WorkflowParser.Logger = _logger
                 Dim workflow As Workflow = WorkflowParser.Parse(xml, job.WflPath)
                 _executor.SetWorkflowPath(job.WflPath)
@@ -520,13 +528,13 @@ Namespace KBot.Forexe
                 If Not String.IsNullOrWhiteSpace(opritDeExit) Then
                     _logger.LogWarning("Conectare oprită — " & opritDeExit)
                     RidicaStare("Oprit: " & opritDeExit)
-                    Return Failed(opritDeExit)
+                    Return WithReturnVariables(Failed(opritDeExit), job)
                 End If
 
                 _logger.LogSuccess("Conectare reușită!")
                 RidicaStare("Conectat. În așteptare...")
                 JobHistoryManager.FinishJob("Succes")
-                Return New JobResult With {.Success = True, .Message = "Conectare reușită."}
+                Return WithReturnVariables(New JobResult With {.Success = True, .Message = "Conectare reușită."}, job)
 
             Catch ex As OperationCanceledException
                 _logger.LogWarning("Conectare anulată.")
@@ -534,7 +542,7 @@ Namespace KBot.Forexe
                 ' Anulat NU e eroare: închidem intrarea cu statusul corect ÎNAINTE de Failed
                 ' (care ar fi scris «Eroare»; pe o intrare deja închisă nu mai are efect).
                 JobHistoryManager.FinishJob("Anulat")
-                Return Failed("Conectare anulată.")
+                Return WithReturnVariables(Failed("Conectare anulată."), job)
 
             Catch ex As Exception
                 _logger.LogException(ex, "Eroare conectare")
@@ -543,8 +551,18 @@ Namespace KBot.Forexe
                 ' (slice 0071: Debug, so the operator sees the sentence above once, not three times).
                 _logger.LogDebug("[DIAG][STACK] " & ex.ToString())
                 ' Browserul rămâne deschis pentru investigație (decizie A3).
-                Return Failed(ex.Message)
+                Return WithReturnVariables(Failed(ex.Message), job)
             End Try
+        End Function
+
+        ' Slice ORG0-02: copies the variables the job asked for (JobRequest.ReturnVariables) into the result. A variable the
+        ' run never set comes back empty. Reached only from RunAsync, which already wraps and logs.
+        Private Function WithReturnVariables(k_result As JobResult, k_job As JobRequest) As JobResult
+            If _executor Is Nothing OrElse k_job.ReturnVariables Is Nothing Then Return k_result
+            For Each k_name As String In k_job.ReturnVariables
+                k_result.Data(k_name) = _executor.GetVariable(k_name)
+            Next
+            Return k_result
         End Function
 
         ''' <summary>
@@ -1272,6 +1290,20 @@ Namespace KBot.Forexe
         ''' fișierul .wfl și parametrii injectați. Valorile lungi se scurtează — un JSON de câteva
         ''' sute de kilobiți nu e o descriere, e o arhivă (aceea stă în WorkflowResultStore).
         ''' </summary>
+        ''' <summary>
+        ''' Slice ORG0-01: puts the job's plain parameters into the .wfl text ({{NAME}}). The value is made safe for the two
+        ''' places it passes through: XML (an attribute) and the regex replacement of <c>ApplyVariables</c> («$» is special there).
+        ''' Secrets are NOT here (see <see cref="JobRequest.Secrets"/>).
+        ''' </summary>
+        Private Shared Function ApplyPlainParameters(xml As String, job As JobRequest) As String
+            If job.Parameters Is Nothing OrElse job.Parameters.Count = 0 Then Return xml
+            Dim k_safe As New Dictionary(Of String, String)
+            For Each k_pair In job.Parameters
+                k_safe(k_pair.Key) = Net.WebUtility.HtmlEncode(If(k_pair.Value, String.Empty)).Replace("$", "$$")
+            Next
+            Return WorkflowParser.ApplyVariables(xml, k_safe)
+        End Function
+
         Private Shared Function DescrieCererea(job As JobRequest) As String
             Dim sb As New Text.StringBuilder()
             sb.AppendLine($"Workflow: {job.WorkflowName}")

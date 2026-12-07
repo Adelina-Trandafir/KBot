@@ -21,14 +21,17 @@ Partial Public Class WorkflowExecutor
         End Try
 
         Dim download = Await downloadTask
-        Dim fileName As String = If(String.IsNullOrEmpty(action.FileName), download.SuggestedFilename, action.FileName)
-        Dim folderPath As String = If(String.IsNullOrEmpty(action.SaveFolder), Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Downloads"), action.SaveFolder)
+        ' Slice ORG0-02: both may name a variable of the run ([[...]]): the downloads of a loop need a file each.
+        Dim fileName As String = If(String.IsNullOrEmpty(action.FileName), download.SuggestedFilename, ReplaceInternalVariables(action.FileName))
+        Dim folderPath As String = If(String.IsNullOrEmpty(action.SaveFolder), Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Downloads"), ReplaceInternalVariables(action.SaveFolder))
 
         If Not Directory.Exists(folderPath) Then Directory.CreateDirectory(folderPath)
 
         Dim finalPath As String = Path.Combine(folderPath, fileName)
         Await download.SaveAsAsync(finalPath)
         _logger.LogSuccess($"[Download] Salvat local: {finalPath}")
+        ' Slice ORG0-02: the caller may refuse the file; its exception stops the run.
+        _downloadCheck?.Invoke(finalPath)
 
         ' ==============================================================================
         ' LOGICA DE SALVARE ÎN VARIABILĂ + VALIDĂRI DIMENSIUNE (1MB LIMIT)

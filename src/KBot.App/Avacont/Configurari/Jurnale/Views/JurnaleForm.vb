@@ -23,7 +23,7 @@ Public Class JurnaleForm
     Private Const ColId As String = "id"
     Private Const DeleteCaption As String = "✕"
 
-    Private Shared ReadOnly CodRegex As New Regex("^[A-Z0-9_]{1,10}$", RegexOptions.CultureInvariant)
+    Private Shared ReadOnly CodRegex As New Regex("^[A-Z0-9_ ]{1,10}$", RegexOptions.CultureInvariant)
 
     Private ReadOnly _api As IJurnaleApi
     Private ReadOnly _gate As ReauthGate
@@ -109,7 +109,7 @@ Public Class JurnaleForm
                 k_text = k_text.ToUpperInvariant()
                 If k_text.Length > 0 AndAlso Not CodRegex.IsMatch(k_text) Then
                     e.Cancel = True
-                    ntfMesaj.Show("Codul poate avea de la 1 la 10 caractere: litere, cifre și _.", NoticeKind.Warning)
+                    ntfMesaj.Show("Codul poate avea de la 1 la 10 caractere: litere, cifre, _ și spațiu.", NoticeKind.Warning)
                     Return
                 End If
             End If

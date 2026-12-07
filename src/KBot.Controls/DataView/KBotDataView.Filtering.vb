@@ -41,9 +41,9 @@ Partial Class KBotDataView
 
     Private _viewDirty As Boolean = True
 
-    ' Sortarea curentă (o singură coloană, ca în foaia de date Access).
-    Private _sortKey As String = Nothing
-    Private _sortDirection As KBotSortDirection = KBotSortDirection.None
+    ' Slice DGV0-13: the operator's sort order, one entry per sorted column, in priority order (the first is the main key).
+    ' Never holds a None direction or the same column twice.
+    Private ReadOnly _sortColumns As New List(Of KBotSortColumn)()
 
     ' Filtrele active, pe cheie de coloană. Un filtru inactiv nu intră aici (vezi SetColumnFilter).
     Private ReadOnly _filters As New Dictionary(Of String, KBotColumnFilter)(StringComparer.Ordinal)
@@ -98,10 +98,7 @@ Partial Class KBotDataView
             ' ordonare, iar o listă rămasă în urma coloanelor ar sorta după o coloană ștearsă.
             RefreshActiveLevels()
 
-            If _activeLevels.Count > 0 OrElse
-               (_sortDirection <> KBotSortDirection.None AndAlso Not String.IsNullOrEmpty(_sortKey)) Then
-                SortView()
-            End If
+            If _activeLevels.Count > 0 OrElse _sortColumns.Count > 0 Then SortView()
             If hasManagedDraft Then _view.Add(dataCount)
 
             ' Drumul invers, refăcut din zero: un rând filtrat afară rămâne pe -1.
@@ -178,23 +175,30 @@ Partial Class KBotDataView
             End If
         Next
 
-        ' Sortarea operatorului — poate lipsi (grilă doar grupată).
-        Dim col As KBotDataColumn = Nothing
-        Dim areSortare As Boolean = _sortDirection <> KBotSortDirection.None AndAlso
-                                    Not String.IsNullOrEmpty(_sortKey) AndAlso
-                                    _columnIndex.TryGetValue(_sortKey, col)
-        Dim cheie As String = If(areSortare, col.Key, Nothing)
-        Dim tip As KBotValueType = If(areSortare, col.ValueType, KBotValueType.Text)
-        Dim descrescator As Boolean = (_sortDirection = KBotSortDirection.Descending)
-        Dim sortKeys As Object() = Nothing
-        If areSortare AndAlso col.SortKeySelector IsNot Nothing Then
-            sortKeys = New Object(_rows.Count - 1) {}
-            For Each mi As Integer In _view
-                sortKeys(mi) = col.SortKeySelector(_rows(mi))
-            Next
-        End If
+        ' Slice DGV0-13: the operator's sort — every column of the sort order, in priority order. It may be empty (a grid that is only
+        ' grouped). A column that has vanished since the sort was set is skipped.
+        Dim k_sortKeyOf As New List(Of String)()
+        Dim k_sortType As New List(Of KBotValueType)()
+        Dim k_sortDesc As New List(Of Boolean)()
+        Dim k_sortSelected As New List(Of Object())()
+        For Each k_sc As KBotSortColumn In _sortColumns
+            Dim k_col As KBotDataColumn = Nothing
+            If Not _columnIndex.TryGetValue(k_sc.ColumnKey, k_col) Then Continue For
+            k_sortKeyOf.Add(k_col.Key)
+            k_sortType.Add(k_col.ValueType)
+            k_sortDesc.Add(k_sc.Direction = KBotSortDirection.Descending)
+            Dim k_selected As Object() = Nothing
+            If k_col.SortKeySelector IsNot Nothing Then
+                k_selected = New Object(_rows.Count - 1) {}
+                For Each mi As Integer In _view
+                    k_selected(mi) = k_col.SortKeySelector(_rows(mi))
+                Next
+            End If
+            k_sortSelected.Add(k_selected)
+        Next
+        Dim k_sortCount As Integer = k_sortKeyOf.Count
 
-        If nrNiveluri = 0 AndAlso Not areSortare Then Return
+        If nrNiveluri = 0 AndAlso k_sortCount = 0 Then Return
 
         _view.Sort(Function(a As Integer, b As Integer) As Integer
                        For d As Integer = 0 To nrNiveluri - 1
@@ -210,12 +214,12 @@ Partial Class KBotDataView
 
                        Dim draftOrder As Integer = _rows(a).IsDraft.CompareTo(_rows(b).IsDraft)
                        If draftOrder <> 0 Then Return draftOrder
-                       If areSortare Then
-                           Dim semn As Integer = If(sortKeys Is Nothing,
-                               CompareSortValues(_rows(a)(cheie), _rows(b)(cheie), tip),
-                               CompareSortValues(sortKeys(a), sortKeys(b), tip, explicitKey:=True))
-                           If semn <> 0 Then Return If(descrescator, -semn, semn)
-                       End If
+                       For s As Integer = 0 To k_sortCount - 1
+                           Dim semn As Integer = If(k_sortSelected(s) Is Nothing,
+                               CompareSortValues(_rows(a)(k_sortKeyOf(s)), _rows(b)(k_sortKeyOf(s)), k_sortType(s)),
+                               CompareSortValues(k_sortSelected(s)(a), k_sortSelected(s)(b), k_sortType(s), explicitKey:=True))
+                           If semn <> 0 Then Return If(k_sortDesc(s), -semn, semn)
+                       Next
 
                        Return a.CompareTo(b)
                    End Function)
@@ -295,23 +299,57 @@ Partial Class KBotDataView
     ' API PUBLIC — sortare
     ' ══════════════════════════════════════════════════════════════════════════
 
-    ''' <summary>Cheia coloanei după care se sortează (Nothing = nesortat).</summary>
+    ''' <summary>
+    ''' Cheia coloanei după care se sortează (Nothing = nesortat). Slice DGV0-13: cu mai multe coloane de sortare e cea
+    ''' PRINCIPALĂ (prima); lista întreagă e <see cref="SortColumns"/>.
+    ''' </summary>
     <Browsable(False)>
     <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
     Public ReadOnly Property SortColumnKey As String
         Get
-            Return _sortKey
+            Return If(_sortColumns.Count = 0, Nothing, _sortColumns(0).ColumnKey)
         End Get
     End Property
 
-    ''' <summary>Sensul sortării curente.</summary>
+    ''' <summary>Sensul sortării curente (al coloanei principale — vezi <see cref="SortColumnKey"/>).</summary>
     <Browsable(False)>
     <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
     Public ReadOnly Property SortDirection As KBotSortDirection
         Get
-            Return _sortDirection
+            Return If(_sortColumns.Count = 0, KBotSortDirection.None, _sortColumns(0).Direction)
         End Get
     End Property
+
+    ''' <summary>
+    ''' Slice DGV0-13: the whole sort order, main key first. A copy — change it with <see cref="ApplySort"/> or
+    ''' <see cref="ApplySortColumns"/>. Does not hold the group levels (they sort by themselves, see <see cref="GroupLevelFor"/>).
+    ''' </summary>
+    <Browsable(False)>
+    <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
+    Public ReadOnly Property SortColumns As IReadOnlyList(Of KBotSortColumn)
+        Get
+            Return New List(Of KBotSortColumn)(_sortColumns)
+        End Get
+    End Property
+
+    ' Slice DGV0-13: the direction a column has in the row sort order (None = not in it). Group levels do not count here.
+    Private Function RowSortDirectionOf(k_key As String) As KBotSortDirection
+        For Each k_sc As KBotSortColumn In _sortColumns
+            If String.Equals(k_sc.ColumnKey, k_key, StringComparison.Ordinal) Then Return k_sc.Direction
+        Next
+        Return KBotSortDirection.None
+    End Function
+
+    ''' <summary>
+    ''' Slice DGV0-13: the direction a column is sorted in AS THE HEADER SHOWS IT: the level's direction for a grouped column, else its place
+    ''' in the sort order; None = not sorted.
+    ''' </summary>
+    Friend Function SortDirectionOfColumn(k_key As String) As KBotSortDirection
+        If String.IsNullOrEmpty(k_key) Then Return KBotSortDirection.None
+        Dim k_level As KBotGroupLevel = GroupLevelFor(k_key)
+        If k_level IsNot Nothing Then Return k_level.SortDirection
+        Return RowSortDirectionOf(k_key)
+    End Function
 
     ''' <summary>
     ''' Sortează după o coloană. <see cref="KBotSortDirection.None"/> (sau o cheie vidă) readuce
@@ -330,26 +368,52 @@ Partial Class KBotDataView
     ''' </summary>
     Public Sub ApplySort(colKey As String, direction As KBotSortDirection)
         Try
-            If direction = KBotSortDirection.None OrElse String.IsNullOrEmpty(colKey) Then
-                _sortKey = Nothing
-                _sortDirection = KBotSortDirection.None
-            Else
+            ' Slice DGV0-13: this call always leaves ONE sort column (or none): it replaces the whole sort order.
+            _sortColumns.Clear()
+            If direction <> KBotSortDirection.None AndAlso Not String.IsNullOrEmpty(colKey) Then
                 Column(colKey)                  ' cheie necunoscută => ArgumentException
                 Dim nivel As KBotGroupLevel = GroupLevelFor(colKey)
                 If nivel IsNot Nothing Then
                     ' Nivelul își schimbă sensul; sortarea de rând se ridică (vezi rezumatul).
                     nivel.SortDirection = direction
-                    _sortKey = Nothing
-                    _sortDirection = KBotSortDirection.None
                 Else
-                    _sortKey = colKey
-                    _sortDirection = direction
+                    _sortColumns.Add(New KBotSortColumn(colKey, direction))
                 End If
             End If
             AfterViewStateChanged()
             RaiseEvent SortChanged(Me, EventArgs.Empty)
         Catch ex As Exception
             GlobalErrorLog.Write("KBotDataView.ApplySort", ex)
+            Throw
+        End Try
+    End Sub
+
+    ''' <summary>
+    ''' Slice DGV0-13: sets the whole sort order — several columns, main key first (what Shift+click on headers builds). Entries with
+    ''' direction None are left out; an empty list clears the sort. Unknown key or the same column twice =>
+    ''' <see cref="ArgumentException"/>. Unlike <see cref="ApplySort"/> it does not touch group levels.
+    ''' </summary>
+    Public Sub ApplySortColumns(k_columns As IEnumerable(Of KBotSortColumn))
+        Try
+            Dim k_next As New List(Of KBotSortColumn)()
+            If k_columns IsNot Nothing Then
+                For Each k_sc As KBotSortColumn In k_columns
+                    If k_sc.Direction = KBotSortDirection.None OrElse String.IsNullOrEmpty(k_sc.ColumnKey) Then Continue For
+                    Column(k_sc.ColumnKey)      ' unknown key => ArgumentException
+                    For Each k_have As KBotSortColumn In k_next
+                        If String.Equals(k_have.ColumnKey, k_sc.ColumnKey, StringComparison.Ordinal) Then
+                            Throw New ArgumentException($"Column '{k_sc.ColumnKey}' is twice in the sort order.", NameOf(k_columns))
+                        End If
+                    Next
+                    k_next.Add(k_sc)
+                Next
+            End If
+            _sortColumns.Clear()
+            _sortColumns.AddRange(k_next)
+            AfterViewStateChanged()
+            RaiseEvent SortChanged(Me, EventArgs.Empty)
+        Catch ex As Exception
+            GlobalErrorLog.Write("KBotDataView.ApplySortColumns", ex)
             Throw
         End Try
     End Sub
@@ -524,7 +588,7 @@ Partial Class KBotDataView
 
     Private Function ColumnEditChangesView(colKey As String) As Boolean
         Return ShowDataColumnMenus AndAlso (HasColumnFilter(colKey) OrElse
-            String.Equals(_sortKey, colKey, StringComparison.Ordinal))
+            RowSortDirectionOf(colKey) <> KBotSortDirection.None)
     End Function
 
     ' Selecția cade dacă rândul ei a fost FILTRAT AFARĂ. Editarea deschisă se abandonează întâi —

@@ -21,12 +21,16 @@ Public Class SyncView
     Friend Shared ReadOnly DestructiveLine As New Regex("(\d+) DISTRUCTIVE", RegexOptions.CultureInvariant)
     Friend Shared ReadOnly PlanWrittenLine As New Regex("Instruc.iunile scrise", RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant)
 
+    ' ME21-01: the plan's fingerprint («Amprenta planului: <16 hex>»); the real run hands it back so the server runs THIS plan, not a new one.
+    Friend Shared ReadOnly PlanTokenLine As New Regex("Amprenta planului: ([0-9a-f]+)", RegexOptions.CultureInvariant)
+
     Private _context As AdminContext
     Private ReadOnly _lines As New List(Of KBotLogLine)()
     Private ReadOnly _queue As New ConcurrentQueue(Of String)()
     Private _running As Boolean
     Private _planDestructive As Integer
     Private _planHasRows As Boolean
+    Private _planToken As String = String.Empty
 
     ' The plan run is silent: its lines wait here and reach the log only when the run stops there (error, nothing to do, destructive refused).
     Private ReadOnly _held As New ConcurrentQueue(Of String)()
@@ -86,6 +90,16 @@ Public Class SyncView
                 Return
             End If
 
+            ' The real run executes the plan just calculated; without its fingerprint (a server that does not print it yet) it must not guess.
+            Dim k_token As String = _planToken
+            If k_token.Length = 0 Then
+                ReleaseHeldLines()
+                AddLine(KBotLogLevel.Error, "Serverul n-a dat amprenta planului: fișierele Python din routes/schema_sync nu sunt puse la zi pe server. Nu s-a executat nimic.")
+                lblState.Text = "Oprit: serverul nu e la zi."
+                _context.Say(lblState.Text)
+                Return
+            End If
+
             Dim k_destructive As Boolean = _planDestructive > 0
             If k_destructive AndAlso Not UiRun.Confirm(
                 "Planul conține " & _planDestructive.ToString(CultureInfo.InvariantCulture) & " operații DISTRUCTIVE: pot șterge sau modifica coloane, indexuri și date." & vbLf &
@@ -98,7 +112,7 @@ Public Class SyncView
                 Return
             End If
             _held.Clear()
-            Await RunSyncAsync(False, k_destructive)
+            Await RunSyncAsync(False, k_destructive, False, k_token)
         Catch ex As Exception
             GlobalErrorLog.Write("SyncView.BtnRun_Click", ex)
         End Try
@@ -118,12 +132,13 @@ Public Class SyncView
     End Function
 
     ''' <summary>Runs schema_sync (always FORCE) and shows the lines; Nothing when the command could not run.</summary>
-    Private Async Function RunSyncAsync(k_viewOnly As Boolean, k_allowDestructive As Boolean, Optional k_planning As Boolean = False) As Task(Of SshResult)
+    Private Async Function RunSyncAsync(k_viewOnly As Boolean, k_allowDestructive As Boolean, Optional k_planning As Boolean = False, Optional k_planToken As String = "") As Task(Of SshResult)
         Dim k_result As SshResult = Nothing
         Try
             _running = True
             _planDestructive = 0
             _planHasRows = False
+            _planToken = String.Empty
             SetButtons(False)
             _held.Clear()
             _holdLines = k_planning
@@ -135,7 +150,7 @@ Public Class SyncView
                 AddLine(KBotLogLevel.Info, "== " & If(k_viewOnly, "Verificare diferențe", "Execuție") & If(k_allowDestructive, " (cu operații distructive)", String.Empty) & " pe " & k_targetText & " ==")
             End If
             tmrFlush.Start()
-            Dim k_command As String = _context.Client.SyncCommand("FORCE", k_targets, k_viewOnly, k_allowDestructive)
+            Dim k_command As String = _context.Client.SyncCommand("FORCE", k_targets, k_viewOnly, k_allowDestructive, String.Empty, k_planToken)
             Await UiRun.Guard("SyncView.RunSyncAsync", _context,
                 Async Function()
                     _context.Say("Rulează sincronizarea pe " & k_targetText & "...")
@@ -163,6 +178,8 @@ Public Class SyncView
         Dim k_match As Match = DestructiveLine.Match(k_line)
         If k_match.Success Then _planDestructive = Integer.Parse(k_match.Groups(1).Value, CultureInfo.InvariantCulture)
         If PlanWrittenLine.IsMatch(k_line) Then _planHasRows = True
+        Dim k_token As Match = PlanTokenLine.Match(k_line)
+        If k_token.Success Then _planToken = k_token.Groups(1).Value
     End Sub
 
     Private Sub SetButtons(k_enabled As Boolean)
@@ -181,6 +198,9 @@ Public Class SyncView
             Case 3
                 AddLine(KBotLogLevel.Warn, "Confirmarea distructivă nu a fost dată; nimic nu s-a executat.")
                 lblState.Text = "Oprit la confirmare."
+            Case 4
+                AddLine(KBotLogLevel.Warn, "Planul s-a schimbat între verificare și execuție (altcineva a rulat o sincronizare); nu s-a executat nimic. Refaceți verificarea.")
+                lblState.Text = "Oprit: planul nu mai e cel confirmat."
             Case Else
                 AddLine(KBotLogLevel.Error, "Comanda s-a încheiat cu codul " & k_result.ExitStatus.ToString(CultureInfo.InvariantCulture) & ".")
                 lblState.Text = "Terminat cu erori (cod " & k_result.ExitStatus.ToString(CultureInfo.InvariantCulture) & ")."

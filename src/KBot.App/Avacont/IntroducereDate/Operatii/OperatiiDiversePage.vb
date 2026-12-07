@@ -519,7 +519,7 @@ Public Class OperatiiDiversePage
         Try
             If k_scheme Is Nothing Then Return
             BackColor = k_scheme.PanelBack()
-            For Each k_c As Control In {tlyPagina, tlyStanga, tlyDreapta, tlyAntet, tlyJos}
+            For Each k_c As Control In New Control() {splitPagina, splitOperatie, tlyAntet, tlyJos}
                 k_c.BackColor = k_scheme.PanelBack()
             Next
             lblStare.ForeColor = k_scheme.Palette.TextDimColor

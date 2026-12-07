@@ -16,13 +16,14 @@ fereastra principală.
 <!-- capture: ddf-editor | caption: Editorul DDF, pagina «Secțiunea A», cu rândul gol de la sfârșitul tabelului și butonul ✕ pe fiecare rând | prepare: Deschideți editorul DDF pe o revizie cu mai multe rânduri în Secțiunea A. | redo: 2026-10-23 12:00 | why: 0081-13: Secțiunea A nu mai are «Adaugă rând» / «Șterge rândul»; rândurile se adaugă în rândul gol al tabelului și se șterg cu ✕ -->
 
 ## Antetul
-<!-- slice: 0081-09, 0081-10, 0094-02, 0094-03, 0127-01, 0000-151 -->
+<!-- slice: 0081-09, 0081-10, 0094-02, 0094-03, 0127-01, 0000-151, 0131-03, 0000-214 -->
 
 | Câmp | Ce e de știut |
 |------|---------------|
 | **CUAL** | numărul documentului; rezervat pe server cât timp editorul e deschis. Îl poți schimba, dacă numărul cerut e liber |
 | **Data creării** | data documentului de fundamentare |
 | **Obiectul documentului** | se scrie și în descrierea angajamentului (peste 255 de caractere se scurtează) |
+| **Tip** | tipul angajamentului: «Furnizor» (angajamentul obișnuit), «Salarii», «Burse», «Alocații CES», «Transport elevi» sau «Transport cadre». Este al angajamentului, deci rămâne același la toate reviziile; schimbarea se păstrează când salvezi documentul |
 | **Program** | programul documentului |
 | **Compartiment** | alegi unul folosit pe documentele anterioare sau scrii altul |
 | **Partener asociat** | bifat, leagă documentul de un partener principal, ales în câmpul de lângă; el se scrie pe toate rândurile din A și B. Pentru mai mulți parteneri vezi pagina «Parteneri», care apare doar cât timp bifa e pusă |

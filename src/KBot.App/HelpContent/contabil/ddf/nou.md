@@ -7,8 +7,8 @@ parent: contabil.ddf
 keywords: angajament nou, creare angajament, revizia 0
 open: menu:angajament_nou
 ---
-<!-- slice: 0078-06, 0081-02, 0086, 0097-02, 0113, 0114, 0113-01, 0081-13 -->
-Un angajament nou se face din ribbon: **Angajamente › Adăugare › «Angajament nou»**. Se deschide, ca fereastră peste
+<!-- slice: 0078-06, 0081-02, 0086, 0097-02, 0113, 0114, 0113-01, 0081-13, 0114-31 -->
+Un angajament nou se face din ribbon: **Aplicație CAB › Adăugare › «Adăugare Angajament» › «Creează în K-BOT»**. Se deschide, ca fereastră peste
 fereastra principală, editorul DDF pentru **revizia 0** a unui angajament care încă nu există în FOREXE.
 
 > Cât timp există un angajament descărcat care **are rezervări, dar nu are încă DDF**, un angajament nou nu se poate crea: un mesaj

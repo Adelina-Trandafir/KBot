@@ -7,8 +7,8 @@ parent: director
 screens: DirectorForm.lstDocumente, DirectorForm.lblTitlu, DirectorForm.btnReincarca
 keywords: lista, documente de semnat, reincarca, unitate, angajament, revizie, total
 ---
-<!-- slice: 0081-06, DIR1-02, 0000-141 -->
-Butonul **«Documente de semnat»** din panglică deschide o fereastră cu **toate** documentele de
+<!-- slice: 0081-06, DIR1-02, 0000-141, 0114-31 -->
+Butonul **«Documente de semnat»** din panglică (ultimul din fila **Aplicație CAB**; **apare doar când ai documente care așteaptă semnătura ta**) deschide o fereastră cu **toate** documentele de
 fundamentare ale unității la care ești conectat, care așteaptă semnătura ta — fără să cauți
 angajament cu angajament. Titlul spune câte sunt: «Aveți 3 documente de fundamentare de
 semnat» sau «Nu aveți documente de fundamentare de semnat».

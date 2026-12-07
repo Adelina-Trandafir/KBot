@@ -52,6 +52,8 @@ Partial Class KBotDataView
         Public RightIcon As Rectangle
         ''' <summary>Pictograma de FILTRARE, la capătul din dreapta; goală = nu se arată.</summary>
         Public FilterIcon As Rectangle
+        ''' <summary>Slice DGV0-13: the sort picture of a sorted column, at the far left of the cell; empty = none or it did not fit.</summary>
+        Public SortIcon As Rectangle
         ''' <summary>Ce a rămas pentru titlu; lățime 0 = titlul nu se mai scrie deloc.</summary>
         Public Text As Rectangle
     End Structure
@@ -77,7 +79,8 @@ Partial Class KBotDataView
     Friend Shared Function ComputeHeaderCellLayout(col As KBotDataColumn, cellRect As Rectangle,
                                                    pad As Integer, gap As Integer,
                                                    Optional filterSize As Size = Nothing,
-                                                   Optional textPad As Integer = -1) As HeaderCellLayout
+                                                   Optional textPad As Integer = -1,
+                                                   Optional sortSize As Size = Nothing) As HeaderCellLayout
         Dim rez As New HeaderCellLayout()
         If col Is Nothing Then Return rez
         If textPad < 0 Then textPad = pad
@@ -115,6 +118,15 @@ Partial Class KBotDataView
             End If
         End If
 
+        ' 2b) Slice DGV0-13: the sort picture of a sorted column, at the far LEFT of the cell (after the left icon, if there is one). It does
+        '     NOT take room from the title: the title keeps its place (a centred title stays centred); where they overlap the picture is
+        '     painted over the title and the title is cut there (see DrawHeaderCell). Only if the picture fits whole.
+        If sortSize.Width > 0 AndAlso sortSize.Height > 0 AndAlso dreapta - stanga >= sortSize.Width Then
+            rez.SortIcon = New Rectangle(stanga,
+                                         cellRect.Top + (cellRect.Height - sortSize.Height) \ 2,
+                                         sortSize.Width, sortSize.Height)
+        End If
+
         ' 3) Titlul ia ce a rămas — poate fi zero, fiindcă el se taie primul. Pe laturile unde nu
         '    s-a așezat nicio pictogramă își ia PROPRIA retragere, cea mică: acolo nu are de ce să
         '    stea la distanță de pictograme inexistente.
@@ -132,7 +144,8 @@ Partial Class KBotDataView
                                        ScaleDpi(KBotDataColumn.HeaderIconPad),
                                        ScaleDpi(KBotDataColumn.HeaderIconGap),
                                        FilterIconSizeFor(col),
-                                       ScaleDpi(KBotDataColumn.HeaderTextPad))
+                                       ScaleDpi(KBotDataColumn.HeaderTextPad),
+                                       SortIconSizeFor(col))
     End Function
 
     ''' <summary>
@@ -220,7 +233,7 @@ Partial Class KBotDataView
         If pt.Y < 0 OrElse pt.Y >= bandH Then Return Nothing
 
         For Each cl In _frozenLayout
-            Dim r As Rectangle = HeaderLayoutFor(cl.Column, New Rectangle(cl.X, 0, cl.Column.WidthPx, bandH)).RightIcon
+            Dim r As Rectangle = HeaderLayoutFor(cl.Column, HeaderCellRect(cl.Column, cl.X, bandH)).RightIcon
             If Not r.IsEmpty AndAlso r.Contains(pt) Then
                 iconRect = r
                 Return cl.Column
@@ -233,7 +246,7 @@ Partial Class KBotDataView
         Dim hOffset As Integer = HScrollOffset()
         For Each cl In _scrollLayout
             Dim r As Rectangle = HeaderLayoutFor(cl.Column,
-                New Rectangle(_frozenBandWidth + cl.X - hOffset, 0, cl.Column.WidthPx, bandH)).RightIcon
+                HeaderCellRect(cl.Column, _frozenBandWidth + cl.X - hOffset, bandH)).RightIcon
             If Not r.IsEmpty AndAlso r.Contains(pt) Then
                 iconRect = r
                 Return cl.Column
@@ -306,14 +319,14 @@ Partial Class KBotDataView
         Dim bandH As Integer = HeaderBandHeight()
         For Each cl In _frozenLayout
             If String.Equals(cl.Column.Key, colKey, StringComparison.Ordinal) Then
-                Return HeaderLayoutFor(cl.Column, New Rectangle(cl.X, 0, cl.Column.WidthPx, bandH)).RightIcon
+                Return HeaderLayoutFor(cl.Column, HeaderCellRect(cl.Column, cl.X, bandH)).RightIcon
             End If
         Next
         Dim hOffset As Integer = HScrollOffset()
         For Each cl In _scrollLayout
             If String.Equals(cl.Column.Key, colKey, StringComparison.Ordinal) Then
                 Return HeaderLayoutFor(cl.Column,
-                    New Rectangle(_frozenBandWidth + cl.X - hOffset, 0, cl.Column.WidthPx, bandH)).RightIcon
+                    HeaderCellRect(cl.Column, _frozenBandWidth + cl.X - hOffset, bandH)).RightIcon
             End If
         Next
         Return Rectangle.Empty

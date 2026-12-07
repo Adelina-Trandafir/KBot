@@ -129,9 +129,8 @@ Friend NotInheritable Class AvcSal100306
         Dim k_hits As List(Of AvcOperRow) = k_set.Operatii.Where(Function(k_o) k_o.Idx.HasValue AndAlso
             k_keys.Contains((k_o.IdUnitate, If(k_o.Fel, String.Empty).Trim().ToUpperInvariant(), CLng(k_o.Idx.Value)))).ToList()
         If k_hits.Count = 0 Then Return New List(Of Finding)()
-        Dim k_detail As String = String.Join(vbLf, k_hits.Take(200).Select(
+        Dim k_detail As String = String.Join(vbLf, k_hits.Select(
             Function(k_o) $"operația {k_o.IdOperatie} (unitatea {k_context.UnitLabel(k_o.IdUnitate)}): {k_o.Explicatie}"))
-        If k_hits.Count > 200 Then k_detail &= vbLf & $"… și încă {k_hits.Count - 200}."
         Dim k_finding As Finding = New Finding(AvcKinds.SABLON_INVALID, FindingClass.Blocant, "TZ_Oper", String.Empty, OperationsBlock, k_hits.Count).WithDetail(k_detail)
         Return New List(Of Finding) From {k_context.FindingRows.Link(k_finding, k_hits.Select(Function(k_o) k_o.SourceRow))}
     End Function

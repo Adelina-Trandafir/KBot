@@ -90,7 +90,7 @@ Friend NotInheritable Class AvcFacturaPrimita
             Dim k_shared = SharedEvidences(k_cn, k_transaction)
             If k_shared.Count > 0 Then
                 Throw New InvalidOperationException("Operații de evidențiere legate de mai multe e-facturi (o factură = o evidențiere):" & vbLf &
-                                                    String.Join(vbLf, k_shared.Take(30)))
+                                                    String.Join(vbLf, k_shared))
             End If
             k_dump.WriteStatement("TZ_PlatiFacturi", CompleteSql)
             Dim k_changed As Integer

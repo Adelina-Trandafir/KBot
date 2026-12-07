@@ -118,6 +118,14 @@ Partial Public Class KbotForm
         ActiveViewRibbon?.RunRibbonButton(k_key)
     End Sub
 
+    ''' <summary>Slice 0097-15: True when the «Sumar» view is on screen and shows the LIST of the active angajamente (no angajament selected): the ribbon then offers the manual download, not «Asociaza parteneri».</summary>
+    Friend ReadOnly Property SumarShowsOverview As Boolean
+        Get
+            Dim k_sumar As SumarView = TryCast(_state.ActiveView, SumarView)
+            Return k_sumar IsNot Nothing AndAlso k_sumar.OverviewShown
+        End Get
+    End Property
+
     ''' <summary>The ribbon's «Asociaza parteneri»: opens the popup of the «Sumar» view on screen.</summary>
     Friend Sub OpenSumarPartners()
         TryCast(_state.ActiveView, SumarView)?.OpenPartnersWindow()
@@ -141,6 +149,9 @@ Partial Public Class KbotForm
                                                      Function(op) WithReauth(Of List(Of DdfPartener))(op),
                                                      Function(op) WithReauth(Of DdfParteneriAsociati)(op)))
                     AddHandler k_sumar.PartnersAvailabilityChanged, AddressOf SumarPartnersAvailabilityChanged
+                    ' Slice 0097-15: with no angajament selected this view shows the list of the active angajamente (newest version, no tree).
+                    k_sumar.Overview.Bind(SumarApi(), AddressOf SincronizeazaDinSumarAsync, AddressOf DescarcaSumarAngajamenteAsync, AddressOf SelecteazaDinSumar)
+                    k_sumar.Overview.SetSursa(SsAles())
                     Return k_sumar
                 Case "indicatori" : Return New PlaceholderView(key, "Indicatori")
                 Case "istoric" : Return New IstoricView(_apiClient, Function(op) WithReauth(Of IstoricInfo)(op))

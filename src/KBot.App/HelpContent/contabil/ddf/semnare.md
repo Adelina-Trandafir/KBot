@@ -24,10 +24,10 @@ După semnătură revizia **nu se mai modifică** și nu se mai șterge: urmeaz�
 Verifică deci valorile **înainte** să semnezi.
 
 ## Documente noi, create în K-BOT: cine semnează A
-<!-- slice: 0124-04, 0124-05, 0124-06, 0124-08 -->
+<!-- slice: 0124-04, 0124-05, 0124-06, 0124-08, 0114-32 -->
 
 La un document de fundamentare **nou**, creat în K-BOT, **cine semnează A** depinde de **compartimentul** documentului: fiecare compartiment
-are un rol, stabilit în [Setări › Semnare DDF](topic:contabil.setari). Documentul se face **doar cu Secțiunea A** (fără nimic din B) de cel care îl semnează.
+are un rol, stabilit în [Setări › Unitate › Semnare DDF](topic:contabil.setari). Documentul se face **doar cu Secțiunea A** (fără nimic din B) de cel care îl semnează.
 
 - **Contabilul poate genera oricând** documentul, indiferent de compartiment, și îl semnează pe A.
 - Dacă rolul compartimentului e **al tău**, documentul se generează și se semnează ca până acum.

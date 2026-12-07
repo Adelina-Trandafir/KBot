@@ -295,7 +295,6 @@ Partial Class SablonOperatiiView
         KBotDataColumn2.AggregateFormatString = Nothing
         KBotDataColumn2.FormatString = Nothing
         KBotDataColumn2.ColumnType = KBotColumnType.Combo
-        KBotDataColumn2.ComboDropDownWidth = 480
         KBotDataColumn2.HeaderText = "Clasificația"
         KBotDataColumn2.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn2.Key = "clsf"

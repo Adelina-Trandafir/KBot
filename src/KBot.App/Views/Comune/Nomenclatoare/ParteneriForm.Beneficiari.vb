@@ -41,7 +41,7 @@ Partial Public Class ParteneriForm
             Dim k_items As New List(Of Object)()
             If _catalog IsNot Nothing Then
                 For Each k_o As Partener In _catalog.Partners.
-                        Where(Function(k_x) k_x.IdFurnizor.HasValue AndAlso k_x.Grup = PartenerGrup.Furnizor).
+                        Where(Function(p_partner) p_partner.IdFurnizor.HasValue AndAlso p_partner.ReprezentantFurnizor).
                         OrderBy(Function(k_x) k_x.Denumire, RomanianText)
                     If k_p.IdFurnizor.HasValue AndAlso k_o.IdFurnizor.Value = k_p.IdFurnizor.Value Then Continue For
                     Dim k_caption As String = BeneficiaryCaption(k_o.Denumire, k_o.CodFiscal)

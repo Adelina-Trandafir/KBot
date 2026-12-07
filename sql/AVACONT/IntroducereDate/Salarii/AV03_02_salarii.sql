@@ -1,3 +1,6 @@
+-- DO NOT RUN AGAIN after the renames AV01-21 (templates) and AV03-13 (payroll): the tables are now Sablon_* and Salarii*,
+-- and this script still names the old TZ_ tables.
+
 -- =====================================================================================
 -- Slice AV03-02 -- the tables of the monthly pay roll (stage 3, salaries). NOT RUN anywhere in this shape.
 -- DO NOT RUN after AV03_11_salarii_chei.sql: section 1 would build the old columns and keys again.

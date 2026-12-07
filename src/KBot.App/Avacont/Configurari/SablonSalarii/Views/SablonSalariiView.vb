@@ -20,7 +20,7 @@ Imports KBot.Theming
 ''' The edits live in memory (the articles read from the server); «Salveaza» sends only the articles that were changed, the deleted ones by id. The tables are
 ''' read back into the article when another article is chosen and when saving. The debit of a retention is the credit of its article: the column is read-only,
 ''' it follows the credit the operator types (and the status line says so), a stored article is shown exactly as it is, and the server refuses a save that
-''' breaks the rule (AV01-19). An article is not saved without at least one virament; the server says so. The right-hand side is locked until
+''' breaks the rule (AV01-19); a retention stored with its own debit (brought from Access) keeps it and is accepted (ME10-01). An article is not saved without at least one virament; the server says so. The right-hand side is locked until
 ''' «Modifica» (menu of an article) or «+» (on a chapter) unlocks it; the last row of every table but the first is an empty one: typing in it adds the line.
 ''' </remarks>
 Public Class SablonSalariiView
@@ -123,6 +123,7 @@ Public Class SablonSalariiView
             If IsDisposed Then Return False
             _catalog = k_catalog
             _all = k_catalog.Articole.ToList()
+            RememberOwnDebits()
             _changed.Clear()
             _deleted.Clear()
             FillLists()

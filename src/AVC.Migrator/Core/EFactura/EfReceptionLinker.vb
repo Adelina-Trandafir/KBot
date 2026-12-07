@@ -165,7 +165,7 @@ Friend NotInheritable Class EfReceptionLinker
                 If k_pick Is Nothing Then
                     k_ambiguous += 1
                     Reasons(k_invoice.IdPrimita) = $"{k_candidates.Count} recepții cu aceeași valoare, fără una singură în luna facturii"
-                    k_report.AddLimited(EfSeverity.Warning, Area, "recepție nesigură",
+                    k_report.Add(EfSeverity.Warning, Area,
                         $"factura {Describe(k_invoice)}: {k_candidates.Count} recepții cu aceeași valoare ({Money(k_invoice.Total)}), " &
                         "fără una singură în luna facturii. Nu s-a legat; legați din K-BOT.")
                     Continue For
@@ -173,7 +173,7 @@ Friend NotInheritable Class EfReceptionLinker
                 If k_pick.Rest.Count <> 1 Then
                     k_multiClass += 1
                     Reasons(k_invoice.IdPrimita) = $"recepția {k_pick.IdReceptie} are valoarea potrivită, dar pe mai multe clasificații"
-                    k_report.AddLimited(EfSeverity.Warning, Area, "recepție cu mai multe clasificații",
+                    k_report.Add(EfSeverity.Warning, Area,
                         $"factura {Describe(k_invoice)}: recepția {k_pick.IdReceptie} (angajamentul {k_pick.Cod}) are valoarea potrivită, dar pe " &
                         $"{k_pick.Rest.Count} clasificații. Nu s-a legat; legați din K-BOT.")
                     Continue For
@@ -189,7 +189,7 @@ Friend NotInheritable Class EfReceptionLinker
                     For Each k_wanting In k_group
                         Reasons(k_wanting.Invoice.IdPrimita) = $"recepția {k_group.Key} este dorită de mai multe facturi"
                     Next
-                    k_report.AddLimited(EfSeverity.Warning, Area, "recepție dorită de mai multe facturi",
+                    k_report.Add(EfSeverity.Warning, Area,
                         $"recepția {k_group.Key}: o vor {k_group.Count()} facturi ({String.Join(", ", k_group.Select(Function(k_c) Describe(k_c.Invoice)))}). " &
                         "Nu s-a legat niciuna; legați din K-BOT.")
                     Continue For
@@ -198,7 +198,7 @@ Friend NotInheritable Class EfReceptionLinker
                 k_proposals.Add(New EfLinkProposal With {
                     .IdPrimita = k_one.Invoice.IdPrimita, .NrFact = k_one.Invoice.NrFact, .CodAngajament = k_one.Reception.Cod,
                     .IdClsf = k_one.Reception.Rest.Keys.First(), .IdReceptie = k_one.Reception.IdReceptie, .Suma = k_one.Invoice.Total})
-                k_report.AddLimited(EfSeverity.Info, Area, "legat automat",
+                k_report.Add(EfSeverity.Info, Area,
                     $"factura {Describe(k_one.Invoice)} -> recepția {k_one.Reception.IdReceptie}, angajamentul {k_one.Reception.Cod}, " &
                     $"clasificația {k_one.Reception.Rest.Keys.First()}, suma {Money(k_one.Invoice.Total)}.")
             Next

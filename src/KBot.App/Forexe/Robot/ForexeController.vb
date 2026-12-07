@@ -424,6 +424,75 @@ Partial Public NotInheritable Class ForexeController
         End Try
     End Function
 
+    ''' <summary>The folder FOREXE's Excel of the active angajamente is saved in (slice 0097-14): <c>&lt;AppDir&gt;\Downloads\SumarAngajamente</c>.</summary>
+    Public Shared Function FolderSumarAngajamente() As String
+        Return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Downloads", "SumarAngajamente")
+    End Function
+
+    ''' <summary>
+    ''' Slice 0097-14: «Afisare informatii complete angajamente active» -> «Export XLS» (<c>adlop - Sumar Angajamente.wfl</c>).
+    ''' The Excel lands on disc; the caller reads it. NOTHING goes to the server from here. A file left by an earlier run is
+    ''' deleted first, so a failed download can never be mistaken for a fresh one.
+    ''' Returns the path of the saved file, or Nothing when the flow could not start or failed (<see cref="LastFailure"/> says why).
+    ''' </summary>
+    Public Async Function DownloadSumarAngajamenteAsync() As Task(Of String)
+        Dim jurnal As New ForexeRunDump("SumarAngajamente", String.Empty, _session)
+        Try
+            _ultimulEsec = String.Empty
+            If _replayMode Then
+                ' Replay answers come from a saved JSON; this flow's answer is a file, so there is nothing to replay.
+                jurnal.Note("motiv", "Mod reincarcare: nu se descarca fisiere.")
+                ScrieJurnal(jurnal, "reincarcare", Nothing)
+                Return Nothing
+            End If
+            If _busy Then
+                jurnal.Note("motiv", "O alta operatie FOREXE era deja in curs.")
+                ScrieJurnal(jurnal, "ocupat", Nothing)
+                RaporteazaEsec("Rulează deja o operație FOREXE — cererea a fost ignorată.")
+                Return Nothing
+            End If
+            If Not Await AsiguraSesiuneAsync() Then
+                jurnal.Note("motiv", "Sesiunea FOREXE nu s-a deschis (anulat sau esuat).")
+                ScrieJurnal(jurnal, "fara-sesiune", Nothing)
+                Return Nothing
+            End If
+
+            IntraInLucru()
+            Try
+                RaporteazaStare("Descarc Excel-ul angajamentelor active...")
+                Dim k_folder As String = FolderSumarAngajamente()
+                Directory.CreateDirectory(k_folder)
+                Dim k_fisier As String = Path.Combine(k_folder, WorkflowCatalog.SumarAngajamenteFisier)
+                If File.Exists(k_fisier) Then File.Delete(k_fisier)
+
+                Dim k_job As JobRequest = JobBuilder.BuildSumarAngajamente(k_folder)
+                jurnal.NoteRequest(k_job)
+                Dim k_rezultat As JobResult = Await RunGatedAsync(Function() _runner.RunJobAsync(k_job, Progres(), _cts.Token))
+                If Not k_rezultat.Success Then
+                    ScrieJurnal(jurnal, "esuat", k_rezultat)
+                    RaporteazaEsec("Excel-ul angajamentelor active nu a putut fi descărcat: " & k_rezultat.Message)
+                    Return Nothing
+                End If
+                If Not File.Exists(k_fisier) Then
+                    jurnal.Note("fisier_asteptat", k_fisier)
+                    ScrieJurnal(jurnal, "fisier-lipsa", k_rezultat)
+                    RaporteazaEsec("FOREXE nu a lăsat fișierul Excel în «" & k_folder & "».")
+                    Return Nothing
+                End If
+                ScrieJurnal(jurnal, "ok", k_rezultat)
+                RaporteazaStare("Excel-ul angajamentelor active salvat: " & k_fisier)
+                Return k_fisier
+            Finally
+                IesDinLucru()
+            End Try
+        Catch ex As Exception
+            jurnal.Note("exceptie", ex.ToString())
+            ScrieJurnal(jurnal, "exceptie", Nothing)
+            GlobalErrorLog.Write("ForexeController.DownloadSumarAngajamenteAsync", ex)
+            Throw
+        End Try
+    End Function
+
     ' Slice 0097-10: what the LAST list download wants remembered once the server has the rows.
     Private _listaCheie As String = String.Empty
     Private _listaUltimCod As String = String.Empty

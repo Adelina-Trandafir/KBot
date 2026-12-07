@@ -1,7 +1,10 @@
 Option Strict On
+Imports System.Threading
+Imports System.Threading.Tasks
 Imports KBot.Api
 Imports KBot.Common
 Imports KBot.Controls
+Imports KBot.Domain
 Imports KBot.Theming
 
 ' Slice 0087 -- the header menu (menuNou, opened by btnMeniu) and the two windows it opens besides
@@ -110,6 +113,17 @@ Partial Public Class KbotForm
         End Try
     End Sub
 
+    ' Slice CC00-01: where the names of the upper levels of the classification tree are read from (once, when a window first needs them).
+    Private Sub ConfigureClasificatiiNames()
+        Dim k_gate As New ReauthGate(Function(k_action) WithReauth(Of Object)(k_action))
+        ClasificatiiNamesCache.Configure(
+            Function() As Task(Of ClasificatiiCatalog)
+                Dim k_api As INomenclatoareApi = TryCast(_apiClient, INomenclatoareApi)
+                If k_api Is Nothing OrElse String.IsNullOrWhiteSpace(_session.DbName) Then Return Task.FromResult(Of ClasificatiiCatalog)(Nothing)
+                Return k_gate.RunAsync(Function() k_api.GetClasificatiiAsync(CancellationToken.None))
+            End Function)
+    End Sub
+
     ' The API and the re-login net the two windows share. Nothing (and a message) when no unit is open.
     Private Function NomenclatoareContext(caption As String, ByRef api As INomenclatoareApi,
                                           ByRef gate As ReauthGate) As Boolean
@@ -133,7 +147,7 @@ Partial Public Class KbotForm
             If Not NomenclatoareContext("Clasificații cheltuieli", api, gate) Then Return
             ' Slice AV01-11: the window has a «Buget» page and a «Venituri» page; the second needs the revenue API and the session (year + source).
             Using k_form As New ClasificatiiForm(api, TryCast(_apiClient, IClasificatiiVenituriApi), gate, _session,
-                                                 capBar.GetSelectorItems(KBotCaptionBar.SelectorSector))
+                                                 capBar.GetSelectorItems(KBotCaptionBar.SelectorSector), _subunitati, CurrentSubunitId)
                 _clasificatiiForm = k_form
                 Try
                     Await ShowModalAsync(k_form, MachetaRef.Create(MachetaClasificatii)).ConfigureAwait(True)

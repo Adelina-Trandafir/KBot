@@ -1,7 +1,7 @@
 Option Strict On
 Imports System.Collections.Generic
 
-''' <summary>One line of an operation template (slice AV01-14, <c>TZ_SablonOperatiiLinie</c>): the BASE accounts and who the partner is on each side.</summary>
+''' <summary>One line of an operation template (slice AV01-14, <c>Sablon_OperatiiLinie</c>): the BASE accounts and who the partner is on each side.</summary>
 Public NotInheritable Class SablonLinieInfo
     ''' <summary>The key of the line; 0 = a line not saved yet. It stays the same through every save (slice AV04-01): operations point at it.</summary>
     Public Property IdLinie As Integer
@@ -43,7 +43,7 @@ Public NotInheritable Class SablonOperatiiModuri
     Public Const Fix As String = "FIX"
 End Class
 
-''' <summary>One operation template (slice AV01-14, <c>TZ_SablonOperatii</c>): the header and its lines.</summary>
+''' <summary>One operation template (slice AV01-14, <c>Sablon_Operatii</c>): the header and its lines.</summary>
 Public NotInheritable Class SablonOperatieInfo
     ''' <summary>0 = a template not saved yet.</summary>
     Public Property IdSablon As Integer

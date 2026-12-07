@@ -1,3 +1,6 @@
+-- DO NOT RUN AGAIN after the renames AV01-21 (templates) and AV03-13 (payroll): the tables are now Sablon_* and Salarii*,
+-- and this script still names the old TZ_ tables.
+
 -- AV04-01: keys for «Migreaza v2» of AVC.Migrator (operator decisions, 26.11.2026). Structure only.
 --
 -- RUN AS a one-time query (KBotAdmin > «Interogari unice», name AV04_01_chei_migrare_v2): AVACONT_SURSA first, then every unit

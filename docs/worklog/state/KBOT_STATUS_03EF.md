@@ -3,6 +3,8 @@
 Family 03EF (operator, 08.11.2026): numbering `03EF-01`, `03EF-02`, ... Worklogs `SLICE-03EF-nn-*.md`. Continues 01EF (the «Contari» page) and 00EF (the received invoices window): the ribbon takes over what the page carried, and the page is cleaned.
 
 ## Current focus
+- **03EF-16 built (07.12.2026), solution builds clean, nothing run, nothing seen on screen, no server file:** one tree `EFacturaTree` for the received invoices and the page «Trimite la Vercon». Credit notes can be sent (operator).
+- **03EF-15 built (07.12.2026), builds clean, nothing run, nothing seen on screen, no server file:** page «Trimite la Vercon» among the views of the received invoices (shared with the ribbon page) and the tree filter «netrimise în VERCON».
 - **03EF-13 built (08.11.2026):** booked invoices shown in «Contari», default tree by supplier without operations, CPV / Um tooltips. Server files by hand-deploy only.
 - **03EF-08..11 built (08.11.2026), after the operator tried 03EF-01..07:** «Exportă...», tick boxes on all invoices with one supplier at a time, «Salvează» only with every cell filled, separator fix in the ribbon. Nothing seen on screen.
 - **03EF-01..07 built (08.11.2026), builds clean, nothing run, nothing seen on screen, no server file.** Ribbon: no period boxes, the synchronisation button opens the popup of «Actualizează»; «Contari» buttons in the view group (Adaugă | Salvează | Renunță | Salvează ca... | Ascunde...); the foot and the length section left the page; «Lungime» progress column; combo as wide as the list below.
@@ -26,9 +28,11 @@ Family 03EF (operator, 08.11.2026): numbering `03EF-01`, `03EF-02`, ... Worklogs
 
 | 03EF-13 | «Contari» shows an invoice that already has operations (read only); the tree starts by supplier without operations; CPV / Um tooltips in «Continut» | **INCHIS (08.11.2026)**: rezolvat, confirmat de operator | `SLICE-03EF-13-contari-facturi-contate-arbore-implicit-sfaturi.md` | New route `contari/existente`, `explicatii` in the invoice detail. Payment rows depend on migrated data. Help 0000-174. |
 | 03EF-14 | Tree options: «Afisare facturi cu operatii» next to «fara operatii», exclusive | **INCHIS (08.11.2026)**: rezolvat, confirmat de operator | `SLICE-03EF-14-filtre-cu-fara-operatii-exclusive.md` | Click on the ticked one unticks it (to confirm). Help tag 03EF-14 (with 0000-174). |
+| 03EF-15 | Received invoices: view «Trimite la Vercon» (same code as the ribbon page) + tree filter «Afișare facturi netrimise în VERCON» | Built 07.12.2026, 0 warnings; **de probat de operator** | `SLICE-03EF-15-facturi-primite-trimite-la-vercon-si-filtru-netrimise.md` | netrimisă = never sent / returned / withdrawn. Help 0000-213. |
+| 03EF-16 | One tree of the received invoices (`EFacturaTree`); the page «Trimite la Vercon» = that tree + the sending view | Built 07.12.2026, 0 warnings; **de probat de operator** | `SLICE-03EF-16-un-singur-arbore-de-facturi-primite.md` | Credit notes have a tick and are in «netrimise». Angajament view takes the window defaults (older). Help tag 03EF-16, no 0000 number yet. |
 
 ## Open threads
 - «Ascunde...» is the archive of 01EF-03 by assumption; confirm with the operator.
 - Nothing seen on screen: the group order and the separator in the view group, the placement of the two popups under the ribbon buttons, the hint in the disabled combo.
 
-**Next free number: 03EF-15**
+**Next free number: 03EF-17**

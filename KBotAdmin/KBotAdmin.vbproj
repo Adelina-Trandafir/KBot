@@ -21,7 +21,7 @@
     <OptionCompare>Binary</OptionCompare>
     <Nullable>disable</Nullable>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.2.0.20</FileVersion>
+    <FileVersion>1.2.0.23</FileVersion>
     <ApplicationIcon>Images\KBotAdmin.ico</ApplicationIcon>
   </PropertyGroup>
 
@@ -163,6 +163,10 @@
     <Compile Update="Views\CommandsView.Render.vb">
       <SubType>Code</SubType>
       <DependentUpon>CommandsView.vb</DependentUpon>
+    </Compile>
+    <Compile Update="Views\DbBrowserView.Tree.vb">
+      <SubType>Code</SubType>
+      <DependentUpon>DbBrowserView.vb</DependentUpon>
     </Compile>
   </ItemGroup>
 

@@ -123,7 +123,7 @@ Partial Public Class SalariiPage
     ' The bar on top is there for a saved pay roll only. Called with every change of the state of the page.
     Private Sub ShowTopBar()
         Dim k_saved As Boolean = InOperations OrElse (_stat IsNot Nothing AndAlso _stat.Antet.IdStat.HasValue)
-        tlySus.Visible = OperationsViewEnabled AndAlso k_saved
+        splitVedere.Visible = OperationsViewEnabled AndAlso k_saved
         Dim k_was As Boolean = _filling
         _filling = True
         Try

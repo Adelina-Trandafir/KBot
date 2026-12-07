@@ -210,7 +210,12 @@ Public Module ThemeManager
             ' Formulare fără chenar (card borderless): cerem colțuri rotunjite DWM.
             ' NativeMethods e Friend — cererea trebuie să pornească de aici, ca și dark-ul.
             If f.FormBorderStyle = FormBorderStyle.None Then
-                NativeMethods.SetRoundedCorners(f, True)
+                Dim k_themed As KBotThemedForm = TryCast(f, KBotThemedForm)
+                If k_themed IsNot Nothing AndAlso k_themed.SquareCorners Then
+                    NativeMethods.SetSquareCorners(f)     ' slice DGV0-15
+                Else
+                    NativeMethods.SetRoundedCorners(f, True)
+                End If
             End If
         End If
 
