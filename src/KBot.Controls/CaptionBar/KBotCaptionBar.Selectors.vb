@@ -47,6 +47,7 @@ Partial Public NotInheritable Class KBotCaptionBar
         Public ReadOnly MinChoices As Integer
         Public ReadOnly Items As New List(Of KeyValuePair(Of String, String))()
         Public Key As String
+        Public ShowSingleChoice As Boolean
         ' The host can hide it (the sector selector hides when the tree is sorted by date).
         Public Shown As Boolean = True
         ' Slice 0113-07: never drawn, whatever it holds (borrowed choices too, unless they may be picked); the host still reads and writes it.
@@ -85,7 +86,13 @@ Partial Public NotInheritable Class KBotCaptionBar
                 ' drawn even on a concealed selector: the window works on that choice. Shown-only ones are not.
                 If Concealed AndAlso (Borrowed Is Nothing OrElse Not Borrowed.CanPick) Then Return False
                 If Borrowed IsNot Nothing Then Return Borrowed.Items.Count >= MinChoices
-                Return Shown AndAlso Items.Count >= MinChoices
+                Return OwnChoicesVisible
+            End Get
+        End Property
+
+        Public ReadOnly Property OwnChoicesVisible As Boolean
+            Get
+                Return Shown AndAlso Items.Count >= If(ShowSingleChoice, 1, MinChoices)
             End Get
         End Property
 
@@ -154,14 +161,21 @@ Partial Public NotInheritable Class KBotCaptionBar
     ''' or <paramref name="selectedKey"/> -&gt; <see cref="ArgumentException"/>.
     ''' </summary>
     Public Sub SetSelectorItems(selector As String, items As IEnumerable(Of KeyValuePair(Of String, String)), selectedKey As String)
-        Dim s As TitleSelector = Sel(selector)
+        SetSelectorItems(selector, items, selectedKey, False)
+    End Sub
+
+    ''' <summary>Supports a label in the selector when the host has just one choice to show.</summary>
+    Public Sub SetSelectorItems(p_selector As String, p_items As IEnumerable(Of KeyValuePair(Of String, String)),
+                                p_selectedKey As String, p_showSingleChoice As Boolean)
+        Dim s As TitleSelector = Sel(p_selector)
         s.Items.Clear()
-        If items IsNot Nothing Then s.Items.AddRange(items)
-        If s.Items.Count > 0 AndAlso Not String.IsNullOrEmpty(selectedKey) AndAlso
-           Not s.Items.Any(Function(p) String.Equals(p.Key, selectedKey, StringComparison.Ordinal)) Then
-            Throw New ArgumentException($"Alegere necunoscută: '{selectedKey}'.", NameOf(selectedKey))
+        If p_items IsNot Nothing Then s.Items.AddRange(p_items)
+        If s.Items.Count > 0 AndAlso Not String.IsNullOrEmpty(p_selectedKey) AndAlso
+           Not s.Items.Any(Function(p_item) String.Equals(p_item.Key, p_selectedKey, StringComparison.Ordinal)) Then
+            Throw New ArgumentException($"Alegere necunoscută: '{p_selectedKey}'.", NameOf(p_selectedKey))
         End If
-        s.Key = selectedKey
+        s.Key = p_selectedKey
+        s.ShowSingleChoice = p_showSingleChoice
         Invalidate()
         RaiseEvent SelectorsStateChanged(Me, EventArgs.Empty)
     End Sub

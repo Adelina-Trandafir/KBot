@@ -103,6 +103,13 @@ Built and tried on screen in the copy `KBOT_TEST`, brought into `KBOT\src` on 13
 | 0113-05 | Fereastra popup mărită își ascunde bara de titlu; bara aplicației devine activă (titlu `PopupWindowTitle` îngroșat, doar combo-urile ferestrei se pot alege, X și istoricul stinse); buton «Restaurează» în ribbon | **ÎNCHIS 30.11.2026**, probat de operator pe ecran («merge corect»); ajutor 0000-198 | [0113-05](../SLICE-0113-fereastra-principala-machete-pagini.md#slice-0113-05) |
 | 0113-06 | Popup mărit: rămâne în fereastra principală; trece peste panoul lateral când spațiul paginilor e mai îngust decât fereastra (minimul de lățime din AV10-02 rămâne doar pentru fereastra nemărită); o fereastră care nu încape nu mai apare la «Erori din sesiune» (doar în `mesaje_operator.log`); anulare: `_undo/0113-06/undo.ps1` | **ÎNCHIS 01.12.2026**, probat de operator pe ecran («merge corect») | [0113-06](../SLICE-0113-fereastra-principala-machete-pagini.md#slice-0113-06) |
 | 0113-07 | Bara de titlu păstrează doar selectorul de subunitate: «Sursă/Sector» devine control ascuns (rămâne ținătorul stării), lista subunităților are «Toate» și alegerea unei subunități mută și sursa; popup-ul mărit își păstrează selectorul propriu; ferestrele Operații contabile, Clasificații, Plan de conturi și Șabloane arată tot subunitățile (nu sursele); în Șabloane, pe «Toate», subunitatea e rădăcina arborelui; lista scrie sursa înaintea numelui («02A · nume»); anulare: `_undo/0113-07/undo.ps1` | **GATA pe cod** (build `KBot.App` 0/0), **nimic rulat, nevăzut pe ecran**; ajutor pus cu eticheta 0113-07 | [0113-07](../SLICE-0113-fereastra-principala-machete-pagini.md#slice-0113-07) |
+| 0113-08 | Unitate fără subunități în contabilitate: bara arată rândurile din `Unitati`, cu «Toate»; alegerea mută sursa și programul și recitește arborele. «Descarcă angajamente NOI» nu mai completează programul; prima citire după schimbare ia toată lista | **GATA pe cod** (build `KBot.App` 0/0), **nimic rulat, nevăzut pe ecran**; ajutor pus cu eticheta 0113-08 | [0113-08](../SLICE-0113-fereastra-principala-machete-pagini.md#slice-0113-08) |
+
+### Open threads — 0113-08
+
+- Nerulat: alegerea din bară (arbore + descărcare), «Toate», o descărcare FOREXE fără program.
+- Ruta `?capbar=1` din `subunitati.py`: publicarea pe server neverificată.
+- Ajutorul fără număr `0000-NN`; FileVersion nebumpat.
 
 ### Open threads — 0113-07
 

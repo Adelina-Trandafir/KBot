@@ -264,6 +264,8 @@ Public NotInheritable Class AuthApi
         EnsureConfigured()
         Dim body As String = JsonSerializer.Serialize(payload, _json)
         Using msg As New HttpRequestMessage(HttpMethod.Post, path)
+            ' Slice 0097-16: signing in again writes no unit data, and a robot run may be waiting for it: it passes the closed gate.
+            If path = "/api/auth/login" OrElse path = "/api/auth/units" Then msg.Options.Set(ServerGate.Bypass, True)
             If Not String.IsNullOrEmpty(bearer) Then
                 msg.Headers.Authorization = New Net.Http.Headers.AuthenticationHeaderValue("Bearer", bearer)
             End If

@@ -55,6 +55,8 @@ Public Class CabNoteForm
     Private ReadOnly _api As ICabNotesApi
     ' Slice 0088-06: omit / bring back; Nothing = the button stays off.
     Private ReadOnly _opsApi As IUncorrectedOperationsApi
+    ' Slice 0097-16: the saving calls go through it, so an expired session is renewed and the call repeated.
+    Private ReadOnly _gate As ReauthGate
     ' True = the window of «Operațiuni omise»: only the omitted rows, nothing to fill or save.
     Private ReadOnly _skippedMode As Boolean
     Private ReadOnly _unitName As String
@@ -89,7 +91,8 @@ Public Class CabNoteForm
     ''' <param name="skippedMode">Opens the list of omitted rows (<paramref name="preparation"/> may be Nothing).</param>
     Public Sub New(operations As IEnumerable(Of UncorrectedOperation), preparation As CabNotePreparation,
                    api As ICabNotesApi, unitName As String, unitTaxCode As String,
-                   Optional opsApi As IUncorrectedOperationsApi = Nothing, Optional skippedMode As Boolean = False)
+                   Optional opsApi As IUncorrectedOperationsApi = Nothing, Optional skippedMode As Boolean = False,
+                   Optional k_gate As ReauthGate = Nothing)
         If Not skippedMode Then ArgumentNullException.ThrowIfNull(preparation)
         ArgumentNullException.ThrowIfNull(api)
         InitializeComponent()
@@ -97,6 +100,7 @@ Public Class CabNoteForm
         _preparation = If(preparation, New CabNotePreparation())
         _api = api
         _opsApi = opsApi
+        _gate = If(k_gate, ReauthGate.Direct)   ' slice 0097-16
         _skippedMode = skippedMode
         _unitName = If(unitName, String.Empty)
         _unitTaxCode = If(unitTaxCode, String.Empty)
@@ -174,12 +178,12 @@ Public Class CabNoteForm
 
     ' What a row starts with: everything FOREXE told about the operation; angajament and
     ' indicator empty.
-    Private Shared Function NewDraft(op As UncorrectedOperation) As CabNoteCorrection
+    Private Function NewDraft(op As UncorrectedOperation) As CabNoteCorrection
         Return New CabNoteCorrection With {
             .IdFxp = op.IdFxp,
             .TreasuryReference = op.TreasuryReference,
             .DocumentNumber = op.DocumentNumber,
-            .AccountSymbol = CabCorrectionNoteRules.AccountSymbol(op),
+            .AccountSymbol = CabCorrectionNoteRules.AccountSymbol(op, _preparation.AccountPrefixes),
             .ProgramCode = op.Program,
             .OriginalOperationDate = op.PaymentDate.GetValueOrDefault(Date.MinValue),
             .AmountColumn = CabCorrectionNoteRules.AmountColumnFor(op.Kind),
@@ -325,10 +329,11 @@ Public Class CabNoteForm
             If ind IsNot Nothing Then
                 _loading = True
                 Try
-                    Dim symbol As String = CabCorrectionNoteRules.AccountSymbol(ind.Ss, ind.ClsfSal)
-                    ' A sector K-BOT has no account prefix for yet: the storno row's symbol (as on the
-                    ' sample note), left for the operator to check.
-                    txtSimbolContCorectie.Text = If(symbol.Length > 0, symbol, txtSimbolCont.Text)
+                    Dim symbol As String = CabCorrectionNoteRules.AccountSymbol(ind.Ss, ind.ClsfSal, _preparation.AccountPrefixes)
+                    ' Slice CAB0-01: no symbol from the nomenclature -> the storno row's one is copied only when
+                    ' the indicator sits on the same SS + classification; on any other it would be wrong.
+                    If symbol.Length = 0 AndAlso CabCorrectionNoteRules.Matches(ind, _operations(_current)) Then symbol = txtSimbolCont.Text
+                    txtSimbolContCorectie.Text = symbol
                     txtCodProgramCorectie.Text = CabCorrectionNoteRules.CorrectionProgram(ind, txtCodProgram.Text)
                 Finally
                     _loading = False
@@ -442,8 +447,35 @@ Public Class CabNoteForm
     Private Function RowProblems(index As Integer) As List(Of String)
         Dim problems As List(Of String) = CabCorrectionNoteRules.ValidateCorrection(_drafts(index), Date.Today)
         If RowNumber(index) <= 0 Then problems.Add("Numărul notei trebuie să fie un număr mai mare ca 0.")
+        ExplainMissingSymbols(index, problems)
         Return problems
     End Function
+
+    ' Slice CAB0-01: a symbol left empty because its sector has no account in the nomenclature says so.
+    Private Sub ExplainMissingSymbols(index As Integer, problems As List(Of String))
+        Dim d As CabNoteCorrection = _drafts(index)
+        If String.IsNullOrEmpty(d.AccountSymbol) Then
+            ExplainMissingSymbol(problems, CabCorrectionNoteRules.StornoSymbolError, "stornare", _operations(index).SectorSource)
+        End If
+        If String.IsNullOrEmpty(d.CorrectionAccountSymbol) Then
+            Dim k_indicator As CabCommitmentIndicator = _preparation.Commitments.
+                Where(Function(k_c) String.Equals(k_c.Code, d.CommitmentCode, StringComparison.OrdinalIgnoreCase)).
+                SelectMany(Function(k_c) k_c.Indicators).
+                FirstOrDefault(Function(k_i) String.Equals(k_i.Code, d.IndicatorCode, StringComparison.OrdinalIgnoreCase))
+            If k_indicator IsNot Nothing Then
+                ExplainMissingSymbol(problems, CabCorrectionNoteRules.CorrectionSymbolError, "corecție", k_indicator.Ss)
+            End If
+        End If
+    End Sub
+
+    Private Sub ExplainMissingSymbol(problems As List(Of String), k_error As String, k_row As String, k_ss As String)
+        Dim k_at As Integer = problems.IndexOf(k_error)
+        Dim k_sector As String = If(k_ss, String.Empty).Trim()
+        If k_at < 0 OrElse k_sector.Length < 2 Then Return
+        k_sector = k_sector.Substring(0, 2)
+        If _preparation.AccountPrefixes.ContainsKey(k_sector) Then Return
+        problems(k_at) = $"Sectorul {k_sector} nu are cont în nomenclator: scrieți simbolul contului de {k_row}."
+    End Sub
 
     Private Function CompleteCount() As Integer
         Return Enumerable.Range(0, _operations.Count).Where(Function(i) RowProblems(i).Count = 0).Count()
@@ -475,7 +507,7 @@ Public Class CabNoteForm
             btnOmite.Enabled = False
             Dim k_ids As New List(Of Integer) From {op.IdFxp}
             Try
-                Await _opsApi.SetOperationsSkippedAsync(k_ids, Not _skippedMode, CancellationToken.None)
+                Await _gate.RunAsync(Function() _opsApi.SetOperationsSkippedAsync(k_ids, Not _skippedMode, CancellationToken.None))
             Catch ex As ApiException
                 GlobalErrorLog.Write("CabNoteForm.btnOmite_Click.Save", ex)
                 KBotMessage.Show(Me, "Nu s-a salvat nimic: " & ex.Message, "Nota de corecție", MessageBoxButtons.OK, MessageBoxIcon.Error)
@@ -576,7 +608,7 @@ Public Class CabNoteForm
                 lblStare.Text = If(notes.Count = 1, "Se salvează nota...", $"Se salvează {notes.Count} note...")
                 Try
                     ' All or nothing: the server stores every note in one transaction.
-                    Await _api.SaveCabNotesAsync(notes, CancellationToken.None)
+                    Await _gate.RunAsync(Function() _api.SaveCabNotesAsync(notes, CancellationToken.None))
                 Catch ex As ApiException
                     GlobalErrorLog.Write("CabNoteForm.btnSalveaza_Click.Save", ex)
                     lblStare.Text = "Nu s-a salvat nimic."
@@ -593,9 +625,9 @@ Public Class CabNoteForm
                     Try
                         ' Stored unsigned («-»): the note has its document on the server from the start;
                         ' the signed copy replaces it (PdfSigningSession, precedent = this sha).
-                        Dim resp As PutPdfResponse = Await _api.UploadCabNotePdfAsync(
-                            note.IdNc, File.ReadAllBytes(pdfPath), ApiClient.ShaFaraRand, ApiClient.ShaFaraRand,
-                            Nothing, CancellationToken.None)
+                        Dim resp As PutPdfResponse = Await _gate.RunAsync(Function() _api.UploadCabNotePdfAsync(
+                            current.IdNc, File.ReadAllBytes(pdfPath), ApiClient.ShaFaraRand, ApiClient.ShaFaraRand,
+                            Nothing, CancellationToken.None))
                         note.PdfSha256 = resp.sha256
                     Catch ex As Exception
                         GlobalErrorLog.Write("CabNoteForm.btnSalveaza_Click.Pdf", ex)

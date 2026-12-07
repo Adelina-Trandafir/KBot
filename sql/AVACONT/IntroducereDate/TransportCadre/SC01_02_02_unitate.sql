@@ -1,3 +1,4 @@
+-- SUPERSEDED by SC01_04_02_unitate.sql (slice SC01-04). DO NOT RUN.
 -- SLICE-SC01-02. Rulați în baza AVACONT a fiecărei instituții care folosește modulul.
 CREATE TABLE IF NOT EXISTS NavetaCadre_Luni (
     IdSubunitate INT NOT NULL,

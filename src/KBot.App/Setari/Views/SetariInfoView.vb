@@ -31,6 +31,7 @@ Public Class SetariInfoView
     Private ReadOnly _apiOptions As ApiOptions
     Private ReadOnly _certificateApi As ICertificateAuthApi
     Private _autentificare As SetariAutentificareView
+    Private ReadOnly _gate As ReauthGate   ' slice 0097-16
 
     ' Tab keys of navPagini (authored in the designer).
     Private Const PAGE_INFO As String = "info"
@@ -44,7 +45,7 @@ Public Class SetariInfoView
     Private _currentPassword As String
 
     Public Sub New(session As SessionContext, authApi As IAuthApi, updates As AppUpdateService, exitApp As Action,
-                   apiOptions As ApiOptions, certificateApi As ICertificateAuthApi)
+                   apiOptions As ApiOptions, certificateApi As ICertificateAuthApi, Optional k_gate As ReauthGate = Nothing)
         ArgumentNullException.ThrowIfNull(session)
         ArgumentNullException.ThrowIfNull(authApi)
         ArgumentNullException.ThrowIfNull(updates)
@@ -58,6 +59,7 @@ Public Class SetariInfoView
         _exitApp = exitApp
         _apiOptions = apiOptions
         _certificateApi = certificateApi
+        _gate = If(k_gate, ReauthGate.Direct)
         ' Raises SelectionChanged, which shows the first tab.
         navPagini.SelectedKey = PAGE_INFO
     End Sub
@@ -178,6 +180,12 @@ Public Class SetariInfoView
         tlyParola.Enabled = Not busy
     End Sub
 
+    ' Slice 0097-16: the two password calls are not put behind the re-login net themselves, because the server answers 401 for a
+    ' wrong current password too. A harmless call goes through the net first, so an expired session is renewed before them.
+    Private Async Function RenewSessionAsync() As Threading.Tasks.Task
+        Await _gate.RunAsync(Function() _authApi.GetMyUnitsAsync(_session.Token, CancellationToken.None))
+    End Function
+
     Private Async Sub BtnTrimiteCod_Click(sender As Object, e As EventArgs) Handles btnTrimiteCod.Click
         Dim parola As String = txtParolaActuala.Text
         If parola.Length = 0 Then
@@ -192,6 +200,7 @@ Public Class SetariInfoView
         ntfParola.Clear()
         SeteazaOcupat(True)
         Try
+            Await RenewSessionAsync()
             Dim info As PasswordCodeInfo = Await _authApi.RequestPasswordCodeAsync(_session.Token, parola, CancellationToken.None)
             _currentPassword = parola
             ' Step two opens; the first step locks so the code stays tied to that password.
@@ -236,6 +245,7 @@ Public Class SetariInfoView
         ntfParola.Clear()
         SeteazaOcupat(True)
         Try
+            Await RenewSessionAsync()
             Dim rezultat As PasswordChangeResult = Await _authApi.ChangePasswordAsync(
                 _session.Token, _currentPassword, cod, noua, CancellationToken.None)
             ReseteazaParola()

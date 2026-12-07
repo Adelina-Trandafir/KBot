@@ -17,6 +17,14 @@ Când conectarea reușește, banda arată certificatul, iar în bara de vederi a
 > Dacă tokenul nu e în calculator, conectarea **nu se poate face**: FOREXE nu primește
 > certificatul.
 
+## Când conectarea eșuează
+<!-- slice: 0034-03 -->
+
+Banda de jos arată **«Conectare eșuată»** și motivul. Butonul **Conectare** și alegerea certificatului
+rămân active: verifică tokenul și legătura la internet, apoi încearcă din nou, fără să închizi K-BOT.
+
+Când FOREXE răspunde greu, robotul așteaptă până la **2 minute** la fiecare pas al conectării.
+
 ## Imediat după conectare: operațiunile necorectate
 <!-- slice: 0084, 0088 -->
 

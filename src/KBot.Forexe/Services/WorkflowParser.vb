@@ -36,6 +36,7 @@ Public Class WorkflowParser
             .TaskId = CInt(GetAttributeValue(root, "taskId", "-1")),
             .Name = GetAttributeValue(root, "name", "Workflow fără nume"),
             .StartUrl = GetAttributeValue(root, "startUrl", ""),
+            .StartTimeout = GetIntAttribute(root, "startTimeout", 0),
             .Receive = GetBoolAttribute(root, "receive", False),
             .Actions = ParseActions(root.Elements()),
             .ExpectedUrl = GetAttributeValue(root, "expectedUrl", ""),

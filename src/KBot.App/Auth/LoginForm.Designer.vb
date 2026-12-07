@@ -17,6 +17,14 @@ Partial Class LoginForm
         components = New ComponentModel.Container()
         Dim resources As System.ComponentModel.ComponentResourceManager = New System.ComponentModel.ComponentResourceManager(GetType(LoginForm))
         tips = New KBot.Controls.KBotToolTip(components)
+        txtUser = New Controls.KBotTextField()
+        txtPass = New Controls.KBotTextField()
+        chkRememberPassword = New CheckBox()
+        btnContinue = New Button()
+        btnToken = New Button()
+        cboUnit = New Controls.KBotComboBox()
+        btnBack = New Button()
+        btnLogin = New Button()
         tmrAccess = New Timer(components)
         tlpBody = New Controls.KBotTableLayoutPanel()
         busyBar = New Controls.KBotBusyBar()
@@ -24,31 +32,145 @@ Partial Class LoginForm
         lblTitle = New Label()
         lblSubtitle = New Label()
         lblUser = New Label()
-        txtUser = New Controls.KBotTextField()
         lblPass = New Label()
-        txtPass = New Controls.KBotTextField()
-        chkRememberPassword = New CheckBox()
-        btnContinue = New Button()
-        btnToken = New Button()
         lblUnit = New Label()
-        cboUnit = New Controls.KBotComboBox()
-        btnBack = New Button()
-        btnLogin = New Button()
         ntfError = New Controls.KBotNotice()
         capBar = New Controls.KBotCaptionBar()
-        '
-        ' tmrAccess
-        '
-        tmrAccess.Interval = 700
         tlpBody.SuspendLayout()
         CType(picLogo, ComponentModel.ISupportInitialize).BeginInit()
         SuspendLayout()
-        '
+        ' 
+        ' txtUser
+        ' 
+        txtUser.BackColor = Color.Transparent
+        tlpBody.SetColumnSpan(txtUser, 2)
+        txtUser.Dock = DockStyle.Fill
+        txtUser.Location = New Point(44, 281)
+        txtUser.Margin = New Padding(4, 0, 4, 17)
+        txtUser.Name = "txtUser"
+        txtUser.Size = New Size(428, 60)
+        txtUser.TabIndex = 5
+        tips.SetToolTipHeader(txtUser, "Utilizator")
+        tips.SetToolTipText(txtUser, "Adresa de e-mail cu care ești înregistrat în K-BOT." & vbLf & "Ea ține locul vechiului nume de utilizator.")
+        ' 
+        ' txtPass
+        ' 
+        txtPass.BackColor = Color.Transparent
+        tlpBody.SetColumnSpan(txtPass, 2)
+        txtPass.Dock = DockStyle.Fill
+        txtPass.Location = New Point(44, 385)
+        txtPass.Margin = New Padding(4, 0, 4, 23)
+        txtPass.Name = "txtPass"
+        txtPass.Size = New Size(428, 60)
+        txtPass.TabIndex = 7
+        tips.SetToolTipHeader(txtPass, "Parolă")
+        tips.SetToolTipText(txtPass, "Parola contului." & vbLf & "Se trimite criptat; nu se păstrează pe acest calculator" & vbLf & "decât dacă bifați «Ține minte parola».")
+        txtPass.UseSystemPasswordChar = True
+        ' 
+        ' chkRememberPassword
+        ' 
+        chkRememberPassword.AutoSize = True
+        tlpBody.SetColumnSpan(chkRememberPassword, 2)
+        chkRememberPassword.Dock = DockStyle.Top
+        chkRememberPassword.Location = New Point(44, 468)
+        chkRememberPassword.Margin = New Padding(4, 0, 4, 17)
+        chkRememberPassword.Name = "chkRememberPassword"
+        chkRememberPassword.Size = New Size(428, 26)
+        chkRememberPassword.TabIndex = 8
+        chkRememberPassword.Text = "Ține minte parola până la repornirea calculatorului"
+        tips.SetToolTipHeader(chkRememberPassword, "Ține minte parola")
+        tips.SetToolTipText(chkRememberPassword, "Parola se păstrează criptată pentru contul Windows curent," & vbLf & "până la repornirea calculatorului sau ieșirea din Windows." & vbLf & "Debifată, parola memorată se șterge.")
+        chkRememberPassword.UseVisualStyleBackColor = True
+        chkRememberPassword.Visible = False
+        ' 
+        ' btnContinue
+        ' 
+        tlpBody.SetColumnSpan(btnContinue, 2)
+        btnContinue.Dock = DockStyle.Fill
+        btnContinue.FlatStyle = FlatStyle.Flat
+        btnContinue.Font = New Font("Segoe UI Semibold", 10F)
+        btnContinue.Location = New Point(44, 511)
+        btnContinue.Margin = New Padding(4, 0, 4, 10)
+        btnContinue.Name = "btnContinue"
+        btnContinue.Size = New Size(428, 63)
+        btnContinue.TabIndex = 9
+        btnContinue.Text = "Continuă"
+        tips.SetToolTipHeader(btnContinue, "Continuă")
+        tips.SetToolTipText(btnContinue, "Verifică utilizatorul și parola, apoi trece la alegerea unității.")
+        btnContinue.UseVisualStyleBackColor = True
+        ' 
+        ' btnToken
+        ' 
+        tlpBody.SetColumnSpan(btnToken, 2)
+        btnToken.Dock = DockStyle.Fill
+        btnToken.FlatStyle = FlatStyle.Flat
+        btnToken.Font = New Font("Segoe UI Semibold", 10F)
+        btnToken.Location = New Point(44, 584)
+        btnToken.Margin = New Padding(4, 0, 4, 10)
+        btnToken.Name = "btnToken"
+        btnToken.Size = New Size(428, 63)
+        btnToken.TabIndex = 10
+        btnToken.Text = "Intră cu token"
+        tips.SetToolTipHeader(btnToken, "Intră cu token")
+        tips.SetToolTipText(btnToken, "Intră cu certificatul de pe tokenul ANAF, fără utilizator și parolă." & vbLf & "Tokenul se înrolează o dată din Setări ▸ Autentificare.")
+        btnToken.UseVisualStyleBackColor = True
+        ' 
+        ' cboUnit
+        ' 
+        cboUnit.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
+        tlpBody.SetColumnSpan(cboUnit, 2)
+        cboUnit.Enabled = False
+        cboUnit.Font = New Font("Segoe UI", 10F)
+        cboUnit.Location = New Point(44, 699)
+        cboUnit.Margin = New Padding(4, 5, 4, 20)
+        cboUnit.Name = "cboUnit"
+        cboUnit.Size = New Size(428, 42)
+        cboUnit.TabIndex = 12
+        tips.SetToolTipHeader(cboUnit, "Unitate")
+        tips.SetToolTipText(cboUnit, "Unitatea (baza de date) în care vei lucra." & vbLf & "Se poate schimba doar reluând autentificarea.")
+        ' 
+        ' btnBack
+        ' 
+        btnBack.Dock = DockStyle.Fill
+        btnBack.Enabled = False
+        btnBack.FlatStyle = FlatStyle.Flat
+        btnBack.Font = New Font("Segoe UI", 9F)
+        btnBack.Location = New Point(44, 761)
+        btnBack.Margin = New Padding(4, 0, 9, 0)
+        btnBack.Name = "btnBack"
+        btnBack.Size = New Size(205, 63)
+        btnBack.TabIndex = 13
+        btnBack.Text = "Înapoi"
+        tips.SetToolTipHeader(btnBack, "Înapoi")
+        tips.SetToolTipText(btnBack, "Revino la utilizator și parolă, fără să te autentifici.")
+        btnBack.UseVisualStyleBackColor = True
+        ' 
+        ' btnLogin
+        ' 
+        btnLogin.Dock = DockStyle.Fill
+        btnLogin.Enabled = False
+        btnLogin.FlatStyle = FlatStyle.Flat
+        btnLogin.Font = New Font("Segoe UI Semibold", 10F)
+        btnLogin.Location = New Point(267, 761)
+        btnLogin.Margin = New Padding(9, 0, 4, 0)
+        btnLogin.Name = "btnLogin"
+        btnLogin.Size = New Size(205, 63)
+        btnLogin.TabIndex = 14
+        btnLogin.Text = "Autentificare"
+        tips.SetToolTipHeader(btnLogin, "Autentificare")
+        tips.SetToolTipText(btnLogin, "Intră în aplicație cu unitatea aleasă.")
+        btnLogin.UseVisualStyleBackColor = True
+        ' 
+        ' tmrAccess
+        ' 
+        tmrAccess.Interval = 700
+        ' 
         ' tlpBody
-        '
+        ' 
+        tlpBody.AutoFitToTheme = False
         tlpBody.ColumnCount = 2
-        tlpBody.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50.0F))
-        tlpBody.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50.0F))
+        tlpBody.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50F))
+        tlpBody.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 50F))
         tlpBody.Controls.Add(busyBar, 0, 0)
         tlpBody.Controls.Add(picLogo, 0, 1)
         tlpBody.Controls.Add(lblTitle, 0, 2)
@@ -87,13 +209,14 @@ Partial Class LoginForm
         tlpBody.RowStyles.Add(New RowStyle())
         tlpBody.RowStyles.Add(New RowStyle())
         tlpBody.RowStyles.Add(New RowStyle())
-        tlpBody.RowStyles.Add(New RowStyle(SizeType.Percent, 100.0F))
+        tlpBody.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
+        tlpBody.ScaleAbsoluteStyles = False
         tlpBody.Size = New Size(516, 902)
         tlpBody.TabIndex = 0
         tlpBody.Tag = "Card"
-        '
+        ' 
         ' busyBar
-        '
+        ' 
         tlpBody.SetColumnSpan(busyBar, 2)
         busyBar.Dock = DockStyle.Fill
         busyBar.Location = New Point(40, 13)
@@ -102,9 +225,9 @@ Partial Class LoginForm
         busyBar.Size = New Size(436, 5)
         busyBar.TabIndex = 0
         busyBar.TabStop = False
-        '
+        ' 
         ' picLogo
-        '
+        ' 
         tlpBody.SetColumnSpan(picLogo, 2)
         picLogo.Dock = DockStyle.Fill
         picLogo.Location = New Point(44, 38)
@@ -114,13 +237,13 @@ Partial Class LoginForm
         picLogo.SizeMode = PictureBoxSizeMode.Zoom
         picLogo.TabIndex = 1
         picLogo.TabStop = False
-        '
+        ' 
         ' lblTitle
-        '
+        ' 
         lblTitle.AutoSize = True
         tlpBody.SetColumnSpan(lblTitle, 2)
         lblTitle.Dock = DockStyle.Top
-        lblTitle.Font = New Font("Segoe UI", 18.0F, FontStyle.Bold)
+        lblTitle.Font = New Font("Segoe UI", 18F, FontStyle.Bold)
         lblTitle.Location = New Point(44, 155)
         lblTitle.Margin = New Padding(4, 0, 4, 3)
         lblTitle.Name = "lblTitle"
@@ -128,13 +251,13 @@ Partial Class LoginForm
         lblTitle.TabIndex = 2
         lblTitle.Text = "K-BOT"
         lblTitle.TextAlign = ContentAlignment.MiddleCenter
-        '
+        ' 
         ' lblSubtitle
-        '
+        ' 
         lblSubtitle.AutoSize = True
         tlpBody.SetColumnSpan(lblSubtitle, 2)
         lblSubtitle.Dock = DockStyle.Top
-        lblSubtitle.Font = New Font("Segoe UI", 10.0F)
+        lblSubtitle.Font = New Font("Segoe UI", 10F)
         lblSubtitle.Location = New Point(44, 206)
         lblSubtitle.Margin = New Padding(4, 0, 4, 20)
         lblSubtitle.Name = "lblSubtitle"
@@ -142,9 +265,9 @@ Partial Class LoginForm
         lblSubtitle.TabIndex = 3
         lblSubtitle.Text = "Autentificare operator"
         lblSubtitle.TextAlign = ContentAlignment.MiddleCenter
-        '
+        ' 
         ' lblUser
-        '
+        ' 
         lblUser.AutoSize = True
         tlpBody.SetColumnSpan(lblUser, 2)
         lblUser.Dock = DockStyle.Top
@@ -154,22 +277,9 @@ Partial Class LoginForm
         lblUser.Size = New Size(428, 22)
         lblUser.TabIndex = 4
         lblUser.Text = "Utilizator"
-        '
-        ' txtUser
-        '
-        txtUser.BackColor = Color.Transparent
-        tlpBody.SetColumnSpan(txtUser, 2)
-        txtUser.Dock = DockStyle.Fill
-        txtUser.Location = New Point(44, 281)
-        txtUser.Margin = New Padding(4, 0, 4, 17)
-        txtUser.Name = "txtUser"
-        txtUser.Size = New Size(428, 60)
-        txtUser.TabIndex = 5
-        tips.SetToolTipHeader(txtUser, "Utilizator")
-        tips.SetToolTipText(txtUser, "Adresa de e-mail cu care ești înregistrat în K-BOT." & vbLf & "Ea ține locul vechiului nume de utilizator.")
-        '
+        ' 
         ' lblPass
-        '
+        ' 
         lblPass.AutoSize = True
         tlpBody.SetColumnSpan(lblPass, 2)
         lblPass.Dock = DockStyle.Top
@@ -179,142 +289,34 @@ Partial Class LoginForm
         lblPass.Size = New Size(428, 22)
         lblPass.TabIndex = 6
         lblPass.Text = "Parolă"
-        '
-        ' txtPass
-        '
-        txtPass.BackColor = Color.Transparent
-        tlpBody.SetColumnSpan(txtPass, 2)
-        txtPass.Dock = DockStyle.Fill
-        txtPass.Location = New Point(44, 385)
-        txtPass.Margin = New Padding(4, 0, 4, 23)
-        txtPass.Name = "txtPass"
-        txtPass.Size = New Size(428, 60)
-        txtPass.TabIndex = 7
-        tips.SetToolTipHeader(txtPass, "Parolă")
-        tips.SetToolTipText(txtPass, "Parola contului." & vbLf & "Se trimite criptat; nu se păstrează pe acest calculator" & vbLf & "decât dacă bifați «Ține minte parola».")
-        txtPass.UseSystemPasswordChar = True
-        '
-        ' chkRememberPassword
-        '
-        chkRememberPassword.AutoSize = True
-        tlpBody.SetColumnSpan(chkRememberPassword, 2)
-        chkRememberPassword.Dock = DockStyle.Top
-        chkRememberPassword.Location = New Point(44, 468)
-        chkRememberPassword.Margin = New Padding(4, 0, 4, 17)
-        chkRememberPassword.Name = "chkRememberPassword"
-        chkRememberPassword.Size = New Size(428, 29)
-        chkRememberPassword.TabIndex = 8
-        chkRememberPassword.Text = "Ține minte parola până la repornirea calculatorului"
-        tips.SetToolTipHeader(chkRememberPassword, "Ține minte parola")
-        tips.SetToolTipText(chkRememberPassword, "Parola se păstrează criptată pentru contul Windows curent," & vbLf & "până la repornirea calculatorului sau ieșirea din Windows." & vbLf & "Debifată, parola memorată se șterge.")
-        chkRememberPassword.UseVisualStyleBackColor = True
-        chkRememberPassword.Visible = False
-        '
-        ' btnContinue
-        '
-        tlpBody.SetColumnSpan(btnContinue, 2)
-        btnContinue.Dock = DockStyle.Fill
-        btnContinue.FlatStyle = FlatStyle.Flat
-        btnContinue.Font = New Font("Segoe UI Semibold", 10.0F)
-        btnContinue.Location = New Point(44, 468)
-        btnContinue.Margin = New Padding(4, 0, 4, 10)
-        btnContinue.Name = "btnContinue"
-        btnContinue.Size = New Size(428, 63)
-        btnContinue.TabIndex = 9
-        btnContinue.Text = "Continuă"
-        tips.SetToolTipHeader(btnContinue, "Continuă")
-        tips.SetToolTipText(btnContinue, "Verifică utilizatorul și parola, apoi trece la alegerea unității.")
-        btnContinue.UseVisualStyleBackColor = True
-        '
-        ' btnToken
-        '
-        tlpBody.SetColumnSpan(btnToken, 2)
-        btnToken.Dock = DockStyle.Fill
-        btnToken.FlatStyle = FlatStyle.Flat
-        btnToken.Font = New Font("Segoe UI Semibold", 10.0F)
-        btnToken.Location = New Point(44, 541)
-        btnToken.Margin = New Padding(4, 0, 4, 10)
-        btnToken.Name = "btnToken"
-        btnToken.Size = New Size(428, 63)
-        btnToken.TabIndex = 10
-        btnToken.Text = "Intră cu token"
-        tips.SetToolTipHeader(btnToken, "Intră cu token")
-        tips.SetToolTipText(btnToken, "Intră cu certificatul de pe tokenul ANAF, fără utilizator și parolă." & vbLf & "Tokenul se înrolează o dată din Setări ▸ Autentificare.")
-        btnToken.UseVisualStyleBackColor = True
-        '
+        ' 
         ' lblUnit
-        '
+        ' 
         lblUnit.AutoSize = True
         tlpBody.SetColumnSpan(lblUnit, 2)
         lblUnit.Dock = DockStyle.Top
-        lblUnit.Location = New Point(44, 624)
+        lblUnit.Location = New Point(44, 667)
         lblUnit.Margin = New Padding(4, 10, 4, 5)
         lblUnit.Name = "lblUnit"
         lblUnit.Size = New Size(428, 22)
         lblUnit.TabIndex = 11
         lblUnit.Text = "Selectați unitatea"
-        '
-        ' cboUnit
-        '
-        cboUnit.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
-        tlpBody.SetColumnSpan(cboUnit, 2)
-        cboUnit.Enabled = False
-        cboUnit.Font = New Font("Segoe UI", 10.0F)
-        cboUnit.Location = New Point(44, 656)
-        cboUnit.Margin = New Padding(4, 5, 4, 20)
-        cboUnit.Name = "cboUnit"
-        cboUnit.Size = New Size(428, 42)
-        cboUnit.TabIndex = 12
-        tips.SetToolTipHeader(cboUnit, "Unitate")
-        tips.SetToolTipText(cboUnit, "Unitatea (baza de date) în care vei lucra." & vbLf & "Se poate schimba doar reluând autentificarea.")
-        '
-        ' btnBack
-        '
-        btnBack.Dock = DockStyle.Fill
-        btnBack.Enabled = False
-        btnBack.FlatStyle = FlatStyle.Flat
-        btnBack.Font = New Font("Segoe UI", 9.0F)
-        btnBack.Location = New Point(44, 718)
-        btnBack.Margin = New Padding(4, 0, 9, 0)
-        btnBack.Name = "btnBack"
-        btnBack.Size = New Size(205, 63)
-        btnBack.TabIndex = 13
-        btnBack.Text = "Înapoi"
-        tips.SetToolTipHeader(btnBack, "Înapoi")
-        tips.SetToolTipText(btnBack, "Revino la utilizator și parolă, fără să te autentifici.")
-        btnBack.UseVisualStyleBackColor = True
-        '
-        ' btnLogin
-        '
-        btnLogin.Dock = DockStyle.Fill
-        btnLogin.Enabled = False
-        btnLogin.FlatStyle = FlatStyle.Flat
-        btnLogin.Font = New Font("Segoe UI Semibold", 10.0F)
-        btnLogin.Location = New Point(267, 718)
-        btnLogin.Margin = New Padding(9, 0, 4, 0)
-        btnLogin.Name = "btnLogin"
-        btnLogin.Size = New Size(205, 63)
-        btnLogin.TabIndex = 14
-        btnLogin.Text = "Autentificare"
-        tips.SetToolTipHeader(btnLogin, "Autentificare")
-        tips.SetToolTipText(btnLogin, "Intră în aplicație cu unitatea aleasă.")
-        btnLogin.UseVisualStyleBackColor = True
-        '
+        ' 
         ' ntfError
-        '
+        ' 
         ntfError.Anchor = AnchorStyles.Top Or AnchorStyles.Left Or AnchorStyles.Right
         ntfError.BackColor = Color.Transparent
         tlpBody.SetColumnSpan(ntfError, 2)
-        ntfError.Location = New Point(44, 791)
+        ntfError.Location = New Point(44, 834)
         ntfError.Margin = New Padding(4, 10, 4, 5)
         ntfError.Name = "ntfError"
         ntfError.Size = New Size(428, 67)
         ntfError.TabIndex = 15
         ntfError.TabStop = False
         ntfError.Visible = False
-        '
+        ' 
         ' capBar
-        '
+        ' 
         capBar.Dock = DockStyle.Top
         capBar.IconImage = My.Resources.Resources.kbot_64
         capBar.Location = New Point(1, 2)
@@ -328,10 +330,10 @@ Partial Class LoginForm
         capBar.TabIndex = 1
         capBar.TabStop = False
         capBar.Text = "K-BOT"
-        '
+        ' 
         ' LoginForm
-        '
-        AutoScaleDimensions = New SizeF(144.0F, 144.0F)
+        ' 
+        AutoScaleDimensions = New SizeF(144F, 144F)
         AutoScaleMode = AutoScaleMode.Dpi
         ClientSize = New Size(518, 973)
         Controls.Add(tlpBody)
@@ -349,7 +351,6 @@ Partial Class LoginForm
         tlpBody.PerformLayout()
         CType(picLogo, ComponentModel.ISupportInitialize).EndInit()
         ResumeLayout(False)
-        PerformLayout()
     End Sub
 
     Friend WithEvents tips As Global.KBot.Controls.KBotToolTip

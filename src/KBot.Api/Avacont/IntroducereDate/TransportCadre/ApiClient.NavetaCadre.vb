@@ -5,6 +5,7 @@ Imports System.Net.Http
 Imports System.Text.Json
 Imports System.Threading
 Imports System.Threading.Tasks
+Imports KBot.Common
 Imports KBot.Domain
 
 Partial Public Class ApiClient
@@ -32,6 +33,11 @@ Partial Public Class ApiClient
         Return NavetaRequestAsync(Of List(Of NavetaPersoana))(HttpMethod.Get, "/persoane?" & query, Nothing, p_ct)
     End Function
 
+    Public Function AddNavetaPersoanaAsync(p_subunitate As Integer, p_persoana As NavetaPersoanaNoua, p_ct As CancellationToken) As Task(Of NavetaPersoana)
+        Dim query As String = $"idsubunitate={p_subunitate.ToString(CultureInfo.InvariantCulture)}"
+        Return NavetaRequestAsync(Of NavetaPersoana)(HttpMethod.Post, "/persoane?" & query, p_persoana, p_ct)
+    End Function
+
     Public Function GetNavetaRuteAsync(p_subunitate As Integer, p_luna As Date, p_ct As CancellationToken) As Task(Of List(Of NavetaRuta))
         Return NavetaRequestAsync(Of List(Of NavetaRuta))(HttpMethod.Get, "/catalog?" & NavetaQuery(p_subunitate, p_luna), Nothing, p_ct)
     End Function
@@ -46,6 +52,20 @@ Partial Public Class ApiClient
         Return NavetaRequestAsync(Of NavetaTarif)(HttpMethod.Get, "/tarif?" & query, Nothing, p_ct)
     End Function
 
+    Public Function GetNavetaNomenclatorPersoaneAsync(p_subunitate As Integer, p_ct As CancellationToken) As Task(Of List(Of NavetaPersoanaNomenclator))
+        Dim query As String = $"idsubunitate={p_subunitate.ToString(CultureInfo.InvariantCulture)}"
+        Return NavetaRequestAsync(Of List(Of NavetaPersoanaNomenclator))(HttpMethod.Get, "/nomenclator-persoane?" & query, Nothing, p_ct)
+    End Function
+
+    Public Function GetNavetaPublicatiiAsync(p_subunitate As Integer, p_ct As CancellationToken) As Task(Of List(Of NavetaPublicatie))
+        Dim query As String = $"idsubunitate={p_subunitate.ToString(CultureInfo.InvariantCulture)}"
+        Return NavetaRequestAsync(Of List(Of NavetaPublicatie))(HttpMethod.Get, "/publicatii?" & query, Nothing, p_ct)
+    End Function
+
+    Public Function GetNavetaTarifeTraseuAsync(p_subunitate As Integer, p_luna As Date, p_ruta As NavetaRuta, p_ct As CancellationToken) As Task(Of NavetaTarifeTraseu)
+        Return NavetaRequestAsync(Of NavetaTarifeTraseu)(HttpMethod.Get, "/tarife-traseu?" & NavetaQuery(p_subunitate, p_luna) & RutaQuery(p_ruta), Nothing, p_ct)
+    End Function
+
     Private Shared Function NavetaQuery(p_subunitate As Integer, p_luna As Date) As String
         Return OpQuery(p_subunitate, p_luna.Year) & FormattableString.Invariant($"&luna={p_luna.Month}")
     End Function
@@ -54,11 +74,16 @@ Partial Public Class ApiClient
         Return FormattableString.Invariant($"&revizie={p_ruta.Revizie}&grupa={p_ruta.Grupa}&cod={Uri.EscapeDataString(p_ruta.Cod)}")
     End Function
 
-    Private Async Function NavetaRequestAsync(Of p_T)(p_metoda As HttpMethod, p_url As String, p_body As NavetaLuna,
+    Private Async Function NavetaRequestAsync(Of p_T)(p_metoda As HttpMethod, p_url As String, p_body As Object,
                                                         p_ct As CancellationToken) As Task(Of p_T)
-        Dim body As Object = Nothing
-        If p_body IsNot Nothing Then body = JsonSerializer.SerializeToElement(p_body, NavetaJson)
-        Dim response As String = Await SendNomenclatoareAsync(p_metoda, NavetaRoot & p_url, body, "Transport cadre", p_ct).ConfigureAwait(False)
-        Return JsonSerializer.Deserialize(Of p_T)(response, NavetaJson)
+        Try
+            Dim k_content As Object = Nothing
+            If p_body IsNot Nothing Then k_content = JsonSerializer.SerializeToElement(p_body, p_body.GetType(), NavetaJson)
+            Dim k_response As String = Await SendNomenclatoareAsync(p_metoda, NavetaRoot & p_url, k_content, "Transport cadre", p_ct).ConfigureAwait(False)
+            Return JsonSerializer.Deserialize(Of p_T)(k_response, NavetaJson)
+        Catch ex As Exception
+            GlobalErrorLog.Write("ApiClient.NavetaRequestAsync", ex)
+            Throw
+        End Try
     End Function
 End Class

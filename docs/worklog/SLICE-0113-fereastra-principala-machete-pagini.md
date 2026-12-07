@@ -335,3 +335,23 @@ No tests written or run (project rule). **Nothing seen on screen.**
 - **Request:** the subunit list must also show, visually, the sector+source of each subunit, so the users do not forget it.
 - One formatter, `PopupPeriod.ChoiceText`: «02A · name» (the name alone when the subunit has no source). The source stands first so a box cut with «…» still shows it. Used by the application's bar (`KbotForm.Subunit.vb`, also what a maximised window borrows), the popup windows through `PopupPeriod.ShowOn`, `PlanContForm.vb` and `OperatiiSabloaneForm.vb`. «Toate» unchanged. Subunit lists inside reports were not touched.
 - Help (`0113-07`): `contabil/fereastra.md`. Build `KBot.App`: 0 warnings, 0 errors (temp folder). Not seen on screen.
+
+## SLICE-0113-08 - The Unitati list of the title bar drives the source; the angajamente list covers every program (07.12.2026) <a id="slice-0113-08"></a>
+
+### What changed and why
+- **Already in the working copy under this number:** when `TZ_Subunitati` is empty, the bar lists the rows of the unit's `Unitati` for the year (`GET /api/avacont/subunitati?capbar=1`, `UnitateCapbarInfo`, `SetSelectorItems(..., p_showSingleChoice)`, `ResetSubunitSelector` on a unit change).
+- **Reported (operator):** a pick in the bar did not reach the robot, and «Toate» was gone. Cause: that list was built without «Toate», and a pick only changed the text of the selector.
+- `KbotForm.Subunit.vb`: «Toate» with two or more entries; a pick moves the session's source and program (the program of that year and source in the periods) and reads the tree again; a source the year's periods do not have is refused with a message; with no entry for the source in force nothing is selected.
+- **Added by the operator while the work was under way:** «Descarca angajamente NOI» no longer fills the program in FOREXE (`JobBuilder.BuildListaAngajamente` sends `COD_PROGRAM` empty). The source is still filled unless the bar is on «Toate».
+- Follows from it (`ForexeController`): the remembered «last known angajament» is keyed unit | year | * | source, and the fallback to the codes of the tree is removed, so the first read after this change takes the whole list. Without that the read would stop before the older angajamente of the other programs.
+
+### Files touched
+`KbotForm.Subunit.vb`, `KbotForm.Download.vb`, `KbotForm.ForexeWatch.vb`, `ForexeController.vb`, `JobBuilder.vb`; help `contabil/fereastra.md`, `contabil/autentificare.md`, `contabil/forexe/lista.md`, `tutorials/descarcare-angajamente-noi.md`.
+
+### Test results
+Build `KBot.App`: 0 warnings, 0 errors. No tests run.
+
+### Unverified / deferred
+- Nothing run, nothing seen on screen; no FOREXE download done without the program.
+- The server route `?capbar=1` (`subunitati.py`) belongs to this slice; whether it is published was not checked.
+- FileVersion not bumped. No `0000-NN` number given for the help pass.

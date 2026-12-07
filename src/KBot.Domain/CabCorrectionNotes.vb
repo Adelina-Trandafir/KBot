@@ -148,6 +148,11 @@ Public NotInheritable Class CabNotePreparation
     ''' <summary>Slice 0088-05: the note numbers already used on the server in <see cref="Year"/>.</summary>
     Public Property UsedNumbers As New HashSet(Of Integer)()
     Public Property Commitments As New List(Of CabCommitment)()
+    ''' <summary>
+    ''' Slice CAB0-01: sector («01») -> the two digits its expense account starts with («23»),
+    ''' from AVACONT_COMUN.DefaSS / DefaSSS. A sector that is not there gets no symbol.
+    ''' </summary>
+    Public ReadOnly Property AccountPrefixes As New Dictionary(Of String, String)(StringComparer.Ordinal)
 End Class
 
 ''' <summary>
@@ -220,12 +225,9 @@ Public NotInheritable Class CabCorrectionNoteRules
     Public Const MaxEntityName As Integer = 30
     Public Const MaxTaxCode As Integer = 10
 
-    ' Budget sector -> the two digits the account symbol starts with. ONLY what a real note shows:
-    ' sector 02 -> «24» («24A650401200103» on NOTA CAB 23). Any other sector gives no symbol and
-    ' the operator types it; add a line here once a real note of that sector has been seen.
-    Private Shared ReadOnly AccountPrefixBySector As New Dictionary(Of String, String)(StringComparer.Ordinal) From {
-        {"02", "24"}
-    }
+    ''' <summary>The mistakes of the two account symbols, as <see cref="ValidateCorrection"/> words them.</summary>
+    Public Const StornoSymbolError As String = "Simbolul contului de stornare nu are forma cerută de formular (ex. 24A650401200103)."
+    Public Const CorrectionSymbolError As String = "Simbolul contului de corecție nu are forma cerută de formular."
 
     Private Shared ReadOnly RoCulture As CultureInfo = CultureInfo.GetCultureInfo("ro-RO")
 
@@ -235,20 +237,26 @@ Public NotInheritable Class CabCorrectionNoteRules
         Return String.Equals(op.Commitment.Trim(), ErrCommitment, StringComparison.OrdinalIgnoreCase)
     End Function
 
-    ''' <summary>«02A» + «650401200103» -> «24A650401200103»; empty when the sector is not known.</summary>
-    Public Shared Function AccountSymbol(ss As String, clsfSal As String) As String
+    ''' <summary>
+    ''' «02A» + «650401200103» -> «24A650401200103»; empty when the sector is not in
+    ''' <paramref name="k_prefixes"/> (<see cref="CabNotePreparation.AccountPrefixes"/>).
+    ''' </summary>
+    Public Shared Function AccountSymbol(ss As String, clsfSal As String,
+                                         k_prefixes As IReadOnlyDictionary(Of String, String)) As String
+        ArgumentNullException.ThrowIfNull(k_prefixes)
         Dim s As String = If(ss, String.Empty).Trim().ToUpperInvariant()
         Dim c As String = If(clsfSal, String.Empty).Replace(".", String.Empty).Trim()
         If s.Length <> 3 OrElse c.Length <> 12 OrElse Not c.All(AddressOf Char.IsDigit) Then Return String.Empty
         Dim prefix As String = Nothing
-        If Not AccountPrefixBySector.TryGetValue(s.Substring(0, 2), prefix) Then Return String.Empty
+        If Not k_prefixes.TryGetValue(s.Substring(0, 2), prefix) Then Return String.Empty
         Return prefix & s.Substring(2, 1) & c
     End Function
 
     ''' <summary>The symbol of an operation as FOREXE writes its SSI, «02A-65.04.01.20.01.03».</summary>
-    Public Shared Function AccountSymbol(op As UncorrectedOperation) As String
+    Public Shared Function AccountSymbol(op As UncorrectedOperation,
+                                         k_prefixes As IReadOnlyDictionary(Of String, String)) As String
         If op Is Nothing Then Return String.Empty
-        Return AccountSymbol(op.SectorSource, op.Classification)
+        Return AccountSymbol(op.SectorSource, op.Classification, k_prefixes)
     End Function
 
     ''' <summary>
@@ -391,8 +399,8 @@ Public NotInheritable Class CabCorrectionNoteRules
         ElseIf c.OriginalOperationDate > noteDate Then
             errors.Add("Data operațiunii inițiale nu poate fi după data notei.")
         End If
-        If Not IsValidAccountSymbol(c.AccountSymbol) Then errors.Add("Simbolul contului de stornare nu are forma cerută de formular (ex. 24A650401200103).")
-        If Not IsValidAccountSymbol(c.CorrectionAccountSymbol) Then errors.Add("Simbolul contului de corecție nu are forma cerută de formular.")
+        If Not IsValidAccountSymbol(c.AccountSymbol) Then errors.Add(StornoSymbolError)
+        If Not IsValidAccountSymbol(c.CorrectionAccountSymbol) Then errors.Add(CorrectionSymbolError)
         If Not IsProgram(c.ProgramCode) Then errors.Add("Codul programului de stornare trebuie să aibă 10 cifre.")
         If Not IsProgram(c.CorrectionProgramCode) Then errors.Add("Codul programului de corecție trebuie să aibă 10 cifre.")
         If c.Amount >= 0D Then errors.Add("Operațiunea nu are o sumă citită din FOREXE.")

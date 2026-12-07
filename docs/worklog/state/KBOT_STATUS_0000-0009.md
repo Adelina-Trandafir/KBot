@@ -173,6 +173,7 @@ slice number. Worklogs: `SLICE-0000-NN-<slug>.md`.
 | 0000-201 | **Ajutor: capturile FOREXE netrimise se șterg automat** (01.12.2026, felia 0106-02): `contabil/forexe/index.md`, secțiunea «Capturile de ecran din FOREXE»; etichete `0106-02, 0000-201` | **GATA** (text) / nevăzut pe ecran | `SLICE-0000-201-ajutor-capturi-netrimise.md` | Fără captură nouă. |
 | 0000-206 | **Ajutor: pagina «Burse» refacuta** (03.12.2026, feliile AV20-12 / AV20-13): `contabil/nomenclatoare/operatii.md`, sectiunea «Burse» (arborele, partenerul asociat bancii, clasificatia, listele de sabloane, fara bara de stare); etichete `AV20-12, AV20-13, 0000-206` | **GATA** (text) / nevazut pe ecran | `SLICE-0000-206-ajutor-burse-pagina.md` | Capturile sectiunii `Burse` de facut dupa ce ecranele sunt vazute. |
 | 0000-215 | **Ajutor: tipul angajamentului la clic dreapta în listă** (07.12.2026, felia 0131-04): `contabil/fereastra.md` | GATA (text); nevăzut pe ecran | [0000-215](../SLICE-0000-215-ajutor-tip-angajament-arbore.md) | Fără captură nouă. |
+| 0000-216 | **Ajutor: conectarea FOREXE eșuată** (07.12.2026, felia 0034-03): `contabil/forexe/conectare.md` | GATA (text); nevăzut pe ecran | [0000-216](../SLICE-0000-216-ajutor-conectare-esuata.md) | Fără captură nouă. |
 | 0000-214 | **Ajutor: câmpul «Tip» din antetul editorului DDF** (07.12.2026, felia 0131-03): `contabil/ddf/editor.md` | GATA (text); nevăzut pe ecran | [0000-214](../SLICE-0000-214-ajutor-tip-angajament.md) | Captura `ddf-editor` nu arată câmpul. |
 | 0000-213 | **Ajutor: «Trimite la Vercon» în facturile primite și filtrul «netrimise în VERCON»** (07.12.2026, felia 03EF-15): `contabil/efactura/index.md` (opțiunile arborelui + secțiune nouă) și țintele a 4 pași din tutorialul «Trimite la Vercon» (controalele au trecut în `VerconTrimitereView`); etichete `03EF-15, 0000-213` | GATA (text); nevăzut pe ecran | [0000-213](../SLICE-0000-213-ajutor-facturi-primite-trimite-la-vercon.md) | Fără captură nouă; tutorialul nu a fost rulat. |
 | 0000-212 | **Ajutor: noul meniu de coloană** (07.12.2026, felia DGV0-15): `contabil/liste.md` («Capul tabelului: pâlnia fiecărei coloane») și cele 5 tururi; etichete `DGV0-15, 0000-212`; `help-version.txt` 2026-12-06 | GATA (text) | [0000-212](../SLICE-0000-212-ajutor-meniu-coloana-sub-antet.md) | Captura `liste-meniu-coloana` arată vechiul meniu: de refăcut. |
@@ -224,6 +225,12 @@ slice number. Worklogs: `SLICE-0000-NN-<slug>.md`.
 | 0000-33 | **Ajutor pentru 0097-03: anul și sursa/sectorul în bara de titlu** (01.10.2026): pașii de tur «Anul de lucru» / «Sursa și sectorul» trec pe `capBar` (`part: year` / `ss`), secțiune nouă «Anul și sursa/sectorul» în `contabil.fereastra`, `contabil.autentificare` spune «bara de titlu»; `Check-Help.ps1` cunoaște părțile `year` și `ss` | GATA (text) / nevăzut pe ecran | [0097-03](../SLICE-0097-corective.md#slice-0097-03) | Captura `fereastra-zone` de refăcut. |
 
 ### Ajutorul e la zi până la
+
+**07.12.2026 (0000-219): «Când expiră sesiunea» — 30 de minute, și în «Setări» (felia 0097-16); nicio captură de refăcut.** [worklog](../SLICE-0000-219-ajutor-sesiune-30-minute.md)
+
+**07.12.2026 (0000-218): «Transport cadre» — luni adăugate, «Nomenclatoare», meniul rândului (felia SC01-07); nicio captură de refăcut.** [worklog](../SLICE-0000-218-ajutor-transport-cadre-luni-nomenclatoare.md)
+
+**07.12.2026 (0000-217): pagina «Transport cadre» și butonul din ribbon (felia SC01-06); nicio captură de refăcut.** [worklog](../SLICE-0000-217-ajutor-transport-cadre.md)
 
 **07.12.2026 (0000-215): tipul angajamentului la clic dreapta în listă (felia 0131-04); nicio captură de refăcut.**
 
@@ -319,6 +326,7 @@ Mută acest reper la fiecare 0000-NN (și data din `src/KBot.App/HelpContent/hel
 
 - **Ajutor de actualizat** (feliile de funcționalitate adaugă aici ce subiecte / capturi au
   învechit, ex. `0098: contabil.vederi.plati — coloana nouă «Cont»; captura plati de refăcut`):
+  - AV23-01 (07.12.2026, neacoperit în ajutor): `contabil.vederi.sumar-angajamente` — după orice descărcare din FOREXE, cifrele K-BOT din sumar se recitesc singure la sfârșitul descărcării (versiunea aleasă rămâne); la fel se reîncarcă vederea de pe ecran și «Extrase de cont»; sumarul se recitește și după salvarea asocierilor de recepții, după «Reanalizează rezervările» și după un buget sau o clasificație nouă din «Clasificații»
   - DGV0-11 (04.12.2026, neacoperit în ajutor): `contabil/liste.md`, «Capul tabelului» — lista de valori din fila «Filtrare» arată cel mult 10 rânduri, restul se derulează; captura `liste-meniu-coloana` de verificat
   - 0113-06 (01.12.2026, neacoperit în ajutor): `contabil/fereastra.md`, «Pagini și ferestre» — cele cinci ferestre late NU mai trec de marginile aplicației când sunt mărite («și mărite la fel» e greșit); «Fereastra mărită» trebuie să spună că, în spațiu îngust, acoperă și panoul lateral
   - TRAY-02 (10.11.2026, neacoperit în ajutor): `director/lista.md`, secțiunea «Mesajul de lângă ceas» (0000-142) e învechită — tray-ul e acum program separat pentru Director / Administrator / Secretar, deschide singur fereastra de semnare (nu mai pornește K-BOT), meniul are «Documente de semnat» și se actualizează singur; secțiunea de rescris la următoarea trecere de ajutor

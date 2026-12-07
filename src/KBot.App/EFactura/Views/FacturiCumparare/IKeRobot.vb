@@ -34,7 +34,7 @@ Public NotInheritable Class KeRobot
 
     ''' <summary>
     ''' Slice 02EF-12: the reservations or the receptions of an angajament changed (a DDF saved, a download taken into K-BOT). Every open page that shows their
-    ''' figures asks the server again. Raised on the UI thread by the shell; the argument is the angajament code.
+    ''' figures asks the server again. Raised on the UI thread by the shell; the argument is the angajament code (empty = any, slice AV23-01).
     ''' </summary>
     Public Shared Event DateAngajamentSchimbate As EventHandler(Of String)
 

@@ -32,6 +32,7 @@ Public Class SetariUnitateView
 
     Private ReadOnly _session As SessionContext
     Private ReadOnly _api As IApiClient
+    Private ReadOnly _gate As ReauthGate = ReauthGate.Direct   ' slice 0097-16
 
     Private _date As DateUnitateForm
     Private _conturi As ConturiForm
@@ -50,12 +51,13 @@ Public Class SetariUnitateView
         _session = New SessionContext()
     End Sub
 
-    Public Sub New(k_session As SessionContext, k_api As IApiClient)
+    Public Sub New(k_session As SessionContext, k_api As IApiClient, Optional k_gate As ReauthGate = Nothing)
         ArgumentNullException.ThrowIfNull(k_session)
         ArgumentNullException.ThrowIfNull(k_api)
         InitializeComponent()
         _session = k_session
         _api = k_api
+        _gate = If(k_gate, ReauthGate.Direct)
         ' Raises SelectionChanged, which shows the first tab.
         navPagini.SelectedKey = PAGE_DATE
     End Sub
@@ -99,7 +101,7 @@ Public Class SetariUnitateView
                     If _api IsNot Nothing AndAlso IsHandleCreated Then BuildAsync()
                 Case PAGE_SEMNARE
                     If _semnare Is Nothing AndAlso _api IsNot Nothing Then
-                        _semnare = New SetariSemnareDdfView(_api)
+                        _semnare = New SetariSemnareDdfView(_api, _gate)
                         SetariChild.Embed(pnlSemnare, _semnare,
                                           Sub(k_text) RaiseEvent StatusChanged(k_text),
                                           Sub(k_busy) RaiseEvent BusyChanged(k_busy))
@@ -139,13 +141,13 @@ Public Class SetariUnitateView
             If k_api Is Nothing Then Throw New InvalidOperationException("The API client does not implement IEFacturaApi.")
             RaiseEvent BusyChanged(True)
             ' Nothing = the unit has not filled its issuer data yet; the form starts empty.
-            Dim k_furnizor As EFacturaFurnizor = Await k_api.GetFurnizorAsync(CancellationToken.None).ConfigureAwait(True)
+            Dim k_furnizor As EFacturaFurnizor = Await _gate.RunAsync(Function() k_api.GetFurnizorAsync(CancellationToken.None)).ConfigureAwait(True)
             If IsDisposed Then Return
 
             _dbName = _session.DbName
-            _date = New DateUnitateForm(k_api, ReauthGate.Direct, k_furnizor)
+            _date = New DateUnitateForm(k_api, _gate, k_furnizor)
             _date.EmbedIn(pnlDateHost)
-            _conturi = New ConturiForm(k_api, ReauthGate.Direct, _session.NumeUnitate)
+            _conturi = New ConturiForm(k_api, _gate, _session.NumeUnitate)
             _conturi.EmbedIn(pnlConturiHost)
             AddHandler _date.FurnizorChanged, AddressOf Date_FurnizorChanged
             AddHandler _conturi.ConturiSaved, AddressOf Conturi_Saved

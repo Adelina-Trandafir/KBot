@@ -63,6 +63,8 @@ Partial Public Class KbotForm
         busyBar.Running = True
         Try
             Dim ct As CancellationToken = CancellationToken.None
+            ' Slice AV23-01: the writes announced before the request is sent are in its answer.
+            Dim k_writes As Integer = Volatile.Read(_dataWrites)
             Dim rows As IReadOnlyList(Of AngajamentTreeInfo) =
                 Await WithReauth(Of IReadOnlyList(Of AngajamentTreeInfo))(
                     Function() _apiClient.GetTreeAsync(an, ss, _state.IncludeHidden, ct))
@@ -76,6 +78,7 @@ Partial Public Class KbotForm
                                            _state.CurrentInfo.CodAngajament, Nothing)
             If Not String.IsNullOrWhiteSpace(codDeSelectat) Then codSelectat = codDeSelectat
             PopulateTree(rows, codSelectat)
+            _treeSeenWrites = k_writes
         Catch ex As Exception
             ' No silent net: an error (server down / 401 dead session / server defect after a
             ' re-login) is shown to the operator with the reason the server returned, not

@@ -280,6 +280,49 @@ Public Class SumarAngajamenteView
         End Try
     End Function
 
+    ''' <summary>
+    ''' Slice AV23-01: a download from FOREXE has written to K-BOT: the K-BOT figures of the lines on screen are read again, in place (the
+    ''' chosen version and the scroll stay). Nothing to do on an older version (FOREXE's side only) or with nothing on screen.
+    ''' UI boundary: logs and tells the operator.
+    ''' </summary>
+    Friend Async Function RefreshKbotAsync() As Task
+        Try
+            If _api Is Nothing OrElse _shown Is Nothing OrElse Not _isCurrent OrElse _rows.Count = 0 Then Return
+            Dim k_id As Integer = _loadId
+            Dim k_codes As List(Of String) = _rows.Select(Function(k_r) k_r.Fx.CodAngajament).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
+            Dim k_fresh As SumarAngajamenteKbot = Await _api.GetSumarAngajamenteAsync(k_codes, CancellationToken.None).ConfigureAwait(True)
+            ' Another version was asked for meanwhile: its own reading brings fresh figures.
+            If k_id <> _loadId OrElse IsDisposed Then Return
+            ApplyKbot(SumarAngajamenteCompare.Build(_rows.Select(Function(k_r) k_r.Fx).ToList(), k_fresh))
+        Catch ex As Exception
+            GlobalErrorLog.Write("SumarAngajamenteView.RefreshKbotAsync", ex)
+            KBotMessage.Show(FindForm(), "Cifrele K-BOT din sumarul angajamentelor nu au putut fi recitite. Detalii în jurnalul de erori.",
+                             "Sumar angajamente", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+        End Try
+    End Function
+
+    ' The new lines take the place of the old ones, in the list and in the grid rows (a grid row carries its line in Tag).
+    Private Sub ApplyKbot(k_rows As List(Of SumarAngajamenteRow))
+        _rows = k_rows
+        Dim k_byFx As New Dictionary(Of SumarAngajamentFx, SumarAngajamenteRow)(ReferenceEqualityComparer.Instance)
+        For Each k_r As SumarAngajamenteRow In _rows
+            k_byFx(k_r.Fx) = k_r
+        Next
+        grid.BeginUpdate()
+        Try
+            For Each k_gridRow As KBotDataRow In grid.Rows
+                Dim k_old As SumarAngajamenteRow = TryCast(k_gridRow.Tag, SumarAngajamenteRow)
+                Dim k_new As SumarAngajamenteRow = Nothing
+                If k_old IsNot Nothing AndAlso k_byFx.TryGetValue(k_old.Fx, k_new) Then PutRow(k_gridRow, k_new)
+            Next
+            RebuildGroups()
+        Finally
+            grid.EndUpdate()
+        End Try
+        grid.Invalidate()
+        If _shown IsNot Nothing Then UpdateStatus(_shown, True)
+    End Sub
+
     ''' <summary>Tells the view the download of the Excel failed (the robot already said why on the console): the view says so too.</summary>
     Friend Sub ShowDownloadFailed(k_reason As String)
         ShowProblem(If(String.IsNullOrWhiteSpace(k_reason), "Excel-ul angajamentelor active nu a putut fi descărcat din FOREXE.",
@@ -826,24 +869,9 @@ Public Class SumarAngajamenteView
             Dim k_codes As New List(Of String) From {k_cod}
             Dim k_fresh As SumarAngajamenteKbot = Await _api.GetSumarAngajamenteAsync(k_codes, CancellationToken.None).ConfigureAwait(True)
 
-            For k_i As Integer = 0 To _rows.Count - 1
-                If Not String.Equals(_rows(k_i).Fx.CodAngajament, k_cod, StringComparison.OrdinalIgnoreCase) Then Continue For
-                _rows(k_i) = SumarAngajamenteCompare.Rebuild(_rows(k_i), k_fresh)
-            Next
-            ' The grid rows carry the old line in their Tag: the matching ones take the new one.
-            grid.BeginUpdate()
-            Try
-                For Each k_gridRow As KBotDataRow In grid.Rows
-                    Dim k_old As SumarAngajamenteRow = TryCast(k_gridRow.Tag, SumarAngajamenteRow)
-                    If k_old Is Nothing OrElse Not String.Equals(k_old.Fx.CodAngajament, k_cod, StringComparison.OrdinalIgnoreCase) Then Continue For
-                    Dim k_new As SumarAngajamenteRow = _rows.First(Function(k_r) ReferenceEquals(k_r.Fx, k_old.Fx))
-                    PutRow(k_gridRow, k_new)
-                Next
-                RebuildGroups()
-            Finally
-                grid.EndUpdate()
-            End Try
-            If _shown IsNot Nothing Then UpdateStatus(_shown, True)
+            ' Only the lines of this angajament take the fresh answer, which covers nothing else.
+            ApplyKbot(_rows.Select(Function(k_r) If(String.Equals(k_r.Fx.CodAngajament, k_cod, StringComparison.OrdinalIgnoreCase),
+                                                    SumarAngajamenteCompare.Rebuild(k_r, k_fresh), k_r)).ToList())
         Finally
             _syncing = False
             grid.Invalidate()

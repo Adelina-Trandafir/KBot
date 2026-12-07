@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Workflow name="FOREXEBUG - Conectare" startUrl="https://mfinante.gov.ro/web/forexepublic">
+<Workflow name="FOREXEBUG - Conectare" startUrl="https://mfinante.gov.ro/web/forexepublic" startTimeout="120">
     <Log message="Încep workflow FOREXEBUG" level="info"/>
-    <WaitFor selector="body" timeout="10"/>
+    <WaitFor selector="body" timeout="120"/>
 
     <IfExists selector="button.navaplwebbar-toggle >> visible=true" timeout="1">
         <Click selector="button.navaplwebbar-toggle >> visible=true"/>
@@ -10,8 +10,8 @@
 	<AuthClick 
         selector="a[href*='forexe.mfinante'] >> visible=true" 
         authTimeout="120" 
-        timeout="10" 
-        waitNavigation="true" 
+        timeout="120"
+        waitNavigation="true"
         LogValue="Deschid fereastra de autentificare" 
         ManualPin="true"
         ExpectedUrlAfterAuth="https://forexe.mfinante.gov.ro/"
@@ -22,7 +22,7 @@
 	
     <Click 
         selector="a[href*='forexe.mfinante.gov.ro/CABWeb'] >> visible=true" 
-        timeout="30" 
+        timeout="120"
         waitNavigation="true" 
         isCheckpoint="true"
         expectNewTab="true"

@@ -97,6 +97,13 @@ Public NotInheritable Class PendingPdfUploads
     Public Shared Function UploadToServerAsync(api As IApiClient, kind As PdfDocKind, id As Integer, bytes As Byte(),
                                                shaPrecedent As String, semnatura As String,
                                                records As IReadOnlyList(Of PdfSignatureRecord)) As Task(Of PutPdfResponse)
+        ' Slice 0097-16: through the window's re-login net. Signing can take long enough for the session to expire.
+        Return ShellReauth.Gate.RunAsync(Function() SendToRouteAsync(api, kind, id, bytes, shaPrecedent, semnatura, records))
+    End Function
+
+    Private Shared Function SendToRouteAsync(api As IApiClient, kind As PdfDocKind, id As Integer, bytes As Byte(),
+                                             shaPrecedent As String, semnatura As String,
+                                             records As IReadOnlyList(Of PdfSignatureRecord)) As Task(Of PutPdfResponse)
         Select Case kind
             Case PdfDocKind.Ddf
                 Return api.UploadDdfPdfAsync(id, bytes, shaPrecedent, semnatura, records, CancellationToken.None)

@@ -97,7 +97,7 @@ Partial Class KBotDataView
     ' The wash drawn over the face while the mouse is on it: the column's own colour, or for the standard delete button the error colour of the theme.
     Private Function ButtonHoverColorFor(col As KBotDataColumn) As Color
         If col.ButtonKind = KBotButtonKind.Delete Then Return _cDeleteHover
-        If col.ButtonKind = KBotButtonKind.Sync Then Return _cSyncHover
+        If col.ButtonKind = KBotButtonKind.Sync OrElse col.ButtonKind = KBotButtonKind.Options Then Return _cSyncHover
         Return col.ButtonHoverBackColor
     End Function
 
@@ -247,6 +247,20 @@ Partial Class KBotDataView
         If (k_sides And KBotBorderSides.Bottom) <> 0 Then g.DrawLine(k_pen, k_face.Left, k_bottom, k_right, k_bottom)
     End Sub
 
+    ' Three parallel horizontal lines in the middle of the face. Covered by the Try in OnPaint.
+    Private Sub DrawOptionsMark(g As Graphics, k_face As Rectangle, k_enabled As Boolean)
+        Dim k_width As Integer = Math.Min(ScaleDpi(14), k_face.Width)
+        Dim k_thickness As Integer = Math.Max(1, ScaleDpi(1))
+        Dim k_step As Integer = ScaleDpi(4)
+        Dim k_left As Integer = k_face.Left + (k_face.Width - k_width) \ 2
+        Dim k_top As Integer = k_face.Top + (k_face.Height - (2 * k_step + k_thickness)) \ 2
+        Using k_brush As New SolidBrush(If(k_enabled, _cButtonText, _cDisabledText))
+            For k_line As Integer = 0 To 2
+                g.FillRectangle(k_brush, k_left, k_top + k_line * k_step, k_width, k_thickness)
+            Next
+        End Using
+    End Sub
+
     ' Draws the whole button cell. Covered by the Try in OnPaint.
     Private Sub DrawButtonCell(g As Graphics, col As KBotDataColumn, k_cellRect As Rectangle,
                                k_caption As String, k_font As Font, k_enabled As Boolean,
@@ -255,6 +269,12 @@ Partial Class KBotDataView
         If k_face.Width <= 0 OrElse k_face.Height <= 0 Then Return
 
         DrawButtonFace(g, col, k_face, k_enabled, k_hover)
+
+        ' Slice SC01-07: the options button is drawn, not written -- no caption, no picture.
+        If col.ButtonKind = KBotButtonKind.Options Then
+            DrawOptionsMark(g, k_face, k_enabled)
+            Return
+        End If
 
         Dim k_content As Rectangle = ButtonContentRect(col, k_face)
         If k_content.Width <= 0 OrElse k_content.Height <= 0 Then Return

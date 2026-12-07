@@ -32,6 +32,9 @@ Partial Public Class KbotForm
                     _planContForm = Nothing
                 End Try
             End Using
+            If _subunitati Is Nothing OrElse _subunitati.Count = 0 Then
+                LoadSubunitsAsync(p_forceRefresh:=True)
+            End If
         Catch ex As Exception
             GlobalErrorLog.Write("MainForm.DeschidePlanCont", ex)
             KBotMessage.Show(Me, "Fereastra planului de conturi nu a putut fi deschisă. Detalii în jurnalul de erori.",

@@ -31,13 +31,13 @@ sens invers), apoi eliberezi Ctrl pentru confirmare. Esc anulează. Funcționeaz
 [Istoricul navigării](topic:contabil.fereastra).
 
 ## Filele și butoanele
-<!-- slice: 0114, 0118, 0119, 0114-01, 0114-04, 0114-05, 0000-76, 0000-88, 0000-89, 0114-06, 0114-07, 0114-09, 0114-10, 0114-11, 0000-90, 0123-01, 0000-119, AV01-13, AV02-05, 0000-177, 0114-31 -->
+<!-- slice: 0114, 0118, 0119, 0114-01, 0114-04, 0114-05, 0000-76, 0000-88, 0000-89, 0114-06, 0114-07, 0114-09, 0114-10, 0114-11, 0000-90, 0123-01, 0000-119, AV01-13, AV02-05, 0000-177, 0114-31, SC01-06, 0000-217 -->
 
 | Fila | Grupul | Butoanele |
 |------|--------|-----------|
 | **Configurări** | Date | **Clasificații**, **Parteneri**, **Plan de conturi**, **Jurnale Conturi** (jurnalele contabile ale unității), **Șabloane** — [Nomenclatoare](topic:contabil.nomenclatoare), [Jurnale](topic:contabil.nomenclatoare.jurnale) |
 | | Configurare | **Jurnal activitate** — **apare doar cât e pornit în Setări › Aplicație** — [Jurnal activitate](topic:contabil.jurnal); **Configurare K-BOT** — [Setări și aspect](topic:contabil.setari); **Istoric versiuni** — [Actualizarea K-BOT](topic:contabil.actualizare) |
-| **Introducere date** | Introducere Date | **Operații** — operații diverse, facturi și plăți — [Operații contabile](topic:contabil.nomenclatoare.operatii) |
+| **Introducere date** | Introducere Date | **Operații** — operații diverse, facturi și plăți — [Operații contabile](topic:contabil.nomenclatoare.operatii); **Transport cadre** — pontaj și deconturi de navetă — [Transport cadre](topic:contabil.nomenclatoare.transport-cadre) |
 | | Modificare Date | **Modificare operații** — lista operațiilor contabile, cu filtre și ștergere — [Modificare operații](topic:contabil.nomenclatoare.modificare-operatii) |
 | **Aplicație CAB** | Navigare | **Lista angajamentelor** — arborele de angajamente cu vederile lor — [Fereastra principală](topic:contabil.fereastra); **Sumar Angajamente** — lista angajamentelor active din FOREXE, comparată cu K-BOT — [Sumar Angajamente](topic:contabil.vederi.sumar-angajamente) |
 | | Adăugare | **Adăugare Angajament** (cu «+») — un clic deschide un meniu cu **Creează în FOREXE** — [Vederea «Browser FOREXE»](topic:contabil.forexe.browser) — și **Creează în K-BOT** — [Angajament nou](topic:contabil.ddf.nou) |

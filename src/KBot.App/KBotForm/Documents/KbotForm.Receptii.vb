@@ -50,14 +50,16 @@ Partial Public Class KbotForm
                                         Function(op) WithReauth(Of AsociereStare)(op),
                                         Function(op) WithReauth(Of AsociereRezultat)(op),
                                         DenumireAngajament(cod))
-                If Not Await ShowModalAsync(f, CodRef(MachetaAsociere, cod)) Then Return False
+                Dim k_ok As Boolean = Await ShowModalAsync(f, CodRef(MachetaAsociere, cod))
+                ' Slice AV23-01: asked even when the window was closed without OK -- a value correction is saved from inside it.
                 If Not f.SAuSalvatModificari Then Return False
                 ' The tree, not only the view (operator, 10.09.2026): a moved link can turn
                 ' the node's Are* flags on or off, and `LoadTreeAsync` with the selection kept
                 ' pushes the new context into the open view by itself -- so `Reincarca()`
                 ' would be a second read of the same thing.
                 Await LoadTreeAsync(pastreazaSelectia:=True)
-                Return True
+                RefreshSumarViews()   ' slice AV23-01
+                Return k_ok
             End Using
         Catch ex As Exception
             GlobalErrorLog.Write("MainForm.DeschideLegaturileReceptiilorAsync", ex)
@@ -140,6 +142,7 @@ Partial Public Class KbotForm
                 "Refacerea recepțiilor", MessageBoxButtons.OK, MessageBoxIcon.Information)
 
             Await LoadTreeAsync(pastreazaSelectia:=True)
+            RefreshSumarViews()   ' slice AV23-01
         Catch ex As ApiException
             GlobalErrorLog.Write("MainForm.RebuildReceptiiFromIstoric", ex)
             KBotMessage.Show(Me, ex.Message, "Refacerea recepțiilor",

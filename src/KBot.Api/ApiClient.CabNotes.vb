@@ -36,6 +36,7 @@ Partial Public Class ApiClient
         Public Property an As Integer
         Public Property numere_folosite As List(Of Integer)
         Public Property angajamente As List(Of CabCommitmentWire)
+        Public Property prefixe_cont As Dictionary(Of String, String)
     End Class
 
     Private NotInheritable Class CabCorrectionWire
@@ -140,6 +141,11 @@ Partial Public Class ApiClient
             result.NextNumber = wire.urmatorul_numar
             result.Year = wire.an
             If wire.numere_folosite IsNot Nothing Then result.UsedNumbers.UnionWith(wire.numere_folosite)
+            If wire.prefixe_cont IsNot Nothing Then
+                For Each k_pair As KeyValuePair(Of String, String) In wire.prefixe_cont
+                    result.AccountPrefixes(k_pair.Key) = k_pair.Value
+                Next
+            End If
             For Each a As CabCommitmentWire In If(wire.angajamente, New List(Of CabCommitmentWire)())
                 Dim c As New CabCommitment With {
                     .Code = If(a.cod_angajament, String.Empty), .Description = If(a.descriere, String.Empty)}

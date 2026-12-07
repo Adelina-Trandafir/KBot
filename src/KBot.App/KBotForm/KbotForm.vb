@@ -125,6 +125,8 @@ Partial Public Class KbotForm
                                     Function(k_cod) _rezervariInLucru.ContainsKey(k_cod))
         _ingest = New IngestFlow(Me, Me, _apiClient, _controller, _robotQueue, _state, _captures)
         Me.Text = "K-BOT"
+        ' Slice 0097-16: the same net for the code that has no window of its own (FOREXE page requests, signed PDF upload).
+        AddHandler Me.Load, Sub() ShellReauthNet.Install(Me, _session, Function(k_action) WithReauth(Of Object)(k_action))
     End Sub
 
     ''' <summary>
@@ -151,6 +153,7 @@ Partial Public Class KbotForm
         ' Slice 0097: the login window only when the settings call for it; otherwise K-BOT logs
         ' back in by itself (see ReautentificaAsync). A failed silent login falls back to the window.
         If Not Await ReautentificaAsync(tokenFolosit).ConfigureAwait(True) Then
+            ShellReauth.NotifyLoginWindowOpening()
             Using login As LoginForm = _loginFactory()
                 If login.ShowDialog(Me) <> DialogResult.OK Then
                     Throw expired   ' the operator cancelled the re-login; propagate the original 401

@@ -1615,23 +1615,24 @@ Public NotInheritable Class KBotDataColumn
         End Get
     End Property
 
-    ' Slice 0097-15: the two standard flat buttons (delete, synchronise): whole cell, no border, no margin, no padding, hover wash.
+    ' Slices 0097-15 / SC01-07: the standard flat buttons (delete, synchronise, options): whole cell, no border, no margin, no padding, hover wash.
     Private ReadOnly Property IsStandardButton As Boolean
         Get
-            Return _buttonKind = KBotButtonKind.Delete OrElse _buttonKind = KBotButtonKind.Sync
+            Return _buttonKind = KBotButtonKind.Delete OrElse _buttonKind = KBotButtonKind.Sync OrElse _buttonKind = KBotButtonKind.Options
         End Get
     End Property
 
     ' What the view reads (never the raw properties): the standard delete button overrides them.
     Friend ReadOnly Property EffectiveButtonText As String
         Get
-            Return If(IsDeleteButton, DeleteGlyph, If(_buttonKind = KBotButtonKind.Sync, String.Empty, _buttonText))
+            If IsDeleteButton Then Return DeleteGlyph
+            Return If(_buttonKind = KBotButtonKind.Sync OrElse _buttonKind = KBotButtonKind.Options, String.Empty, _buttonText)
         End Get
     End Property
 
     Friend ReadOnly Property EffectiveButtonImage As Image
         Get
-            Return If(IsDeleteButton, Nothing, _buttonImage)
+            Return If(IsDeleteButton OrElse _buttonKind = KBotButtonKind.Options, Nothing, _buttonImage)
         End Get
     End Property
 

@@ -33,6 +33,11 @@ Public Class SetariForexeView
     ''' </summary>
     Public Property ApiClient As IApiClient
 
+    ''' <summary>Slice 0097-16: the shell's re-login net for the server calls of this page.</summary>
+    <System.ComponentModel.Browsable(False)>
+    <System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)>
+    Public Property Reauth As ReauthGate = ReauthGate.Direct
+
     Public Sub New(controller As ForexeController)
         ArgumentNullException.ThrowIfNull(controller)
         ' The designer sets Checked / CheckState / SelectedIndex while it builds the page, which
@@ -551,7 +556,7 @@ Public Class SetariForexeView
                 Return
             End If
             lblIstoricLuna.Text = "Se citește ultima lună din istoric…"
-            Dim k_info As IstoricLunaInfo = Await k_api.CitesteUltimaLunaIstoricAsync(CancellationToken.None)
+            Dim k_info As IstoricLunaInfo = Await Reauth.RunAsync(Function() k_api.CitesteUltimaLunaIstoricAsync(CancellationToken.None))
             lblIstoricLuna.Text = DescrieLuna(k_info)
             btnStergeLuna.Enabled = Not String.IsNullOrEmpty(k_info.Luna)
         Catch ex As Exception
@@ -579,7 +584,7 @@ Public Class SetariForexeView
             Dim k_info As IstoricLunaInfo
             Try
                 ' Fresh read: the numbers on the label may be minutes old.
-                k_info = Await k_api.CitesteUltimaLunaIstoricAsync(CancellationToken.None)
+                k_info = Await Reauth.RunAsync(Function() k_api.CitesteUltimaLunaIstoricAsync(CancellationToken.None))
             Finally
                 RaiseEvent BusyChanged(False)
             End Try
@@ -600,7 +605,7 @@ Public Class SetariForexeView
             RaiseEvent BusyChanged(True)
             Dim k_rezultat As IstoricLunaInfo
             Try
-                k_rezultat = Await k_api.StergeLunaIstoricAsync(k_info.Luna, CancellationToken.None)
+                k_rezultat = Await Reauth.RunAsync(Function() k_api.StergeLunaIstoricAsync(k_info.Luna, CancellationToken.None))
             Finally
                 RaiseEvent BusyChanged(False)
             End Try

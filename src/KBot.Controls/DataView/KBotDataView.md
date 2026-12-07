@@ -7,7 +7,7 @@ Owner-drawn, UNBOUND, virtualized grid — the Access "continuous form" of K-BOT
 ## Enums
 - `KBotFilterIconVisibility` = `Always` `OnHover` `OnHoverOrFiltered` — when the header funnel is drawn (DGV0-02)
 - `KBotColumnType` = `Text` `Combo` `CheckBox` `OptionButton` `Button` `ProgressBar` — a `CheckBox` column with `NullShowsMixedCheck = True` draws a Nothing cell as the «some» box (DGV0-02)
-- `KBotButtonKind` = `Custom` `Delete` `Sync` (slice 0097-15, see below) — on a `Button` column. `Delete` is THE delete button of K-BOT (slice 0010-09): «✕», whole cell, flat, error-colour wash and hand cursor on hover; the other `Button*` properties are ignored. Every delete column of every grid uses it.
+- `KBotButtonKind` = `Custom` `Delete` `Sync` `Options` (slices 0097-15 / SC01-07, see below) — on a `Button` column. `Delete` is THE delete button of K-BOT (slice 0010-09): «✕», whole cell, flat, error-colour wash and hand cursor on hover; the other `Button*` properties are ignored. Every delete column of every grid uses it.
 - `KBotValueType` = `Text` `Number` `DateTime` `Boolean` — decides which aggregates and which filter operators are offered.
 - `KBotAggregate` = `None Sum Count Average Min Max CountDistinct CountEmpty CountTrue CountFalse First Last`
 - `KBotFormat` — the Access vocabulary: `GeneralNumber Currency Euro Fixed Standard Percent Scientific GeneralDate LongDate MediumDate ShortDate LongTime MediumTime ShortTime YesNo TrueFalse OnOff` + `GeneralDateMs` `LongTimeMs` (log stamps: `HH:mm:ss.fff`, not Access)
@@ -112,3 +112,5 @@ EVERY editable date field of a grid is a **Text column with `ValueType = DateTim
 - One active editor, so: no multi-cell paste, no cell merging, no row-detail panes, no frozen ROWS (only leading columns), no column drag-reorder.
 - No row headers and no built-in multi-row / range selection.
 - Between `BeginInit` and `EndInit` validation is suspended and layout deferred (C6) — a half-typed key must not throw out of `InitializeComponent`.
+
+`KBotButtonKind.Options` (slice SC01-07): THE row-options button -- three parallel horizontal lines, whole cell, no padding, flat, accent wash and hand cursor on hover; no caption, no picture. The host opens a `CustomPopup` from `ButtonClick`.

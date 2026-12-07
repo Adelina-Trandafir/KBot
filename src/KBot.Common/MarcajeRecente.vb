@@ -23,6 +23,9 @@ Public NotInheritable Class MarcajeRecente
 
     Public Const TipRezervare As String = "rezervare"
     Public Const TipReceptie As String = "receptie"
+    ''' <summary>Slice 0097-16: answer of the marker source meaning «do not send the save»; the reason follows.</summary>
+    Public Const PrefixSalvareOprita As String = "oprit:"
+
     ''' <summary>
     ''' Slice 0114-26: not a marker. The page asks it when the operator STARTS a reservation; the answer is "ok" or a
     ''' refusal (the angajament still has reservations without a revision). Nothing is reserved or kept for it.

@@ -284,6 +284,9 @@ Partial Public Class WorkflowExecutor
 
         Dim marcaj As String = String.Empty
         Dim motiv As String = String.Empty
+        ' Slice 0097-16: the page gives up after a few seconds; with the login window on screen it must wait instead.
+        Dim k_wait As EventHandler = Sub(k_sender As Object, k_e As EventArgs) SpunePaginiiSaAstepte(requestId)
+        AddHandler ShellReauth.LoginWindowOpening, k_wait
         Try
             If _marcajProvider Is Nothing Then
                 motiv = "K-BOT nu poate rezerva marcaje în sesiunea asta."
@@ -295,7 +298,17 @@ Partial Public Class WorkflowExecutor
         Catch ex As Exception
             GlobalErrorLog.Write("WorkflowExecutor.RaspundeLaMarcaj", ex)
             motiv = ex.Message
+        Finally
+            RemoveHandler ShellReauth.LoginWindowOpening, k_wait
         End Try
+
+        If marcaj.StartsWith(MarcajeRecente.PrefixSalvareOprita, StringComparison.Ordinal) Then
+            motiv = marcaj.Substring(MarcajeRecente.PrefixSalvareOprita.Length)
+            _logger.LogWarning($"[Urmărire] Salvarea ({tip}) pe «{cod}» NU s-a trimis: {motiv}")
+            CapturiLog.Write("WorkflowExecutor.RaspundeLaMarcaj", $"Salvarea ({tip}) pe angajamentul «{cod}» a fost oprită: {motiv}", KBotLogLevel.Warn)
+            Await TrimiteRaspunsInPagina(requestId, "!stop", motiv).ConfigureAwait(False)
+            Return
+        End If
 
         If String.IsNullOrEmpty(marcaj) Then
             _logger.LogWarning($"[Urmărire] Salvarea ({tip}) pleacă fără marcaj K-BOT: {motiv}")
@@ -319,6 +332,8 @@ Partial Public Class WorkflowExecutor
     Private Async Function RaspundeLaPoarta(requestId As String, cod As String) As Task
         Dim raspuns As String = "ok"
         Dim motiv As String = String.Empty
+        Dim k_wait As EventHandler = Sub(k_sender As Object, k_e As EventArgs) SpunePaginiiSaAstepte(requestId)   ' slice 0097-16
+        AddHandler ShellReauth.LoginWindowOpening, k_wait
         Try
             If _marcajProvider IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(cod) Then
                 Dim k_text As String =
@@ -333,6 +348,8 @@ Partial Public Class WorkflowExecutor
         Catch ex As Exception
             GlobalErrorLog.Write("WorkflowExecutor.RaspundeLaPoarta", ex)
             _logger.LogWarning($"[Urmărire] Nu am putut verifica rezervările fără revizie ale angajamentului «{cod}»: {ex.Message}. Rezervarea începe.")
+        Finally
+            RemoveHandler ShellReauth.LoginWindowOpening, k_wait
         End Try
 
         If raspuns.Length = 0 Then
@@ -340,6 +357,19 @@ Partial Public Class WorkflowExecutor
         End If
         Await TrimiteRaspunsInPagina(requestId, raspuns, motiv).ConfigureAwait(False)
     End Function
+
+    ' Slice 0097-16: stops the page's own time limit for this request; the answer still comes through setMarcaj.
+    ' Async Sub from an event: log and swallow, never rethrow.
+    Private Async Sub SpunePaginiiSaAstepte(requestId As String)
+        Try
+            If _page Is Nothing OrElse _page.IsClosed Then Return
+            Await _page.EvaluateAsync(Of Object)(
+                "(id) => { if (window._kbotWatch && window._kbotWatch.waitMarcaj) { window._kbotWatch.waitMarcaj(id); } }",
+                requestId).ConfigureAwait(False)
+        Catch ex As Exception
+            GlobalErrorLog.Write("WorkflowExecutor.SpunePaginiiSaAstepte", ex)
+        End Try
+    End Sub
 
     ' The answer to the page's request: its `setMarcaj(id, text, message)`.
     Private Async Function TrimiteRaspunsInPagina(requestId As String, text As String, motiv As String) As Task

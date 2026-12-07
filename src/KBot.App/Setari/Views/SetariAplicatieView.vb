@@ -51,6 +51,7 @@ Public Class SetariAplicatieView
 
     ' Slice 0114-32: the server client of the page «Finantare.Org»; built at the first click on its tab.
     Private ReadOnly _apiClient As IApiClient
+    Private ReadOnly _gate As ReauthGate   ' slice 0097-16
     Private _finantare As SetariFinantareView
 
     ''' <summary>Designer only.</summary>
@@ -58,9 +59,10 @@ Public Class SetariAplicatieView
         Me.New(Nothing)
     End Sub
 
-    Public Sub New(k_apiClient As IApiClient)
+    Public Sub New(k_apiClient As IApiClient, Optional k_gate As ReauthGate = Nothing)
         InitializeComponent()
         _apiClient = k_apiClient
+        _gate = If(k_gate, ReauthGate.Direct)
         BuildCombos()
         ' Raises SelectionChanged, which shows the first tab.
         navPagini.SelectedKey = PAGE_GENERALE
@@ -82,7 +84,7 @@ Public Class SetariAplicatieView
                     Throw New ArgumentException("Pagină necunoscută în setările aplicației: «" & key & "».")
             End Select
             If String.Equals(key, PAGE_FINANTARE, StringComparison.Ordinal) AndAlso _finantare Is Nothing AndAlso _apiClient IsNot Nothing Then
-                _finantare = New SetariFinantareView(_apiClient)
+                _finantare = New SetariFinantareView(_apiClient, _gate)
                 SetariChild.Embed(pnlFinantare, _finantare,
                                   Sub(k_text) RaiseEvent StatusChanged(k_text),
                                   Sub(k_busy) RaiseEvent BusyChanged(k_busy))

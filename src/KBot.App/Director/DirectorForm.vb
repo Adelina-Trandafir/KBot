@@ -48,6 +48,7 @@ Public Class DirectorForm
         _session = session
         _authApi = authApi
         _loginFactory = loginFactory
+        AddHandler Me.Load, Sub() ShellReauthNet.Install(Me, _session, Function(k_action) WithReauth(Of Object)(k_action))   ' slice 0097-16
     End Sub
 
     ''' <summary>Is this login a director's? Read by <c>Program</c> to pick the window.</summary>

@@ -30,7 +30,7 @@
        AssemblyVersion: ține-l STABIL. Incrementează doar la o schimbare de interfață care
        rupe compatibilitatea și, când o faci, livrează setul COMPLET, niciodată parțial. -->
   <PropertyGroup>
-    <FileVersion>1.1.6.6</FileVersion>
+    <FileVersion>1.1.7.1</FileVersion>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
   </PropertyGroup>
 
@@ -248,6 +248,17 @@
       <DependentUpon>FacturiPlatiPage.vb</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
+    <Compile Update="Avacont\IntroducereDate\TransportCadre\NavetaCadreForm.Rows.vb">
+      <DependentUpon>NavetaCadreForm.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\IntroducereDate\TransportCadre\NavetaCadreForm.Ribbon.vb">
+      <DependentUpon>NavetaCadreForm.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\IntroducereDate\TransportCadre\KbotForm.TransportCadre.vb">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Update="Avacont\IntroducereDate\Burse\BursePage.Ribbon.vb">
       <DependentUpon>BursePage.vb</DependentUpon>
       <SubType>Code</SubType>
@@ -298,6 +309,10 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Update="KBotForm\Robot\KbotForm.SumarAngajamente.vb">
+      <DependentUpon>KbotForm.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="KBotForm\Robot\KbotForm.DataRefresh.vb">
       <DependentUpon>KbotForm.vb</DependentUpon>
       <SubType>Code</SubType>
     </Compile>

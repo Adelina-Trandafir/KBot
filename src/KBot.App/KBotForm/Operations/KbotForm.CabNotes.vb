@@ -102,7 +102,7 @@ Partial Public Class KbotForm
             _uncorrelatedOpen = True
             Try
                 Using f As New CabNoteForm(shown, prep, notesApi, _session.NumeUnitate, _session.CF,
-                                           opsApi)
+                                           opsApi, k_gate:=WindowReauthGate("Unitatea de lucru s-a schimbat la reautentificare. Închideți nota de corecție și deschideți-o din nou."))
                     If Not Await ShowModalAsync(f, MachetaRef.Create(MachetaCabNote)) Then Return
                     If f.SavedNotes.Count > 0 Then
                         k_saved = True
@@ -165,7 +165,7 @@ Partial Public Class KbotForm
             _uncorrelatedOpen = True
             Try
                 Using f As New CabNoteForm(skipped, Nothing, notesApi, _session.NumeUnitate, _session.CF,
-                                           opsApi, skippedMode:=True)
+                                           opsApi, skippedMode:=True, k_gate:=WindowReauthGate("Unitatea de lucru s-a schimbat la reautentificare. Închideți nota de corecție și deschideți-o din nou."))
                     Await ShowModalAsync(f, MachetaRef.Create(MachetaCabOmise))
                 End Using
             Finally

@@ -83,6 +83,7 @@ Partial Public Class KbotForm
                 CStr(years(0)))
 
             LoadSsForSelectedYear()
+            If _subunitati Is Nothing Then LoadSubunitsAsync()
         Catch ex As Exception
             GlobalErrorLog.Write("MainForm.LoadPeriodsAsync", ex)
             Throw

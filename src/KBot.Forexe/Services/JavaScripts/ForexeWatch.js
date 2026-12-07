@@ -1632,6 +1632,15 @@
         });
     }
 
+    // From .NET (slice 0097-16): the login window is open; this request has no time limit any more.
+    function waitMarcaj(id) {
+        var p = marcajPending[id];
+        if (!p) { return false; }
+        clearTimeout(p.timer);
+        emit('info', { message: 'K-BOT cere reconectarea; aștept' });
+        return true;
+    }
+
     // From .NET: the answer to requestMarcaj. text '' = no marker (message says why).
     function setMarcaj(id, text, message) {
         var p = marcajPending[id];
@@ -1644,6 +1653,8 @@
             p.resolve({ blocat: text !== 'ok', mesaj: message || '' });
             return true;
         }
+        // Slice 0097-16: «!stop» = K-BOT has no session and the operator did not sign in: the save is not sent.
+        if (text === '!stop') { p.resolve({ oprit: message || '' }); return true; }
         if (!text && message) { emit('info', { message: 'marcajul K-BOT lipsește: ' + message }); }
         p.resolve(text || '');
         return true;
@@ -1764,6 +1775,12 @@
         }
 
         requestMarcaj(target.tip).then(function (marcaj) {
+            if (marcaj && typeof marcaj === 'object') {
+                marcajBusy = false;
+                emit('info', { message: 'salvare oprită: ' + marcaj.oprit });
+                showBlockingMessage(marcaj.oprit, 'Salvarea nu s-a trimis.');
+                return;
+            }
             try {
                 if (marcaj) { setFieldValue(target.field, withMarcaj(target.field.value, marcaj)); }
             } catch (ignored) { }
@@ -2177,6 +2194,7 @@
         reportPage: function () { reportPage(true); },
         getCod: readCod,
         setMarcaj: setMarcaj,
+        waitMarcaj: waitMarcaj,
         configure: configure,
         getConfig: function () { return JSON.parse(JSON.stringify(config)); },
         listElements: listElements,

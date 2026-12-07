@@ -77,6 +77,8 @@ Public NotInheritable Class DataChangeBus
             k_idClsf = Integer.Parse(k_m.Groups(1).Value, Globalization.CultureInfo.InvariantCulture)
             Return DataKinds.Buget
         End If
+        ' Slice AV23-01: a new classification (it also links the indicators that had none).
+        If k_p.EndsWith("/clasificatii/adauga", StringComparison.Ordinal) Then Return DataKinds.Buget Or DataKinds.Angajamente
         ' The robot's ingest and its processing: the whole picture of the angajamente.
         If k_p.EndsWith("/angajamente/upsert", StringComparison.Ordinal) OrElse k_p.EndsWith("/prelucrare", StringComparison.Ordinal) OrElse
            k_p.Contains("/prelucrare/") Then Return Everything

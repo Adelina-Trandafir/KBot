@@ -22,4 +22,11 @@ Public Enum KBotButtonKind
     ''' </summary>
     Sync = 2
 
+    ''' <summary>
+    ''' The standard row-options button of K-BOT (slice SC01-07): three parallel horizontal lines, the whole cell (no margin, no padding,
+    ''' no border), flat, a wash of the theme's accent colour and the hand cursor while the mouse is over it. The host opens its menu
+    ''' from <c>ButtonClick</c>. The other Button properties of the column are ignored.
+    ''' </summary>
+    Options = 3
+
 End Enum

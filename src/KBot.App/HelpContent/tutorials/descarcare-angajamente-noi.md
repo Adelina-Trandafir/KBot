@@ -16,10 +16,10 @@ wait: click
 Apasă <b>iconița de reîmprospătare</b> din dreapta jos, sub lista de angajamente (sau textul «Actualizează» de lângă ea). Se deschide un meniu mic, deasupra ei.
 
 ## «Descarcă angajamente NOI»
-<!-- slice: 0114-12, 0000-90, 0097-10 -->
+<!-- slice: 0114-12, 0000-90, 0097-10, 0113-08 -->
 anchor: popup.noi
 wait: signal:footer-menu:noi
-Alege <b>«Descarcă angajamente NOI»</b>. K-BOT citește din FOREXE lista angajamentelor curente, de la început, până la primul angajament pe care îl avea deja.<BR>
+Alege <b>«Descarcă angajamente NOI»</b>. K-BOT citește din FOREXE lista angajamentelor curente, de pe toate programele, până la cel mai nou angajament adus data trecută (prima dată citește toată lista).<BR>
 <mark>Cele noi se adaugă goale, doar cu antetul (fără indicatori, recepții sau plăți); cele existente rămân neatinse. Se trece prin «Coada robotului», dacă mai e o lucrare în curs.</mark>
 
 ## Urmărește progresul

@@ -15,14 +15,17 @@ Imports KBot.Domain
 ' keeps ONLY the subunit selector -- «Sursa/Sector» is concealed (still the state holder, see KbotForm.Periods.vb) because every subunit belongs to a
 ' source. The list holds «Toate» (lifts the source filter: sector key «*») and every subunit that has a source in the year in force; picking a subunit
 ' also moves the source to ITS source. The pick moves the selector at once; a page that cannot follow (an edit it could not save) moves it back with <see cref="SetSubunitKey"/>.
+' Slice 0113-08: when the accounting catalogue is empty, the bar lists the Unitati entries of the selected year instead, with «Toate»
+' when there are two or more; picking an entry moves the source (and with it the program) of the session, as a subunit does.
 Partial Public Class KbotForm
 
     Public Event SubunitPicked As Action(Of String) Implements IPlanContHost.SubunitPicked, ISubunitHost.SubunitPicked
 
     Private _subunitati As IReadOnlyList(Of SubunitateInfo)
-    Private _subunitatiDb As String = String.Empty
+    Private _unitatiCapbar As IReadOnlyList(Of UnitateCapbarInfo) = Array.Empty(Of UnitateCapbarInfo)()
+    Private Const UnitatiCapbarKeyPrefix As String = "unitate:"
     Private _subunitCurent As Integer?
-    Private _subunitLoading As Boolean
+    Private _subunitLoad As Object
 
     ''' <summary>The subunit in force (the one shown in the title bar, or the only one of the source); Nothing = the unit has no subunit for this source.</summary>
     Public ReadOnly Property CurrentSubunitId As Integer? Implements IPlanContHost.CurrentSubunitId, ISubunitHost.CurrentSubunitId
@@ -49,6 +52,7 @@ Partial Public Class KbotForm
     ''' <summary>Slice 0113-05 / 0113-07: the subunits (key, source and name) of the year in force, as the selector lists them (without «Toate»); empty when none is known.</summary>
     Friend Function SubunitChoices() As List(Of KeyValuePair(Of String, String))
         Return SubunitsOfYear().
+            OrderBy(Function(p_subunit) p_subunit.Denumire, NameComparer).
             Select(Function(k_s) New KeyValuePair(Of String, String)(k_s.IdSubunitate.ToString(CultureInfo.InvariantCulture), PopupPeriod.ChoiceText(k_s))).ToList()
     End Function
 
@@ -65,6 +69,10 @@ Partial Public Class KbotForm
     '   - a subunit: it becomes the one in force, the source moves to its source (the pages follow the session's period event),
     '     then the pages are told, then the tree is read again when the source (or «Toate») changed.
     Private Async Function OnSubunitPickedAsync(k_key As String) As Task
+        If k_key.StartsWith(UnitatiCapbarKeyPrefix, StringComparison.Ordinal) Then
+            Await OnUnitatePickedAsync(k_key).ConfigureAwait(True)
+            Return
+        End If
         If String.Equals(k_key, SS_TOATE, StringComparison.Ordinal) Then
             capBar.SetSelectorKey(KBotCaptionBar.SelectorSubunit, SS_TOATE)
             If ApplySourceKey(SS_TOATE) AndAlso _grupaActiva Is Nothing Then Await LoadTreeAsync().ConfigureAwait(True)
@@ -81,12 +89,41 @@ Partial Public Class KbotForm
         If k_reload AndAlso _grupaActiva Is Nothing Then Await LoadTreeAsync().ConfigureAwait(True)
     End Function
 
-    ' The year or the source changed (and the first time after login): the choices follow the source; the subunits are read when not read yet for this database.
+    ' Slice 0113-08: an entry of Unitati was picked. The session takes its source and the program the periods hold for it, and the
+    ' tree is read again. No accounting subunit is in force here, so SubunitPicked is not raised.
+    Private Async Function OnUnitatePickedAsync(k_key As String) As Task
+        Dim k_unit As UnitateCapbarInfo = _unitatiCapbar.FirstOrDefault(
+            Function(k_u) String.Equals(UnitatiCapbarKey(k_u), k_key, StringComparison.Ordinal))
+        If k_unit Is Nothing Then Throw New ArgumentException($"Unitate necunoscută: '{k_key}'.", NameOf(k_key))
+
+        If String.IsNullOrEmpty(k_unit.SursaSector) Then
+            capBar.SetSelectorKey(KBotCaptionBar.SelectorSubunit, k_key)
+            Return
+        End If
+        Dim k_an As Integer? = AnulAles()
+        Dim k_period As PeriodInfo = _state.Periods?.FirstOrDefault(
+            Function(k_p) k_an.HasValue AndAlso k_p.AN = k_an.Value AndAlso
+                          String.Equals(k_p.SS, k_unit.SursaSector, StringComparison.OrdinalIgnoreCase))
+        If k_period Is Nothing Then
+            KBotMessage.Show(Me,
+                $"Sursa «{k_unit.SursaSector}» nu este între perioadele anului ales. A rămas alegerea dinainte.",
+                "Sursă", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Return
+        End If
+        capBar.SetSelectorKey(KBotCaptionBar.SelectorSubunit, k_key)   ' before the source: the selector that follows the period event must keep this one
+        If ApplySourceKey(k_period.SS) AndAlso _grupaActiva Is Nothing Then Await LoadTreeAsync().ConfigureAwait(True)
+    End Function
+
+    Private Shared Function UnitatiCapbarKey(k_unit As UnitateCapbarInfo) As String
+        Return UnitatiCapbarKeyPrefix & k_unit.IdUnitate.ToString(CultureInfo.InvariantCulture)
+    End Function
+
+    ' The choices follow the working year and source. A failed catalogue read can be retried on a period change.
     ' UI boundary (event handler): logs and swallows.
     Private Sub SubunitSessionPeriodChanged(k_sender As Object, k_e As PeriodChangedEventArgs)
         Try
             ApplySubunitSelector()
-            If _subunitati Is Nothing OrElse Not String.Equals(_subunitatiDb, _session.DbName, StringComparison.Ordinal) Then LoadSubunitsAsync()
+            If _subunitati Is Nothing Then LoadSubunitsAsync()
         Catch ex As Exception
             GlobalErrorLog.Write("KbotForm.SubunitSessionPeriodChanged", ex)
         End Try
@@ -115,6 +152,11 @@ Partial Public Class KbotForm
         If k_pick Is Nothing Then k_pick = k_pool.FirstOrDefault()
         _subunitCurent = If(k_pick Is Nothing, Nothing, CType(k_pick.IdSubunitate, Integer?))
 
+        If _unitatiCapbar.Count > 0 Then
+            ApplyUnitatiCapbar()
+            Return
+        End If
+
         Dim k_drawn As Boolean = k_year.Count >= 2   ' with one subunit there is nothing to choose, and no source to choose either
         Dim k_items As New List(Of KeyValuePair(Of String, String))()
         If k_drawn Then k_items.Add(New KeyValuePair(Of String, String)(SS_TOATE, "Toate"))
@@ -125,24 +167,56 @@ Partial Public Class KbotForm
         capBar.SetSelectorShown(KBotCaptionBar.SelectorSubunit, k_drawn)
     End Sub
 
+    Private Sub ApplyUnitatiCapbar()
+        Dim k_year As Integer? = AnulAles()
+        Dim k_rows = _unitatiCapbar.Where(Function(p_unit) k_year.HasValue AndAlso p_unit.An = k_year.Value).
+            OrderBy(Function(p_unit) p_unit.Denumire, NameComparer).ThenBy(Function(p_unit) p_unit.SursaSector, NameComparer).ToList()
+        Dim k_items As New List(Of KeyValuePair(Of String, String))()
+        If k_rows.Count >= 2 Then k_items.Add(New KeyValuePair(Of String, String)(SS_TOATE, "Toate"))
+        Dim k_current As String = capBar.GetSelectorKey(KBotCaptionBar.SelectorSubunit)
+        Dim k_keepKey As String = Nothing
+        Dim k_sourceKey As String = Nothing
+        For Each k_unit In k_rows
+            Dim k_key As String = UnitatiCapbarKey(k_unit)
+            Dim k_label = If(String.IsNullOrEmpty(k_unit.SursaSector), k_unit.Denumire, k_unit.SursaSector & " · " & k_unit.Denumire)
+            k_items.Add(New KeyValuePair(Of String, String)(k_key, k_label))
+            Dim k_ofSource As Boolean = String.Equals(k_unit.SursaSector, _session.SectorSursa, StringComparison.OrdinalIgnoreCase)
+            If k_sourceKey Is Nothing AndAlso k_ofSource Then k_sourceKey = k_key
+            If (k_ofSource OrElse String.IsNullOrEmpty(k_unit.SursaSector)) AndAlso String.Equals(k_key, k_current, StringComparison.Ordinal) Then k_keepKey = k_key
+        Next
+        ' The bar never names an entry of another source than the one the robot works on: no entry of that source = nothing selected.
+        Dim k_selected As String = If(k_rows.Count >= 2 AndAlso _session.ToateSursele, SS_TOATE, If(k_keepKey, k_sourceKey))
+        capBar.SetSelectorItems(KBotCaptionBar.SelectorSubunit, k_items, k_selected, p_showSingleChoice:=True)
+        capBar.SetSelectorShown(KBotCaptionBar.SelectorSubunit, k_items.Count > 0)
+    End Sub
+
+    Private Sub ResetSubunitSelector()
+        _subunitLoad = Nothing
+        _subunitati = Nothing
+        _unitatiCapbar = Array.Empty(Of UnitateCapbarInfo)()
+        _subunitCurent = Nothing
+        capBar.ClearSelector(KBotCaptionBar.SelectorSubunit)
+    End Sub
+
     ' UI boundary (async Sub): logs and swallows; without the list the selector simply stays hidden.
-    Private Async Sub LoadSubunitsAsync()
+    Private Async Sub LoadSubunitsAsync(Optional p_forceRefresh As Boolean = False)
+        If _subunitLoad IsNot Nothing AndAlso Not p_forceRefresh Then Return
+        Dim k_request As New Object()
         Try
-            If _subunitLoading Then Return
             Dim k_api As IConturiApi = TryCast(_apiClient, IConturiApi)
             If k_api Is Nothing OrElse String.IsNullOrWhiteSpace(_session.DbName) OrElse String.IsNullOrWhiteSpace(_session.Token) Then Return
-            _subunitLoading = True
+            _subunitLoad = k_request
             Dim k_db As String = _session.DbName
-            Dim k_gate As New ReauthGate(Function(k_action) WithReauth(Of Object)(k_action))
-            Dim k_list As IReadOnlyList(Of SubunitateInfo) = Await k_gate.RunAsync(Function() k_api.GetSubunitatiAsync(CancellationToken.None)).ConfigureAwait(True)
-            If Not String.Equals(k_db, _session.DbName, StringComparison.Ordinal) Then Return   ' the unit changed meanwhile: the next period event reads again
-            _subunitati = k_list
-            _subunitatiDb = k_db
+            Dim k_gate As New ReauthGate(Function(p_action) WithReauth(Of Object)(p_action))
+            Dim k_catalogue = Await k_gate.RunAsync(Function() k_api.GetSubunitatiCapbarAsync(CancellationToken.None)).ConfigureAwait(True)
+            If Not ReferenceEquals(_subunitLoad, k_request) OrElse Not String.Equals(k_db, _session.DbName, StringComparison.Ordinal) Then Return
+            _subunitati = k_catalogue.Subunitati
+            _unitatiCapbar = k_catalogue.Unitati
             ApplySubunitSelector()
         Catch ex As Exception
             GlobalErrorLog.Write("KbotForm.LoadSubunitsAsync", ex)
         Finally
-            _subunitLoading = False
+            If ReferenceEquals(_subunitLoad, k_request) Then _subunitLoad = Nothing
         End Try
     End Sub
 

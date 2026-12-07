@@ -212,7 +212,7 @@ O vedere apare doar dacă angajamentul selectat are date de acel fel; altfel but
 Alege în listă alt angajament sau rezolvă condiția și butonul apare singur. Turul ghidat al ferestrei (din «?») îți arată și vederile care lipsesc acum, cu o notă care spune că le vezi doar pentru tur.
 
 ## Anul și subunitatea
-<!-- slice: 0097-03, 0097-06, 0113-07 -->
+<!-- slice: 0097-03, 0097-06, 0113-07, 0113-08 -->
 
 În **bara de titlu**, după unitate, sunt două liste: **An Date** (anul de lucru) și **Subunitate**
 (apare când unitatea are cel puțin două). Fiecare subunitate are sursa/sectorul ei (de exemplu 02A),
@@ -224,6 +224,8 @@ angajamente și toate ecranele. Lista **Subunitate** are și alegerea **«Toate�
 angajamente cuprinde atunci toate sursele anului, iar ecranele contabile rămân pe ultima
 subunitate aleasă. O subunitate anume (adică sursa ei) se ține minte pentru data viitoare;
 «Toate» nu. La schimbarea sortării listei, alegerea trece singură pe «Toate».
+Descărcările din FOREXE pornite după schimbare lucrează pe sursa aleasă. Dacă unitatea nu are
+subunități definite în contabilitate, lista arată unitățile anului, cu aceleași alegeri.
 
 ## Unitatea de lucru
 <!-- slice: 0097, 0113, AV01-13, AV10-01, 0114-32 -->

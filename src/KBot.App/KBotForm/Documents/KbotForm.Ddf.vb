@@ -587,6 +587,7 @@ Partial Public Class KbotForm
                          $"{rezultat.ReservationsCorrected} rezervări.", titlu,
                          MessageBoxButtons.OK, MessageBoxIcon.Information)
         Await LoadTreeAsync(pastreazaSelectia:=True)
+        RefreshSumarViews()   ' slice AV23-01: the repair rewrites the reservation values
     End Function
 
     Private Shared Function Semnalari(r As RezervariReanalizaResult) As String

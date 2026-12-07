@@ -51,6 +51,7 @@ Moved verbatim out of `../KBOT_STATUS.md` (28.09.2026). The index there says wha
 | Slice | Name | Status | Worklog(s) | Notes |
 |------:|------|--------|-----------|-------|
 | 0034 | Descărcarea FOREXE: bandă de subsol + consolă + descărcări din arbore | DONE (code) / **niciodată rulat pe FOREXE viu, nicio suprafață văzută pe ecran** | [0034](../SLICE-0034-forexe-footer.md) | Coordonatorul, descărcările locale/JSON, cele cinci tabele WFL, corecțiile față de plan și probele: în jurnal. Trecerea ulterioară KBotProgressBar și reserializarea celor două gazde în VS rămân distincte de lipsa probei pe ecran a controlului. |
+| 0034-03 | Conectare eșuată: butoanele se deblochează; așteptări de 2 minute la conectare (07.12.2026) | GATA pe cod (build 0/0); **nerulat, nevăzut** | [0034-03](../SLICE-0034-03-conectare-esuata-si-timeout.md) | La eșec se închide browserul ascuns; ajutor 0000-216. |
 
 ---
 

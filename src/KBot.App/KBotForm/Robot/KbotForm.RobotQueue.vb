@@ -16,12 +16,14 @@ Partial Public Class KbotForm
         forexeFooter.BindQueue(_robotQueue)
         AddHandler _robotQueue.Changed, AddressOf RobotQueue_Changed
         AddHandler _controller.ParallelBoard.Started, AddressOf ParallelBoard_Started
+        BindDataRefresh()   ' slice AV23-01 - KbotForm.DataRefresh.vb
     End Sub
 
     ''' <summary>The queue lives as long as the shell, but the handler is removed on close anyway.</summary>
     Private Sub UnbindRobotQueue()
         RemoveHandler _robotQueue.Changed, AddressOf RobotQueue_Changed
         RemoveHandler _controller.ParallelBoard.Started, AddressOf ParallelBoard_Started
+        UnbindDataRefresh()
     End Sub
 
     ' Slice 0100-03: a download of TWO OR MORE angajamente began -- the window with a row per running

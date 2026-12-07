@@ -1,3 +1,4 @@
+-- SUPERSEDED by SC01_04_01_catalog_comun.sql (slice SC01-04). DO NOT RUN.
 -- SLICE-SC01-02. Rulați în AVACONT_COMUN înaintea seed-urilor de tarife.
 CREATE TABLE IF NOT EXISTS AVACONT_COMUN.NAVETA_STATII (
     ID CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,

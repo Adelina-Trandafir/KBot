@@ -100,7 +100,10 @@ Partial Public Class WorkflowExecutor
                 Dim newPage = Await newPageTask
 
                 ' Așteptăm să fie gata
-                Await newPage.WaitForLoadStateAsync(LoadState.Load)
+                ' The step's own timeout, never under Playwright's 30 s (slice 0034-03).
+                Await newPage.WaitForLoadStateAsync(LoadState.Load, New PageWaitForLoadStateOptions With {
+                    .Timeout = Math.Max(30000, timeoutMs)
+                })
 
                 ' CRITIC: ACTUALIZĂM REFERINȚA GLOBALĂ
                 _page = newPage

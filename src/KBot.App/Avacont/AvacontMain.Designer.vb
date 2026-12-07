@@ -110,6 +110,9 @@ Partial Class AvacontMain
         Dim btnOperatiiBurseElimina As New Controls.KBotRibbonButton()
         Dim btnSetariUnitateAnaf As New Controls.KBotRibbonButton()
         Dim btnSetariUnitateSalveaza As New Controls.KBotRibbonButton()
+        Dim btnNavetaLunaNoua As New Controls.KBotRibbonButton()
+        Dim btnNavetaPersoanaNoua As New Controls.KBotRibbonButton()
+        Dim btnNavetaNomenclatoare As New Controls.KBotRibbonButton()
         Dim btnOperatiiOpModifica As New Controls.KBotRibbonButton()
         Dim btnOperatiiOpSterge As New Controls.KBotRibbonButton()
         Dim btnOperatiiDocSterge As New Controls.KBotRibbonButton()
@@ -612,6 +615,27 @@ Partial Class AvacontMain
         btnSetariUnitateSalveaza.ToolTipText = "Scrie pe server datele unității și conturile ei, cele care au fost schimbate."
         btnSetariUnitateSalveaza.Visible = False
         ribbon.RightGroup.Buttons.Add(btnSetariUnitateSalveaza)
+        btnNavetaLunaNoua.Image = My.Resources.Resources.plus_green
+        btnNavetaLunaNoua.Key = "naveta_luna_noua"
+        btnNavetaLunaNoua.Text = "Adaugă lună"
+        btnNavetaLunaNoua.ToolTipHeader = "Adaugă lună"
+        btnNavetaLunaNoua.ToolTipText = "Adaugă luna care urmează după ultima din anul de lucru. Dacă anul nu are nicio lună, o scrieți dumneavoastră."
+        btnNavetaLunaNoua.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnNavetaLunaNoua)
+        btnNavetaPersoanaNoua.Image = My.Resources.Resources.plus_green
+        btnNavetaPersoanaNoua.Key = "naveta_persoana_noua"
+        btnNavetaPersoanaNoua.Text = "Persoană nouă"
+        btnNavetaPersoanaNoua.ToolTipHeader = "Persoană nouă"
+        btnNavetaPersoanaNoua.ToolTipText = "Adaugă în nomenclatorul Persoane un om care lipsește: CNP, nume și adresă."
+        btnNavetaPersoanaNoua.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnNavetaPersoanaNoua)
+        btnNavetaNomenclatoare.Image = My.Resources.Resources.cells
+        btnNavetaNomenclatoare.Key = "naveta_nomenclatoare"
+        btnNavetaNomenclatoare.Text = "Nomenclatoare"
+        btnNavetaNomenclatoare.ToolTipHeader = "Nomenclatoare"
+        btnNavetaNomenclatoare.ToolTipText = "Rutele cu tarifele publicate, pe an și lună, și lista persoanelor."
+        btnNavetaNomenclatoare.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnNavetaNomenclatoare)
         ribbon.SelectedTabIndex = 2
         ribbon.Size = New Size(1920, 184)
         ribbon.TabIndex = 1

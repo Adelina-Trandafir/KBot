@@ -550,7 +550,7 @@ Namespace KBot.Forexe
                 ' The type and the full stack, for the file journal and the verbose console
                 ' (slice 0071: Debug, so the operator sees the sentence above once, not three times).
                 _logger.LogDebug("[DIAG][STACK] " & ex.ToString())
-                ' Browserul rămâne deschis pentru investigație (decizie A3).
+                ' The browser is left to the caller: ForexeController closes it (slice 0034-03).
                 Return WithReturnVariables(Failed(ex.Message), job)
             End Try
         End Function

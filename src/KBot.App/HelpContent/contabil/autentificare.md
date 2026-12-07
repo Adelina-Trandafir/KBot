@@ -52,10 +52,11 @@ Dacă intrarea nu reușește:
 > parolă.
 
 ## După conectare: anul și subunitatea
-<!-- slice: 0001, 0086, 0097, 0097-03, 0113-07 -->
+<!-- slice: 0001, 0086, 0097, 0097-03, 0113-07, 0113-08 -->
 
 În bara de titlu a ferestrei principale alegi **An Date** (anul de lucru) și **Subunitate**.
 Fiecare subunitate are sursa/sectorul ei (de exemplu 02A), așa că alegând subunitatea alegi și sursa.
+Când sunt cel puțin două, lista are și **«Toate»**.
 Schimbarea lor reîncarcă lista de angajamente și toate ecranele. Ultima
 alegere se ține minte pentru data viitoare.
 
@@ -63,9 +64,9 @@ Dacă ai acces la mai multe unități, poți trece la alta fără să te conecte
 titlu — [Unitatea de lucru](topic:contabil.fereastra).
 
 ## Când expiră sesiunea
-<!-- slice: 0097, 0097-13, 0000-200, 0114-32 -->
+<!-- slice: 0097, 0097-13, 0000-200, 0114-32, 0097-16, 0000-219 -->
 
-Sesiunea cu serverul K-BOT expiră după **20 de minute fără activitate**. La următoarea acțiune
+Sesiunea cu serverul K-BOT expiră după **30 de minute fără activitate**. Cât timp lucrezi, nu expiră. La următoarea acțiune
 K-BOT te conectează din nou, pe **aceeași unitate**, în unul din două feluri:
 
 - **singur, fără nicio fereastră**, cu parola scrisă la intrare (sau cu tokenul, dacă așa ai intrat), dacă ultima conectare în
@@ -74,6 +75,17 @@ K-BOT te conectează din nou, pe **aceeași unitate**, în unul din două feluri
 
 Dacă serverul refuză reconectarea singură (de exemplu parola s-a schimbat între timp ori tokenul a fost scos), apare
 fereastra. La **pornirea** K-BOT fereastra de conectare apare întotdeauna.
+
+La fel se întâmplă și în fereastra **Setări**. Dacă acolo te conectezi din nou pe **altă unitate**, nu se salvează nimic și
+apare mesajul «Unitatea de lucru s-a schimbat la reautentificare. Închideți «Setări» și deschideți-le din nou.»
+
+**Cât lucrează robotul FOREXE, sesiunea nu expiră.** Cele 30 de minute încep din nou când robotul termină sau se oprește cu eroare.
+
+**Când lucrezi tu în pagina FOREXE** și sesiunea a expirat, la începerea unei rezervări sau la salvarea unei rezervări ori
+recepții K-BOT se reconectează. Dacă apare fereastra de conectare, pagina așteaptă. Dacă o închizi fără să te conectezi,
+rezervarea nu începe, iar salvarea nu se trimite («Salvarea nu s-a trimis.»): apeși din nou și te conectezi.
+
+La fel se reconectează fereastra notei de corecție și încărcarea pe server a unui document semnat.
 
 ## «Ține minte parola până la repornirea calculatorului»
 <!-- slice: 0097, 0097-04, 0114-32 -->

@@ -55,24 +55,23 @@ Partial Public Class KbotForm
 
     ''' <summary>
     ''' The «Descarca extrase» button of the ribbon's Extrase tab (on the ribbon only while the Extrase window or the
-    ''' shell is on screen): the download + import, then the open Extrase view / window reload.
+    ''' shell is on screen): the download + import. The open screens reload when the queue task ends (slice AV23-01,
+    ''' KbotForm.DataRefresh.vb).
     ''' </summary>
     Friend Async Sub DescarcaExtraseDinRibbon()
         Try
-            If Await DescarcaExtraseAsync(Me) Then ReloadExtraseView()
+            Await DescarcaExtraseAsync(Me)
         Catch ex As Exception
             ' UI boundary (async void): log and swallow; DescarcaExtraseAsync told the operator.
             GlobalErrorLog.Write("MainForm.DescarcaExtraseDinRibbon", ex)
         End Try
     End Sub
 
-    ' The open Extrase view (if any) follows an import.
+    ' The open Extrase view (if any) follows the closing of the Extrase window.
     Private Sub ReloadExtraseView()
         If IsDisposed Then Return
         Dim vedere As IAngajamentView = Nothing
         If _state.Views.TryGetValue("extrase", vedere) Then TryCast(vedere, ExtraseView)?.Reincarca()
-        ' Slice 0114-08: the window is reloaded too (its own download button is gone; the ribbon's one reaches it here).
-        If _extraseForm IsNot Nothing AndAlso Not _extraseForm.IsDisposed Then _extraseForm.Reincarca()
     End Sub
 
     ''' <summary>

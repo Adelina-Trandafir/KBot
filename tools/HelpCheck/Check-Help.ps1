@@ -263,6 +263,14 @@ function Test-SliceId([string]$id, [string]$where) {
     elseif ($id -match '^ORG0(-\d{2})?$') {
         $ok = ($statusIndex -match '(?m)^\|\s*ORG0[\s|/-]') -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
     }
+    # Slice CAB0 (CAB correction notes, family CAB0-nn): a row in the index and a worklog.
+    elseif ($id -match '^CAB0(-\d{2})?$') {
+        $ok = ($statusIndex -match '(?m)^\|\s*CAB0[\s|/-]') -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
+    }
+    # Slice SC01 (scholarships and transport, family SC01-nn): a row in the index and a worklog.
+    elseif ($id -match '^SC01(-\d{2})?$') {
+        $ok = ($statusIndex -match '(?m)^\|\s*SC01[\s|/-]') -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
+    }
     # Slice CHAT (the shared chat in K-BOT.app, CHAT-08 on): the id is CHAT-NN, with a worklog or a row in the index.
     elseif ($id -match '^CHAT-\d{2}$') {
         $ok = ($statusIndex -match '(?m)^\|\s*CHAT[\s|/-]') -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")

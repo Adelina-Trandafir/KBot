@@ -576,7 +576,8 @@ Public Class AvacontMain
         OperatiiRibbon.KeySave, OperatiiRibbon.KeyDiscard, OperatiiRibbon.KeyNewStat, OperatiiRibbon.KeyRenameStat, OperatiiRibbon.KeyDeleteStat,
         OperatiiRibbon.KeyAddDocument, OperatiiRibbon.KeyEditOperation, OperatiiRibbon.KeyDeleteOperation, OperatiiRibbon.KeyDeleteDocument,
         OperatiiRibbon.KeyImportBurse, OperatiiRibbon.KeyEliminaBurse,
-        SetariUnitateView.KeyAnaf, SetariUnitateView.KeySave}
+        SetariUnitateView.KeyAnaf, SetariUnitateView.KeySave,
+        NavetaCadreForm.KeyLunaNoua, NavetaCadreForm.KeyPersoanaNoua, NavetaCadreForm.KeyNomenclatoare}
 
     Private Shared Function IsContareKey(k_key As String) As Boolean
         Return String.Equals(k_key, KeyContareAdauga, StringComparison.Ordinal) OrElse String.Equals(k_key, KeyContareSalveaza, StringComparison.Ordinal) OrElse

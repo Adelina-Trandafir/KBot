@@ -39,7 +39,13 @@ Partial Public Class WorkflowExecutor
                 ' Logica veche de navigare:
             Else 'If _page.Url <> workflow.StartUrl AndAlso Not _page.Url.Contains(workflow.StartUrl) Then
                 _logger.LogAction($"Navighez la: {workflow.StartUrl}")
-                Await _page.GotoAsync(workflow.StartUrl)
+                If workflow.StartTimeout > 0 Then
+                    Await _page.GotoAsync(workflow.StartUrl, New PageGotoOptions With {
+                        .Timeout = Stretched(workflow.StartTimeout * 1000)
+                    })
+                Else
+                    Await _page.GotoAsync(workflow.StartUrl)
+                End If
             End If
 
             If _progressCallback IsNot Nothing Then _progressCallback(0, workflow.Actions.Count)

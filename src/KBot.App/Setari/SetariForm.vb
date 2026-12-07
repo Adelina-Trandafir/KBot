@@ -34,6 +34,8 @@ Public Class SetariForm
     Private ReadOnly _apiClient As IApiClient
     ' Slice 0097-13: the section "Tokenul meu" of the page "Autentificare".
     Private ReadOnly _certificateApi As ICertificateAuthApi
+    ' Slice 0097-16: the re-login net of the main window, for the pages that talk to the server.
+    Private _reauth As ReauthGate = ReauthGate.Direct
 
     ' Pages created lazily (key -> instance); one is visible.
     Private ReadOnly _views As New Dictionary(Of String, ISetariView)()
@@ -58,6 +60,14 @@ Public Class SetariForm
         _apiOptions = apiOptions
         _apiClient = apiClient
         _certificateApi = certificateApi
+    End Sub
+
+    ''' <summary>
+    ''' Slice 0097-16: hands the window the shell's re-login net. Called before the window is shown: a page takes it when it is made.
+    ''' </summary>
+    Public Sub UseReauth(k_gate As ReauthGate)
+        ArgumentNullException.ThrowIfNull(k_gate)
+        _reauth = k_gate
     End Sub
 
     ''' <summary>
@@ -241,10 +251,10 @@ Public Class SetariForm
         Try
             Select Case key
                 ' Slice 0114-32: «Autentificare» is a tab of «Informatii», «Finantare.Org» of «Aplicatie», «Semnare DDF» of «Unitate», «Pagina FOREXE» of «FOREXE»; «Access» is gone.
-                Case "info" : Return New SetariInfoView(_session, _authApi, _updates, AddressOf InchideAplicatia, _apiOptions, _certificateApi)
-                Case "aplicatie" : Return New SetariAplicatieView(_apiClient)
-                Case "unitate" : Return New SetariUnitateView(_session, _apiClient)   ' slice 0114-31
-                Case "forexe" : Return New SetariForexeView(_controller) With {.ApiClient = _apiClient}
+                Case "info" : Return New SetariInfoView(_session, _authApi, _updates, AddressOf InchideAplicatia, _apiOptions, _certificateApi, _reauth)
+                Case "aplicatie" : Return New SetariAplicatieView(_apiClient, _reauth)
+                Case "unitate" : Return New SetariUnitateView(_session, _apiClient, _reauth)   ' slice 0114-31
+                Case "forexe" : Return New SetariForexeView(_controller) With {.ApiClient = _apiClient, .Reauth = _reauth}
                 Case KeyMultithread : Return New SetariMultithreadView()
                 Case "extrase" : Return New SetariExtraseView()
                 Case "tema" : Return New SetariTemaView()

@@ -91,6 +91,19 @@ Partial Public Class KbotForm
         DeschideSetari(Nothing)
     End Sub
 
+    ' Slice 0097-16: a modal window of the main window goes through the same 401 net. A login typed again in the window may pick
+    ' another unit; what is on the screen belongs to the unit the window was opened on, so nothing is sent for another one.
+    Private Function WindowReauthGate(k_otherUnitMessage As String) As ReauthGate
+        Dim k_unit As String = _session.DbName
+        Return New ReauthGate(Function(k_action) WithReauth(Of Object)(
+            Function()
+                If Not String.Equals(_session.DbName, k_unit, StringComparison.Ordinal) Then
+                    Throw New KBot.Api.ApiException(k_otherUnitMessage, 409)
+                End If
+                Return k_action()
+            End Function))
+    End Function
+
     ''' <summary>
     ''' Slice 0114-32: opens the settings window as a modal window of the main window (like «Operatii contabile»), on <paramref name="k_pageKey"/>
     ''' (Nothing = «Informatii»); returns (the code below resumes) when it closed. Not kept in the history: it is answered and gone.
@@ -99,6 +112,7 @@ Partial Public Class KbotForm
     Friend Async Sub DeschideSetari(k_pageKey As String)
         Try
             Using k_form As SetariForm = _setariFactory()
+                k_form.UseReauth(WindowReauthGate("Unitatea de lucru s-a schimbat la reautentificare. Închideți «Setări» și deschideți-le din nou."))
                 If Not String.IsNullOrEmpty(k_pageKey) Then k_form.ShowPage(k_pageKey)
                 Await ShowModalAsync(k_form, MachetaRef.Create(MachetaSetari)).ConfigureAwait(True)
             End Using

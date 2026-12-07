@@ -99,7 +99,7 @@ Partial Public Class KbotForm
             Dim mapate As List(Of Angajament)
             busyBar.Running = True
             Try
-                mapate = Await _controller.DownloadListaAsync(_state.TreeInfos.Keys.ToList())
+                mapate = Await _controller.DownloadListaAsync()
             Finally
                 busyBar.Running = False
             End Try

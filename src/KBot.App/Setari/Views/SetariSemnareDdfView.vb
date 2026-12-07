@@ -24,6 +24,7 @@ Public Class SetariSemnareDdfView
     Private Const FaraRol As String = "(niciun rol)"
 
     Private ReadOnly _api As IApiClient
+    Private ReadOnly _gate As ReauthGate   ' slice 0097-16
     Private _dirty As Boolean
     Private _filling As Boolean
     Private _loading As Boolean
@@ -31,10 +32,11 @@ Public Class SetariSemnareDdfView
     Public Event StatusChanged(text As String) Implements ISetariView.StatusChanged
     Public Event BusyChanged(busy As Boolean) Implements ISetariView.BusyChanged
 
-    Public Sub New(api As IApiClient)
+    Public Sub New(api As IApiClient, Optional k_gate As ReauthGate = Nothing)
         ArgumentNullException.ThrowIfNull(api)
         InitializeComponent()
         _api = api
+        _gate = If(k_gate, ReauthGate.Direct)
     End Sub
 
     Public ReadOnly Property ViewKey As String Implements ISetariView.ViewKey
@@ -72,7 +74,7 @@ Public Class SetariSemnareDdfView
             RaiseEvent BusyChanged(True)
             Dim k_send As IDdfSendApi = TryCast(_api, IDdfSendApi)
             If k_send Is Nothing Then Throw New InvalidOperationException("The API client does not implement IDdfSendApi.")
-            Dim k_data As DdfCompRol = Await k_send.GetCompRolAsync(CancellationToken.None).ConfigureAwait(True)
+            Dim k_data As DdfCompRol = Await _gate.RunAsync(Function() k_send.GetCompRolAsync(CancellationToken.None)).ConfigureAwait(True)
             If IsDisposed Then Return
 
             Dim k_items As New List(Of Object) From {FaraRol}
@@ -155,7 +157,7 @@ Public Class SetariSemnareDdfView
                 k_rows.Add(New DdfCompRolRand() With {.Comp = k_comp, .Rol = k_rol})
             Next
             RaiseEvent BusyChanged(True)
-            Await k_send.SalveazaCompRolAsync(k_rows, CancellationToken.None).ConfigureAwait(True)
+            Await _gate.RunAsync(Function() k_send.SalveazaCompRolAsync(k_rows, CancellationToken.None)).ConfigureAwait(True)
             If IsDisposed Then Return
             _dirty = False
             UpdateButtons()

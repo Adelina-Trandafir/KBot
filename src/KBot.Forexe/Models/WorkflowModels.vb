@@ -128,6 +128,8 @@ Namespace WorkflowModels
         Public Property TaskId As Integer = 0
         Public Property Name As String = String.Empty
         Public Property StartUrl As String = String.Empty
+        ''' <summary>Seconds allowed for the first page (<c>startUrl</c>); 0 = Playwright's own 30 s.</summary>
+        Public Property StartTimeout As Integer = 0
         Public Property ExpectedUrl As String = String.Empty
         Public Property Actions As New List(Of IWorkflowAction)
         Public Property Receive As Boolean = False

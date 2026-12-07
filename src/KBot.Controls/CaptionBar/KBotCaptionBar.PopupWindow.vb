@@ -118,8 +118,7 @@ Partial Public NotInheritable Class KBotCaptionBar
 
     ''' <summary>True when the bar's own state draws <paramref name="k_selector"/>.</summary>
     Public Function IsSelectorOffered(k_selector As String) As Boolean
-        Dim k_target As TitleSelector = Sel(k_selector)
-        Return k_target.Shown AndAlso k_target.Items.Count >= k_target.MinChoices
+        Return Sel(k_selector).OwnChoicesVisible
     End Function
 
     ''' <summary>A copy of the bar's own choices of <paramref name="k_selector"/>.</summary>
@@ -140,7 +139,7 @@ Partial Public NotInheritable Class KBotCaptionBar
     ' A selector opens unless the bar is locked and the selector holds nothing that may be picked.
     Private Function CanOpenSelector(k_selector As TitleSelector) As Boolean
         If k_selector.Borrowed IsNot Nothing Then Return k_selector.Borrowed.CanPick
-        Return Not _selectorsLocked
+        Return Not _selectorsLocked AndAlso (Not k_selector.ShowSingleChoice OrElse k_selector.Items.Count > 1)
     End Function
 
     ' The popup window's title: bold, from k_x to k_limit. Called only from OnPaint (transitive coverage).

@@ -61,11 +61,13 @@ Partial Public NotInheritable Class ForexeController
     ''' <param name="gate">Slice 0098: the server gate (see <see cref="RunGatedAsync"/>).</param>
     Public Sub New(runner As IForexeRunner, session As SessionContext,
                    Optional marcaje As MarcajeRecente = Nothing,
-                   Optional gate As ServerGate = Nothing)
+                   Optional gate As ServerGate = Nothing,
+                   Optional k_authApi As IAuthApi = Nothing)
         ArgumentNullException.ThrowIfNull(runner)
         ArgumentNullException.ThrowIfNull(session)
         _runner = runner
         _session = session
+        _authApi = k_authApi
         _marcaje = If(marcaje, New MarcajeRecente())
         _gate = gate
         ' The page holds the operator's click and asks for a picture: this answers it.
@@ -264,6 +266,8 @@ Partial Public NotInheritable Class ForexeController
                     RaporteazaStare("Conectat.")
                     Await ReadUncorrectedOperationsAsync()
                 Else
+                    ' Closed first, so the status line keeps the reason of the failure.
+                    Await CloseFailedSessionAsync()
                     RaporteazaEsec("Conectare eșuată: " & rezultat.Message)
                 End If
                 reusit = rezultat.Success
@@ -305,6 +309,8 @@ Partial Public NotInheritable Class ForexeController
                     RaporteazaStare("Conectat.")
                     Await ReadUncorrectedOperationsAsync()
                 Else
+                    ' Closed first, so the status line keeps the reason of the failure.
+                    Await CloseFailedSessionAsync()
                     RaporteazaEsec("Conectare eșuată: " & rezultat.Message)
                 End If
                 reusit = rezultat.Success
@@ -319,18 +325,34 @@ Partial Public NotInheritable Class ForexeController
         End Try
     End Function
 
+    ' Slice 0034-03: a failed login leaves the hidden browser open. IsConnected only looks at
+    ' the browser, so the "Conectare" button stayed disabled until the application was closed.
+    Private Async Function CloseFailedSessionAsync() As Task
+        Try
+            If Not IsConnected Then Return
+            Dim k_disconnect As IForexeDisconnect = TryCast(_runner, IForexeDisconnect)
+            If k_disconnect Is Nothing Then
+                Throw New InvalidOperationException("The FOREXE runner does not implement IForexeDisconnect.")
+            End If
+            Await k_disconnect.DisconnectAsync()
+        Catch ex As Exception
+            GlobalErrorLog.Write("ForexeController.CloseFailedSessionAsync", ex)
+            Throw
+        End Try
+    End Function
+
     ''' <summary>
     ''' Descarcă lista de angajamente («adlop - Lista Angajamente Curente.wfl»), o mapează în
     ''' forma de domeniu și o păstrează local (memorie + JSON). NU scrie nimic pe server —
     ''' upsert-ul e o treaptă separată, chemată din meniul de opțiuni al shell-ului.
     ''' Întoarce rândurile mapate, sau Nothing dacă fluxul nu a putut porni ori a eșuat.
     ''' </summary>
-    ''' <param name="coduriCunoscute">
-    ''' Slice 0097-10: the codes K-BOT already shows (the tree). Used ONLY when no «last known angajament» was
-    ''' remembered yet for this unit / year / program / source: the read from the end then stops at the first of
-    ''' them it meets. Nothing = none (the whole list is read, still from the end).
-    ''' </param>
-    Public Async Function DownloadListaAsync(Optional coduriCunoscute As IEnumerable(Of String) = Nothing) As Task(Of List(Of Angajament))
+    ''' <remarks>
+    ''' Slice 0113-08: the list covers every program. With no «last known angajament» remembered for this unit / year /
+    ''' source the WHOLE list is read: stopping at a code the tree already shows would leave out the older angajamente
+    ''' of the programs never downloaded.
+    ''' </remarks>
+    Public Async Function DownloadListaAsync() As Task(Of List(Of Angajament))
         ' Cutia neagră a descărcării (felia 0054): se deschide ÎNAINTE de orice ieșire, ca
         ' până și o cerere respinsă din start să lase o urmă pe disc.
         Dim jurnal As New ForexeRunDump("ListaAngajamente", String.Empty, _session)
@@ -354,12 +376,12 @@ Partial Public NotInheritable Class ForexeController
                 ' The source selector on «Toate» = the tree shows every source of the unit, so the list is
                 ' not narrowed to one source either (operator, 02.10.2026; the choice is the selector's since 25.10.2026).
                 Dim toateSursele As Boolean = _session.ToateSursele
-                If toateSursele Then RaporteazaStare("Lista pe toate sursele unității (sursa aleasă: Toate).")
+                If toateSursele Then RaporteazaStare("Lista pe toate sursele unității (alegerea din bară: Toate).")
                 ' Slice 0097-10: FOREXE lists the NEWEST angajament first, so the read goes forward from page 1 and stops at
                 ' the first one K-BOT already has (everything after it is older).
                 _listaCheie = CheieLista(toateSursele)
                 _listaUltimCod = String.Empty
-                Dim codIesire As String = CodIesireLista(_listaCheie, coduriCunoscute)
+                Dim codIesire As String = CodIesireLista(_listaCheie)
                 Dim job As JobRequest = JobBuilder.BuildListaAngajamente(_session, toateSursele, codIesire)
                 jurnal.Note("cod_iesire", If(codIesire = WorkflowCatalog.DataIesireNiciuna, "niciunul (se citeste tot, de la sfarsit)", codIesire))
                 jurnal.NoteRequest(job)
@@ -497,18 +519,20 @@ Partial Public NotInheritable Class ForexeController
     Private _listaCheie As String = String.Empty
     Private _listaUltimCod As String = String.Empty
 
-    ''' <summary>The key one remembered «last known angajament» belongs to: unit | year | program | source.</summary>
+    ''' <summary>
+    ''' The key one remembered «last known angajament» belongs to: unit | year | program | source. Slice 0113-08: the
+    ''' program is always «*» (the list is not narrowed by it), so what was remembered for one program is not reused.
+    ''' </summary>
     Private Function CheieLista(toateSursele As Boolean) As String
         Return String.Join("|", _session.DbName, _session.An.ToString(Globalization.CultureInfo.InvariantCulture),
-                           _session.CodProgram, If(toateSursele, "*", _session.SectorSursa))
+                           "*", If(toateSursele, "*", _session.SectorSursa))
     End Function
 
     ''' <summary>
-    ''' The <c>COD_IESIRE</c> regular expression: the remembered newest angajament; failing that, any of the codes the
-    ''' tree already shows (the first one met from the top is the newest known); failing that, the pattern that
+    ''' The <c>COD_IESIRE</c> regular expression: the remembered newest angajament; failing that, the pattern that
     ''' matches nothing (the whole list is read).
     ''' </summary>
-    Private Function CodIesireLista(k_cheie As String, k_cunoscute As IEnumerable(Of String)) As String
+    Private Function CodIesireLista(k_cheie As String) As String
         Dim k_ultim As String = String.Empty
         Try
             k_ultim = WorkflowResultStore.UltimulCunoscut(k_cheie)
@@ -517,12 +541,6 @@ Partial Public NotInheritable Class ForexeController
             RaporteazaStare("Ultimul angajament cunoscut nu a putut fi citit (" & ex.Message & "); citesc lista fără oprire.")
         End Try
         If k_ultim <> String.Empty Then Return System.Text.RegularExpressions.Regex.Escape(k_ultim)
-
-        If k_cunoscute IsNot Nothing Then
-            Dim k_coduri As List(Of String) = k_cunoscute.Where(Function(k_c) Not String.IsNullOrWhiteSpace(k_c)).
-                Select(Function(k_c) System.Text.RegularExpressions.Regex.Escape(k_c.Trim())).Distinct().ToList()
-            If k_coduri.Count > 0 Then Return "(?:" & String.Join("|", k_coduri) & ")"
-        End If
         Return WorkflowCatalog.DataIesireNiciuna
     End Function
 
@@ -1592,6 +1610,57 @@ Partial Public NotInheritable Class ForexeController
                                         End Sub)
     End Function
 
+    ' Slice 0097-16: the time the robot works must not count against the server session. Any request restarts its 30 minutes, so a
+    ' small read goes out when a run starts, every 10 minutes while it lasts (a shorter run sends none in between) and when it
+    ' ends or fails. A GET passes the closed gate. If K-BOT dies, the signals stop and the session expires by itself.
+    Private Shared ReadOnly SessionSignalEvery As TimeSpan = TimeSpan.FromMinutes(10)
+    Private ReadOnly _authApi As IAuthApi
+
+    Private Async Function RunGatedAsync(Of T)(run As Func(Of Task(Of T))) As Task(Of T)
+        ' First of all: an expired session is renewed before the robot starts.
+        Await SignalSessionAsync(k_renew:=True).ConfigureAwait(True)
+        Using k_runEnded As New CancellationTokenSource()
+            Dim k_signals As Task = SignalWhileRunningAsync(k_runEnded.Token)
+            Try
+                Return Await RunBehindGateAsync(run).ConfigureAwait(True)
+            Finally
+                k_runEnded.Cancel()
+                Dim k_last As Task = SignalSessionAsync(k_renew:=False)
+            End Try
+        End Using
+    End Function
+
+    Private Async Function SignalWhileRunningAsync(k_runEnded As CancellationToken) As Task
+        Try
+            Do
+                Await Task.Delay(SessionSignalEvery, k_runEnded).ConfigureAwait(True)
+                Await SignalSessionAsync(k_renew:=False).ConfigureAwait(True)
+            Loop
+        Catch ex As OperationCanceledException
+            ' The run ended: nothing more to send.
+        End Try
+    End Function
+
+    ' Never throws: the robot does not depend on it. Only the first signal may open the login window.
+    Private Async Function SignalSessionAsync(k_renew As Boolean) As Task
+        If _authApi Is Nothing OrElse Not _session.IsAuthenticated Then Return
+        Try
+            If k_renew Then
+                Await ShellReauth.Gate.RunAsync(Function() ReadForSessionAsync()).ConfigureAwait(True)
+            Else
+                Await ReadForSessionAsync().ConfigureAwait(True)
+            End If
+        Catch ex As Exception
+            GlobalErrorLog.Write("ForexeController.SignalSessionAsync", ex)
+        End Try
+    End Function
+
+    Private Async Function ReadForSessionAsync() As Task
+        Using k_limit As New CancellationTokenSource(TimeSpan.FromSeconds(10))
+            Await _authApi.GetMyUnitsAsync(_session.Token, k_limit.Token).ConfigureAwait(True)
+        End Using
+    End Function
+
     ''' <summary>
     ''' Slice 0098: one robot run with the server gate closed -- nothing goes to or comes from the
     ''' K-BOT server until it ends (the robot's own Excel / marker requests excepted, see
@@ -1600,7 +1669,7 @@ Partial Public NotInheritable Class ForexeController
     ''' <remarks>Around the runner call ONLY: the server reads an operation needs before the run
     ''' (the local history for REVERSE, the last statement date) happen before this, and the ingest
     ''' after it.</remarks>
-    Private Async Function RunGatedAsync(Of T)(run As Func(Of Task(Of T))) As Task(Of T)
+    Private Async Function RunBehindGateAsync(Of T)(run As Func(Of Task(Of T))) As Task(Of T)
         If _gate Is Nothing Then Return Await run().ConfigureAwait(True)
         Await _gate.CloseAsync().ConfigureAwait(True)
         Try

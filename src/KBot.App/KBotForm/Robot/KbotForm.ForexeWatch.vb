@@ -570,7 +570,7 @@ Partial Public Class KbotForm
         Dim mapate As List(Of Angajament)
         busyBar.Running = True
         Try
-            mapate = Await _controller.DownloadListaAsync(inainte)
+            mapate = Await _controller.DownloadListaAsync()
         Finally
             busyBar.Running = False
         End Try

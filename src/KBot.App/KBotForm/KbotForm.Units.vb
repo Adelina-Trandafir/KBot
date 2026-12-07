@@ -161,6 +161,7 @@ Partial Public Class KbotForm
             ' The old unit's year / SS leave the bar until the new catalogue is read.
             capBar.ClearSelector(KBotCaptionBar.SelectorYear)
             capBar.ClearSelector(KBotCaptionBar.SelectorSector)
+            ResetSubunitSelector()
             _state.Periods = Nothing
             _state.TreeRows = Array.Empty(Of AngajamentTreeInfo)()
             _formularNouActiv = False   ' another unit: the «Angajament nou» form state does not carry over

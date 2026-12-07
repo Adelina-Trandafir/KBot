@@ -17,8 +17,10 @@ Namespace KBot.Forexe
         ''' <summary>
         ''' Job ListaAngajamente cu cele 4 variabile verificate
         ''' (FX_ListaAngajamente_Descarcare / mdl_FX_Tasks_Send):
-        ''' DATA_INCEPUT/DATA_SFARSIT (dd.MM.yyyy, fără conversie de locale),
-        ''' COD_PROGRAM, SURSA — din SessionContext.
+        ''' DATA_INCEPUT/DATA_SFARSIT (dd.MM.yyyy, no locale conversion), SURSA from SessionContext.
+        ''' Slice 0113-08 (operator, 07.12.2026): COD_PROGRAM is ALWAYS sent empty, so FOREXE lists the angajamente
+        ''' of every program. It must be sent, not left out: an unset variable stays in the XML as the literal
+        ''' <c>{{COD_PROGRAM}}</c>, which <c>IfVar</c> would take for a value.
         ''' </summary>
         ''' <param name="toateSursele">
         ''' True = fără filtru după sursă (operator, 02.10.2026): cât arborele e sortat după dată,
@@ -45,7 +47,7 @@ Namespace KBot.Forexe
             }
             job.Parameters("DATA_INCEPUT") = "01.01." & an
             job.Parameters("DATA_SFARSIT") = "31.12." & an
-            job.Parameters("COD_PROGRAM") = session.CodProgram
+            job.Parameters("COD_PROGRAM") = String.Empty
             job.Parameters("SURSA") = If(toateSursele, String.Empty, session.SectorSursa)
             job.Parameters(WorkflowCatalog.VarCodIesire) =
                 If(String.IsNullOrWhiteSpace(codIesire), WorkflowCatalog.DataIesireNiciuna, codIesire)

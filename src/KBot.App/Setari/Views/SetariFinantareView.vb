@@ -22,6 +22,8 @@ Public Class SetariFinantareView
     Implements ISetariView, IThemedContainer
 
     Private ReadOnly _api As IApiClient
+    ' Slice 0097-16: every server call goes through it, so an expired session is renewed and the call repeated.
+    Private ReadOnly _gate As ReauthGate
     Private _dirty As Boolean
     Private _filling As Boolean
     Private _loading As Boolean
@@ -32,10 +34,11 @@ Public Class SetariFinantareView
     Public Event StatusChanged(text As String) Implements ISetariView.StatusChanged
     Public Event BusyChanged(busy As Boolean) Implements ISetariView.BusyChanged
 
-    Public Sub New(k_api As IApiClient)
+    Public Sub New(k_api As IApiClient, Optional k_gate As ReauthGate = Nothing)
         ArgumentNullException.ThrowIfNull(k_api)
         InitializeComponent()
         _api = k_api
+        _gate = If(k_gate, ReauthGate.Direct)
     End Sub
 
     Public ReadOnly Property ViewKey As String Implements ISetariView.ViewKey
@@ -79,7 +82,7 @@ Public Class SetariFinantareView
             RaiseEvent BusyChanged(True)
             UpdateButtons()
             Dim k_fin As IFinantareApi = RequireApi()
-            Dim k_cont As FinantareCont = Await k_fin.GetFinantareContAsync(CancellationToken.None).ConfigureAwait(True)
+            Dim k_cont As FinantareCont = Await _gate.RunAsync(Function() k_fin.GetFinantareContAsync(CancellationToken.None)).ConfigureAwait(True)
             If IsDisposed Then Return
             _filling = True
             Try
@@ -95,7 +98,7 @@ Public Class SetariFinantareView
                                          If(k_cont.AreParola, "Contul este salvat (parola nu se afișează).", "Contul are e-mail, dar nu și parolă."),
                                          "Contul nu este salvat încă.")
             RaiseEvent StatusChanged(k_account)
-            Dim k_history As FinantareIstoric = Await k_fin.GetFinantareBugeteAsync(CancellationToken.None).ConfigureAwait(True)
+            Dim k_history As FinantareIstoric = Await _gate.RunAsync(Function() k_fin.GetFinantareBugeteAsync(CancellationToken.None)).ConfigureAwait(True)
             If IsDisposed Then Return
             FillTree(k_history.Bugete)
         Catch ex As ApiException
@@ -140,7 +143,7 @@ Public Class SetariFinantareView
                 Return
             End If
             RaiseEvent BusyChanged(True)
-            Await RequireApi().SalveazaFinantareContAsync(k_email, txtParola.Text, CancellationToken.None).ConfigureAwait(True)
+            Await _gate.RunAsync(Function() RequireApi().SalveazaFinantareContAsync(k_email, txtParola.Text, CancellationToken.None)).ConfigureAwait(True)
             If IsDisposed Then Return
             _filling = True
             Try
@@ -181,7 +184,7 @@ Public Class SetariFinantareView
             RaiseEvent BusyChanged(True)
             Dim k_fin As IFinantareApi = RequireApi()
             ' Read first: it says what is saved and whose budgets this unit takes, and it fails before anything when the tables are missing.
-            Dim k_before As FinantareIstoric = Await k_fin.GetFinantareBugeteAsync(CancellationToken.None).ConfigureAwait(True)
+            Dim k_before As FinantareIstoric = Await _gate.RunAsync(Function() k_fin.GetFinantareBugeteAsync(CancellationToken.None)).ConfigureAwait(True)
             If IsDisposed Then Return
             If k_before.CuiUnitate.Length = 0 Then
                 ShowFailure("Unitatea nu are cod fiscal în datele ei, deci nu se poate verifica al cui este bugetul.")
@@ -223,7 +226,7 @@ Public Class SetariFinantareView
                 If IsDisposed Then Return
             End If
 
-            Dim k_after As FinantareIstoric = Await k_fin.GetFinantareBugeteAsync(CancellationToken.None).ConfigureAwait(True)
+            Dim k_after As FinantareIstoric = Await _gate.RunAsync(Function() k_fin.GetFinantareBugeteAsync(CancellationToken.None)).ConfigureAwait(True)
             If IsDisposed Then Return
             FillTree(k_after.Bugete)
 
@@ -264,7 +267,7 @@ Public Class SetariFinantareView
             Dim k_why As String = Nothing
             Try
                 Dim k_doc As F1103Document = F1103Reader.ReadFile(k_version.Fisier)
-                If Await k_fin.SalveazaFinantareBugetAsync(k_version, k_doc, CancellationToken.None).ConfigureAwait(True) Then k_new += 1
+                If Await _gate.RunAsync(Function() k_fin.SalveazaFinantareBugetAsync(k_version, k_doc, CancellationToken.None)).ConfigureAwait(True) Then k_new += 1
             Catch ex As ApiException
                 GlobalErrorLog.Write("SetariFinantareView.SaveVersionsAsync", ex)
                 k_why = ex.Message

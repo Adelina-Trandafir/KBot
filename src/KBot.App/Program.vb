@@ -534,16 +534,28 @@ Friend Module Program
                            ' "ok" lets it begin; a refusal of the server (409: the angajament still has reservations
                            ' without a revision) comes back as "blocat:" + the reason, which the page shows. Any
                            ' other failure is thrown, and the FOREXE side lets the reservation begin.
+                           ' Slice 0097-16: both requests go through the window's re-login net; the FOREXE side may be working for
+                           ' longer than the session lives. Without a login nothing is let through: the operator presses again.
+                           Const k_neconectat As String = "K-BOT nu s-a putut reconecta la server. Apăsați din nou și autentificați-vă."
+                           Dim k_marker As IMarcajApi = sp.GetRequiredService(Of IMarcajApi)()
                            If String.Equals(tip, MarcajeRecente.TipVerificaRezervare, StringComparison.Ordinal) Then
                                Try
-                                   Return Await sp.GetRequiredService(Of IMarcajApi)().RezervaMarcajAsync(tip, cod, ct)
+                                   Return Await ShellReauth.Gate.RunAsync(Function() k_marker.RezervaMarcajAsync(tip, cod, ct))
                                Catch ex As ApiException When ex.StatusCode.HasValue AndAlso ex.StatusCode.Value = 409
                                    GlobalErrorLog.Write("Program.VerificaRezervare", ex)
                                    Return "blocat:" & ex.Message
+                               Catch ex As ApiException When ex.StatusCode.GetValueOrDefault() = 401
+                                   GlobalErrorLog.Write("Program.VerificaRezervare", ex)
+                                   Return "blocat:" & k_neconectat
                                End Try
                            End If
-                           Dim marcaj As String =
-                               Await sp.GetRequiredService(Of IMarcajApi)().RezervaMarcajAsync(tip, cod, ct)
+                           Dim marcaj As String
+                           Try
+                               marcaj = Await ShellReauth.Gate.RunAsync(Function() k_marker.RezervaMarcajAsync(tip, cod, ct))
+                           Catch ex As ApiException When ex.StatusCode.GetValueOrDefault() = 401
+                               GlobalErrorLog.Write("Program.RezervaMarcaj", ex)
+                               Return MarcajeRecente.PrefixSalvareOprita & k_neconectat
+                           End Try
                            sp.GetRequiredService(Of MarcajeRecente)().Pune(tip, cod, marcaj)
                            Return marcaj
                        End Function
