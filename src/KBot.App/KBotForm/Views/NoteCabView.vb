@@ -23,8 +23,8 @@ Imports KBot.Theming
 '''
 ''' <para>The notes come in ONE call per angajament (GET /api/forexe/note-cab?cod=), through the
 ''' shell's 401 net; a click in the tree only filters. «Trimite în CAB» is a button of the ribbon's view group
-''' (operator, 29.10.2026; the right click menu of the tree is gone), through the shell's
-''' <c>UploadCabNoteAsync</c> (the same step as the note window).</para>
+''' (operator, 29.10.2026), through the shell's <c>UploadCabNoteAsync</c> (the same step as the note window).
+''' The right click menu of the tree only deletes unsigned notes (slice CAB0-09, NoteCabView.Delete.vb).</para>
 ''' </summary>
 Public Class NoteCabView
     Implements IAngajamentView, IThemedControl, IReleasesDocument, IPutAway, IViewRibbon
@@ -48,6 +48,8 @@ Public Class NoteCabView
     Private ReadOnly _uploadToCab As Func(Of IWin32Window, CabCorrectionNote, String, Task(Of Boolean))
     ' Slice 0088-04: the shell's receipt window («Validează documentul»); True = a receipt was stored.
     Private ReadOnly _openReceipt As Func(Of IWin32Window, CabCorrectionNote, Boolean)
+    ' Slice CAB0-09: the shell's delete (notes, month label or empty). Nothing = no right click menu.
+    Private ReadOnly _deleteNotes As Func(Of IWin32Window, IReadOnlyList(Of CabCorrectionNote), String, Task)
     ' The note whose receipt is being downloaded now (0 = none).
     Private _receiptLoadingFor As Integer
 
@@ -62,6 +64,10 @@ Public Class NoteCabView
     ' The document resolved for the selected note (downloaded signed copy, or generated work copy).
     Private _resolvedPath As String
     Private _resolvedFor As Integer
+    ' CAB0-08: the note to land on once the notes are read (0 = none).
+    Private _idncToSelect As Integer
+    ' Slice ADB0-05: the note signed while on screen (Adobe stays locked on it); a click on it in the tree reopens it. 0 = none.
+    Private _reopenOnClick As Integer
     Private _generating As Boolean
     Private _signing As PdfSigningSession
     ' Who is logged in: a director's signatures are limited to the «Ordonator» field (DirectorMode). Nothing = no limit.
@@ -75,7 +81,8 @@ Public Class NoteCabView
                    withReauth As Func(Of Func(Of Task(Of List(Of CabCorrectionNote))), Task(Of List(Of CabCorrectionNote))),
                    Optional uploadToCab As Func(Of IWin32Window, CabCorrectionNote, String, Task(Of Boolean)) = Nothing,
                    Optional openReceipt As Func(Of IWin32Window, CabCorrectionNote, Boolean) = Nothing,
-                   Optional k_session As SessionContext = Nothing)
+                   Optional k_session As SessionContext = Nothing,
+                   Optional k_deleteNotes As Func(Of IWin32Window, IReadOnlyList(Of CabCorrectionNote), String, Task) = Nothing)
         ArgumentNullException.ThrowIfNull(apiClient)
         ArgumentNullException.ThrowIfNull(withReauth)
         InitializeComponent()
@@ -86,6 +93,7 @@ Public Class NoteCabView
         _uploadToCab = uploadToCab
         _openReceipt = openReceipt
         _session = k_session
+        _deleteNotes = k_deleteNotes
         AddHandler Disposed, Sub(s, e) EndSigning()
         navSub.SelectedKey = PageView
         ShowEmpty("Selectați un angajament din arbore.")
@@ -116,6 +124,32 @@ Public Class NoteCabView
         End Try
     End Sub
 
+    ''' <summary>
+    ''' CAB0-08: the tree is out of sight and the view shows only the pages of the note it was asked for (the director's list of
+    ''' documents to sign). Runtime only.
+    ''' </summary>
+    <System.ComponentModel.Browsable(False)>
+    <System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)>
+    Public Property ArboreAscuns As Boolean
+        Get
+            Return split.Panel1Collapsed
+        End Get
+        Set(k_value As Boolean)
+            split.Panel1Collapsed = k_value
+        End Set
+    End Property
+
+    ''' <summary>CAB0-08: loads the notes of the angajament and lands on one of them, in a single load.</summary>
+    Public Sub ArataNota(k_info As AngajamentTreeInfo, k_idnc As Integer)
+        Try
+            _idncToSelect = k_idnc
+            SetContext(k_info)
+        Catch ex As Exception
+            GlobalErrorLog.Write("NoteCabView.ArataNota", ex)
+            Throw
+        End Try
+    End Sub
+
     ' ── Pages ──────────────────────────────────────────────────────────────────
 
     Private Sub NavSub_SelectionChanged(key As String) Handles navSub.SelectionChanged
@@ -142,6 +176,8 @@ Public Class NoteCabView
                 Else
                     AddHandler page.GenerateRequested, AddressOf OnGenerateRequested
                 End If
+                Dim k_rowsPage As CabNoteVizualizarePage = TryCast(page, CabNoteVizualizarePage)
+                If k_rowsPage IsNot Nothing Then AddHandler k_rowsPage.ExportXmlRequested, AddressOf OnExportXmlRequested
                 Dim ctrl As Control = DirectCast(page, Control)
                 ctrl.Dock = DockStyle.Fill
                 ctrl.Visible = False
@@ -172,7 +208,9 @@ Public Class NoteCabView
         If _selected IsNot Nothing Then
             If Not String.IsNullOrEmpty(_resolvedPath) AndAlso _resolvedFor = _selected.IdNc Then
                 path = _resolvedPath
-            ElseIf Not _selected.IsSigned Then
+            ElseIf Not _selected.IsSigned AndAlso Not DirectorMode.IsActive(_session) Then
+                ' CAB0-08: not for a director, who sees several units -- the work copy's name has no unit in it, so only the
+                ' copy made now (_resolvedPath) is shown.
                 path = CabNoteFiles.WorkPath(_selected)
             End If
         End If
@@ -262,8 +300,22 @@ Public Class NoteCabView
             _resolvedPath = Nothing
             _resolvedFor = 0
             BuildTree()
+            ' CAB0-08: land on the note asked for by ArataNota.
+            Dim k_wanted As CabCorrectionNote = If(_idncToSelect > 0, notes.FirstOrDefault(Function(x) x.IdNc = _idncToSelect), Nothing)
+            _idncToSelect = 0
+            If k_wanted IsNot Nothing Then
+                _nodeNotes = New List(Of CabCorrectionNote) From {k_wanted}
+                _selected = k_wanted
+                Dim k_leaf As AdvancedTreeControl.TreeItem = Nothing
+                If _leaves.TryGetValue(k_wanted.IdNc, k_leaf) Then tree.SelectAndReveal(k_leaf)
+                If ArboreAscuns Then navSub.SelectedKey = PageDocument
+            End If
             PushToActivePage()
             ShowContent()
+            If k_wanted IsNot Nothing Then
+                EnsureDocumentAsync(k_wanted)
+                EnsureReceiptAsync(k_wanted)
+            End If
         Catch ex As ApiException
             If Not String.Equals(_requestedCod, cod, StringComparison.Ordinal) Then Return
             GlobalErrorLog.Write("NoteCabView.LoadAsync", ex)
@@ -322,12 +374,21 @@ Public Class NoteCabView
             If pNode Is Nothing Then Return
             Dim payload As CabNoteNodePayload = TryCast(pNode.Tag, CabNoteNodePayload)
             If payload Is Nothing Then Return
+            ' Slice CAB0-09: a right click only opens the menu, as in OrdView; what is on screen stays.
+            If e IsNot Nothing AndAlso e.Button = MouseButtons.Right Then
+                ShowDeleteMenu(pNode)
+                Return
+            End If
             Dim changed As Boolean = Not ReferenceEquals(_selected, payload.Note)
             _nodeNotes = payload.Notes
             _selected = payload.Note
-            If changed Then
+            ' Slice ADB0-05: a left click on the note just signed drops its file too, so the document is loaded again.
+            Dim k_reopen As Boolean = _selected IsNot Nothing AndAlso _selected.IdNc = _reopenOnClick AndAlso
+                                      e IsNot Nothing AndAlso e.Button = MouseButtons.Left
+            If changed OrElse k_reopen Then
                 _resolvedPath = Nothing
                 _resolvedFor = 0
+                _reopenOnClick = 0
             End If
             PushToActivePage()
             EnsureDocumentAsync(_selected)
@@ -392,7 +453,7 @@ Public Class NoteCabView
             Dim id As Integer = note.IdNc
             Dim cachePath As String = CabNoteFiles.CachePath(note)
 
-            Dim pending As PendingPdfUpload = PendingPdfUploads.TryGet(PdfDocKind.Nc, id)
+            Dim pending As PendingPdfUpload = PendingPdfUploads.TryGet(PdfDocKind.Nc, id, PendingPdfUploads.UnitOf(_apiClient))
             If pending IsNot Nothing AndAlso Not pending.Conflict Then
                 If String.IsNullOrWhiteSpace(pending.CachePath) Then pending.CachePath = cachePath
                 Try
@@ -413,7 +474,12 @@ Public Class NoteCabView
             End If
 
             If Not note.IsSigned Then
-                If _selected IsNot Nothing AndAlso _selected.IdNc = id Then PushToActivePage()
+                If _selected IsNot Nothing AndAlso _selected.IdNc = id Then
+                    PushToActivePage()
+                    ' CAB0-08: the director signs FIRST, so their K-BOT makes the document by itself, without a button.
+                    ' Made again at every opening, never taken from disk (see BuildContext).
+                    If DirectorMode.IsActive(_session) AndAlso _resolvedFor <> id Then GenerateAsync(note)
+                End If
                 Return
             End If
 
@@ -502,6 +568,28 @@ Public Class NoteCabView
         End Try
     End Sub
 
+    ' Slice CAB0-02, «Generează XML» on «Vizualizare»: the note's f1135.xml saved where the operator says,
+    ' for the «IMPORT XML» button of the F1135 form. UI boundary.
+    Private Sub OnExportXmlRequested(sender As Object, e As EventArgs)
+        Try
+            Dim k_note As CabCorrectionNote = _selected
+            If k_note Is Nothing Then Return
+            Using k_dialog As New SaveFileDialog()
+                k_dialog.Title = "Salvează XML-ul notei de corecție"
+                k_dialog.Filter = "XML (*.xml)|*.xml"
+                k_dialog.DefaultExt = "xml"
+                k_dialog.FileName = Path.ChangeExtension(k_note.FileName, ".xml")
+                k_dialog.OverwritePrompt = True
+                If k_dialog.ShowDialog(FindForm()) <> DialogResult.OK Then Return
+                CabNoteFiles.WriteXml(k_note, AsciiNames.FilePath(k_dialog.FileName))
+            End Using
+        Catch ex As Exception
+            GlobalErrorLog.Write("NoteCabView.OnExportXmlRequested", ex)
+            KBotMessage.Show(FindForm(), "XML-ul notei nu a putut fi salvat: " & ex.Message,
+                             "Nota de corecție CAB", MessageBoxButtons.OK, MessageBoxIcon.Error)
+        End Try
+    End Sub
+
     Private Sub OnGenerateRequested(sender As Object, e As EventArgs)
         Try
             GenerateAsync(_selected)
@@ -586,7 +674,7 @@ Public Class NoteCabView
             Return Nothing
         End If
         Dim serverSha As String = n.PdfSha256
-        Dim pending As PendingPdfUpload = PendingPdfUploads.TryGet(PdfDocKind.Nc, n.IdNc)
+        Dim pending As PendingPdfUpload = PendingPdfUploads.TryGet(PdfDocKind.Nc, n.IdNc, PendingPdfUploads.UnitOf(_apiClient))
         If pending IsNot Nothing AndAlso String.Equals(pending.PdfPath, pdfPath, StringComparison.OrdinalIgnoreCase) Then
             serverSha = If(pending.ShaPrecedent = ApiClient.ShaFaraRand, String.Empty, pending.ShaPrecedent)
         End If
@@ -594,7 +682,8 @@ Public Class NoteCabView
         If _signing IsNot Nothing AndAlso _signing.Matches(PdfDocKind.Nc, n.IdNc, pdfPath, serverSha) Then Return _signing
         EndSigning()
         _signing = New PdfSigningSession(PdfDocKind.Nc, n.IdNc, pdfPath, CabNoteFiles.CachePath(n), serverSha, _apiClient)
-        If DirectorMode.IsActive(_session) Then _signing.AllowedNewRoles = DirectorMode.SigningRoles
+        If DirectorMode.IsActive(_session) Then _signing.AllowedNewRoles = DirectorMode.NoteSigningRoles
+        _signing.ReopenFromTree = Not ArboreAscuns   ' slice ADB0-05; no tree in the director's list (CAB0-08)
         AddHandler _signing.Completed, AddressOf OnSigningCompleted
         _signing.Begin()
         Return _signing
@@ -618,9 +707,18 @@ Public Class NoteCabView
             If outcome.Status = PdfSigningStatus.Uploaded AndAlso n IsNot Nothing Then
                 n.PdfSha256 = outcome.NewSha
                 n.Signature = outcome.Semnatura
+                ' Slice CAB0-04: the file just signed stays on screen (a note that is now signed shows only a
+                ' resolved document). The second signature follows after a reopen from the tree (ADB0-04 / ADB0-05).
+                If _selected IsNot Nothing AndAlso _selected.IdNc = n.IdNc Then
+                    _resolvedPath = session.DisplayedPath
+                    _resolvedFor = n.IdNc
+                End If
                 BuildTreeKeepingSelection()
             End If
-            SigningMessages.ShowOutcome(FindForm(), outcome)
+            If outcome.Status = PdfSigningStatus.Uploaded OrElse outcome.Status = PdfSigningStatus.Queued Then
+                _reopenOnClick = session.Id
+            End If
+            SigningMessages.ShowOutcome(FindForm(), outcome, k_reopenFromTree:=Not ArboreAscuns)
             If outcome.Status = PdfSigningStatus.Conflict Then Reincarca()
             If outcome.Status = PdfSigningStatus.Refused Then RestoreAfterRefusalAsync(session)
         Catch ex As Exception

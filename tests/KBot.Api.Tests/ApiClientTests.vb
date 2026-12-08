@@ -186,7 +186,7 @@ Public Class ApiClientTests
         """CodAngajament"":""A100"",""IDDF"":42,""Descriere"":""Angajament X""," &
         """Stare"":""În derulare"",""DataCreare"":""2026-02-03T00:00:00""," &
         """DataDefinitivare"":""2026-05-06T00:00:00""," &
-        """Incarcat"":true,""Preluat"":false,""Salarii"":true,""Ascuns"":false," &
+        """Incarcat"":true,""Preluat"":false,""IdTip"":1,""TipAngajament"":""Salarii"",""Ascuns"":false," &
         """Surse"":""02A;02B""," &
         """AreIndicatori"":true,""AreIstoric"":false,""AreRevizii"":true," &
         """AreRezervari"":false,""AreReceptii"":true,""ArePlati"":false," &
@@ -243,7 +243,8 @@ Public Class ApiClientTests
         Assert.Equal(New Date(2026, 5, 6), r.DataDefinitivare.Value)
         Assert.True(r.EIncarcat)
         Assert.False(r.EPreluat)
-        Assert.True(r.Salarii)
+        Assert.Equal(1, r.IdTip.Value)
+        Assert.Equal("Salarii", r.TipAngajament)
         Assert.False(r.Ascuns)
         Assert.Equal("02A;02B", r.Surse)
 
@@ -798,7 +799,7 @@ Public Class ApiClientTests
         """obiect_ddf"":""Obiect DDF"",""comp"":""contabilitate"",""program"":""0000002510""," &
         """data_creare"":""2026-01-18"",""data_def"":""2026-01-18"",""stare"":""În derulare""," &
         """part_ang"":true,""cod_fiscal"":""46877331"",""nume_partener"":""TERMO PLOIEȘTI S.A.""," &
-        """salarii"":false,""incarcat"":true,""preluat"":true}]," &
+        """incarcat"":true,""preluat"":true}]," &
         """revizii"":[" &
         "{""idrev"":9900211,""iddf"":9900201,""numar_rev"":0,""data_rev"":""2026-01-18""," &
         """desc_scurta"":""Revizie inițială"",""desc_lunga"":""Descriere lungă""," &
@@ -861,7 +862,6 @@ Public Class ApiClientTests
         Assert.Equal(3, a.Cual)
         Assert.True(a.PartAng)
         Assert.Equal("TERMO PLOIEȘTI S.A.", a.NumePartener)
-        Assert.False(a.Salarii)
         Assert.Equal(New Date(2026, 1, 18), a.DataCreare.Value)
 
         ' Revizie: total_revizie e SUMA reală (600), nu valoarea unei linii (100 sau 200).

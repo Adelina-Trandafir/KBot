@@ -117,6 +117,11 @@ Public Class DdfDocumentPage
         End If
     End Sub
 
+    ''' <summary>DIR1-05: no «Generează documentul» button on a missing document (a director does not generate).</summary>
+    Public Sub HideGenerate(k_message As String)
+        previewPdf.HideGenerate(k_message)
+    End Sub
+
     ' Trivial: ridică mai departe cererea de generare spre gazdă (DdfView).
     Private Sub previewPdf_GenerateRequested(sender As Object, e As EventArgs) _
         Handles previewPdf.GenerateRequested

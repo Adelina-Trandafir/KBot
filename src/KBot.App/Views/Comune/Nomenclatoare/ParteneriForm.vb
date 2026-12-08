@@ -417,6 +417,12 @@ Public Class ParteneriForm
 
     Private Async Sub AddPartner()
         Try
+            ' Slice 0133-01: a partner is kept per sector-source, so a new one needs a subunit.
+            If _ss.Length = 0 Then
+                KBotMessage.Show(Me, "Partenerul nou se adaugă pe sursa unei subunități. Închideți fereastra, alegeți o subunitate în bara de titlu și deschideți din nou «Parteneri».",
+                                 "Parteneri", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                Return
+            End If
             If Not Await ConfirmLeaveAsync().ConfigureAwait(True) Then Return
             Dim unit As Integer = If(_catalog?.Partners.FirstOrDefault(Function(p) String.Equals(p.Ss, _ss, StringComparison.Ordinal))?.IdUnitate, 0)
             Dim fresh As New Partener() With {.Ss = _ss, .IdUnitate = unit, .CodPartener = NextCode(_ss), .Tip = "1"}

@@ -193,7 +193,7 @@ Partial Public Class KbotForm
     Private Async Function ChangeYearAsync(k_an As Integer) As Task(Of Boolean)
         If _state.Periods Is Nothing OrElse Not _state.Periods.Any(Function(k_p) k_p.AN = k_an) Then Return False
         capBar.SetSelectorKey(KBotCaptionBar.SelectorYear, k_an.ToString(CultureInfo.InvariantCulture))
-        LoadSsForSelectedYear()
+        ApplySubunitChoice(CurrentWish())
         Await LoadTreeAsync()
         Return True
     End Function

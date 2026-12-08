@@ -559,6 +559,30 @@ def _c_clasificatii_dubluri_repara(conn, db):
     return repair(conn, db, _block)
 
 
+def _c_unitati_proiect_lista(conn, db):
+    """Read only: the units of one database with their project tick (routes/admin_cli/unitati_proiect.py)."""
+    from routes.admin_cli.unitati_proiect import units
+    return units(conn, db, _block)
+
+
+def _c_unitati_proiect_bifa(conn, db, param):
+    """WRITES: marks or unmarks ONE unit as a project (routes/admin_cli/unitati_proiect.py)."""
+    from routes.admin_cli.unitati_proiect import set_flag
+    return set_flag(conn, db, param, _block)
+
+
+def _c_unitati_proiect(conn, db):
+    """Read only: what still points at a classification of a project unit (routes/admin_cli/unitati_proiect.py)."""
+    from routes.admin_cli.unitati_proiect import check
+    return check(conn, db, _block)
+
+
+def _c_unitati_proiect_repara(conn, db):
+    """WRITES: moves those rows to the classification of the unit that is not a project (routes/admin_cli/unitati_proiect.py)."""
+    from routes.admin_cli.unitati_proiect import repair
+    return repair(conn, db, _block)
+
+
 def _c_vercon_golire(conn, db, param):
     """VERCON, WRITES, IRREVERSIBLE: empties every VC_ table and the Vercon-only EF_ tables of ONE database so it can be migrated again
     (routes/admin_cli/vercon_wipe.py); the typed value must be the database name."""
@@ -575,7 +599,7 @@ def _c_vercon_arhiva_anulate(conn, db, param):
 
 def _c_avacont_golire(conn, db, param):
     """AVACONT, WRITES, IRREVERSIBLE: empties every accounting table (TZ_, Burse_, Sablon_, Salarii) and EF_PrimiteOperatii of ONE unit database so the accounting data can be migrated again
-    (routes/admin_cli/avacont_wipe.py); the typed value must be the database name."""
+    (routes/admin_cli/avacont_wipe.py); TZ_Subunitati is kept (ME01-54); the typed value must be the database name."""
     from routes.admin_cli.avacont_wipe import wipe
     return wipe(conn, db, param, _block)
 
@@ -673,6 +697,15 @@ COMMANDS = {
     "clasificatii_dubluri_repara": ("Repara clasificatii dublate", "Sterge dublurile din Clasificatii pe care nu le tine nicio alta tabela "
                                     "(un grup fara niciun rand legat pastreaza unul). Cele legate nu se ating. SCRIE in baza aleasa, intr-o singura "
                                     "tranzactie, cu Jurnal. Se porneste din butonul «Repara» de dupa verificare.", True, _c_clasificatii_dubluri_repara),
+    "unitati_proiect_lista": ("Unitati proiect - lista", "Unitatile bazei alese, cu bifa de proiect (pagina «Unitati proiect»). Doar citire.",
+                              False, _c_unitati_proiect_lista),
+    "unitati_proiect_bifa": ("Unitati proiect - bifa", "Marcheaza o unitate ca proiect sau scoate marcajul (pagina «Unitati proiect»).",
+                             True, _c_unitati_proiect_bifa),
+    "unitati_proiect": ("Unitati proiect - verificare", "Ce mai arata spre o clasificatie a unei unitati proiect si ce s-ar face cu ea. "
+                        "Doar citire; merge si pe toate bazele.", False, _c_unitati_proiect),
+    "unitati_proiect_repara": ("Unitati proiect - actualizare", "Muta legaturile de pe clasificatiile unitatilor proiect pe aceeasi clasificatie a "
+                               "unitatii care nu e proiect (o adauga daca lipseste). SCRIE, cate o tranzactie pe baza, cu Jurnal; merge si pe toate bazele.",
+                               True, _c_unitati_proiect_repara),
     "vercon_golire": ("Golire VERCON (VC_ si trimiteri EF)", "Goleste TOATE tabelele VC_ ale bazei alese si tabelele EF_ de trimitere catre Vercon "
                       "(EF_PrimiteVercon*, EF_VERCON_*), ca baza sa poata fi migrata din nou. FX_, AD_, TZ_ si Parteneri nu se ating. "
                       "SCRIE si NU se poate anula; cere o baza anume si numele ei scris ca confirmare.", True, _c_vercon_golire),
@@ -680,8 +713,8 @@ COMMANDS = {
                               "(NIR, FCS, BC, BR, BP, BT, BS, BU, liste de alimente): dispar din arbori, iar numerele lor se elibereaza. Documentele care nu se pot muta "
                               "raman neatinse si sunt listate. Cere numele bazei scris ca confirmare si tabela din sql/VC14_04_ARHIVA_ANULATE.sql.", True, _c_vercon_arhiva_anulate),
     "avacont_golire": ("Golire date contabile (TZ_, Burse_, Sablon_, Salarii, legaturi EF)", "Goleste TOATE tabelele TZ_, Burse_, Sablon_ si Salarii ale bazei alese (note, documente, operatii, plan de conturi, "
-                       "solduri, jurnale, sabloane, subunitati, OP-uri, setari, burse) si legaturile facturilor primite cu operatiile (EF_PrimiteOperatii), ca "
-                       "datele contabile sa poata fi migrate din nou. Parteneri, Clasificatii, FX_, AD_, VC_ si restul EF_ nu se ating. "
+                       "solduri, jurnale, sabloane, OP-uri, setari, burse) si legaturile facturilor primite cu operatiile (EF_PrimiteOperatii), ca "
+                       "datele contabile sa poata fi migrate din nou. Subunitatile, Parteneri, Clasificatii, FX_, AD_, VC_ si restul EF_ nu se ating. "
                        "SCRIE si NU se poate anula; cere o baza anume si numele ei scris ca confirmare.", True, _c_avacont_golire),
     "angajament_analiza": ("Analiza stergere angajament (fara EF)", "Arata ce s-ar sterge pentru un cod de angajament, tabela cu tabela (indicatori, "
                            "istoric, documente de fundamentare, rezervari, receptii, plati, ordonantari, corectii de note CAB) si ce ramane (tabelele EF_, "
@@ -697,6 +730,7 @@ COMMANDS = {
 
 # Commands that need one typed value besides the database: name -> label of that value. They run on ONE database only.
 COMMAND_PARAMS = {
+    "unitati_proiect_bifa": "IdUnitate;0 sau 1",
     "fisa_angajament": "Cod angajament",
     "facturi_plati_cui": "CodFiscal",
     "profil_produs": "IdProdus",
@@ -719,7 +753,7 @@ COMMAND_PARAMS = {
 }
 
 # Commands restricted to one selected database (including database-wide VERCON checks).
-SINGLE_DB_COMMANDS = {"facturi_plati_cui_parteneri", "adechit_plata_lista", "adechit_plata_analiza", "adechit_plata_muta", "oi_semne_repara", "storno_preturi", "storno_preturi_repara", "ddf_antete", "ddf_antete_explica", "ddf_antete_repara",
+SINGLE_DB_COMMANDS = {"unitati_proiect_lista", "unitati_proiect_bifa", "facturi_plati_cui_parteneri", "adechit_plata_lista", "adechit_plata_analiza", "adechit_plata_muta", "oi_semne_repara", "storno_preturi", "storno_preturi_repara", "ddf_antete", "ddf_antete_explica", "ddf_antete_repara",
                      "extrase_lipsa", "extrase_lipsa_repara", "receptii_lanturi", "receptii_lanturi_repara", "vercon_golire", "vercon_arhiva_anulate", "avacont_golire", "clasificatii_dubluri_repara", "angajament_analiza", "angajament_stergere",
                      vercon_bc_delete.PREVIEW, vercon_bc_delete.DELETE, vercon_oi_golire.ANALYSIS, vercon_oi_golire.DELETE}
 

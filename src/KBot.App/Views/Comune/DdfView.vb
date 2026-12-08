@@ -267,6 +267,8 @@ Public Class DdfView
                 Case Else
                     Throw New ArgumentException($"Pagină DDF necunoscută: '{key}'.", NameOf(key))
             End Select
+            ' DIR1-05: a director does not generate documents.
+            If DirectorMode.IsActive(_session) Then TryCast(page, DdfDocumentPage)?.HideGenerate(DirectorMode.NoDocumentMessage)
             ' Abonare UNIFORMĂ: paginile care n-au ce ridica pur și simplu nu ridică niciodată.
             AddHandler page.GenerateRequested, AddressOf OnGenerateRequested
             AddHandler page.FileActivated, AddressOf OnFileActivated
@@ -747,7 +749,7 @@ Public Class DdfView
             ' Slice 0078: a signed copy kept on this machine (its upload failed earlier) goes first.
             ' Uploaded now -> the normal check below finds it in the cache. Still failing -> THAT
             ' copy is shown, never the older server version over it.
-            Dim pending As PendingPdfUpload = PendingPdfUploads.TryGet(PdfDocKind.Ddf, idrev)
+            Dim pending As PendingPdfUpload = PendingPdfUploads.TryGet(PdfDocKind.Ddf, idrev, PendingPdfUploads.UnitOf(_apiClient))
             If pending IsNot Nothing AndAlso Not pending.Conflict Then
                 If String.IsNullOrWhiteSpace(pending.CachePath) Then pending.CachePath = cachePath
                 Try
@@ -964,7 +966,7 @@ Public Class DdfView
     ' loghează și înghite (NU rearuncă — nu există await care să prindă).
     Private Async Sub OnGenerateRequested(sender As Object, e As EventArgs)
         Try
-            If _generating Then Return
+            If _generating OrElse DirectorMode.IsActive(_session) Then Return   ' DIR1-05: a director never generates
             Dim cod As String = _requestedCod
             Dim revizie As RevizieRow = _selectedRevizie
             If String.IsNullOrWhiteSpace(cod) OrElse revizie Is Nothing OrElse _antet Is Nothing Then Return
@@ -1111,6 +1113,7 @@ Public Class DdfView
                 End Select
             End If
 
+            If DirectorMode.IsActive(_session) Then Throw New InvalidOperationException(DirectorMode.NoDocumentMessage)   ' DIR1-05
             Dim mode As DdfPdfMode = If(DdfRevisionStates.IsSent(rev.Stare), DdfPdfMode.Final, DdfPdfMode.Interim)
             Dim generat As DdfPdfGenerator.Rezultat = Await DdfPdfGenerator.GenereazaAsync(
                 Function() GenerationDataAsync(cod), AddressOf CitesteCapturaAsync, _session, rev.Idrev, mode).ConfigureAwait(True)
@@ -1166,7 +1169,7 @@ Public Class DdfView
         End If
         ' A kept copy on screen started from ITS precedent, not from the server's current sha.
         Dim serverSha As String = r.PdfSha256
-        Dim pending As PendingPdfUpload = PendingPdfUploads.TryGet(PdfDocKind.Ddf, r.Idrev)
+        Dim pending As PendingPdfUpload = PendingPdfUploads.TryGet(PdfDocKind.Ddf, r.Idrev, PendingPdfUploads.UnitOf(_apiClient))
         If pending IsNot Nothing AndAlso String.Equals(pending.PdfPath, pdfPath, StringComparison.OrdinalIgnoreCase) Then
             serverSha = If(pending.ShaPrecedent = ApiClient.ShaFaraRand, String.Empty, pending.ShaPrecedent)
         End If
@@ -1177,6 +1180,7 @@ Public Class DdfView
         Dim cachePath As String = DdfPdfLocator.ExpectedPath(KBotPaths.Current.DdfPdfRoot, _antet, r.NumarRev)
         _signing = New PdfSigningSession(PdfDocKind.Ddf, r.Idrev, pdfPath, cachePath, serverSha, _apiClient)
         If DirectorMode.IsActive(_session) Then _signing.AllowedNewRoles = DirectorMode.SigningRoles
+        _signing.ReopenFromTree = Not ArboreAscuns   ' slice ADB0-05
         AddHandler _signing.Completed, AddressOf OnSigningCompleted
         _signing.Begin()
         Return _signing
@@ -1204,7 +1208,8 @@ Public Class DdfView
                         r.PdfSha256 = outcome.NewSha
                         r.Semnatura = outcome.Semnatura
                     End If
-                    SigningMessages.ShowOutcome(FindForm(), outcome)
+                    ' Slice ADB0-05: without the tree (the director's list) there is nothing to reopen from.
+                    SigningMessages.ShowOutcome(FindForm(), outcome, k_reopenFromTree:=Not ArboreAscuns)
                     ' Slice 0078-06: B signed on the document built from the A-signed one -> the
                     ' shell decides whether the revision now has its final PDF (stage 3).
                     If r IsNot Nothing AndAlso r.StareTrimitere = DdfSendStage.SentInProgress AndAlso
@@ -1223,7 +1228,7 @@ Public Class DdfView
                     SigningMessages.ShowOutcome(FindForm(), outcome)
                     RestoreAfterRefusalAsync(session)
                 Case Else
-                    SigningMessages.ShowOutcome(FindForm(), outcome)
+                    SigningMessages.ShowOutcome(FindForm(), outcome, k_reopenFromTree:=Not ArboreAscuns)
             End Select
         Catch ex As Exception
             GlobalErrorLog.Write("DdfView.OnSigningCompleted", ex)

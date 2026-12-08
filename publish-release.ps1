@@ -52,6 +52,12 @@
     -AvcMigrator   Auto (default) / Yes / No: AVC.Migrator under AvcMigrator\. Auto = No.
     Both are Access tools: Yes together with -Audience NonAccess is refused.
 
+  The notification-area program (slice TRAY-03):
+    -Tray          Auto (default) / Yes / No: KBot.Tray.* next to the app, for both audiences.
+                   Auto = No. The installer offers it as a separate, unticked component; K-BOT
+                   starts it only on a PC where that component was ticked (file tray.enabled).
+                   Signing adds one SimplySign confirmation.
+
   Digital signing (optional, never fatal):
              - Uses Certum SimplySign token via certificate thumbprint.
              - SimplySign Desktop must be running and logged in before the build.
@@ -105,7 +111,11 @@ param(
     [ValidateSet('Auto', 'Yes', 'No')]
     [string] $KBotMigrator = 'Auto',
     [ValidateSet('Auto', 'Yes', 'No')]
-    [string] $AvcMigrator = 'Auto'
+    [string] $AvcMigrator = 'Auto',
+
+    # Slice TRAY-03: the notification-area program (KBot.Tray) inside the package. 'Auto' = No.
+    [ValidateSet('Auto', 'Yes', 'No')]
+    [string] $Tray = 'Auto'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -510,6 +520,10 @@ if (-not $IncludeAccess -and ($KBotMigrator -eq 'Yes' -or $AvcMigrator -eq 'Yes'
 Write-Host ("Migrators: KBot.Migrator {0}, AVC.Migrator {1}." -f
     $(if ($IncludeKBotMigrator) { 'IN' } else { 'out' }), $(if ($IncludeAvcMigrator) { 'IN' } else { 'out' })) -ForegroundColor Cyan
 
+# Slice TRAY-03: the notification-area program (-Tray).
+$IncludeTray = ($Tray -eq 'Yes')
+Write-Host ("Tray: KBot.Tray {0}." -f $(if ($IncludeTray) { 'IN' } else { 'out' })) -ForegroundColor Cyan
+
 # --- 1a. Sign or not (asked on the console unless -Sign says) -------------------
 #  Decided first, before anything is built, so a "No" never reaches the SimplySign
 #  token: Invoke-KBotSign and the Inno sign command both read $script:SigningEnabled.
@@ -727,21 +741,51 @@ Copy-Item -LiteralPath $UpdaterExe -Destination (Join-Path $PublishDir 'KBot.Upd
 Remove-Item $UpdaterStage -Recurse -Force
 Write-Host "Updater OK: KBot.Updater.exe in $PublishDir" -ForegroundColor Cyan
 
-# --- 4c3. KBot.Tray: NOT in this package (slice TRAY-02) -----------------------
-#  The tray is the signer edition now: its own package, version and push (push-tray.ps1). The
-#  full K-BOT does not carry it, so there is nothing to build, copy or sign for it here.
+# --- 4c3. KBot.Tray (slice TRAY-03): only when asked (-Tray Yes) ----------------
+#  The signer edition keeps its own package and push (push-tray.ps1, slice TRAY-02). Here only its OWN
+#  files (KBot.Tray.*) are put next to the app: everything it references (KBot.App.dll, KBot.Controls.dll,
+#  ...) is already there, and nothing the app published may be overwritten. Inside the K-BOT folder the
+#  tray never updates itself: K-BOT's updates carry it.
+if ($IncludeTray) {
+    $TrayProj = Join-Path $SolutionRoot 'src\KBot.Tray\KBot.Tray.vbproj'
+    if (-not (Test-Path $TrayProj)) { throw "Project not found: $TrayProj" }
+    $TrayStage = Join-Path $ArtifactsDir "_traypart_$Stamp"
+    if (Test-Path $TrayStage) { Remove-Item $TrayStage -Recurse -Force }
+    Write-Host "Publish KBot.Tray -> next to the app ..." -ForegroundColor Cyan
+    & dotnet publish $TrayProj `
+        -c $Configuration `
+        -r $Rid `
+        --self-contained false `
+        -p:PublishSingleFile=false `
+        -p:KBotAudience=$AudienceChoice `
+        -o $TrayStage
+    if ($LASTEXITCODE -ne 0) {
+        throw "dotnet publish KBot.Tray failed (ExitCode=$LASTEXITCODE)."
+    }
+    foreach ($f in 'KBot.Tray.exe', 'KBot.Tray.dll', 'KBot.Tray.deps.json', 'KBot.Tray.runtimeconfig.json') {
+        if (-not (Test-Path -LiteralPath (Join-Path $TrayStage $f))) { throw "$f missing from $TrayStage after publish." }
+    }
+    Get-ChildItem -LiteralPath $TrayStage -File -Filter 'KBot.Tray.*' |
+        ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $PublishDir $_.Name) -Force }
+    Remove-Item $TrayStage -Recurse -Force
+    Write-Host "Tray OK: KBot.Tray.exe in $PublishDir" -ForegroundColor Cyan
+} else {
+    Write-Host "Tray: skipped." -ForegroundColor Yellow
+}
 
-# --- 4d. Sign the three EXEs only (optional, non-fatal) ------------------------
+# --- 4d. Sign the EXEs only (optional, non-fatal) ------------------------------
 #  Windows checks Authenticode on what the operator launches, never on DLLs a
 #  desktop app loads, so the KBot.*.dll files stay unsigned on purpose: each
 #  signature is one SimplySign confirmation. Setup.exe and the uninstaller are
-#  signed by Inno Setup itself (step 7b). Total: 5 confirmations per build.
+#  signed by Inno Setup itself (step 7b). Total: 5 confirmations per build,
+#  one more with each of AVC.Migrator and the tray.
 #  The updater relaunches itself through UAC on machines where C:\KBOT is not
 #  writable; unsigned, that prompt would be the yellow one.
 Invoke-KBotSign -SignFile (Join-Path $PublishDir 'KBot.App.exe')
 if ($IncludeKBotMigrator) { Invoke-KBotSign -SignFile (Join-Path $MigrareDir 'KBot.Migrator.exe') }
 if ($IncludeAvcMigrator) { Invoke-KBotSign -SignFile (Join-Path $AvcDir 'AVC.Migrator.exe') }
 Invoke-KBotSign -SignFile (Join-Path $PublishDir 'KBot.Updater.exe')
+if ($IncludeTray) { Invoke-KBotSign -SignFile (Join-Path $PublishDir 'KBot.Tray.exe') }
 
 # --- 5. Workflows folder -------------------------------------------------------
 $WorkflowsDir    = Join-Path $PublishDir 'Workflows'
@@ -898,6 +942,7 @@ try {
 $isccArgs = @(
     "/DWithAccess=$(if ($IncludeAccess) { 1 } else { 0 })",
     "/DWithKBotMigrator=$(if ($IncludeKBotMigrator) { 1 } else { 0 })",
+    "/DWithTray=$(if ($IncludeTray) { 1 } else { 0 })",
     "/DSourceDir=$PublishDir",
     "/DAppVersion=$AppVersion",
     "/DOutputDir=$ArtifactsDir",
@@ -948,6 +993,9 @@ if ($IncludeKBotMigrator) {
 }
 if ($IncludeAvcMigrator) {
     Write-Host "  AvcMigr  : AVC.Migrator.exe included under 'AvcMigrator\'."
+}
+if ($IncludeTray) {
+    Write-Host "  Tray     : KBot.Tray.exe included; the installer offers it as a separate tick (off by default)."
 }
 Write-Host "  Updater  : KBot.Updater.exe next to the app (slice 0067). Publish it: .\push-update.ps1 [-Audience Access|NonAccess] [-Mandatory] [-Notes '...']"
 Write-Host "  Browser  : installer offers the Chromium download as a task (else '.\playwright.ps1 install chromium')."

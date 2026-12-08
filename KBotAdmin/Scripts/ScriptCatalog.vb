@@ -86,6 +86,7 @@ Public NotInheritable Class ScriptCatalog
     Public Const FlagNoNotes As String = "nonotes"
     Public Const FlagKBotMigrator As String = "kbotmigrator"
     Public Const FlagAvcMigrator As String = "avcmigrator"
+    Public Const FlagTray As String = "tray"
     Public Const FlagNoInstaller As String = "noinstaller"
     Public Const FlagRun As String = "run"
 
@@ -113,6 +114,7 @@ Public NotInheritable Class ScriptCatalog
         {FlagNoNotes, "Acceptă o versiune fără NOUTATI: nu cere și nu așteaptă textul, deci nu mai întreabă. Ce e deja scris în NOUTATI.md se trimite oricum."},
         {FlagKBotMigrator, "Pune KBot.Migrator în pachet (în Migrare\). Nebifat, nu intră, nici în pachetul cu Access. Cere pachetul cu Access."},
         {FlagAvcMigrator, "Pune AVC.Migrator în pachet (în AvcMigrator\). Nebifat, nu intră. Cere pachetul cu Access."},
+        {FlagTray, "Pune iconița de lângă ceas (KBot.Tray) în pachet. Nebifat, nu intră. La instalare are bifa ei, nebifată; pornește doar pe calculatoarele unde a fost bifată. Cu semnare: încă o confirmare."},
         {FlagRun, "Pornește programul publicat imediat după ce publicarea s-a terminat cu bine."},
         {FlagNoInstaller, "Nu construiește programul de instalare al tray-ului (KBot_Tray_Setup_*.exe) pentru semnatarii noi; nebifat, îl construiește (cu semnare: încă 2 confirmări)."}}
 
@@ -130,7 +132,8 @@ Public NotInheritable Class ScriptCatalog
     ''' </summary>
     Private Shared ReadOnly OffArguments As New Dictionary(Of String, String())(StringComparer.Ordinal) From {
         {FlagKBotMigrator, New String() {"-KBotMigrator", "No"}},
-        {FlagAvcMigrator, New String() {"-AvcMigrator", "No"}}}
+        {FlagAvcMigrator, New String() {"-AvcMigrator", "No"}},
+        {FlagTray, New String() {"-Tray", "No"}}}
 
     ''' <summary>The script has a version bump (its four <c>Bump*</c> switches).</summary>
     Public Shared Function HasBump(k_def As ScriptDef) As Boolean
@@ -170,7 +173,7 @@ Public NotInheritable Class ScriptCatalog
                    "Construiește pachetul Release (publicare, semnare, zip) și îl pune pe server ca actualizare K-BOT. Versiunea nu se mărește decât dacă bifați o parte; pentru cine e pachetul și semnarea, dacă nu le bifați, scriptul întreabă (la fel parola sftp).",
                    Flags(FlagMandatory, {"-Mandatory"}, FlagForce, {"-Force"}, FlagSkipBuild, {"-SkipBuild"},
                          FlagBumpMajor, {"-Bump", "Major"}, FlagBumpMinor, {"-Bump", "Minor"}, FlagBumpBuild, {"-Bump", "Build"}, FlagBumpRevision, {"-Bump", "Revision"},
-                         FlagAccess, k_audience, FlagNoAccess, k_noAudience, FlagKBotMigrator, {"-KBotMigrator", "Yes"}, FlagAvcMigrator, {"-AvcMigrator", "Yes"},
+                         FlagAccess, k_audience, FlagNoAccess, k_noAudience, FlagKBotMigrator, {"-KBotMigrator", "Yes"}, FlagAvcMigrator, {"-AvcMigrator", "Yes"}, FlagTray, {"-Tray", "Yes"},
                          FlagSign, {"-Sign", "Yes"}, FlagNoSign, {"-Sign", "No"}, FlagNoNotes, {"-ReleaseNotes", "Skip"}), True),
             Script(GroupPush, "push-last-zip.ps1", "push-last-zip.ps1",
                    "Pune pe server cel mai nou zip din artifacts\, fără să construiască nimic. Versiunea e FileVersion-ul de acum al lui KBot.App.",
@@ -189,7 +192,7 @@ Public NotInheritable Class ScriptCatalog
             Script(GroupPublish, "publish-release.ps1", "publish-release.ps1",
                    "Construiește pachetul Release (zip, setup, driver) în artifacts\, fără să-l trimită pe server. Versiunea nu se mărește decât dacă bifați o parte; pentru cine e pachetul și semnarea, dacă nu le bifați, scriptul întreabă.",
                    Flags(FlagBumpMajor, {"-Bump", "Major"}, FlagBumpMinor, {"-Bump", "Minor"}, FlagBumpBuild, {"-Bump", "Build"}, FlagBumpRevision, {"-Bump", "Revision"},
-                         FlagAccess, k_audience, FlagNoAccess, k_noAudience, FlagKBotMigrator, {"-KBotMigrator", "Yes"}, FlagAvcMigrator, {"-AvcMigrator", "Yes"},
+                         FlagAccess, k_audience, FlagNoAccess, k_noAudience, FlagKBotMigrator, {"-KBotMigrator", "Yes"}, FlagAvcMigrator, {"-AvcMigrator", "Yes"}, FlagTray, {"-Tray", "Yes"},
                          FlagSign, {"-Sign", "Yes"}, FlagNoSign, {"-Sign", "No"}, FlagNoNotes, {"-ReleaseNotes", "Skip"}), False),
             Script(GroupPublish, "publish-debug.ps1", "publish-debug.ps1",
                    "Publică KBot.App în Debug și face un zip de copiat pe alt calculator.",

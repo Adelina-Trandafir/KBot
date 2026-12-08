@@ -22,6 +22,8 @@ End Enum
 ''' </summary>
 Public NotInheritable Class PendingPdfUpload
     Public Property Kind As PdfDocKind
+    ''' <summary>DIR1-05: the unit database of the document (<see cref="ISessionUnit"/>); empty on a copy kept before this.</summary>
+    Public Property UnitDb As String = String.Empty
     ''' <summary>IDREV (DDF) or IDORDP (ORD).</summary>
     Public Property Id As Integer
     ''' <summary>The server sha the signing started from ("-" = no row on the server).</summary>
@@ -48,7 +50,9 @@ End Class
 
 ''' <summary>
 ''' The local safety net for signed PDFs whose upload failed (slice 0078):
-''' <c>&lt;AppDir&gt;\PdfDeIncarcat\&lt;kind&gt;_&lt;id&gt;.pdf</c> + <c>.json</c>.
+''' <c>&lt;AppDir&gt;\PdfDeIncarcat\&lt;kind&gt;_&lt;unit&gt;_&lt;id&gt;.pdf</c> + <c>.json</c>. DIR1-05: document keys repeat from one unit database
+''' to another, so a copy belongs to one unit and is shown and sent only there. A copy kept before this has no unit (name
+''' <c>&lt;kind&gt;_&lt;id&gt;</c>) and is treated as before.
 '''
 ''' WHY IT MUST EXIST: the server copy is the single source of truth, so opening a document whose
 ''' local file differs from the server REPLACES the local file. Without this folder, a signature
@@ -72,8 +76,19 @@ Public NotInheritable Class PendingPdfUploads
         End Get
     End Property
 
-    Private Shared Function BaseName(kind As PdfDocKind, id As Integer) As String
-        Return $"{DocType(kind)}_{id}"
+    Private Shared Function BaseName(kind As PdfDocKind, id As Integer, k_unit As String) As String
+        Return If(String.IsNullOrEmpty(k_unit), $"{DocType(kind)}_{id}", $"{DocType(kind)}_{k_unit}_{id}")
+    End Function
+
+    ''' <summary>The unit the client talks to now; empty for a client that does not say (test doubles).</summary>
+    Public Shared Function UnitOf(k_api As IApiClient) As String
+        Return If(TryCast(k_api, ISessionUnit)?.UnitDb, String.Empty)
+    End Function
+
+    ''' <summary>May this copy be shown and sent while the session is on <paramref name="k_unit"/>?</summary>
+    Public Shared Function BelongsTo(entry As PendingPdfUpload, k_unit As String) As Boolean
+        ArgumentNullException.ThrowIfNull(entry)
+        Return String.IsNullOrEmpty(entry.UnitDb) OrElse String.Equals(entry.UnitDb, k_unit, StringComparison.OrdinalIgnoreCase)
     End Function
 
     ''' <summary>
@@ -135,7 +150,7 @@ Public NotInheritable Class PendingPdfUploads
             ArgumentNullException.ThrowIfNull(entry)
             If pdfBytes Is Nothing OrElse pdfBytes.Length = 0 Then Throw New ArgumentException("Empty PDF.", NameOf(pdfBytes))
             Directory.CreateDirectory(Root)
-            Dim baseName As String = PendingPdfUploads.BaseName(entry.Kind, entry.Id)
+            Dim baseName As String = PendingPdfUploads.BaseName(entry.Kind, entry.Id, entry.UnitDb)
             Dim pdf As String = Path.Combine(Root, baseName & ".pdf")
             ' .part + move, as in PdfCache: a half-written copy must never look like a valid one.
             File.WriteAllBytes(pdf & ".part", pdfBytes)
@@ -149,10 +164,11 @@ Public NotInheritable Class PendingPdfUploads
         End Try
     End Sub
 
-    ''' <summary>The pending entry of one document, or Nothing.</summary>
-    Public Shared Function TryGet(kind As PdfDocKind, id As Integer) As PendingPdfUpload
+    ''' <summary>The pending entry of one document of the unit <paramref name="k_unit"/> (else one kept without a unit), or Nothing.</summary>
+    Public Shared Function TryGet(kind As PdfDocKind, id As Integer, Optional k_unit As String = Nothing) As PendingPdfUpload
         Try
-            Dim baseName As String = PendingPdfUploads.BaseName(kind, id)
+            Dim baseName As String = PendingPdfUploads.BaseName(kind, id, k_unit)
+            If Not File.Exists(Path.Combine(Root, baseName & ".json")) Then baseName = PendingPdfUploads.BaseName(kind, id, Nothing)
             Dim meta As String = Path.Combine(Root, baseName & ".json")
             Dim pdf As String = Path.Combine(Root, baseName & ".pdf")
             If Not File.Exists(meta) OrElse Not File.Exists(pdf) Then Return Nothing
@@ -188,7 +204,7 @@ Public NotInheritable Class PendingPdfUploads
     Public Shared Sub MarkConflict(entry As PendingPdfUpload)
         Try
             entry.Conflict = True
-            File.WriteAllText(Path.Combine(Root, BaseName(entry.Kind, entry.Id) & ".json"),
+            File.WriteAllText(Path.Combine(Root, BaseName(entry.Kind, entry.Id, entry.UnitDb) & ".json"),
                               JsonSerializer.Serialize(entry, _json), New UTF8Encoding(False))
         Catch ex As Exception
             GlobalErrorLog.Write("PendingPdfUploads.MarkConflict", ex)
@@ -201,9 +217,9 @@ Public NotInheritable Class PendingPdfUploads
     ''' no longer exists; the <c>.pdf</c> may still be open in Adobe (when the kept copy is the one on
     ''' screen), so failing to delete it is logged, not fatal. A lone <c>.pdf</c> is ignored.
     ''' </summary>
-    Public Shared Sub Remove(kind As PdfDocKind, id As Integer)
+    Public Shared Sub Remove(kind As PdfDocKind, id As Integer, Optional k_unit As String = Nothing)
         Try
-            Dim baseName As String = PendingPdfUploads.BaseName(kind, id)
+            Dim baseName As String = PendingPdfUploads.BaseName(kind, id, k_unit)
             File.Delete(Path.Combine(Root, baseName & ".json"))
             Try
                 File.Delete(Path.Combine(Root, baseName & ".pdf"))
@@ -225,6 +241,9 @@ Public NotInheritable Class PendingPdfUploads
         Try
             ArgumentNullException.ThrowIfNull(api)
             ArgumentNullException.ThrowIfNull(entry)
+            If Not BelongsTo(entry, UnitOf(api)) Then
+                Throw New InvalidOperationException($"The kept copy belongs to unit {entry.UnitDb}, the session is on {UnitOf(api)}.")
+            End If
             Dim bytes As Byte() = File.ReadAllBytes(entry.PdfPath)
             Dim resp As PutPdfResponse
             Try
@@ -235,7 +254,7 @@ Public NotInheritable Class PendingPdfUploads
                 Throw
             End Try
             If Not String.IsNullOrWhiteSpace(entry.CachePath) Then SignedPdfFiles.WriteCache(entry.CachePath, bytes)
-            Remove(entry.Kind, entry.Id)
+            Remove(entry.Kind, entry.Id, entry.UnitDb)
             Return resp
         Catch ex As Exception
             GlobalErrorLog.Write("PendingPdfUploads.UploadAsync", ex)
@@ -253,6 +272,8 @@ Public NotInheritable Class PendingPdfUploads
         Dim result As New PendingRetryResult()
         Try
             For Each entry As PendingPdfUpload In All()
+                ' Another unit's copy waits for its unit: not sent from here and never offered for deletion.
+                If Not BelongsTo(entry, UnitOf(api)) Then Continue For
                 Dim label As String = $"{KindLabel(entry.Kind)} {entry.Id}"
                 If entry.Conflict Then
                     result.Lines.Add($"{label}: în conflict cu versiunea de pe server.")

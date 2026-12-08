@@ -29,6 +29,7 @@ Public Class DeSemnatRestransForm
 
     Private ReadOnly _apiClient As IApiClient
     Private ReadOnly _session As SessionContext
+    Private ReadOnly _authApi As IAuthApi
     Private ReadOnly _loginFactory As Func(Of LoginForm)
 
     Private _loading As Boolean
@@ -36,13 +37,16 @@ Public Class DeSemnatRestransForm
     ' The local files of the document on screen (the one Adobe shows and what the generation left); deleted when it is done with.
     Private ReadOnly _files As New List(Of String)()
 
-    Public Sub New(apiClient As IApiClient, session As SessionContext, loginFactory As Func(Of LoginForm))
+    Public Sub New(apiClient As IApiClient, session As SessionContext, authApi As IAuthApi,
+                   loginFactory As Func(Of LoginForm))
         ArgumentNullException.ThrowIfNull(apiClient)
         ArgumentNullException.ThrowIfNull(session)
+        ArgumentNullException.ThrowIfNull(authApi)
         ArgumentNullException.ThrowIfNull(loginFactory)
         InitializeComponent()
         _apiClient = apiClient
         _session = session
+        _authApi = authApi
         _loginFactory = loginFactory
         AddHandler Me.Load, Sub() ShellReauthNet.Install(Me, _session, Function(k_action) WithReauth(Of Object)(k_action))   ' slice 0097-16
     End Sub
@@ -267,19 +271,24 @@ Public Class DeSemnatRestransForm
         End Try
     End Sub
 
-    ''' <summary>The 401 net: a login dialog on the SAME unit, then one retry. A second failure propagates.</summary>
+    ''' <summary>The 401 net: a silent re-login or a login dialog on the SAME unit, then one retry. A second failure propagates.</summary>
     Private Async Function WithReauth(Of T)(action As Func(Of Task(Of T))) As Task(Of T)
         Dim expired As ApiException
+        Dim k_usedToken As String = _session.Token
         Try
             Return Await action().ConfigureAwait(True)
         Catch ex As ApiException When ex.StatusCode.HasValue AndAlso ex.StatusCode.Value = 401
             expired = ex
         End Try
-        Using login As LoginForm = _loginFactory()
-            login.PreferredDc = _session.DbName
-            If login.ShowDialog(Me) <> DialogResult.OK Then Throw expired
-        End Using
-        ArataUnitatea()
+        ' Slice 0097-17: with a saved password no window is shown.
+        If Not Await SilentRelogin.TryAsync(_session, _authApi, Nothing, k_usedToken,
+                                            k_intervalRule:=False).ConfigureAwait(True) Then
+            Using login As LoginForm = _loginFactory()
+                login.PreferredDc = _session.DbName
+                If login.ShowDialog(Me) <> DialogResult.OK Then Throw expired
+            End Using
+            ArataUnitatea()
+        End If
         Return Await action().ConfigureAwait(True)
     End Function
 

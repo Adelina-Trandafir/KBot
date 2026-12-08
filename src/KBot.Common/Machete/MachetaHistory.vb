@@ -4,6 +4,7 @@ Imports System.IO
 Imports System.Linq
 Imports System.Text
 Imports System.Text.Json
+Imports KBot.Domain
 
 ''' <summary>Where the history of one scope (an operator on a unit) is kept.</summary>
 Public Interface IMachetaHistoryStore
@@ -43,7 +44,7 @@ Public NotInheritable Class JsonMachetaHistoryStore
 
     Private Function FilePathFor(k_scope As String) As String
         Dim k_name As New StringBuilder()
-        For Each k_char As Char In k_scope.ToLowerInvariant()
+        For Each k_char As Char In AsciiNames.Fold(k_scope).ToLowerInvariant()
             k_name.Append(If(Array.IndexOf(Path.GetInvalidFileNameChars(), k_char) >= 0 OrElse k_char = "@"c, "_"c, k_char))
         Next
         Return Path.Combine(_dir, k_name.ToString() & ".json")

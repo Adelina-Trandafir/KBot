@@ -25,6 +25,8 @@ Public NotInheritable Class SubunitateInfo
     Public Property Capitol As String = String.Empty
     ''' <summary>Sector + source as 01A.</summary>
     Public Property SursaSector As String = String.Empty
+    ''' <summary>Program code (slice 0133-01); written by the server, follows the source.</summary>
+    Public Property CodProgram As String = String.Empty
     ''' <summary>0 or 2: decimals of the salaries.</summary>
     Public Property Zecimale As Integer
     Public Property Implicita As Boolean

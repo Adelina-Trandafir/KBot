@@ -78,6 +78,9 @@ Friend NotInheritable Class TrayContext
         AddHandler _toast.ListChosen, AddressOf Toast_ListChosen
 
         _signer = New SignerWindows(_checker)
+        ' CAB0-08: the signing windows make documents too (a CAB note for the director, section A for a Secretar): the form
+        ' templates are downloaded with the tray's own session.
+        KBot.Xfa.TemplateDownloader.TokenProvider = Function() _checker.Session.Token
         _updater = New TrayUpdater(k_appDir)
         _updater.CleanUp()
 
@@ -166,22 +169,22 @@ Friend NotInheritable Class TrayContext
     ' ── Opening K-BOT ────────────────────────────────────────────────────────────
 
     Private Sub Toast_DocumentChosen(k_document As DdfDeSemnat)
-        OpenSigning(k_document.Idrev)
+        OpenSigning(k_document)
     End Sub
 
     Private Sub Toast_ListChosen()
-        OpenSigning(0)
+        OpenSigning()
     End Sub
 
     ''' <summary>
-    ''' Opens the signing window (the list of documents, with the revision picked when <paramref name="k_idrev"/> is not 0). It is modal:
+    ''' Opens the signing window (the list of documents, with <paramref name="k_document"/> picked when there is one). It is modal:
     ''' the tray reads nothing and signs nothing out underneath it; when it closes the list is read again at once, because the user
     ''' has probably signed something. UI boundary: logs and swallows.
     ''' </summary>
-    Private Sub OpenSigning(k_idrev As Integer)
+    Private Async Sub OpenSigning(Optional k_document As DdfDeSemnat = Nothing)
         Try
             _toast.Hide()
-            _signer.Open(k_idrev)
+            Await _signer.OpenAsync(k_document)
             If Not _closing Then CheckNow()
         Catch ex As Exception
             GlobalErrorLog.Write("TrayContext.OpenSigning", ex)
@@ -216,7 +219,7 @@ Friend NotInheritable Class TrayContext
 
     Private Sub ItemOpen_Click(k_sender As Object, e As EventArgs)
         If _last.Status = TrayStatus.Listed Then
-            OpenSigning(0)
+            OpenSigning()
         ElseIf _last.Status = TrayStatus.NoCredentials OrElse _last.Status = TrayStatus.Rejected Then
             PromptSignIn(String.Empty)
         Else
@@ -255,7 +258,7 @@ Friend NotInheritable Class TrayContext
 
     Private Sub ItemProbe_Click(k_sender As Object, e As EventArgs)
         TrayLog.Write("probe", "the signing window was asked for from the menu (developer's build)")
-        OpenSigning(0)
+        OpenSigning()
     End Sub
 
     Private Sub ItemCheck_Click(k_sender As Object, e As EventArgs)

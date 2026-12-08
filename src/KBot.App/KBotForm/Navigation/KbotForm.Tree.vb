@@ -45,10 +45,9 @@ Partial Public Class KbotForm
     ''' by forexecab's). Wins over <paramref name="pastreazaSelectia"/>.</param>
     Private Async Function LoadTreeAsync(Optional pastreazaSelectia As Boolean = False,
                                          Optional codDeSelectat As String = Nothing) As Task
-        ' No year/SS, no query to run (nothing chosen = periods not read).
+        ' No year, no query to run (periods not read).
         Dim anCheie As Integer? = AnulAles()
-        Dim ssCheie As String = SsAles()
-        If Not anCheie.HasValue OrElse String.IsNullOrEmpty(ssCheie) Then
+        If Not anCheie.HasValue Then
             Return
         End If
 
@@ -56,10 +55,10 @@ Partial Public Class KbotForm
         ' year (an = 0) and every source -- the group's angajamente would otherwise fall outside the
         ' year / SS of the title bar and the filtered tree would come out empty.
         Dim an As Integer = If(_grupaActiva Is Nothing, anCheie.Value, 0)
-        ' The source is the selector's choice, whatever the sort (operator, 25.10.2026): «Toate» is «*» (every
-        ' source of the year), a concrete source narrows the tree to ITS angajamente, then sorted. A change of
+        ' The source is that of the subunit in force, whatever the sort (operator, 25.10.2026): «Toate» is «*» (every
+        ' source of the year), a subunit narrows the tree to the angajamente of ITS source, then sorted. A change of
         ' sort puts the selector back on «Toate» (KbotForm.TreeOptions.vb). A chosen group spans every source.
-        Dim ss As String = If(_grupaActiva IsNot Nothing, ApiClient.TreeAllSources, ssCheie)
+        Dim ss As String = If(_grupaActiva IsNot Nothing, ApiClient.TreeAllSources, _session.SourceFilter)
         busyBar.Running = True
         Try
             Dim ct As CancellationToken = CancellationToken.None
@@ -283,7 +282,7 @@ Partial Public Class KbotForm
         End Select
     End Function
 
-    ''' <summary>The SS found there and the program it calls for («SS 01A → program 0000002510»).</summary>
+    ''' <summary>The SS found there and the program it calls for.</summary>
     Friend Shared Function TextDovadaProgram(k_dovada As DdfProgramDovada) As String
         If String.IsNullOrWhiteSpace(k_dovada.Program) Then Return $"SS {k_dovada.Ss}: mai multe programe"
         Return $"SS {k_dovada.Ss} → program {k_dovada.Program}"
@@ -478,7 +477,7 @@ Partial Public Class KbotForm
                 End If
                 TtRand(k_sb, "Programul corect", If(String.IsNullOrWhiteSpace(k_pg.Asteptat),
                        "nu se poate stabili: datele țin de mai multe programe", k_pg.Asteptat), k_rosuProgram)
-                TtRand(k_sb, "Regula", "SS 01A are programul " & DdfSectiuneaAReguli.Program01A & ", orice alt SS " & DdfSectiuneaAReguli.ProgramImplicit, k_rosuProgram)
+                TtRand(k_sb, "Regula", "Sursele din sectorul 01 au programul " & DdfSectiuneaAReguli.ProgramSector01 & ", toate celelalte " & DdfSectiuneaAReguli.ProgramImplicit, k_rosuProgram)
                 If Not String.IsNullOrWhiteSpace(k_pg.Asteptat) Then
                     TtRand(k_sb, "Se repară", "din vederea «Fundamentare», butonul «Repară programul»", k_rosuProgram)
                 End If

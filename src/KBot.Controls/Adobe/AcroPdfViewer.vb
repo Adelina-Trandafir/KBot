@@ -116,6 +116,7 @@ Partial Public NotInheritable Class AcroPdfViewer
             _readModePending = False
             _fitWidthPending = False
             _savePending = False
+            _saveLock.Release("documentul se închide")
             Dim k_hadDocument As Boolean = BeforeClearSaveTrap()
             _loadedPath = Nothing
             Dim k_host As AcroPdfHost = _host

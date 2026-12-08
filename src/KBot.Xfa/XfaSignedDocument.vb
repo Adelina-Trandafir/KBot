@@ -156,7 +156,7 @@ Public NotInheritable Class XfaSignedDocument
     ' The reference of the embedded file stream of attachment «fileName»: the EmbeddedFiles name
     ' tree first, then any Filespec in the file (the form attaches through importDataObject, whose
     ' filespec may sit in an object stream). Nothing when the document has no such attachment.
-    Private Shared Function FindEmbeddedFileRef(reader As PdfReader, fileName As String) As PRIndirectReference
+    Friend Shared Function FindEmbeddedFileRef(reader As PdfReader, fileName As String) As PRIndirectReference
         Dim names As PdfDictionary = reader.Catalog.GetAsDict(PdfName.NAMES)
         Dim tree As PdfDictionary = If(names Is Nothing, Nothing, names.GetAsDict(PdfName.EMBEDDEDFILES))
         If tree IsNot Nothing Then
@@ -187,7 +187,7 @@ Public NotInheritable Class XfaSignedDocument
 
     ' New content for an embedded file stream, with the parameters a reader checks: decoded length,
     ' size, MD5 checksum and modification date.
-    Private Shared Sub SetEmbeddedFileData(stream As PRStream, data As Byte())
+    Friend Shared Sub SetEmbeddedFileData(stream As PRStream, data As Byte())
         stream.SetData(data)
         stream.Put(New PdfName("DL"), New PdfNumber(data.Length))
         Dim params As PdfDictionary = stream.GetAsDict(PdfName.PARAMS)
@@ -225,7 +225,7 @@ Public NotInheritable Class XfaSignedDocument
     End Function
 
     ' The reference of the «datasets» stream in the AcroForm XFA array (name, stream, name, stream, ...).
-    Private Shared Function FindDatasetsRef(reader As PdfReader) As PRIndirectReference
+    Friend Shared Function FindDatasetsRef(reader As PdfReader) As PRIndirectReference
         Dim acroForm As PdfDictionary = reader.Catalog.GetAsDict(PdfName.ACROFORM)
         If acroForm Is Nothing Then Throw New InvalidOperationException("The PDF has no AcroForm.")
         Dim xfaObj As PdfObject = PdfReader.GetPdfObject(acroForm.Get(PdfName.XFA))

@@ -125,6 +125,12 @@ Partial Public Class ApiClient
         Public Property note As List(Of CabSavedWire)
     End Class
 
+    ' Slice CAB0-09: the answer of the delete.
+    Private NotInheritable Class CabDeletedWire
+        Public Property idnc As Integer
+        Public Property operatiuni As Integer
+    End Class
+
     Private NotInheritable Class CabSentWire
         Public Property raspuns As String
         Public Property index As String
@@ -218,6 +224,23 @@ Partial Public Class ApiClient
             Throw
         Catch ex As Exception
             GlobalErrorLog.Write("ApiClient.SaveCabNotesAsync", ex)
+            Throw
+        End Try
+    End Function
+
+    Public Async Function DeleteCabNoteAsync(idNc As Integer, ct As CancellationToken) As Task(Of Integer) _
+        Implements ICabNotesApi.DeleteCabNoteAsync
+        Try
+            If idNc <= 0 Then Throw New ArgumentException("No note id.", NameOf(idNc))
+            Dim text As String = Await SendCabAsync(HttpMethod.Delete, $"/api/forexe/note-cab/{idNc}", Nothing,
+                                                    "ștergerea notei de corecție", ct).ConfigureAwait(False)
+            Dim wire As CabDeletedWire = JsonSerializer.Deserialize(Of CabDeletedWire)(text, _json)
+            If wire Is Nothing OrElse wire.idnc <> idNc Then Throw New ApiException("Serverul nu a confirmat ștergerea notei.", 200)
+            Return wire.operatiuni
+        Catch ex As ApiException
+            Throw
+        Catch ex As Exception
+            GlobalErrorLog.Write("ApiClient.DeleteCabNoteAsync", ex)
             Throw
         End Try
     End Function

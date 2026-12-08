@@ -132,7 +132,7 @@ Partial Class SubunitateEditForm
         txtCapitol.TabIndex = 3
         txtCapitol.TextPadding = New Padding(8, 0, 8, 0)
         tips.SetToolTipHeader(txtCapitol, "Capitol")
-        tips.SetToolTipText(txtCapitol, "Capitolul bugetar al subunității, de forma 65.01. Același capitol îl pot avea doar o subunitate și copiii ei.")
+        tips.SetToolTipText(txtCapitol, "Capitolul bugetar al subunității, de forma 65.01. Același capitol îl pot avea doar o subunitate și copiii ei; subunitățile de proiect pot avea capitolul principalei.")
         ' 
         ' lblSs
         ' 

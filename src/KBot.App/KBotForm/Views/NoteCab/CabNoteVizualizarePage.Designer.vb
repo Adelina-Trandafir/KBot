@@ -1,7 +1,8 @@
 Imports KBot.Controls
 
 ' «Vizualizare» of the «Note corecție» view (slice 0088): the rows of the selected note(s) as the
-' F1135 form prints them, and one line of state (signed / sent into CAB) above them.
+' F1135 form prints them, and above them one line of state (signed / sent into CAB) with the
+' «Generează XML» button (slice CAB0-02).
 <Global.Microsoft.VisualBasic.CompilerServices.DesignerGenerated()>
 Partial Class CabNoteVizualizarePage
     Inherits Global.KBot.Theming.KBotThemedUserControl
@@ -30,10 +31,15 @@ Partial Class CabNoteVizualizarePage
         Dim KBotDataColumn9 As KBotDataColumn = New KBotDataColumn()
         Dim KBotDataColumn10 As KBotDataColumn = New KBotDataColumn()
         Dim KBotDataColumn11 As KBotDataColumn = New KBotDataColumn()
+        components = New ComponentModel.Container()
+        tips = New KBotToolTip(components)
         grdRanduri = New KBotDataView()
+        pnlSus = New Panel()
         lblStare = New Label()
+        btnGenereazaXml = New Button()
         lblEmpty = New Label()
         CType(grdRanduri, ComponentModel.ISupportInitialize).BeginInit()
+        pnlSus.SuspendLayout()
         SuspendLayout()
         '
         ' grdRanduri
@@ -141,25 +147,52 @@ Partial Class CabNoteVizualizarePage
         grdRanduri.Columns.Add(KBotDataColumn10)
         grdRanduri.Columns.Add(KBotDataColumn11)
         grdRanduri.Dock = DockStyle.Fill
-        grdRanduri.Location = New Point(0, 44)
+        grdRanduri.Location = New Point(0, 56)
         grdRanduri.Margin = New Padding(0)
         grdRanduri.Name = "grdRanduri"
         grdRanduri.ReadOnlyGrid = True
         grdRanduri.ShrinkColumnsToFit = False
-        grdRanduri.Size = New Size(849, 444)
+        grdRanduri.Size = New Size(849, 432)
         grdRanduri.TabIndex = 1
+        '
+        ' pnlSus
+        '
+        pnlSus.Controls.Add(lblStare)
+        pnlSus.Controls.Add(btnGenereazaXml)
+        pnlSus.Dock = DockStyle.Top
+        pnlSus.Location = New Point(0, 0)
+        pnlSus.Margin = New Padding(0)
+        pnlSus.Name = "pnlSus"
+        pnlSus.Padding = New Padding(0, 4, 8, 4)
+        pnlSus.Size = New Size(849, 56)
+        pnlSus.TabIndex = 0
         '
         ' lblStare
         '
         lblStare.AutoEllipsis = True
-        lblStare.Dock = DockStyle.Top
-        lblStare.Location = New Point(0, 0)
+        lblStare.Dock = DockStyle.Fill
+        lblStare.Location = New Point(0, 4)
         lblStare.Margin = New Padding(4, 0, 4, 0)
         lblStare.Name = "lblStare"
         lblStare.Padding = New Padding(8, 0, 8, 0)
-        lblStare.Size = New Size(849, 44)
+        lblStare.Size = New Size(621, 48)
         lblStare.TabIndex = 0
         lblStare.TextAlign = ContentAlignment.MiddleLeft
+        '
+        ' btnGenereazaXml
+        '
+        btnGenereazaXml.Dock = DockStyle.Right
+        btnGenereazaXml.Enabled = False
+        btnGenereazaXml.FlatStyle = FlatStyle.Flat
+        btnGenereazaXml.Location = New Point(621, 4)
+        btnGenereazaXml.Margin = New Padding(0)
+        btnGenereazaXml.Name = "btnGenereazaXml"
+        btnGenereazaXml.Size = New Size(220, 48)
+        btnGenereazaXml.TabIndex = 1
+        btnGenereazaXml.Text = "Generează XML"
+        tips.SetToolTipHeader(btnGenereazaXml, "XML-ul notei")
+        tips.SetToolTipText(btnGenereazaXml, "Salvează XML-ul notei alese, pentru butonul «IMPORT XML» din formularul" & vbLf & "«Nota contabilă corecție CAB». Se activează când este aleasă o notă.")
+        btnGenereazaXml.UseVisualStyleBackColor = True
         '
         ' lblEmpty
         '
@@ -179,16 +212,20 @@ Partial Class CabNoteVizualizarePage
         AutoScaleDimensions = New SizeF(144F, 144F)
         AutoScaleMode = AutoScaleMode.Dpi
         Controls.Add(grdRanduri)
-        Controls.Add(lblStare)
+        Controls.Add(pnlSus)
         Controls.Add(lblEmpty)
         Margin = New Padding(4, 5, 4, 5)
         Name = "CabNoteVizualizarePage"
         Size = New Size(849, 488)
         CType(grdRanduri, ComponentModel.ISupportInitialize).EndInit()
+        pnlSus.ResumeLayout(False)
         ResumeLayout(False)
     End Sub
 
+    Friend WithEvents tips As KBotToolTip
     Friend WithEvents grdRanduri As KBotDataView
+    Friend WithEvents pnlSus As Panel
+    Friend WithEvents btnGenereazaXml As Button
     Friend WithEvents lblStare As Label
     Friend WithEvents lblEmpty As Label
 End Class

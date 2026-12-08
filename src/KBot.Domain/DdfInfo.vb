@@ -60,7 +60,7 @@ Public NotInheritable Class DdfAntet
         If String.IsNullOrWhiteSpace(nume) Then Return "GENERAL"
         Dim sb As New System.Text.StringBuilder()
         Dim inSeparator As Boolean = False
-        For Each ch As Char In nume.Trim()
+        For Each ch As Char In AsciiNames.Fold(nume).Trim()   ' slice 0132-01: no diacritics in a folder name
             If Char.IsLetterOrDigit(ch) Then
                 sb.Append(ch)
                 inSeparator = False

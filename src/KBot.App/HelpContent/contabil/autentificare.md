@@ -64,11 +64,13 @@ Dacă ai acces la mai multe unități, poți trece la alta fără să te conecte
 titlu — [Unitatea de lucru](topic:contabil.fereastra).
 
 ## Când expiră sesiunea
-<!-- slice: 0097, 0097-13, 0000-200, 0114-32, 0097-16, 0000-219 -->
+<!-- slice: 0097, 0097-13, 0000-200, 0114-32, 0097-16, 0000-219, 0097-17, 0000-227 -->
 
 Sesiunea cu serverul K-BOT expiră după **30 de minute fără activitate**. Cât timp lucrezi, nu expiră. La următoarea acțiune
 K-BOT te conectează din nou, pe **aceeași unitate**, în unul din două feluri:
 
+- **singur, fără nicio fereastră**, oricând, dacă parola e ținută minte
+  (**«Ține minte parola până la repornirea calculatorului»**, mai jos);
 - **singur, fără nicio fereastră**, cu parola scrisă la intrare (sau cu tokenul, dacă așa ai intrat), dacă ultima conectare în
   fereastră e mai nouă decât intervalul ales în **Setări › Informații › Autentificare** (implicit 30 de minute);
 - **cu fereastra de conectare**, altfel. Scrii din nou parola și continui de unde ai rămas.
@@ -88,7 +90,7 @@ rezervarea nu începe, iar salvarea nu se trimite («Salvarea nu s-a trimis.»):
 La fel se reconectează fereastra notei de corecție și încărcarea pe server a unui document semnat.
 
 ## «Ține minte parola până la repornirea calculatorului»
-<!-- slice: 0097, 0097-04, 0114-32 -->
+<!-- slice: 0097, 0097-04, 0114-32, 0097-17, 0000-227 -->
 
 Bifa aceasta apare sub parolă, indiferent dacă [opțiunile avansate](topic:avansat) sunt pornite sau
 nu, atât timp cât nu a fost ascunsă din Setări › Informații › Autentificare. Starea ei se schimbă doar cu
@@ -97,6 +99,8 @@ opțiunile avansate pornite.
 - Bifată: parola se păstrează **criptată, pentru contul tău Windows**, până la repornirea
   calculatorului sau ieșirea din Windows. Până atunci, la pornire, fereastra de conectare vine cu
   utilizatorul și parola deja completate: apeși doar «Continuă».
+- Cât lucrezi în K-BOT, cu parola ținută minte fereastra de conectare **nu mai apare**: K-BOT se reconectează singur.
+  Apare doar dacă serverul refuză parola, de exemplu pentru că a fost schimbată.
 - Debifată la conectare: parola memorată se șterge.
 - Fără această bifă, parola **nu se păstrează** niciodată pe calculator.
 

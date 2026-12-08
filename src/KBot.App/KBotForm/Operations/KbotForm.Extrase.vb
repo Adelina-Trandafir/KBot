@@ -171,15 +171,18 @@ Partial Public Class KbotForm
                 busyBar.Running = False
             End Try
 
+            ' Slice EXT0-01: the original PDF of every statement written now goes to the server.
+            Await IncarcaPdfExtraseAsync(pentruServer, rezultat)
+
             Dim mesaj As New Text.StringBuilder()
             mesaj.AppendLine($"Extrase descărcate: {extrase.Count}.")
             mesaj.AppendLine($"Importate: {rezultat.Importate} · sărite (deja cunoscute): {rezultat.Sarite}.")
             mesaj.AppendLine($"Operațiuni scrise: {rezultat.Randuri}.")
             ' A clean import is SILENT (operator, 28.09.2026): the figures go to the operator
-            ' log only. The box appears only when the server sent warnings.
+            ' log only. The box appears only when there are warnings.
             If rezultat.Avertismente.Count > 0 Then
                 mesaj.AppendLine()
-                mesaj.AppendLine("Avertismente de la server:")
+                mesaj.AppendLine("Avertismente:")
                 For Each a As String In rezultat.Avertismente
                     mesaj.AppendLine(" - " & a)
                 Next
@@ -197,5 +200,45 @@ Partial Public Class KbotForm
                 "Extrase de cont", MessageBoxButtons.OK, MessageBoxIcon.Warning)
             Return False
         End Try
+    End Function
+
+    ''' <summary>
+    ''' Slice EXT0-01: uploads the PDF of each statement the import has just written (and of no
+    ''' other: older statements stay without a server copy). A file that cannot go up does not
+    ''' undo the import -- the failures end up as ONE warning in the result.
+    ''' </summary>
+    Private Async Function IncarcaPdfExtraseAsync(trimise As List(Of ExtrasPentruImport),
+                                                  rezultat As ImportExtraseRezultat) As Task
+        If rezultat.Noi.Count = 0 Then Return
+
+        Dim esecuri As Integer = 0
+        Dim primulMotiv As String = String.Empty
+        busyBar.Running = True
+        Try
+            For Each nou As ExtrasImportat In rezultat.Noi
+                Try
+                    Dim api As IExtrasPdfApi = TryCast(_apiClient, IExtrasPdfApi)
+                    If api Is Nothing Then Throw New InvalidOperationException("The API client does not implement IExtrasPdfApi.")
+                    Dim k_path As String = trimise(nou.Pozitie).CaleLocala
+                    Dim octeti As Byte() = IO.File.ReadAllBytes(k_path)
+                    Dim idexf As Integer = nou.IdExf
+                    Await WithReauth(Of PutPdfResponse)(
+                        Function() api.UploadExtrasPdfAsync(idexf, octeti, CancellationToken.None))
+                Catch ex As Exception
+                    ' Not re-thrown: the import is written, and the other files must still go up.
+                    GlobalErrorLog.Write("MainForm.IncarcaPdfExtraseAsync", ex)
+                    esecuri += 1
+                    If primulMotiv.Length = 0 Then primulMotiv = ex.Message
+                End Try
+            Next
+        Finally
+            busyBar.Running = False
+        End Try
+
+        If esecuri > 0 Then
+            rezultat.Avertismente.Add(
+                $"{esecuri} din {rezultat.Noi.Count} PDF-uri nu au ajuns pe server (au rămas pe acest calculator). " &
+                primulMotiv)
+        End If
     End Function
 End Class

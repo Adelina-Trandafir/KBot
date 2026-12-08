@@ -70,9 +70,8 @@ Starea se vede la fiecare revizie din arborele vederii «Fundamentare».
   tipărire — vezi **Lista de tipărire**, la sfârșitul acestui ajutor.
 - Cât Adobe încă deschide documentul unei revizii (sau un fișier din «Fișiere»), arborele și lista
   de fișiere nu primesc alt rând — [Cât se deschide un document](topic:contabil.liste).
-- **Programul documentului** se alege după SS-ul datelor: **SS 01A** are programul **0000002510**, orice alt SS
-  **0000000000**. Nu depinde de sursa aleasă sus în fereastră (care poate fi ascunsă când lista e ordonată după
-  data creării). La deschiderea listei, K-BOT compară programul din antetul DDF cu SS-ul indicatorilor, al rândurilor
+- **Programul documentului** se alege după SS-ul datelor: **orice sursă din sectorul 01** are programul **0000002510**, toate celelalte
+  **0000000000**. Nu depinde de subunitatea aleasă în bara de titlu; doar un **angajament nou** pornește cu programul ei. <!-- slice: 0133-03, 0000-240 --> La deschiderea listei, K-BOT compară programul din antetul DDF cu SS-ul indicatorilor, al rândurilor
   reviziilor DDF și al rândurilor ordonanțărilor. Dacă ceva nu se potrivește, rândul angajamentului apare în **al
   treilea roșu**, iar ținând mouse-ul pe el vezi fiecare loc care nu se potrivește și programul corect.
   Cât timp vederea «Fundamentare» e pe ecran, ribbonul are butonul **«Repară programul»**: îți arată ce se schimbă

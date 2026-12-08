@@ -1498,7 +1498,7 @@ Public Class ClasificatiiBugetView
             If Not _leafNodes.ContainsKey(k_idClsf) Then
                 If Not _catalog.Items.Any(Function(k_x) k_x.IdClsf = k_idClsf) Then Return
                 If Not ScopeItems(_catalog).Any(Function(k_x) k_x.IdClsf = k_idClsf) Then
-                    SetStatus("Clasificația aparține altei surse decât cea din bara de titlu; alegeți sursa ei sau «Toate».")
+                    SetStatus("Clasificația aparține altei surse decât cea din bara de titlu; alegeți o subunitate pe sursa ei sau «Toate».")
                     Return
                 End If
                 _onlyForexe = False

@@ -7,7 +7,7 @@ parent: contabil
 screens: ForexeFooterView, KbotForm.forexeFooter
 keywords: forexe, forexecab, robot, certificat, sesiune, banda de jos
 ---
-<!-- slice: 0034, 0040, 0072, 0000-30, 0000-31, 0098 -->
+<!-- slice: 0034, 0040, 0072, 0000-30, 0000-31, 0098, 0114-33, 0000-232 -->
 K-BOT lucrează în FOREXE printr-un **robot**: un browser pe care îl conduce singur, cu
 certificatul tău digital. Robotul citește datele angajamentelor și, la trimiterea unui document
 de fundamentare, face în FOREXE pașii pe care altfel i-ai face de mână.
@@ -23,7 +23,7 @@ Tot ce ține de FOREXE se vede în **banda de jos** a ferestrei principale.
 | **Certificat** | certificatul cu care ești conectat; eticheta se vede doar după ce s-a ales un certificat |
 | linia de stare | ultimul lucru pe care l-a făcut robotul |
 | **⟲ Istoric** | acțiunile făcute prin FOREXE în această sesiune, cu rezultatul fiecăreia; în K-BOT-ul de acum butonul e ascuns în bandă și nicio setare nu-l arată |
-| **⟲ Browser** | arată browserul robotului; se vede doar cât ești conectat la FOREXE și cât e bifat în Setări › Aplicație «Butonul «Arată browserul» în banda FOREXE» |
+| **⟲ Browser** | arată browserul robotului; se vede doar cât ești conectat la FOREXE și cât e bifat în Setări › Aplicație › FOREXE «Butonul «Arată browserul» în banda FOREXE» |
 | butonul de extindere | deschide **consola** FOREXE: progres detaliat și jurnal; se vede doar cât ești conectat la FOREXE |
 | **Coadă N** | fereastra [cozii robotului](topic:contabil.forexe.coada); se vede doar cât coada are sarcini (în lucru sau în așteptare) |
 

@@ -23,7 +23,7 @@ cu altă valoare decât a ei, descărcarea **nu pornește** și ți se oferă fe
 [Cazuri speciale](topic:contabil.asocieri.cazuri).
 
 ## Înainte de descărcare: ce recepții se citesc din nou
-<!-- slice: 0060, 0072, 0100, 0000-14, fara-felie -->
+<!-- slice: 0060, 0072, 0100, 0000-14, fara-felie, 0114-33, 0000-232 -->
 
 Partea lungă a unei descărcări sunt recepțiile: robotul deschide în FOREXE pagina **fiecăreia**. De
 obicei te interesează doar una sau două — cele la care s-a schimbat ceva pe site. De aceea, înainte
@@ -52,7 +52,7 @@ care le are deja pentru acest angajament:
 **«Descarcă»** pornește robotul; **«Renunță»** închide fereastra și **nu descarcă nimic**. Dacă
 angajamentul nu are încă nicio recepție în K-BOT, fereastra nu se deschide și se descarcă tot.
 
-Fereastra se deschide implicit cu **toate** recepțiile bifate; în **Setări › Aplicație**,
+Fereastra se deschide implicit cu **toate** recepțiile bifate; în **Setări › Aplicație › FOREXE**,
 «Selectorul de recepții se deschide cu toate recepțiile bifate» o poate face să se deschidă cu
 nimic bifat.
 

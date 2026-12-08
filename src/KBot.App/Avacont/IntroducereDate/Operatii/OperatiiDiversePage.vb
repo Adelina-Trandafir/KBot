@@ -61,10 +61,7 @@ Public Class OperatiiDiversePage
             _gate = k_gate
             _session = k_session
             ResetAll()
-            If Not k_idSubunitate.HasValue Then
-                SetStatus("Sursa/Sectorul ales nu are nicio subunitate: operațiile aparțin unei subunități. Creați-o în «Plan de conturi».")
-                Return
-            End If
+            If Not k_idSubunitate.HasValue Then Return   ' the page stays empty; the window says why (slice AV02-11)
             _idSubunitate = k_idSubunitate.Value
             _bound = True
             Await LoadAsync().ConfigureAwait(True)

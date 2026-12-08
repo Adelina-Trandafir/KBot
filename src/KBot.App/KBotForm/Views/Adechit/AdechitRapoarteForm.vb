@@ -546,7 +546,7 @@ Public Class AdechitRapoarteForm
 
     Private Shared Function SafeName(k_name As String) As String
         Dim k_bad As Char() = Path.GetInvalidFileNameChars()
-        Dim k_clean As String = New String(If(k_name, "raport").Select(Function(k_c) If(Array.IndexOf(k_bad, k_c) >= 0, "_"c, k_c)).ToArray())
+        Dim k_clean As String = New String(AsciiNames.Fold(If(k_name, "raport")).Select(Function(k_c) If(Array.IndexOf(k_bad, k_c) >= 0, "_"c, k_c)).ToArray())
         Return If(k_clean.Length = 0, "raport", k_clean)
     End Function
 
@@ -563,6 +563,7 @@ Public Class AdechitRapoarteForm
                 k_dialog.FileName = SafeName(k_handle.FileName) & ".xlsx"
                 k_dialog.OverwritePrompt = True
                 If k_dialog.ShowDialog(Me) <> DialogResult.OK Then Return
+                k_dialog.FileName = AsciiNames.FilePath(k_dialog.FileName)
                 SetBusy(True)
                 Try
                     Dim k_bytes As Byte() = Await _gate.RunAsync(

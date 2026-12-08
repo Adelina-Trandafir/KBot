@@ -42,18 +42,17 @@ Public Class ClasificatiiForm
 
     ''' <param name="k_api">The expenses side («Buget» page).</param>
     ''' <param name="k_venituriApi">The revenue side («Venituri» page). Nothing = the page is not offered (the API client lacks it).</param>
-    ''' <param name="k_session">The application's session: the working year (the year opened) and the sector+source the window starts on.</param>
-    ''' <param name="k_sources">The choices of the application's source selector (key, text): the sources the window may work on.</param>
-    ''' <param name="k_subunits">Every subunit of the unit: the title bar of the window lists them (slice 0113-07), not the sources.</param>
-    ''' <param name="k_idSubunitate">The subunit in force in the main window; Nothing = none.</param>
+    ''' <param name="k_session">The application's session: the working year (the year opened) and the subunit the window starts on.</param>
+    ''' <param name="k_yearSources">The sources of the working year.</param>
+    ''' <param name="k_subunits">Every subunit of the unit: the title bar of the window lists them.</param>
     Public Sub New(k_api As INomenclatoareApi, k_venituriApi As IClasificatiiVenituriApi, k_gate As ReauthGate, k_session As SessionContext,
-                   k_sources As IEnumerable(Of KeyValuePair(Of String, String)), k_subunits As IEnumerable(Of SubunitateInfo), k_idSubunitate As Integer?)
+                   k_yearSources As IEnumerable(Of String), k_subunits As IEnumerable(Of SubunitateInfo))
         ArgumentNullException.ThrowIfNull(k_api)
         ArgumentNullException.ThrowIfNull(k_gate)
         ArgumentNullException.ThrowIfNull(k_session)
         InitializeComponent()
         _gate = k_gate
-        _period = New PopupPeriod(k_session, k_sources, k_subunits, k_idSubunitate)
+        _period = New PopupPeriod(k_session, k_yearSources, k_subunits)
         _session = _period.Session   ' the pages follow the window's own source, not the application's
         _venituriApi = k_venituriApi
         _api = k_api
@@ -70,7 +69,7 @@ Public Class ClasificatiiForm
         Try
             If _period Is Nothing OrElse _picking OrElse _switching OrElse
                Not String.Equals(e.Selector, KBotCaptionBar.SelectorSubunit, StringComparison.Ordinal) OrElse
-               String.Equals(e.Key, _period.SubunitKey, StringComparison.Ordinal) Then Return
+               String.Equals(e.Key, _period.CurrentKey, StringComparison.Ordinal) Then Return
             _picking = True
             Try
                 If Not Await ActivePage.CommitAsync().ConfigureAwait(True) Then Return

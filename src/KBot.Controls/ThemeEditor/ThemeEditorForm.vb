@@ -3,6 +3,7 @@ Imports System.Drawing
 Imports System.IO
 Imports System.Windows.Forms
 Imports KBot.Common
+Imports KBot.Domain
 
 ''' <summary>
 ''' Editorul de stiluri (felia 0028, punctul 3): o fereastră-unealtă care ia o SUPRAFAȚĂ deja
@@ -284,6 +285,7 @@ Public Class ThemeEditorForm
                 dlg.OverwritePrompt = True
                 If dlg.ShowDialog(Me) <> DialogResult.OK Then Return
 
+                dlg.FileName = AsciiNames.FilePath(dlg.FileName)
                 ThemeOverrideStore.Save(styleSet, dlg.FileName)
                 SetStatus($"Salvat: {Path.GetFileName(dlg.FileName)} ({styleSet.Entries.Count} controale).")
             End Using

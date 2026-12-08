@@ -278,7 +278,7 @@ Partial Class AvacontMain
         KBotRibbonButton35.Key = "ddf_repara_program"
         KBotRibbonButton35.Text = "Repară programul"
         KBotRibbonButton35.ToolTipHeader = "Repară programul documentului"
-        KBotRibbonButton35.ToolTipText = "Programul din antetul DDF nu se potrivește cu SS-ul datelor salvate: indicatorii, rândurile reviziilor DDF și ale ordonanțărilor (SS 01A are programul 0000002510, orice alt SS 0000000000)." & vbLf & "Îți arată întâi ce se schimbă și scrie doar după ce confirmi; se schimbă doar programul din antetul DDF."
+        KBotRibbonButton35.ToolTipText = "Programul din antetul DDF nu se potrivește cu SS-ul datelor salvate: indicatorii, rândurile reviziilor DDF și ale ordonanțărilor (sursele din sectorul 01 au programul 0000002510, toate celelalte 0000000000)." & vbLf & "Îți arată întâi ce se schimbă și scrie doar după ce confirmi; se schimbă doar programul din antetul DDF."
         KBotRibbonButton35.Visible = False
         KBotRibbonButton41.Image = My.Resources.Resources.Fatcow_Farm_Fresh_Pdf_exports_24
         KBotRibbonButton41.Key = "notecab_trimite"

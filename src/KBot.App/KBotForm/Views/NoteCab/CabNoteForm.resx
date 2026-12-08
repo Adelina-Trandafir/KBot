@@ -123,7 +123,7 @@
   <data name="grdOperatii.ToolTipText" xml:space="preserve">
     <value>Încasările pe care FOREXE nu le-a putut lega de un angajament.
 Alegeți fiecare rând și completați dedesubt angajamentul și indicatorul: rândul complet se bifează.
-Când toate sunt bifate, «Salvează tot» face câte o notă pentru fiecare număr.
+«Salvează» face note doar din rândurile bifate, câte una pentru fiecare număr.
 Un rând făcut de mână în FOREXE, fără documente în K-BOT, se scoate cu «Omite rândul».
 «Ieșire» fără salvare: operațiunile rămân în K-BOT și se regăsesc în Meniu → «Operațiuni necorelate».</value>
   </data>
@@ -139,8 +139,8 @@ Pentru operațiunile făcute de mână în FOREXE, fără documente în K-BOT.
 Rămâne omis (și la următoarea pornire) până îl reiei din Meniu → «Operațiuni omise», cu «Reia rândul».</value>
   </data>
   <data name="btnSalveaza.ToolTipText" xml:space="preserve">
-    <value>Se activează doar când TOATE rândurile neomise sunt bifate (complete).
-Salvează operațiunile neomise, câte o notă pentru fiecare număr (toate sau niciuna),
-face PDF-ul fiecărei note (formularul F1135) și întreabă, pentru fiecare, dacă o încarcă în CAB.</value>
+    <value>Se activează când cel puțin un rând este bifat (complet).
+Salvează doar rândurile bifate, câte o notă pentru fiecare număr, și face PDF-ul fiecărei note.
+Rândurile nebifate rămân în listă, cu ce ați completat.</value>
   </data>
 </root>

@@ -316,15 +316,16 @@ Public Class DdfEditFisierePage
                 Return
             End If
 
-            dlgSalveaza.FileName = t.NumeFisier
+            dlgSalveaza.FileName = AsciiNames.Fold(t.NumeFisier)
             Dim ext As String = Path.GetExtension(t.NumeFisier)
             dlgSalveaza.Filter = If(String.IsNullOrEmpty(ext),
                                     "Toate fișierele|*.*",
                                     $"Fișier {ext.TrimStart("."c).ToUpperInvariant()}|*{ext}|Toate fișierele|*.*")
             If dlgSalveaza.ShowDialog(Me) <> DialogResult.OK Then Return
+            dlgSalveaza.FileName = AsciiNames.FilePath(dlgSalveaza.FileName)
 
             File.WriteAllBytes(dlgSalveaza.FileName, t.Continut)
-            lblStare.Text = $"«{t.NumeFisier}» a fost salvat."
+            lblStare.Text = $"«{Path.GetFileName(dlgSalveaza.FileName)}» a fost salvat."
         Catch ex As IOException
             GlobalErrorLog.Write("DdfEditFisierePage.BtnSalveazaPeDisc_Click", ex)
             KBotMessage.Show(Me, "Fișierul nu a putut fi scris: " & ex.Message, "Fișiere",

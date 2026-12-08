@@ -71,7 +71,10 @@
                       (Migrare\) inside the package. Auto = with the Access package only.
     -AvcMigrator      Auto (default) / Yes / No, forwarded: AVC.Migrator (AvcMigrator\) inside
                       the package. Auto = No. Yes needs the Access package.
-    -SettingsPath     alternative push_settings.json.
+    -Tray             Auto (default) / Yes / No, forwarded: the notification-area program
+                      (KBot.Tray) inside the package. Auto = No. It starts only on the PCs
+                      where the installer's tick for it was set (slice TRAY-03).
+    -SettingsPath    alternative push_settings.json.
     -ApiBaseUrl       where /api/update/latest is read from (default: production).
 ================================================================================
 #>
@@ -95,6 +98,8 @@ param(
     [string] $KBotMigrator = 'Auto',
     [ValidateSet('Auto', 'Yes', 'No')]
     [string] $AvcMigrator = 'Auto',
+    [ValidateSet('Auto', 'Yes', 'No')]
+    [string] $Tray = 'Auto',
     [string] $SettingsPath = '',
     [string] $ApiBaseUrl = 'https://kbot.avatarsoft.ro'
 )
@@ -291,7 +296,7 @@ if (-not $SkipBuild) {
     $publish = Join-Path $SolutionRoot 'publish-release.ps1'
     if (-not (Test-Path -LiteralPath $publish)) { throw "publish-release.ps1 not found at $publish." }
     Write-Step "Building RELEASE via publish-release.ps1 ..."
-    $publishArgs = @{ Bump = $Bump; Sign = $Sign; Audience = $AudienceChoice; KBotMigrator = $KBotMigrator; AvcMigrator = $AvcMigrator }
+    $publishArgs = @{ Bump = $Bump; Sign = $Sign; Audience = $AudienceChoice; KBotMigrator = $KBotMigrator; AvcMigrator = $AvcMigrator; Tray = $Tray }
     if (-not [string]::IsNullOrWhiteSpace($SignThumbprint)) { $publishArgs['SignThumbprint'] = $SignThumbprint }
     # Notes typed by hand (-Notes): the AI assistant is not asked for them (step 4b records them).
     # -ReleaseNotes Skip: the build neither requests nor waits for the notes either (nothing is asked).

@@ -18,7 +18,6 @@ Partial Public Class ApiClient
 
     Private NotInheritable Class SubunitateWire
         Public Property idsubunitate As Integer
-        Public Property idunitate As Integer?
         Public Property denumire As String
         Public Property capitol As String
         Public Property sursasector As String
@@ -26,7 +25,7 @@ Partial Public Class ApiClient
         Public Property implicita As Boolean
         Public Property activ As Boolean
         Public Property conturi As Integer
-        Public Property an As Integer
+        Public Property codprogram As String
     End Class
 
     Private NotInheritable Class SubunitatiResponse
@@ -139,43 +138,20 @@ Partial Public Class ApiClient
             .IdSubunitate = k_wire.idsubunitate, .Denumire = If(k_wire.denumire, String.Empty),
             .Capitol = If(k_wire.capitol, String.Empty), .SursaSector = If(k_wire.sursasector, String.Empty),
             .Zecimale = k_wire.zecimale, .Implicita = k_wire.implicita, .Activ = k_wire.activ,
-            .NrConturi = k_wire.conturi}
+            .NrConturi = k_wire.conturi, .CodProgram = If(k_wire.codprogram, String.Empty)}
     End Function
 
     Public Async Function GetSubunitatiAsync(ct As CancellationToken) As Task(Of IReadOnlyList(Of SubunitateInfo)) _
         Implements IConturiApi.GetSubunitatiAsync
-        Dim k_rows = Await ReadSubunitatiAsync(False, ct).ConfigureAwait(False)
-        Return k_rows.Select(AddressOf ToSubunitate).ToList()
-    End Function
-
-    Public Async Function GetSubunitatiCapbarAsync(p_ct As CancellationToken) As Task(Of (Subunitati As IReadOnlyList(Of SubunitateInfo), Unitati As IReadOnlyList(Of UnitateCapbarInfo))) _
-        Implements IConturiApi.GetSubunitatiCapbarAsync
-        Dim k_rows = Await ReadSubunitatiAsync(True, p_ct).ConfigureAwait(False)
-        Dim k_subunitati As New List(Of SubunitateInfo)()
-        Dim k_unitati As New List(Of UnitateCapbarInfo)()
-        For Each k_row In k_rows
-            If k_row.idunitate.HasValue Then
-                k_unitati.Add(New UnitateCapbarInfo() With {
-                    .IdUnitate = k_row.idunitate.Value, .Denumire = If(k_row.denumire, String.Empty),
-                    .SursaSector = If(k_row.sursasector, String.Empty), .An = k_row.an})
-            Else
-                k_subunitati.Add(ToSubunitate(k_row))
-            End If
-        Next
-        Return (k_subunitati, k_unitati)
-    End Function
-
-    Private Async Function ReadSubunitatiAsync(p_capbar As Boolean, p_ct As CancellationToken) As Task(Of List(Of SubunitateWire))
         Try
-            Dim k_path = $"{AvacontRoot}/subunitati" & If(p_capbar, "?capbar=1", String.Empty)
-            Dim k_resp As String = Await SendNomenclatoareAsync(HttpMethod.Get, k_path, Nothing,
-                                                                "citirea subunităților", p_ct).ConfigureAwait(False)
+            Dim k_resp As String = Await SendNomenclatoareAsync(HttpMethod.Get, $"{AvacontRoot}/subunitati", Nothing,
+                                                                "citirea subunităților", ct).ConfigureAwait(False)
             Dim k_payload As SubunitatiResponse = JsonSerializer.Deserialize(Of SubunitatiResponse)(k_resp, _json)
-            Return If(k_payload?.subunitati, New List(Of SubunitateWire)())
+            Return If(k_payload?.subunitati, New List(Of SubunitateWire)()).Select(AddressOf ToSubunitate).ToList()
         Catch ex As ApiException
             Throw
         Catch ex As Exception
-            GlobalErrorLog.Write("ApiClient.ReadSubunitatiAsync", ex)
+            GlobalErrorLog.Write("ApiClient.GetSubunitatiAsync", ex)
             Throw
         End Try
     End Function

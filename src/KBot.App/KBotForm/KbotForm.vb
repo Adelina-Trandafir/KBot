@@ -110,7 +110,6 @@ Partial Public Class KbotForm
         tree.AutoHideTooltipMs = 0
         _forexeRunner = forexeRunner
         _session = session
-        AddHandler _session.PeriodChanged, AddressOf SubunitSessionPeriodChanged   ' slice 01EF-02: the subunit selector follows the source
         _apiClient = apiClient
         ConfigureClasificatiiNames()   ' slice CC00-01
         _authApi = authApi
@@ -151,8 +150,9 @@ Partial Public Class KbotForm
         End Try
 
         ' Slice 0097: the login window only when the settings call for it; otherwise K-BOT logs
-        ' back in by itself (see ReautentificaAsync). A failed silent login falls back to the window.
-        If Not Await ReautentificaAsync(tokenFolosit).ConfigureAwait(True) Then
+        ' back in by itself (see SilentRelogin). A failed silent login falls back to the window.
+        If Not Await SilentRelogin.TryAsync(_session, _authApi, _certificateApi, tokenFolosit,
+                                            k_intervalRule:=True).ConfigureAwait(True) Then
             ShellReauth.NotifyLoginWindowOpening()
             Using login As LoginForm = _loginFactory()
                 If login.ShowDialog(Me) <> DialogResult.OK Then
@@ -195,77 +195,6 @@ Partial Public Class KbotForm
         Catch ex As ApiException
             GlobalErrorLog.Write("KbotForm.EnsureSessionAsync", ex)
             Return False
-        End Try
-    End Function
-
-    ' One silent re-login at a time: several calls can hit the same expiry together.
-    Private ReadOnly _reloginGate As New SemaphoreSlim(1, 1)
-
-    ''' <summary>
-    ''' Slice 0097 -- the re-login WITHOUT the window. True = the session has a fresh token and the
-    ''' call can be retried; False = the window must be shown.
-    '''
-    ''' <para>Silent when: the password of this process's login -- or, slice 0097-13, the certificate of a
-    ''' login made with the token -- is known (<see cref="SessionCredentials"/>), AND either the operator (advanced options) turned the
-    ''' window off, or the last login typed in the window is younger than the interval
-    ''' («Setari → Autentificare», 10..60 minutes without the advanced options). Always on the
-    ''' SAME unit (<c>_session.DbName</c>). A token already replaced by a concurrent re-login is
-    ''' simply reused. A server refusal (the password was changed elsewhere) drops the kept
-    ''' password and returns False; any other failure also returns False, logged.</para>
-    ''' </summary>
-    Private Async Function ReautentificaAsync(tokenFolosit As String) As Task(Of Boolean)
-        Await _reloginGate.WaitAsync().ConfigureAwait(True)
-        Try
-            ' Somebody else already logged back in while this call waited.
-            If Not String.IsNullOrEmpty(_session.Token) AndAlso
-               Not String.Equals(_session.Token, tokenFolosit, StringComparison.Ordinal) Then Return True
-
-            Dim s As AppSettings = AppSettings.Current
-            If s.ReloginPromptInEffect Then
-                Dim last As DateTime = SessionCredentials.LastInteractiveLoginUtc
-                If last = DateTime.MinValue Then Return False
-                If DateTime.UtcNow - last >= TimeSpan.FromMinutes(s.ReloginMinutesInEffect) Then Return False
-            End If
-
-            ' Slice 0097-13: the last login was made with the token -> the same certificate, else the password.
-            Dim k_certificate As System.Security.Cryptography.X509Certificates.X509Certificate2 = Nothing
-            Dim k_withToken As Boolean = _certificateApi IsNot Nothing AndAlso
-                                         SessionCredentials.TryRecallCertificate(k_certificate)
-            Dim user As String = _session.OperatorName, pass As String = Nothing
-            If Not k_withToken AndAlso Not SessionCredentials.TryRecall(user, pass) Then Return False
-            If String.IsNullOrWhiteSpace(user) OrElse String.IsNullOrWhiteSpace(_session.DbName) Then Return False
-
-            Dim dc As String = _session.DbName
-            Dim lastSs As String = _session.LastSS
-            Try
-                Dim result As LoginResult
-                If k_withToken Then
-                    result = Await _certificateApi.OpenSessionAsync(
-                        k_certificate, dc, Environment.MachineName, CancellationToken.None).ConfigureAwait(True)
-                Else
-                    result = Await _authApi.LoginAsync(
-                        user, pass, dc, Environment.MachineName, CancellationToken.None).ConfigureAwait(True)
-                End If
-                _session.Populate(user, result.Token, result.SessionContext)
-                _session.LastSS = lastSs
-                If k_withToken Then
-                    SessionCredentials.RememberCertificate(k_certificate, interactive:=False)
-                Else
-                    SessionCredentials.Remember(user, pass, interactive:=False)
-                End If
-                Return True
-            Catch ex As ApiException When ex.StatusCode.HasValue AndAlso
-                                          (ex.StatusCode.Value = 401 OrElse (k_withToken AndAlso ex.StatusCode.Value = 403))
-                ' The kept password or certificate is no longer accepted: the window, and forget it.
-                GlobalErrorLog.Write("MainForm.ReautentificaAsync", ex)
-                SessionCredentials.ForgetInProcess()
-                Return False
-            End Try
-        Catch ex As Exception
-            GlobalErrorLog.Write("MainForm.ReautentificaAsync", ex)
-            Return False
-        Finally
-            _reloginGate.Release()
         End Try
     End Function
 
@@ -330,9 +259,6 @@ Partial Public Class KbotForm
             ' Identity: caption + status bar (from SessionContext).
             capBar.IconImage = My.Resources.kbot_64
             capBar.Text = If(String.IsNullOrEmpty(_session.NumeUnitate), "K-BOT", "K-BOT — " & _session.NumeUnitate)
-            ' Slice 0113-07: «Sursă/Sector» is never drawn on the application's bar -- the subunit selector stands for it
-            ' (the choice of a subunit sets the source, see KbotForm.Subunit.vb). The selector stays as the state holder.
-            capBar.SetSelectorConcealed(KBotCaptionBar.SelectorSector, True)
             'lblUnit.Text = If(String.IsNullOrEmpty(_session.NumeUnitate), String.Empty, _session.NumeUnitate)
             lblOperator.Text = If(String.IsNullOrEmpty(_session.OperatorName), String.Empty, _session.OperatorName)
 

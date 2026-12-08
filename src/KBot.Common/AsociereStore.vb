@@ -172,7 +172,7 @@ Public NotInheritable Class AsociereStore
     ' Acelasi ajutor ca in WorkflowResultStore, si din acelasi motiv.
     Private Shared Function CodSigur(cod As String) As String
         Dim rau As Char() = Path.GetInvalidFileNameChars()
-        Return New String(If(cod, String.Empty).Where(Function(c) Not rau.Contains(c)).ToArray())
+        Return New String(AsciiNames.Fold(cod).Where(Function(c) Not rau.Contains(c)).ToArray())
     End Function
 
 End Class

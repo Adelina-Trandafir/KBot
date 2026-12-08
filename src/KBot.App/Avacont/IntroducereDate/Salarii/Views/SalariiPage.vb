@@ -63,10 +63,7 @@ Public Class SalariiPage
             CloseOperations()
             ResetStat()
             BuildTree()
-            If Not k_idSubunitate.HasValue Then
-                SetStatus("Sursa/Sectorul ales nu are nicio subunitate: statele aparțin unei subunități. Creați-o în «Plan de conturi».")
-                Return
-            End If
+            If Not k_idSubunitate.HasValue Then Return   ' the page stays empty; the window says why (slice AV02-11)
             _idSubunitate = k_idSubunitate.Value
             _bound = True
             Await LoadContextAsync().ConfigureAwait(True)

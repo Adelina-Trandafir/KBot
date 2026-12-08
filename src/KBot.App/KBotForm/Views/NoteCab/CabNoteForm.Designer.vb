@@ -324,11 +324,11 @@ Partial Class CabNoteForm
         btnSalveaza.Name = "btnSalveaza"
         btnSalveaza.Size = New Size(189, 56)
         btnSalveaza.TabIndex = 1
-        btnSalveaza.Text = "Salvează tot"
+        btnSalveaza.Text = "Salvează"
         tips.SetToolTipHeader(btnSalveaza, "Nota de corecție")
         tips.SetToolTipText(btnSalveaza, resources.GetString("btnSalveaza.ToolTipText"))
         btnSalveaza.UseVisualStyleBackColor = True
-        ' 
+        '
         ' btnOmite
         '
         btnOmite.Dock = DockStyle.Left
@@ -588,7 +588,7 @@ Partial Class CabNoteForm
         lblStare.Location = New Point(387, 10)
         lblStare.Margin = New Padding(4, 0, 4, 0)
         lblStare.Name = "lblStare"
-        lblStare.Size = New Size(825, 56)
+        lblStare.Size = New Size(595, 56)
         lblStare.TabIndex = 0
         lblStare.TextAlign = ContentAlignment.MiddleLeft
         ' 

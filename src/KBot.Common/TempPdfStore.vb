@@ -1,5 +1,6 @@
 Option Strict On
 Imports System.IO
+Imports KBot.Domain
 
 ''' <summary>
 ''' Zona de lucru a PDF-urilor NESEMNATE (felia 0041): <c>&lt;AppDir&gt;\TempPdf\</c>.
@@ -58,7 +59,7 @@ Public NotInheritable Class TempPdfStore
     ''' </summary>
     Public Shared Function PathFor(fileName As String) As String
         If String.IsNullOrWhiteSpace(fileName) Then Return Nothing
-        Return Path.Combine(Root, Path.GetFileName(fileName))
+        Return Path.Combine(Root, AsciiNames.Fold(Path.GetFileName(fileName)))
     End Function
 
     ''' <summary>

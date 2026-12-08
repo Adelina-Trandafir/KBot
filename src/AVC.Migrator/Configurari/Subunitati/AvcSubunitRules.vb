@@ -53,6 +53,56 @@ Friend NotInheritable Class AvcSubunitRules
         Return Nothing
     End Function
 
+    ''' <summary>
+    ''' Slice ME01-51: the Romanian reason the parents cannot be given to the existing subunits, or Nothing. Each parent must be a
+    ''' subunit already or be added by this run, and the links (old and new together) must not go in a circle.
+    ''' </summary>
+    ''' <param name="k_links">The existing subunits without a parent, each with the IdUnitate of the parent the registry gives it.</param>
+    ''' <param name="k_added">The subunits this run adds.</param>
+    ''' <param name="k_existing">The subunits the server already holds.</param>
+    ''' <param name="k_units">Every unit of the DC.</param>
+    Public Shared Function CheckLinks(k_links As IReadOnlyList(Of (Child As AvcSubunit, ParentUnit As Integer)), k_added As IEnumerable(Of AvcSubunit),
+                                      k_existing As IReadOnlyList(Of AvcSubunit), k_units As IEnumerable(Of CaiUnit)) As String
+        Dim k_available As New HashSet(Of Integer)(k_existing.Where(Function(k_s) k_s.IdUnitateAccess > 0).Select(Function(k_s) k_s.IdUnitateAccess))
+        Dim k_parentOf As New Dictionary(Of Integer, Integer)()
+        Dim k_byId = k_existing.ToDictionary(Function(k_s) k_s.IdSubunitate)
+        For Each k_old In k_existing
+            Dim k_oldParent As AvcSubunit = Nothing
+            If k_old.IdUnitateAccess > 0 AndAlso k_byId.TryGetValue(k_old.IdSubunitateParinte, k_oldParent) AndAlso k_oldParent.IdUnitateAccess > 0 Then
+                k_parentOf(k_old.IdUnitateAccess) = k_oldParent.IdUnitateAccess
+            End If
+        Next
+        For Each k_draft In k_added
+            k_available.Add(k_draft.IdUnitateAccess)
+            If k_draft.ParinteUnitateAccess > 0 Then k_parentOf(k_draft.IdUnitateAccess) = k_draft.ParinteUnitateAccess
+        Next
+        For Each k_link In k_links
+            k_parentOf(k_link.Child.IdUnitateAccess) = k_link.ParentUnit
+        Next
+
+        For Each k_link In k_links
+            Dim k_childUnit = k_units.FirstOrDefault(Function(k_u) k_u.IdUnitate = k_link.Child.IdUnitateAccess)
+            Dim k_label = AvcContext.LabelOf(k_childUnit, k_link.Child.IdUnitateAccess)
+            If Not k_available.Contains(k_link.ParentUnit) Then
+                Dim k_parentUnit = k_units.FirstOrDefault(Function(k_u) k_u.IdUnitate = k_link.ParentUnit)
+                If k_parentUnit Is Nothing Then
+                    Return $"Unitatea {k_label} are părintele {k_link.ParentUnit}, care nu este în acest DC. Clasificațiile și bugetul lui nu pot fi citite din această bază."
+                End If
+                Return $"Unitatea {k_label} citește clasificațiile și bugetul unității {LabelOf(k_parentUnit)}, care nu este încă subunitate. Bifați-o și pe ea."
+            End If
+            Dim k_seen As New HashSet(Of Integer) From {k_link.Child.IdUnitateAccess}
+            Dim k_current = k_link.Child.IdUnitateAccess
+            Dim k_next As Integer = 0
+            While k_parentOf.TryGetValue(k_current, k_next)
+                If Not k_seen.Add(k_next) Then
+                    Return $"Unitatea {k_label}: legăturile de părinte se rotesc în cerc. Corectați-le în registru."
+                End If
+                k_current = k_next
+            End While
+        Next
+        Return Nothing
+    End Function
+
     ''' <summary>The drafts with every parent before its children, or Nothing when the parent links go in a circle.</summary>
     Public Shared Function ParentsFirst(k_drafts As List(Of AvcSubunit), k_existing As IEnumerable(Of AvcSubunit)) As List(Of AvcSubunit)
         Dim k_done As New HashSet(Of Integer)(k_existing.Where(Function(k_s) k_s.IdUnitateAccess > 0).Select(Function(k_s) k_s.IdUnitateAccess))

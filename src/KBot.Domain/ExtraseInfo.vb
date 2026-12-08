@@ -32,6 +32,12 @@ Public NotInheritable Class ExtrasAntet
     Public Property Tsc As Double
     Public Property Sfd As Double
     Public Property Sfc As Double
+    ''' <summary>FX_Extrase_F.NumeFisier -- the PDF's name, as FOREXE gave it (slice EXT0-01).</summary>
+    Public Property NumeFisier As String = String.Empty
+    ''' <summary>FX_Extrase_F.CaleFisier -- where the computer that downloaded it saved it.</summary>
+    Public Property CaleFisier As String = String.Empty
+    ''' <summary>SHA-256 of the copy kept on the server; empty when the server has none.</summary>
+    Public Property PdfSha256 As String = String.Empty
 End Class
 
 Public NotInheritable Class ExtrasOperatiune

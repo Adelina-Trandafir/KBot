@@ -44,9 +44,9 @@ Alege o <b>zi</b> din arbore. La o zi vezi operațiunile ei și, dedesubt, detal
 <mark>La o lună sau la «Toate extrasele» vezi sus antetele extraselor și jos operațiunile antetului ales.</mark>
 
 ## Tabelele
-<!-- slice: 000T-10 -->
+<!-- slice: 000T-10, EXT0-01, 0000-228 -->
 target: ExtraseForm>ExtrasePanel.innerSplit
-Aici sunt tabelele cu <b>antetele</b> și cu <b>operațiunile</b>. Alege un rând ca să-i vezi operațiunile sau detaliul. Coloanele afișate se aleg din Setări › Extrase.
+Aici sunt tabelele cu <b>antetele</b> și cu <b>operațiunile</b>. Alege un rând ca să-i vezi operațiunile sau detaliul. Cu <b>click dreapta</b> pe un rând deschizi sau tipărești extrasul. Coloanele afișate se aleg din Setări › Extrase.
 
 ## Detaliul operațiunii
 <!-- slice: 000T-10 -->

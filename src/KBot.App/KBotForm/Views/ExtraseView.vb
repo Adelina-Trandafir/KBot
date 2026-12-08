@@ -103,6 +103,11 @@ Public Class ExtraseView
         End Try
     End Sub
 
+    ' Slice EXT0-01: «Deschide / Tipărește extrasul» from the panel's right-click menu.
+    Private Sub Panel_ExtrasPdfRequested(sender As Object, e As ExtrasPdfEventArgs) Handles panel.ExtrasPdfRequested
+        ExtrasPdfActions.Run(FindForm(), _apiClient, e)
+    End Sub
+
     Private Sub ShowEmpty(message As String)
         lblEmpty.Text = message
         lblEmpty.Visible = True

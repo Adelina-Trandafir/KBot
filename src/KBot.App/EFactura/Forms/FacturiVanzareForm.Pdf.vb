@@ -122,7 +122,7 @@ Partial Public Class FacturiForm
     ''' <summary>A new file in the PDF work area (emptied when K-BOT starts); the time in the name keeps it apart from a file Adobe still holds.</summary>
     Private Shared Function NewPdfPath(k_kind As String, k_f As EFacturaFactura) As String
         TempPdfStore.EnsureRoot()
-        Dim k_label As String = Regex.Replace(k_f.Eticheta, "[^A-Za-z0-9_.-]", "_")
+        Dim k_label As String = Regex.Replace(AsciiNames.Fold(k_f.Eticheta), "[^A-Za-z0-9_.-]", "_")
         Return TempPdfStore.PathFor($"{k_kind}_{k_label}_{DateTime.Now:HHmmssfff}.pdf")
     End Function
 

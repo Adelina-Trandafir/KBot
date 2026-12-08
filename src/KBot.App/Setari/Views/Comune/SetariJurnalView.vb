@@ -6,6 +6,7 @@ Imports KBot.Api
 Imports KBot.Common
 Imports KBot.Controls
 Imports KBot.Theming
+Imports KBot.Domain
 
 ''' <summary>
 ''' «Jurnal» (slice 0072-01): the log viewer as a page of the settings window -- the files on
@@ -929,6 +930,7 @@ Public Class SetariJurnalView
                 dlg.Filter = "Fișier text (*.txt)|*.txt|Toate fișierele (*.*)|*.*"
                 dlg.FileName = "jurnal_" & Date.Now.ToString("yyyyMMdd_HHmmss") & ".txt"
                 If dlg.ShowDialog(FindForm()) <> DialogResult.OK Then Return
+                dlg.FileName = AsciiNames.FilePath(dlg.FileName)
                 File.WriteAllText(dlg.FileName, sb.ToString(), New UTF8Encoding(True))
                 lblStare.Text = "Exportat în " & dlg.FileName
             End Using

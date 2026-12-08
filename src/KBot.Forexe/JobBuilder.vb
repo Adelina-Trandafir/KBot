@@ -15,27 +15,20 @@ Namespace KBot.Forexe
         End Sub
 
         ''' <summary>
-        ''' Job ListaAngajamente cu cele 4 variabile verificate
-        ''' (FX_ListaAngajamente_Descarcare / mdl_FX_Tasks_Send):
-        ''' DATA_INCEPUT/DATA_SFARSIT (dd.MM.yyyy, no locale conversion), SURSA from SessionContext.
+        ''' The ListaAngajamente job (FX_ListaAngajamente_Descarcare / mdl_FX_Tasks_Send):
+        ''' DATA_INCEPUT/DATA_SFARSIT (dd.MM.yyyy, no locale conversion).
         ''' Slice 0113-08 (operator, 07.12.2026): COD_PROGRAM is ALWAYS sent empty, so FOREXE lists the angajamente
         ''' of every program. It must be sent, not left out: an unset variable stays in the XML as the literal
         ''' <c>{{COD_PROGRAM}}</c>, which <c>IfVar</c> would take for a value.
+        ''' Slice 0133-02 (operator, 08.12.2026): the robot never chooses the source on a download -- the list holds
+        ''' every source of the unit, whatever subunit the title bar shows.
         ''' </summary>
-        ''' <param name="toateSursele">
-        ''' True = fără filtru după sursă (operator, 02.10.2026): cât arborele e sortat după dată,
-        ''' selectorul de sursă e ascuns, iar lista aduce TOATE angajamentele unității curente.
-        ''' SURSA se trimite atunci explicit goală: o variabilă nedată lasă în XML textul literal
-        ''' <c>{{SURSA}}</c>, iar <c>IfVar</c> l-ar lua drept valoare și ar încerca să selecteze o
-        ''' sursă cu acest nume.
-        ''' </param>
         ''' <param name="codIesire">
         ''' Slice 0097-10: regular expression for the «Cod» column where the read stops (the newest angajament K-BOT
         ''' already has; FOREXE lists the newest first, so it is the first known one met from page 1). Nothing / empty =
         ''' <see cref="WorkflowCatalog.DataIesireNiciuna"/>: the whole list is read.
         ''' </param>
         Public Shared Function BuildListaAngajamente(session As SessionContext,
-                                                     Optional toateSursele As Boolean = False,
                                                      Optional codIesire As String = Nothing) As JobRequest
             If session Is Nothing Then Throw New ArgumentNullException(NameOf(session))
 
@@ -48,7 +41,6 @@ Namespace KBot.Forexe
             job.Parameters("DATA_INCEPUT") = "01.01." & an
             job.Parameters("DATA_SFARSIT") = "31.12." & an
             job.Parameters("COD_PROGRAM") = String.Empty
-            job.Parameters("SURSA") = If(toateSursele, String.Empty, session.SectorSursa)
             job.Parameters(WorkflowCatalog.VarCodIesire) =
                 If(String.IsNullOrWhiteSpace(codIesire), WorkflowCatalog.DataIesireNiciuna, codIesire)
             Return job

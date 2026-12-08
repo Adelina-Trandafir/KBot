@@ -253,7 +253,7 @@ Partial Public Class EFacturaTree
             .Filter = k_filter, .DefaultExt = k_extension, .AddExtension = True, .OverwritePrompt = True,
             .FileName = SuggestedName(k_p, k_extension)}
             If k_dialog.ShowDialog(FindForm()) <> DialogResult.OK Then Return
-            Dim k_path As String = k_dialog.FileName
+            Dim k_path As String = AsciiNames.FilePath(k_dialog.FileName)
             Dim k_bytes As Byte() = Await _gate.RunAsync(k_fetch).ConfigureAwait(True)
             File.WriteAllBytes(k_path, k_bytes)
         End Using
@@ -262,7 +262,7 @@ Partial Public Class EFacturaTree
     Friend Shared Function SuggestedName(k_p As EFacturaPrimita, k_extension As String) As String
         Dim k_base As String = String.Join("_", {k_p.CuiNormalizat, k_p.NrFact}.Where(Function(k_s) Not String.IsNullOrWhiteSpace(k_s)))
         If k_base.Length = 0 Then k_base = "factura_" & k_p.IdPrimita.ToString(CultureInfo.InvariantCulture)
-        Return Regex.Replace(k_base, "[^A-Za-z0-9_.-]", "_") & "." & k_extension
+        Return Regex.Replace(AsciiNames.Fold(k_base), "[^A-Za-z0-9_.-]", "_") & "." & k_extension
     End Function
 
 End Class

@@ -516,7 +516,7 @@ Public Class FacturiCumparareView
             Dim k_stamp As String = $"{k_id}|{k_mode}"
             If String.Equals(k_stamp, detalii.pgPdf.Stamp, StringComparison.Ordinal) Then Return
             Dim k_mySeq As Integer = Interlocked.Increment(_pdfSeq)
-            Dim k_label As String = Regex.Replace(k_d.Factura.NrFact, "[^A-Za-z0-9_.-]", "_")
+            Dim k_label As String = Regex.Replace(AsciiNames.Fold(k_d.Factura.NrFact), "[^A-Za-z0-9_.-]", "_")
             Dim k_path As String
             If String.Equals(k_mode, FacturiCumpararePdfPage.ModeAnaf, StringComparison.Ordinal) Then
                 detalii.pgPdf.ShowNotice("Se aduce factura de la ANAF…")
@@ -579,7 +579,7 @@ Public Class FacturiCumparareView
                 Function() _api.GetPrimitaAtasamentAsync(k_id, k_index, _cts.Token)).ConfigureAwait(True)
             If IsDisposed OrElse k_mySeq <> _pdfSeq Then Return
             If k_isPdf Then
-                Dim k_label As String = Regex.Replace(k_d.Factura.NrFact, "[^A-Za-z0-9_.-]", "_")
+                Dim k_label As String = Regex.Replace(AsciiNames.Fold(k_d.Factura.NrFact), "[^A-Za-z0-9_.-]", "_")
                 TempPdfStore.EnsureRoot()
                 Dim k_path As String = TempPdfStore.PathFor($"primita_atas_{k_label}_{k_index.ToString(CultureInfo.InvariantCulture)}_{DateTime.Now:HHmmssfff}.pdf")
                 File.WriteAllBytes(k_path, k_bytes)

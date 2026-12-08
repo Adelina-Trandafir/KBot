@@ -28,11 +28,11 @@ target: KbotForm.forexeFooter
 În banda de jos vezi progresul. La sfârșit nu apare nicio fereastră: o descărcare reușită e tăcută, iar cifrele (câte sunt în FOREXE, câte s-au adăugat) merg doar în jurnalul mesajelor.
 
 ## Unde apar cele noi (după nume)
-<!-- slice: 000T-10, 000T-13 -->
+<!-- slice: 000T-10, 000T-13, 0133-01, 0000-239 -->
 target: KbotForm.tree
 when: condition:sort-name
-Arborele e sortat <b>după nume</b>: angajamentele noi apar la locul lor <b>alfabetic</b>, printre celelalte, pentru sursa-sectorul ales în bara de titlu.<BR>
-<mark>Dacă sursa-sectorul ales nu e cea a angajamentului nou, nu-l vei vedea: schimbă sursa-sectorul din bara de titlu.</mark> Apasă «Înainte» (săgeata verde cu bară, jos în dreapta, ⇥).
+Arborele e sortat <b>după nume</b>: angajamentele noi apar la locul lor <b>alfabetic</b>, printre celelalte, pentru sursa subunității alese în bara de titlu.<BR>
+<mark>Dacă angajamentul nou e pe altă sursă, nu-l vei vedea: alege în bara de titlu altă subunitate sau «Toate».</mark> Apasă «Înainte» (săgeata verde cu bară, jos în dreapta, ⇥).
 
 ## Unde apar cele noi (după data creării)
 <!-- slice: 000T-10, 000T-13 -->

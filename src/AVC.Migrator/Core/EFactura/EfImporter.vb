@@ -979,7 +979,7 @@ Partial Public NotInheritable Class EfImporter
     ''' target answers to -- neither by (IdClsfAcc, IdUnitate) nor by code -- and, when Access knows them, creates them in <c>Clasificatii</c> (write pass) or announces them
     ''' (verification). Done as a pass of its own so no INSERT happens while the rows are being read. The unit is the row's own, or the single unit whose Access file holds
     ''' the id; a row without a unit whose id sits in several units' files is NOT created (it would be a guess). Nothing is created when the code is already in that unit, the
-    ''' unit is not in <c>Unitati</c>, the id has different codes in different files, or the code has no known sector; MariaDB refusing the row (a missing key in
+    ''' unit has no subunit, the id has different codes in different files, or the code has no known sector; MariaDB refusing the row (a missing key in
     ''' AVACONT_COMUN) is logged and shown on the blocking line of the id.
     ''' </summary>
     Private Sub PrepareClassifications(k_source As OleDbConnection, k_write As Boolean, k_report As EfImportReport, k_cn As MySqlConnection, k_tx As MySqlTransaction)
@@ -1039,10 +1039,10 @@ Partial Public NotInheritable Class EfImporter
             _classificationNotCreated(k_key) = $"capitolul «{k_first.Capitol}» nu are un sector cunoscut."
             Return
         End If
-        Using k_check As New MySqlCommand("SELECT COUNT(*) FROM `Unitati` WHERE `IdUnitate` = @u", k_cn, k_tx)
+        Using k_check As New MySqlCommand("SELECT COUNT(*) FROM `TZ_Subunitati` WHERE `IdUnitateAccess` = @u", k_cn, k_tx)
             k_check.Parameters.AddWithValue("@u", k_target)
             If Convert.ToInt64(k_check.ExecuteScalar(), CultureInfo.InvariantCulture) = 0 Then
-                _classificationNotCreated(k_key) = $"unitatea {k_target} nu există în Unitati."
+                _classificationNotCreated(k_key) = $"unitatea {k_target} nu are subunitate."
                 Return
             End If
         End Using

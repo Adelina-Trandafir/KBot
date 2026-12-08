@@ -43,14 +43,11 @@ Public Class SabloaneForm
     End Sub
 
     ''' <param name="k_salariiApi">The salary templates («Salarii» page). Nothing = the page is not offered (the API client lacks it).</param>
-    ''' <param name="k_session">The session: the sector+source of the title bar decides which templates show.</param>
-    ''' <param name="k_idSubunitate">The subunit in force: the operation templates of that subunit show, and a new one belongs to it. Nothing = none.</param>
-    ''' <param name="k_subunitSs">The sector+source of that subunit (the source that shows on «Toate»).</param>
-    ''' <param name="k_sources">The choices of the application's source selector (key, text): the sources the window may work on (slice 0113-07).</param>
-    ''' <param name="k_subunits">Every subunit of the unit: the title bar lists them with «Toate» (slice 0113-07). Nothing = no selector.</param>
+    ''' <param name="k_session">The application's session: the subunit in force decides which templates show (every subunit on «Toate»).</param>
+    ''' <param name="k_yearSources">The sources of the working year.</param>
+    ''' <param name="k_subunits">Every subunit of the unit: the title bar lists them with «Toate». Nothing = no selector.</param>
     Public Sub New(k_api As ISablonOperatiiApi, k_salariiApi As ISablonSalariiApi, k_gate As ReauthGate, k_session As SessionContext,
-                   Optional k_idSubunitate As Integer? = Nothing, Optional k_subunitSs As String = Nothing,
-                   Optional k_sources As IEnumerable(Of KeyValuePair(Of String, String)) = Nothing,
+                   Optional k_yearSources As IEnumerable(Of String) = Nothing,
                    Optional k_subunits As IEnumerable(Of SubunitateInfo) = Nothing)
         ArgumentNullException.ThrowIfNull(k_api)
         ArgumentNullException.ThrowIfNull(k_gate)
@@ -59,10 +56,10 @@ Public Class SabloaneForm
         _api = k_api
         _salariiApi = k_salariiApi
         _gate = k_gate
-        _period = New PopupPeriod(k_session, k_sources, k_subunits, k_idSubunitate)
-        _session = _period.Session   ' the pages follow the window's own source, not the application's
-        _idSubunitate = k_idSubunitate
-        _subunitSs = If(k_subunitSs, String.Empty)
+        _period = New PopupPeriod(k_session, k_yearSources, k_subunits)
+        _session = _period.Session   ' the pages follow the window's own subunit, not the application's
+        _idSubunitate = _session.IdSubunitate
+        _subunitSs = _session.SectorSursa
         _period.ShowOn(capBar)
         SetCaption()
     End Sub
@@ -76,23 +73,20 @@ Public Class SabloaneForm
         Try
             If _period Is Nothing OrElse _picking OrElse _switching OrElse
                Not String.Equals(e.Selector, KBotCaptionBar.SelectorSubunit, StringComparison.Ordinal) OrElse
-               String.Equals(e.Key, _period.SubunitKey, StringComparison.Ordinal) Then Return
+               String.Equals(e.Key, _period.CurrentKey, StringComparison.Ordinal) Then Return
             _picking = True
             Try
                 If Not Await ActivePage.CommitAsync().ConfigureAwait(True) Then Return
                 If IsDisposed Then Return
                 Dim k_id As Integer
-                If Integer.TryParse(e.Key, NumberStyles.Integer, CultureInfo.InvariantCulture, k_id) Then
-                    Dim k_sub As SubunitateInfo = _period.Subunits.FirstOrDefault(Function(k_s) k_s.IdSubunitate = k_id)
-                    If k_sub IsNot Nothing Then
-                        _idSubunitate = k_sub.IdSubunitate   ' before the source moves: the period event rebuilds the pages with it
-                        _subunitSs = k_sub.SursaSector
-                        viewOperatiiM.SetSubunit(_idSubunitate, _subunitSs)
-                        viewOperatiiA.SetSubunit(_idSubunitate, _subunitSs)
-                    End If
-                End If
+                Dim k_sub As SubunitateInfo = If(Integer.TryParse(e.Key, NumberStyles.Integer, CultureInfo.InvariantCulture, k_id),
+                    _period.Subunits.FirstOrDefault(Function(k_s) k_s.IdSubunitate = k_id), Nothing)
+                ' Before the choice: the period event rebuilds the pages with it. «Toate» leaves no subunit behind.
+                _idSubunitate = k_sub?.IdSubunitate
+                _subunitSs = If(k_sub?.SursaSector, String.Empty)
+                viewOperatiiM.SetSubunit(_idSubunitate, _subunitSs)
+                viewOperatiiA.SetSubunit(_idSubunitate, _subunitSs)
                 _period.PickSubunit(capBar, e.Key)
-                ' A subunit of the same source raises no period event: the pages are laid out again for it.
                 viewOperatiiM.RebuildFromMemory()
                 viewOperatiiA.RebuildFromMemory()
                 SetCaption()

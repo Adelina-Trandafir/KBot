@@ -2,6 +2,7 @@ Imports System.IO
 Imports System.Text.Json
 Imports System.Text.Json.Serialization
 Imports KBot.Common
+Imports KBot.Domain
 
 ''' <summary>
 ''' Persistență + descoperire scheme (JSON în %AppData%\AVACONT). Stochează DOAR
@@ -193,6 +194,7 @@ Public Module ThemeStore
             Directory.CreateDirectory(ThemesFolder)
             Dim json As String = JsonSerializer.Serialize(scheme, _jsonOptions)
             File.WriteAllText(SchemeFilePath(scheme.Name), json)
+            RemoveAccentedFile(scheme.Name)
         Catch ex As Exception
             GlobalErrorLog.Write("ThemeStore.SaveScheme", ex)
             Throw
@@ -206,8 +208,9 @@ Public Module ThemeStore
     Public Function DeleteScheme(schemeName As String) As Boolean
         If String.IsNullOrWhiteSpace(schemeName) Then Return False
         Try
+            Dim removedOld As Boolean = RemoveAccentedFile(schemeName)
             Dim path As String = SchemeFilePath(schemeName)
-            If Not File.Exists(path) Then Return False
+            If Not File.Exists(path) Then Return removedOld
             File.Delete(path)
             Return True
         Catch ex As Exception
@@ -216,9 +219,22 @@ Public Module ThemeStore
         End Try
     End Function
 
+    ' Slice 0132-01: deletes the file a scheme with diacritics in its name was saved under before. True when there was one.
+    Private Function RemoveAccentedFile(schemeName As String) As Boolean
+        Dim k_old As String = schemeName.Trim()
+        If String.Equals(k_old, AsciiNames.Fold(k_old), StringComparison.Ordinal) Then Return False
+        For Each k_bad As Char In Path.GetInvalidFileNameChars()
+            k_old = k_old.Replace(k_bad, "_"c)
+        Next
+        Dim k_path As String = Path.Combine(ThemesFolder, k_old & ".json")
+        If Not File.Exists(k_path) Then Return False
+        File.Delete(k_path)
+        Return True
+    End Function
+
     ''' <summary>…\AVACONT\Themes\&lt;Nume&gt;.json — numele curățat de ce n-are voie într-un nume de fișier.</summary>
     Public Function SchemeFilePath(schemeName As String) As String
-        Dim safe As String = schemeName.Trim()
+        Dim safe As String = AsciiNames.Fold(schemeName).Trim()
         For Each bad As Char In Path.GetInvalidFileNameChars()
             safe = safe.Replace(bad, "_"c)
         Next

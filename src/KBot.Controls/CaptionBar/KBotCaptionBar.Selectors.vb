@@ -7,14 +7,14 @@ Imports KBot.Common
 
 ''' <summary>
 ''' The TITLE SELECTORS of the caption bar: non-editable drop-downs painted right after the title,
-''' «K-BOT — [Unit name ▾]   An Date [2026 ▾]   Sursă/Sector [02A ▾]». Three of them, each
-''' addressed by name: <see cref="SelectorUnit"/> (slice 0097), <see cref="SelectorYear"/> and
-''' <see cref="SelectorSector"/> (slice 0097-03, moved here from the main window's header band).
+''' «K-BOT — [Unit name ▾]   An Date [2026 ▾]   Subunitate [02A · Name ▾]», each
+''' addressed by name: <see cref="SelectorUnit"/> (slice 0097), <see cref="SelectorYear"/> (slice 0097-03),
+''' <see cref="SelectorSubunit"/> (it stands for the source too, slice 0133-01) and <see cref="SelectorKind"/>.
 ''' Picking a choice raises <see cref="SelectorChanged"/>; the host does the work.
 '''
 ''' <para><b>When one is drawn.</b> The unit selector only with two or more choices (with one the
 ''' bar shows its <c>Text</c> exactly as before -- the host keeps writing «K-BOT — name» there).
-''' The year and sector selectors with one or more choices. A selector the host hid
+''' The year selector with one or more choices. A selector the host hid
 ''' (<see cref="SetSelectorShown"/>) is not drawn whatever it holds.</para>
 '''
 ''' <para><b>The selection moves only when the host says so.</b> A click does not change the key:
@@ -31,9 +31,7 @@ Partial Public NotInheritable Class KBotCaptionBar
     Public Const SelectorUnit As String = "unit"
     ''' <summary>The year selector («An Date»).</summary>
     Public Const SelectorYear As String = "year"
-    ''' <summary>The source / sector selector («Sursă/Sector»).</summary>
-    Public Const SelectorSector As String = "ss"
-    ''' <summary>The subunit selector of the «Plan de conturi» window (drawn only with two or more subunits on the chosen source).</summary>
+    ''' <summary>The subunit selector (drawn only with two or more choices).</summary>
     Public Const SelectorSubunit As String = "subunit"
     ''' <summary>The invoice-kind selector of the E-Factura window (sales / purchases).</summary>
     Public Const SelectorKind As String = "kind"
@@ -48,7 +46,7 @@ Partial Public NotInheritable Class KBotCaptionBar
         Public ReadOnly Items As New List(Of KeyValuePair(Of String, String))()
         Public Key As String
         Public ShowSingleChoice As Boolean
-        ' The host can hide it (the sector selector hides when the tree is sorted by date).
+        ' The host can hide it.
         Public Shown As Boolean = True
         ' Slice 0113-07: never drawn, whatever it holds (borrowed choices too, unless they may be picked); the host still reads and writes it.
         Public Concealed As Boolean
@@ -110,7 +108,6 @@ Partial Public NotInheritable Class KBotCaptionBar
         New TitleSelector(SelectorUnit, String.Empty, 2),
         New TitleSelector(SelectorYear, "An Date", 1),
         New TitleSelector(SelectorSubunit, "Subunitate", 2),
-        New TitleSelector(SelectorSector, "Sursă/Sector", 1),
         New TitleSelector(SelectorKind, "Tip factură", 1)}
     ' Raised for the duration of the opening, so the common IPopupAnchor sink knows which
     ' painted element unfolded (see SetPopupOpen).
@@ -227,7 +224,7 @@ Partial Public NotInheritable Class KBotCaptionBar
 
     ''' <summary>
     ''' Slice 0113-07: a concealed selector is never drawn (nor picked), but keeps its choices and its key: the host goes on
-    ''' reading and writing it as a state holder (the application's bar conceals «Sursă/Sector», the subunit stands for it).
+    ''' reading and writing it as a state holder.
     ''' Unlike <see cref="SetSelectorShown"/> nothing else switches it on again, and it holds for shown-only borrowed choices too
     ''' (borrowed choices the operator may pick are still drawn: a maximised popup window works on them).
     ''' </summary>
@@ -250,7 +247,7 @@ Partial Public NotInheritable Class KBotCaptionBar
     End Function
 
     ''' <summary>
-    ''' Draws «title — [unit ▾]  An Date [year ▾]  Sursă/Sector [ss ▾]» from <paramref name="x"/>, up
+    ''' Draws «title — [unit ▾]  An Date [year ▾]  Subunitate [subunit ▾]» from <paramref name="x"/>, up
     ''' to <paramref name="rightLimit"/>. The title keeps its natural width; the selectors take what is
     ''' left (the one that does not fit is not drawn, the one that half fits is cut with «…»).
     ''' Returns where the drawing ended. Called only from OnPaint, which is already wrapped (transitive coverage).
@@ -412,7 +409,7 @@ End Class
 Public NotInheritable Class CaptionSelectorChangedEventArgs
     Inherits EventArgs
 
-    ''' <summary>Which selector: <see cref="KBotCaptionBar.SelectorUnit"/>, <see cref="KBotCaptionBar.SelectorYear"/> or <see cref="KBotCaptionBar.SelectorSector"/>.</summary>
+    ''' <summary>Which selector: <see cref="KBotCaptionBar.SelectorUnit"/>, <see cref="KBotCaptionBar.SelectorYear"/>, <see cref="KBotCaptionBar.SelectorSubunit"/> or <see cref="KBotCaptionBar.SelectorKind"/>.</summary>
     Public ReadOnly Property Selector As String
     Public ReadOnly Property Key As String
 

@@ -14,13 +14,18 @@ documentele, în dreapta.
 <!-- capture: director-angajamente | caption: Lista angajamentelor și barra documentelor | prepare: Conectați-vă ca director și alegeți un angajament care are document de fundamentare și ordonanțări. Faceți poza pe calculatorul directorului. -->
 
 ## Cele trei pagini
-<!-- slice: DIR1-01, 0000-141 -->
+<!-- slice: DIR1-01, 0000-141, DIR1-05, CAB0-08, 0000-233 -->
 
 | Pagina | Ce arată |
 |--------|----------|
 | **Fundamentare** | documentul de fundamentare al angajamentului: reviziile lui, conținutul și PDF-ul |
 | **Ordonanțare** | ordonanțările de plată ale angajamentului |
 | **Note corecție** | notele de corecție CAB care privesc angajamentul |
+
+La **Fundamentare** și **Ordonanțare** vezi doar documentele **ajunse la semnătura ta** sau deja
+semnate de tine; cele încă în lucru nu apar. Tu nu generezi documente: nu ai butonul «Generează
+documentul». La **Note corecție** vezi toate notele, și pe cele fără document încă (vezi
+[Semnarea ca director](topic:director.semnare)).
 
 O pagină apare doar dacă angajamentul ales are document de acel fel. La un angajament fără
 ordonanțări, de pildă, nu vezi pagina «Ordonanțare». K-BOT deschide singur prima pagină pe care o

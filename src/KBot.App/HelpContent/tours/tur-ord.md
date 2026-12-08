@@ -80,6 +80,6 @@ part: item:document
 PDF-ul ordonanțării; dacă lipsește, butonul Generează îl face din datele salvate. Un document semnat nu se mai generează din nou. Pe o lună sau pe «Toate ordonanțările» pagina se numește Documente și arată lista de tipărire.
 
 ## Semnarea
-<!-- slice: 0078, 0000-10 -->
+<!-- slice: 0078, 0000-10, MB01-16, 0000-237 -->
 target: OrdView.pnlPages
-Pe pagina Document semnezi în Adobe, pe rând: Validare formular, semnătura 1 (compartimentul de specialitate); apoi din nou Validare formular, semnătura 2 (persoana cu acces la sistemul de control al angajamentelor); CFP dacă e cazul; la sfârșit ordonatorul. Documentul e complet cu semnăturile 1, 2 și 5.
+Pe pagina Document semnezi în Adobe, pe rând: Validare formular, semnătura 1 (compartimentul de specialitate); apoi din nou Validare formular, semnătura 2 (persoana cu acces la sistemul de control al angajamentelor); apoi semnătura 3 (control financiar preventiv propriu); la sfârșit semnătura 5 (ordonatorul). Documentul e complet cu semnăturile 1, 2, 3 și 5.

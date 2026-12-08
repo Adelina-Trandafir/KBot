@@ -33,6 +33,12 @@ Public NotInheritable Class TrayRequest
     ''' </summary>
     Public Const ExitEventName As String = "Local\KBOT_Tray_Exit_5C1E7A90"
 
+    ''' <summary>
+    ''' Slice TRAY-03: the file next to K-BOT that says the tray was ticked on this PC (written by the installer,
+    ''' <c>tools\KBotInstaller\KBot.iss</c>). K-BOT's updates carry the tray files to every PC; only this file starts them.
+    ''' </summary>
+    Public Const EnabledMarkerFileName As String = "tray.enabled"
+
     Public Property Action As String = ActionSign
 
     ''' <summary>The unit database of the revision (<c>DdfDeSemnat.DbName</c>); empty = no unit asked for.</summary>
@@ -40,6 +46,9 @@ Public NotInheritable Class TrayRequest
 
     ''' <summary>The revision to open; 0 = none, the list opens with no selection.</summary>
     Public Property Idrev As Integer
+
+    ''' <summary>DIR1-05: what <see cref="Idrev"/> is the key of (<c>DdfDeSemnat.Kind</c>: ddf / ord / nc).</summary>
+    Public Property Kind As String = "ddf"
 
     Public Property CreatedUtc As DateTime
 

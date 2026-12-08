@@ -875,6 +875,13 @@ Public NotInheritable Class ImportExtraseResponse
     Public Property sarite As Integer
     Public Property randuri As Integer
     Public Property avertismente As List(Of String)
+    ' Slice EXT0-01. Absent on a server that does not have it yet.
+    Public Property noi As List(Of ImportExtraseNouRow)
+End Class
+
+Public NotInheritable Class ImportExtraseNouRow
+    Public Property pozitie As Integer
+    Public Property idexf As Integer
 End Class
 
 ' The 200 body of GET /api/forexe/extrase/ultima. `data_extras` is null when nothing has
@@ -909,6 +916,9 @@ Public NotInheritable Class GetExtrasAntetRow
     Public Property tsc As Double
     Public Property sfd As Double
     Public Property sfc As Double
+    Public Property nume_fisier As String
+    Public Property cale_fisier As String
+    Public Property pdf_sha As String
 End Class
 
 Public NotInheritable Class GetExtrasOperatiuneRow

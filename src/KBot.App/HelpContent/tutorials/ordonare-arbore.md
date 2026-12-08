@@ -16,11 +16,11 @@ wait: click
 Apasă <b>iconița din dreapta antetului</b> listei de angajamente. Se deschide lista cu opțiunile arborelui.
 
 ## Alege ordonarea
-<!-- slice: 000T-10 -->
+<!-- slice: 000T-10, 0133-01, 0000-239 -->
 anchor: popup.sort-name+sort-date
 wait: signal:tree-menu:sort-name|tree-menu:sort-date
 Alege <b>«Sortare după nume»</b> sau <b>«Sortare după data creării»</b>.<BR>
-<mark>După nume: ordine alfabetică după denumire, pentru sursa-sectorul ales în bara de titlu. După data creării: în ordinea în care au fost create, cu toate sursele anului; un angajament fără dată de creare stă la sfârșit, în ordine alfabetică.</mark>
+<mark>După nume: ordine alfabetică după denumire, pentru sursa subunității alese în bara de titlu. După data creării: în ordinea în care au fost create, cu toate sursele anului; un angajament fără dată de creare stă la sfârșit, în ordine alfabetică.</mark>
 
 ## Din nou iconița
 <!-- slice: 000T-10 -->

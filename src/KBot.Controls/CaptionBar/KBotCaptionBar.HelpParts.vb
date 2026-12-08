@@ -34,7 +34,6 @@ Partial Public NotInheritable Class KBotCaptionBar
             Case "title" : Return TitleRect()
             Case "unit" : Return If(Sel(SelectorUnit).Visible, Sel(SelectorUnit).Rect, Rectangle.Empty)
             Case "year" : Return If(Sel(SelectorYear).Visible, Sel(SelectorYear).Rect, Rectangle.Empty)
-            Case "ss" : Return If(Sel(SelectorSector).Visible, Sel(SelectorSector).Rect, Rectangle.Empty)
             Case "subunit" : Return If(Sel(SelectorSubunit).Visible, Sel(SelectorSubunit).Rect, Rectangle.Empty)   ' slice 0113-07
             Case "options" : Return If(_showOptionsButton, OptionButtonRect(), Rectangle.Empty)
             Case "theme" : Return If(_showThemeButton, ThemeButtonRect(), Rectangle.Empty)

@@ -32,10 +32,10 @@ THE MariaDB TRANSLATION
   * `Cai` was the Access registry of unit databases; its `DC` column named the
     database. On MariaDB one database IS one unit set, so the `Cai.DC = DC()`
     filter is implicit -- we are already connected to that database -- and the
-    INNER JOIN moves to `Unitati`, which is the per-database unit list.
+    INNER JOIN moves to the subunits (`TZ_Subunitati`), the per-database unit list.
   * `Cai.AlteDetalii` ('LOCAL' / 'ISJ' / 'VEN' ...) was NOT migrated: see
     docs/MAPARE_NOMENCLATOARE.md section 2, where only IdUnitate / NumeUnitate /
-    SURSA reach `Unitati`. The readable label is therefore `Unitati.Detalii`
+    SURSA reach the database. The readable label is therefore `TZ_Subunitati.Denumire`
     (= `cai.NumeUnitate`), which is the better label anyway -- it is the same text
     the operator picks from in the migrator's unit list.
   * The INNER JOIN is kept deliberately: `Clasificatii.IdUnitate` is NULLable, and
@@ -59,12 +59,14 @@ a line does, not only why; the reader knows SQL and VB.NET, not Python):
                            value. Never build SQL with f-strings.
 """
 import logging
+from utils.current_source import UNITS_SQL
 from datetime import datetime
 from utils.clock import utc_now
 from typing import Dict, List, Optional, Tuple
 
 import mysql.connector
 
+from utils.unitati_proiect import not_project
 logger = logging.getLogger(__name__)
 
 # MariaDB error number for "table does not exist". The remembered-choice table is
@@ -155,8 +157,8 @@ _CANDIDATES_SQL = (
     "U.SursaSector AS SursaSector, U.CodProgram AS CodProgram, "
     "COUNT(*) AS Cnt "
     "FROM Clasificatii C "
-    "INNER JOIN Unitati U ON U.IdUnitate = C.IdUnitate "
-    "WHERE C.SS = %s AND C.ClsfE = %s "
+    "INNER JOIN " + UNITS_SQL + " U ON U.IdUnitate = C.IdUnitate "
+    "WHERE C.SS = %s AND C.ClsfE = %s AND U.Proiect = 0 "
     "GROUP BY C.IdUnitate, U.Detalii, U.SursaSector, U.CodProgram "
     "ORDER BY U.Detalii, C.IdUnitate"
 )
@@ -433,9 +435,10 @@ def resolve_units(cursor, indicators: List[dict], supplied, un: str,
 # ---------------------------------------------------------------------------
 # Registering a classification that no unit has (operator, 08.10.2026)
 # ---------------------------------------------------------------------------
-_UNITS_OF_SS_SQL = "SELECT IdUnitate FROM Unitati WHERE SursaSector = %s"
+_UNITS_OF_SS_SQL = "SELECT IdUnitate FROM " + UNITS_SQL + " U WHERE SursaSector = %s AND Proiect = 0"
 _CAPITOL_EXISTING_SQL = (
-    "SELECT Capitol FROM Clasificatii WHERE SS = %s AND LEFT(Capitol, 2) = %s LIMIT 1"
+    "SELECT Capitol FROM Clasificatii WHERE SS = %s AND LEFT(Capitol, 2) = %s "
+    "AND " + not_project("Clasificatii.IdUnitate") + " LIMIT 1"
 )
 _ARTICOL_NAME_SQL = "SELECT Denumire FROM AVACONT_COMUN.DefaArticol WHERE Articol = %s"
 _CLSF_INSERT_SQL = (

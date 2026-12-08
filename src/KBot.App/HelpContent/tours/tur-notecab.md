@@ -28,10 +28,10 @@ target: NoteCabView.pnlPages
 Nota aleasă se vede pe trei pagini. Urmează fiecare.
 
 ## Pagini › Vizualizare
-<!-- slice: 0088, 0000-23 -->
+<!-- slice: 0088, 0000-23, CAB0-02, 0000-220 -->
 target: NoteCabView.navSub
 part: item:vizualizare
-Rândurile notei alese.
+Rândurile notei alese. Deasupra lor, «Generează XML» salvează XML-ul notei, pentru butonul «IMPORT XML» din formular.
 
 ## Pagini › Document
 <!-- slice: 0088, 0000-23 -->

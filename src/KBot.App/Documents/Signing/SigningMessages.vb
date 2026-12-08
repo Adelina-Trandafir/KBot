@@ -15,13 +15,37 @@ Public NotInheritable Class SigningMessages
 
     Private Const Caption As String = "Semnare document"
 
-    ''' <summary>The result of a signing check.</summary>
-    Public Shared Sub ShowOutcome(owner As IWin32Window, outcome As PdfSigningOutcome)
+    ' Slice ADB0-05: the same words after the save and at every later click on the locked document.
+    Private Shared ReadOnly ReopenText As String =
+        "Documentul a fost semnat în această sesiune și rămâne blocat." & Environment.NewLine &
+        "Pentru a aplica altă semnătură, redeschideți-l din arbore."
+
+    ''' <summary>Slice ADB0-05: a click on a document signed in this session and still on screen.</summary>
+    Public Shared Sub ShowLockedSigned(owner As IWin32Window)
+        Try
+            KBotMessage.Show(owner, ReopenText, Caption, MessageBoxButtons.OK, MessageBoxIcon.Information)
+        Catch ex As Exception
+            GlobalErrorLog.Write("SigningMessages.ShowLockedSigned", ex)
+        End Try
+    End Sub
+
+    ''' <summary>
+    ''' The result of a signing check. <paramref name="k_reopenFromTree"/> (slice ADB0-05): the document stays on
+    ''' screen, locked by ADB0-04, and the window has a tree to reopen it from; a signed document (uploaded, or kept
+    ''' here for later) then gets the line that says so.
+    ''' </summary>
+    Public Shared Sub ShowOutcome(owner As IWin32Window, outcome As PdfSigningOutcome,
+                                  Optional k_reopenFromTree As Boolean = False)
         Try
             If outcome Is Nothing OrElse String.IsNullOrEmpty(outcome.Message) Then Return
             Dim icon As MessageBoxIcon = If(outcome.Status = PdfSigningStatus.Uploaded, MessageBoxIcon.Information,
                                             If(outcome.Status = PdfSigningStatus.Refused, MessageBoxIcon.Error, MessageBoxIcon.Warning))
-            KBotMessage.Show(owner, outcome.Message, Caption, MessageBoxButtons.OK, icon)
+            Dim k_text As String = outcome.Message
+            If k_reopenFromTree AndAlso (outcome.Status = PdfSigningStatus.Uploaded OrElse
+                                         outcome.Status = PdfSigningStatus.Queued) Then
+                k_text &= Environment.NewLine & Environment.NewLine & ReopenText
+            End If
+            KBotMessage.Show(owner, k_text, Caption, MessageBoxButtons.OK, icon)
         Catch ex As Exception
             GlobalErrorLog.Write("SigningMessages.ShowOutcome", ex)
         End Try
@@ -111,7 +135,7 @@ Public NotInheritable Class SigningMessages
             Dim failed As New List(Of String)()
             For Each entry As PendingPdfUpload In result.Left
                 Try
-                    PendingPdfUploads.Remove(entry.Kind, entry.Id)
+                    PendingPdfUploads.Remove(entry.Kind, entry.Id, entry.UnitDb)
                 Catch ex As Exception
                     ' Logged by Remove; said once below.
                     failed.Add(PendingPdfUploads.Label(entry))

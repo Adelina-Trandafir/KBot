@@ -30,18 +30,27 @@ semnează. Modificările și lucrul cu FOREXE se fac din K-BOT-ul contabilului.�
 Semnăturile A și B nu se ating: semnătura ta se adaugă lângă ele.
 
 ## Unde ai voie să semnezi
-<!-- slice: DIR1-03, 0000-141 -->
+<!-- slice: DIR1-03, 0000-141, DIR1-05, CAB0-08, 0000-233 -->
 
-Directorul semnează **numai în câmpul ordonatorului**, atât pe fundamentare, cât și pe ordonanțare.
+Pe fundamentare și pe ordonanțare directorul semnează **numai în câmpul ordonatorului**.
 Dacă semnezi în alt câmp, K-BOT **nu trimite nimic pe server** și arată o eroare: «Semnătura NU a
 fost trimisă pe server: ați semnat în alt câmp decât cel al ordonatorului». După ce apeși **OK**,
 K-BOT închide singur documentul, șterge copia de pe calculator și îl aduce din nou, curat, de pe
-server; poți semna atunci în câmpul ordonatorului. Notele de corecție CAB nu au câmp de ordonator, deci un
-director le citește, dar nu le semnează.
+server; poți semna atunci în câmpul ordonatorului.
+
+## Nota de corecție CAB
+<!-- slice: DIR1-05, CAB0-08, 0000-233 -->
+
+Pe nota de corecție **tu semnezi primul**. Nota ajunge în «Documente de semnat» de cum e salvată,
+înainte să existe documentul: când o deschizi, K-BOT face singur PDF-ul. Validează nota cu butonul din
+formular, semnează **prima semnătură** și salvează; K-BOT trimite documentul pe server. O semnătură pusă
+în altă casetă nu se trimite.
 
 ## Dacă ceva nu merge
-<!-- slice: 0078, 0081-06 -->
+<!-- slice: 0078, 0081-06, ADB0-01, ADB0-04 -->
 
+- După ce apeși «Salvare», **documentul din fereastră nu mai primește clicuri și taste**, ca să nu fie salvat a doua oară.
+  Ca să lucrezi din nou în el (derulare, tipărire, altă semnătură), alege alt document și apoi întoarce-te la acesta.
 - Documentul semnat se păstrează pe calculator până ajunge pe server. Dacă încărcarea nu reușește,
   K-BOT o reîncearcă la următoarea pornire și îți spune ce a rămas neîncărcat.
 - Dacă între timp pe server a ajuns **altă** versiune semnată, copia de pe calculator **nu** o

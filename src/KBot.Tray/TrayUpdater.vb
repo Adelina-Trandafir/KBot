@@ -14,7 +14,8 @@ Imports KBot.Common
 
 ''' <summary>
 ''' The signer edition updates itself (slice TRAY-02). It is not part of K-BOT's updates: its package and its version are its own
-''' (<c>push-tray.ps1</c> -> <c>GET /api/update/tray/latest</c>, <c>GET /api/update/tray</c>).
+''' (<c>push-tray.ps1</c> -> <c>GET /api/update/tray/latest</c>, <c>GET /api/update/tray</c>). A tray installed together with
+''' K-BOT (slice TRAY-03) is the exception: it never updates itself.
 '''
 ''' <para>The tray runs from its own folder, so it cannot overwrite the files it is using. Windows lets a program <b>rename</b> a file
 ''' that is loaded, though: every file of the new version is unpacked beside the old ones, each old file is renamed to
@@ -96,6 +97,12 @@ Friend NotInheritable Class TrayUpdater
             _nextCheckUtc = DateTime.UtcNow + CheckEvery
             If Autostart.IsDevelopmentFolder(_dir) Then
                 TrayLog.Write("update", "skipped: this tray runs from a developer's build folder")
+                Return False
+            End If
+            ' Slice TRAY-03: next to K-BOT the files are K-BOT's, and K-BOT's updates carry the tray. The tray package would
+            ' write its own KBot.App.dll and the other libraries over K-BOT's. The signer edition has no KBot.App.exe.
+            If File.Exists(Path.Combine(_dir, "KBot.App.exe")) Then
+                TrayLog.Write("update", "skipped: this tray is part of K-BOT, which updates it")
                 Return False
             End If
 

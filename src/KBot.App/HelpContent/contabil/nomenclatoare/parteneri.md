@@ -18,6 +18,10 @@ fereastra e deschisă — [Pagini și ferestre](topic:contabil.fereastra).
 La deschidere, lista din stânga pornește cu **Furnizori › Toți**. Din iconița din dreapta antetului poți alege
 ce parteneri ai în listă.
 
+<!-- slice: 0133-01, 0000-239 -->
+Un **partener nou** se adaugă pe sursa unei subunități: dacă în bara de titlu a K-BOT e **«Toate»**, un mesaj îți
+cere să alegi o subunitate înainte de a deschide fereastra.
+
 - **Cod fiscal**: la Enter sau la ieșirea din câmp, K-BOT întreabă **ANAF** și completează singur
   denumirea și adresa (nu și la partenerii interni sau la beneficiarii de burse).
 - **Adresa** e câmpul liber pentru adresă.

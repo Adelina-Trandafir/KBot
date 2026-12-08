@@ -44,11 +44,11 @@ Pe o versiune veche, fără coloanele K-BOT, titlul de sus stă doar peste coloa
 Cifrele din FOREXE sunt baza: **cifra din K-BOT care diferă de a FOREXE-ului apare cu roșu îngroșat**.
 
 ## Linii inactive și sursa
-<!-- slice: 0097-15, 0000-208 -->
+<!-- slice: 0097-15, 0000-208, 0133-01, 0000-239 -->
 - **Liniile cu rezervări FOREXE 0 nu se arată** (sunt angajamentele inactive). Ca să le vezi, apasă iconița de opțiuni din capul arborelui de versiuni
   (rotița, în dreapta) și bifează **Arată Angajamentele Inactive**: lista arată atunci **doar** liniile ascunse de regula aceasta. Bifa se scoate la fel.
   Linia de sub tabel spune câte linii inactive sunt ascunse.
-- **Sursa.** Fereastra urmează selectorul de sursă din bara ferestrei: cu o sursă aleasă vezi doar liniile ei; cu **Toate**, liniile tuturor surselor. Schimbi sursa sus și lista se schimbă pe loc.
+- **Sursa.** Fereastra urmează subunitatea din bara de titlu: cu o subunitate aleasă vezi doar liniile sursei ei; cu **Toate**, liniile tuturor surselor. Schimbi subunitatea sus și lista se schimbă pe loc.
 
 ## Versiunile (arborele din stânga)
 <!-- slice: 0097-14, 0097-15, 0000-208 -->

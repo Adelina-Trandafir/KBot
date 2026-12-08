@@ -296,15 +296,9 @@ Public Class SablonOperatiiView
 
     ' ── Which templates show ────────────────────────────────────────────────────
 
-    ' The sector+source of the title bar; on «Toate» (or when it is unknown) the one of the subunit in force, Nothing when there is none: then everything shows.
-    Private Function SsFilter() As String
-        If _session Is Nothing OrElse _session.ToateSursele OrElse String.IsNullOrEmpty(_session.SectorSursa) Then Return If(_subunitSs.Length = 0, Nothing, _subunitSs)
-        Return _session.SectorSursa
-    End Function
-
-    ' The sector+source the operations of this page work in: the subunit's; without a subunit, the title bar's (Nothing = every one).
+    ' The sector+source the operations of this page work in: the one of the subunit being worked on; Nothing (no subunit) = every one.
     Private Function SubunitSource() As String
-        Return If(_subunitSs.Length > 0, _subunitSs, SsFilter())
+        Return If(_subunitSs.Length > 0, _subunitSs, Nothing)
     End Function
 
     ''' <summary>
@@ -687,7 +681,7 @@ Public Class SablonOperatiiView
             Return
         End If
         If Not _idSubunitate.HasValue Then
-            KBotMessage.Show(Me, "Unitatea nu are nicio subunitate pentru această sursă: un șablon aparține unei subunități.",
+            KBotMessage.Show(Me, "Alegeți o subunitate în bara de titlu: un șablon aparține unei subunități.",
                              "Șabloane de operații", MessageBoxButtons.OK, MessageBoxIcon.Information)
             Return
         End If

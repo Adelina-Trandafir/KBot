@@ -288,7 +288,7 @@ Partial Class DdfSectiuneaBHarnessForm
         '
         cmbDupa.DropDownStyle = ComboBoxStyle.DropDownList
         cmbDupa.Items.AddRange(New Object() {
-            "K-BOT salvează singur (Ctrl+S), apoi încarcă",
+            "Ctrl+S automat (oprit în cod, ADB0-03)",
             "Nimic (ca înainte de 0078-05)"})
         cmbDupa.Margin = New Padding(3, 5, 3, 3)
         cmbDupa.Name = "cmbDupa"

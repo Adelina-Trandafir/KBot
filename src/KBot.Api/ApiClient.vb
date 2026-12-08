@@ -260,6 +260,11 @@ Public Class ApiClient
                     If payload.avertismente IsNot Nothing Then
                         rezultat.Avertismente.AddRange(payload.avertismente)
                     End If
+                    If payload.noi IsNot Nothing Then
+                        For Each n As ImportExtraseNouRow In payload.noi
+                            rezultat.Noi.Add(New ExtrasImportat() With {.Pozitie = n.pozitie, .IdExf = n.idexf})
+                        Next
+                    End If
                     Return rezultat
                 End Using
             End Using
@@ -578,7 +583,10 @@ Public Class ApiClient
                                 .Sid = a.sid, .Sic = a.sic,
                                 .Rpd = a.rpd, .Rpc = a.rpc,
                                 .Tsd = a.tsd, .Tsc = a.tsc,
-                                .Sfd = a.sfd, .Sfc = a.sfc
+                                .Sfd = a.sfd, .Sfc = a.sfc,
+                                .NumeFisier = If(a.nume_fisier, String.Empty),
+                                .CaleFisier = If(a.cale_fisier, String.Empty),
+                                .PdfSha256 = If(a.pdf_sha, String.Empty)
                             })
                         Next
                     End If

@@ -162,6 +162,11 @@ Friend NotInheritable Class AdobeNativeMethods
     Public Shared Function SetFocus(hWnd As IntPtr) As IntPtr
     End Function
 
+    ' Slice ADB0-01: input off / on for a window and everything inside it (AdobeSaveLock).
+    <DllImport("user32.dll")>
+    Public Shared Function EnableWindow(hWnd As IntPtr, bEnable As Boolean) As Boolean
+    End Function
+
     <DllImport("user32.dll")>
     Public Shared Function GetForegroundWindow() As IntPtr
     End Function
@@ -270,6 +275,40 @@ Friend NotInheritable Class AdobeNativeMethods
 
     <DllImport("user32.dll")>
     Public Shared Function GetFocus() As IntPtr
+    End Function
+
+    ' Slice ADB0-02 (AdobeLockProbe): the focus of the foreground thread, whatever its process, and a key held down.
+    <StructLayout(LayoutKind.Sequential)>
+    Public Structure GUITHREADINFO
+        Public cbSize As Integer
+        Public flags As Integer
+        Public hwndActive As IntPtr
+        Public hwndFocus As IntPtr
+        Public hwndCapture As IntPtr
+        Public hwndMenuOwner As IntPtr
+        Public hwndMoveSize As IntPtr
+        Public hwndCaret As IntPtr
+        Public caretLeft As Integer
+        Public caretTop As Integer
+        Public caretRight As Integer
+        Public caretBottom As Integer
+    End Structure
+
+    <DllImport("user32.dll")>
+    Public Shared Function GetGUIThreadInfo(idThread As UInteger, ByRef lpgui As GUITHREADINFO) As Boolean
+    End Function
+
+    <DllImport("user32.dll")>
+    Public Shared Function GetAsyncKeyState(vKey As Integer) As Short
+    End Function
+
+    <DllImport("user32.dll")>
+    Public Shared Function ScreenToClient(hWnd As IntPtr, ByRef lpPoint As POINTSTRUCT) As Boolean
+    End Function
+
+    ' Unlike WindowFromPoint it also answers a DISABLED child (only the invisible ones are skipped).
+    <DllImport("user32.dll")>
+    Public Shared Function ChildWindowFromPointEx(hWndParent As IntPtr, pt As POINTSTRUCT, uFlags As UInteger) As IntPtr
     End Function
 
     Public Const INPUT_KEYBOARD As Integer = 1

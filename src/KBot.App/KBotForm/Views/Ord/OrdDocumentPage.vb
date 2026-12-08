@@ -47,6 +47,11 @@ Public Class OrdDocumentPage
         End Get
     End Property
 
+    ''' <summary>DIR1-05: no «Generează documentul» button on a missing document (a director does not generate).</summary>
+    Public Sub HideGenerate(k_message As String)
+        previewPdf.HideGenerate(k_message)
+    End Sub
+
     ''' <summary>
     ''' Reține ținta PDF a nodului curent. Nimic selectat / o rădăcină de lună -&gt; ținta se
     ''' golește (părintele nu compune cale decât pentru o frunză). NU încorporează nimic cât

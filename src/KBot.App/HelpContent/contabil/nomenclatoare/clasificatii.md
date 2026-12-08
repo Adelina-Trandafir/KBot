@@ -42,6 +42,11 @@ Fiecare din cele două tabele se termină cu un **rând gol de adăugare**: scri
 
 O dată din tabel («Început», «Data») se poate scrie de mână sau se alege dintr-un **calendar**: în dreapta celulei e un mic buton cu calendar; un clic pe el (sau Alt+săgeată jos, sau F4 cu cursorul în celulă) deschide calendarul, iar ziua aleasă intră în celulă.
 
+## Unitățile care sunt proiect
+<!-- slice: AV24-01, 0000-229 -->
+
+Clasificațiile unei unități marcate ca **proiect** nu apar în această fereastră și nu se mai propun nicăieri în K-BOT: se lucrează pe **aceeași clasificație a unității care nu este proiect**, de pe aceeași sursă-sector. La o descărcare din FOREXE, proiectul nu mai este propus ca unitate. Bugetele și rectificările trecute înainte pe clasificațiile unui proiect nu se mai văd și nu se mai iau în calcul. Marcajul de proiect îl pune administratorul.
+
 ## Cum se folosește bugetul în documentul de fundamentare
 <!-- slice: 0102, 0108 -->
 
@@ -92,8 +97,8 @@ Access al unității nu se găsește sau este deschis exclusiv, primești un mes
 
 Pagina **Venituri** din bara verticală arată **clasificațiile de venituri**, cu bugetul lor, ca la cheltuieli.
 
-- **Arborele**: Capitol › Subcapitol › Paragraf, cu codul în prima coloană și denumirea alături; denumirile capitolelor și subcapitolelor sunt cele din nomenclator. Căutarea din capul arborelui merge ca la Cheltuieli. O clasificație de venituri aparține unei **surse**, iar arborele urmează sursa din bara de titlu a ferestrei: cu o sursă anume vezi doar clasificațiile ei, cu «Toate» le vezi pe toate (iar dacă același cod există pe mai multe surse, sursa apare în paranteză lângă cod).
-- **Bugetul de venituri este al unei unități**: cea care se ghicește din **sursa / sectorul din bara de titlu a ferestrei** și din **anul de lucru**. Dacă acolo este aleasă varianta «Toate» (sau o sursă care nu are unitate în anul ales), arborele se vede, dar tabelele rămân goale și un mesaj îți spune ce să alegi. Când schimbi sursa, tabelele arată bugetul noii unități; dacă ai modificări nesalvate, K-BOT te întreabă mai întâi ce faci cu ele.
+- **Arborele**: Capitol › Subcapitol › Paragraf, cu codul în prima coloană și denumirea alături; denumirile capitolelor și subcapitolelor sunt cele din nomenclator. Căutarea din capul arborelui merge ca la Cheltuieli. O clasificație de venituri aparține unei **surse**, iar arborele urmează subunitatea din bara de titlu a ferestrei: cu o subunitate vezi doar clasificațiile sursei ei, cu «Toate» le vezi pe toate (iar dacă același cod există pe mai multe surse, sursa apare în paranteză lângă cod).
+- **Bugetul de venituri este al unei unități**: cea a **sursei subunității din bara de titlu a ferestrei**, în **anul de lucru**. Dacă acolo este aleasă varianta «Toate» (sau o sursă care nu are unitate în anul ales), arborele se vede, dar tabelele rămân goale și un mesaj îți spune ce să alegi. Când schimbi subunitatea, tabelele arată bugetul sursei ei; dacă ai modificări nesalvate, K-BOT te întreabă mai întâi ce faci cu ele.
 - **Subunitățile copil lucrează direct în datele părintelui.** O subunitate copil (una care, la transferul din Access, are o subunitate părinte) are aceeași sursă ca părintele ei și folosește clasificațiile și bugetul părintelui. Tabelele se pot modifica, iar butonul **Adaugă** din ribbon scrie clasificațiile direct în datele părintelui, pentru toate subunitățile cu sursa respectivă. Subsolul arborelui arată câte clasificații sunt afișate sau, pentru o sursă cu subunități copil, indică folosirea datelor părintelui.
 - **Tabelele din dreapta** sunt aceleași ca la Cheltuieli: **versiunile de buget** (coloana «Început», cele patru trimestre, totalul rândului, «+» pentru o versiune nouă, «✕» pentru ștergere), **rectificările** (numărul și data documentului, trimestrele, totalul) și **rândul de jos**, care adună ultimul buget cu toate rectificările. La un nod mai sus de paragraf vezi, la fel, doar sumarul. Data unei versiuni și data unei rectificări trebuie să fie în anul de lucru; două versiuni ale aceleiași clasificații nu pot începe în aceeași zi.
 - **Salvează** (în ribbon, grupul **Clasificații**) scrie versiunile și rectificările clasificației alese, pentru unitatea sursei din bara de titlu a ferestrei. Aici nu există «Verifică bugetul» și nici «Trimite în Access», nici bifele de sub arbore.

@@ -23,8 +23,9 @@ caseta nu se vede și nu ocupă loc. În arborele de conturi, **săgețile** de 
 de grupare (clasă, cont de bază, clasificație) nu se întâmplă nimic.
 
 ## Subunitatea
-<!-- slice: AV01-04, AV01-06, AV04-01, 0000-185, AV10-01, 0113-07 -->
+<!-- slice: AV01-04, AV01-06, AV04-01, 0000-185, AV10-01, 0113-07, 0133-04, 0000-240 -->
 
+- Același **capitol** îl pot avea doar o subunitate și copiii ei; **subunitățile de proiect** pot avea capitolul subunității principale.
 - În plan se văd conturile cu **sectorul și sursa subunității**, iar subunitatea este cea aleasă în lista **«Subunitate»** din bara de titlu
   a ferestrei, cu **sursa și sectorul ei** (de exemplu 02A). Lista pornește de la alegerea din fereastra principală și schimbă numai această
   fereastră; alegând o subunitate treci și pe sursa ei, iar planul de conturi se încarcă din nou. Dacă nicio subunitate

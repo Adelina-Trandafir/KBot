@@ -5,7 +5,7 @@ Imports System.Windows.Forms
 Imports KBot.Common
 Imports KBot.Theming
 
-' Descarcă/cache-uiește macheta XFA (DDF/ORD) de pe rutele bearer ale API-ului (vezi Configs).
+' Descarcă/cache-uiește macheta XFA (DDF/ORD/CAB) de pe rutele bearer ale API-ului (vezi Configs).
 ' Portat din XFA_WRITTER. Cache pe disc în CACHE_DIR; HEAD întâi (evită re-download
 ' dacă fișierul e deja în cache), apoi GET complet.
 <System.Runtime.Versioning.SupportedOSPlatform("windows")>
@@ -128,8 +128,9 @@ Public Class TemplateDownloader
         Select Case If(docType, "").ToUpper()
             Case "DDF" : Return DDF_URL
             Case "ORD" : Return ORD_URL
+            Case "CAB" : Return CAB_URL
             Case Else
-                Throw New Exception($"Tip document necunoscut: «{docType}». Tipuri acceptate: DDF, ORD.")
+                Throw New Exception($"Tip document necunoscut: «{docType}». Tipuri acceptate: DDF, ORD, CAB.")
         End Select
     End Function
 

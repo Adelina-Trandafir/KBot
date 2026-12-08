@@ -8,7 +8,7 @@ Imports KBot.Theming
 ''' The settings window (slice 0072): the same shape as the shell -- caption bar, a
 ''' <see cref="KBotNavList"/> on the left, one page at a time on the right, a status band
 ''' below. Pages, created lazily at first activation like the shell's views:
-''' «Informatii» (operator, licence, updates, password; tab «Autentificare»), «Aplicatie» (switches, documents, the main tree, AVACONT; tab
+''' «Informatii» (operator, licence, updates, password; tab «Autentificare»), «Aplicatie» (switches, documents, the main tree, AVACONT, FOREXE; tab
 ''' «Finantare.Org»), «Unitate» (the unit as the issuer of the e-invoices: its data and its accounts, slice 0114-31; tab «Semnare DDF»),
 ''' «FOREXE» (tabs Starea / Browser / Internet / Avansat / Foldere), «Descarcari multiple» (only while the server allows it, slice 0100-02),
 ''' «Extrase», «Tema» and «Cai fisiere». Slice 0114-32: the pages «Autentificare», «Finantare.Org», «Semnare DDF» and «Pagina FOREXE» are
@@ -96,7 +96,15 @@ Public Class SetariForm
             ' The first page. Assigning here (not in the designer) is what raises
             ' SelectionChanged and therefore creates it -- same reasoning as the shell.
             ' Slice 0114-32: the page asked for before the window was shown (ShowPage) comes first.
-            navViews.SelectedKey = If(String.IsNullOrEmpty(_startKey), "info", _startKey)
+            ' Slice DIR1-04: unless a director does not have that page.
+            Dim k_first As String = If(String.IsNullOrEmpty(_startKey), "info", _startKey)
+            If EsteDirector Then
+                For Each k_key As String In DirectorHiddenPageKeys
+                    navViews.SetItemVisible(k_key, False)
+                Next
+                If DirectorHiddenPageKeys.Contains(k_first) OrElse AdvancedPageKeys.Contains(k_first) Then k_first = "info"
+            End If
+            navViews.SelectedKey = k_first
             AplicaOptiunileAvansate()
             AplicaSetarileServerului()
             AddHandler AppSettings.Changed, AddressOf AppSettings_Changed
@@ -124,6 +132,15 @@ Public Class SetariForm
     ' Slice 0114-32: «Pagina FOREXE» is no longer a page of its own (it is under the tab «Browser» of «FOREXE», shown by the same switch there).
     Friend Shared ReadOnly AdvancedPageKeys As String() = {"tema", "foldere"}
 
+    ' Slice DIR1-04: the pages a director does not have (DirectorMode: no FOREXE, no bank statements).
+    Private Shared ReadOnly DirectorHiddenPageKeys As String() = {"forexe", "extrase"}
+
+    Private ReadOnly Property EsteDirector As Boolean
+        Get
+            Return DirectorMode.IsActive(_session)
+        End Get
+    End Property
+
     ' The page the server's Setari.Multithread switches on and off (slice 0100-02).
     Private Const KeyMultithread As String = "multithread"
 
@@ -143,7 +160,8 @@ Public Class SetariForm
     ' Shows / hides the advanced pages. A page hidden while it is on screen hands over to
     ' «Aplicatie», where the switch that hid it is.
     Private Sub AplicaOptiunileAvansate()
-        Dim shown As Boolean = AppSettings.Current.AdvancedOptions
+        ' Slice DIR1-04: a director never has the advanced pages, whatever the switch saved on this PC says.
+        Dim shown As Boolean = AppSettings.Current.AdvancedOptions AndAlso Not EsteDirector
         For Each key As String In AdvancedPageKeys
             navViews.SetItemVisible(key, shown)
         Next
@@ -252,7 +270,7 @@ Public Class SetariForm
             Select Case key
                 ' Slice 0114-32: «Autentificare» is a tab of «Informatii», «Finantare.Org» of «Aplicatie», «Semnare DDF» of «Unitate», «Pagina FOREXE» of «FOREXE»; «Access» is gone.
                 Case "info" : Return New SetariInfoView(_session, _authApi, _updates, AddressOf InchideAplicatia, _apiOptions, _certificateApi, _reauth)
-                Case "aplicatie" : Return New SetariAplicatieView(_apiClient, _reauth)
+                Case "aplicatie" : Return New SetariAplicatieView(_apiClient, _reauth, EsteDirector)
                 Case "unitate" : Return New SetariUnitateView(_session, _apiClient, _reauth)   ' slice 0114-31
                 Case "forexe" : Return New SetariForexeView(_controller) With {.ApiClient = _apiClient, .Reauth = _reauth}
                 Case KeyMultithread : Return New SetariMultithreadView()

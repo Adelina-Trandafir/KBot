@@ -175,10 +175,10 @@ Partial Public Class KbotForm
                 Return
             End If
 
-            ' Slice 0114-27 (operator, 23.10.2026): no program yet -- a new angajament has no indicators to derive it from and the
-            ' session's says nothing about it. The operator picks it in the header; saving without one is refused.
+            ' Slice 0133-03: a new angajament starts with the program of the subunit in force; on «Toate» the program is
+            ' empty, the operator picks it in the header and saving without one is refused.
             Dim draft As DdfDraft = DdfDraftFactory.ForNewAngajament(
-                DdfDraftFactory.NewManualCode(), _session.DbName, String.Empty, Date.Today)
+                DdfDraftFactory.NewManualCode(), _session.DbName, _session.CodProgram, Date.Today)
             Await DeschideEditorulDdfAsync(draft, DdfRevisionState.Draft)
         Catch ex As Exception
             GlobalErrorLog.Write("MainForm.DeschideAngajamentNou", ex)
@@ -265,9 +265,9 @@ Partial Public Class KbotForm
             End If
 
             If revizii.Count = 0 Then
-                ' Slice 0114-27 (operator, 23.10.2026): revision 0 starts with the program of the indicators' SS
-                ' (01A -> 0000002510, otherwise 0000000000), NOT the session's: with «Ordonează după data creării» the
-                ' sector / source selector is hidden, so the session's SS says nothing about this angajament.
+                ' Slice 0114-27 / 0133-03: revision 0 starts with the program of the indicators' SS
+                ' (sector 01 -> 0000002510, otherwise 0000000000), NOT the session's: the subunit in the title bar says
+                ' nothing about this angajament.
                 Dim k_program As String = DdfSectiuneaAReguli.ProgramPentruSurse(info.Surse)
                 If k_program.Length = 0 Then k_program = DdfSectiuneaAReguli.ProgramImplicit   ' mixed SSs: the editor warns
                 draft = DdfDraftFactory.ForFirstRevisionOfExisting(
@@ -346,7 +346,7 @@ Partial Public Class KbotForm
 
     ''' <summary>
     ''' Slice 0114-27 (operator, 23.10.2026): the DDF ribbon button «Repară programul» -- puts the program of the angajament's
-    ''' document right, the one of its indicators' SS (01A -> 0000002510, otherwise 0000000000). Dry run first (the server says
+    ''' document right, the one of its indicators' SS (sector 01 -> 0000002510, otherwise 0000000000). Dry run first (the server says
     ''' what it holds and what it should hold), the operator confirms, then it writes <c>FX_DDF.Program</c> only and the tree
     ''' reloads with the selection kept (the row loses its red). UI boundary (Async Sub handed to the view): every failure is
     ''' logged and shown, never thrown.
@@ -394,7 +394,7 @@ Partial Public Class KbotForm
             Dim k_intrebare As String =
                 $"«{cod}»: antetul DDF are programul {k_actual}, dar datele salvate cer programul {k_proba.Expected}:" &
                 vbCrLf & vbCrLf & String.Join(vbCrLf, k_linii) & vbCrLf & vbCrLf &
-                $"Regula: SS {DdfSectiuneaAReguli.Ss01A} are programul {DdfSectiuneaAReguli.Program01A}, orice alt SS " &
+                $"Regula: sursele din sectorul {DdfSectiuneaAReguli.Sector01} au programul {DdfSectiuneaAReguli.ProgramSector01}, toate celelalte " &
                 $"{DdfSectiuneaAReguli.ProgramImplicit}." & vbCrLf & vbCrLf &
                 "Repararea schimbă doar programul din antetul DDF; sumele, reviziile, ordonanțările și fișierele nu se ating. Continuați?"
             If KBotMessage.Show(Me, k_intrebare, k_titlu, MessageBoxButtons.YesNo, MessageBoxIcon.Question,

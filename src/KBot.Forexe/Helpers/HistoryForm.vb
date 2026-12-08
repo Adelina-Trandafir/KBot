@@ -5,6 +5,7 @@ Imports Newtonsoft.Json.Linq
 Imports System.Text
 Imports GeneralClasses
 Imports KBot.Common
+Imports KBot.Domain
 
 Public Class HistoryForm
 
@@ -285,6 +286,7 @@ Public Class HistoryForm
             sfd.Filter = "RTF (*.rtf)|*.rtf"
             sfd.FileName = $"IstoricKBOT_{DateTime.Now:yyyyMMdd_HHmmss}"
             If sfd.ShowDialog() <> DialogResult.OK Then Return
+            sfd.FileName = AsciiNames.FilePath(sfd.FileName)
 
             Dim headerFont As New Font("Consolas", 11.0F, FontStyle.Bold)
             Dim normalFont As New Font("Consolas", 9.0F)
@@ -470,9 +472,10 @@ Public Class HistoryForm
             sfd.Title = "Exportă Output"
             sfd.Filter = "RTF (*.rtf)|*.rtf|JSON (*.json)|*.json|XML (*.xml)|*.xml|RTF + JSON + XML|*.*"
             sfd.FilterIndex = 1
-            sfd.FileName = $"Output_{job.JobName}_{job.Timestamp:yyyyMMdd_HHmmss}"
+            sfd.FileName = AsciiNames.Fold($"Output_{job.JobName}_{job.Timestamp:yyyyMMdd_HHmmss}")
 
             If sfd.ShowDialog() <> DialogResult.OK Then Return
+            sfd.FileName = AsciiNames.FilePath(sfd.FileName)
 
             Try
                 Dim basePath = IO.Path.Combine(

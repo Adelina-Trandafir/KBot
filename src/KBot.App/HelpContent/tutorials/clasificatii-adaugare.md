@@ -57,12 +57,12 @@ wait: opens:ClasificatiiAddForm
 Apasă <b>«Adaugă»</b> (plusul verde) în grupul «Clasificații» din dreapta ribbonului. Se deschide fereastra de adăugare.
 
 ## 1. Sursa și sectorul
-<!-- slice: 000T-10, 000T-13, AV10-01 -->
+<!-- slice: 000T-10, 000T-13, AV10-01, 0133-01, 0000-239 -->
 target: ClasificatiiAddForm.flowSurse
 optional: yes
-why: Dacă în bara de titlu a ferestrei e aleasă o sursă anume, secțiunea nu apare: clasificațiile se adaugă pe sursa aceea.
+why: Dacă în bara de titlu a ferestrei e aleasă o subunitate, secțiunea nu apare: clasificațiile se adaugă pe sursa ei.
 Cu <b>«Toate»</b> în bara de titlu a ferestrei, bifează <b>sursele-sector</b> pentru care adaugi clasificațiile. Se pot alege doar sursele unității.<BR>
-<mark>Cu o sursă anume aleasă acolo, secțiunea lipsește, iar clasificațiile se adaugă pe sursa aceea.</mark> Apoi apasă «Înainte» (săgeata verde cu bară, jos în dreapta, ⇥).
+<mark>Cu o subunitate aleasă acolo, secțiunea lipsește, iar clasificațiile se adaugă pe sursa ei.</mark> Apoi apasă «Înainte» (săgeata verde cu bară, jos în dreapta, ⇥).
 
 ## 2. Clasificația funcțională
 <!-- slice: 000T-10, 000T-13 -->

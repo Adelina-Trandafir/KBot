@@ -82,13 +82,14 @@ Public NotInheritable Class DdfDeSemnatLista
     Public ReadOnly Property Revizii As New List(Of DdfDeSemnat)()
     Public ReadOnly Property UnitatiNecitite As New List(Of String)()
 
-    ''' <summary>0124-06: adds what <paramref name="k_other"/> has and this list does not (a revision once, by unit and key; an unread unit
+    ''' <summary>0124-06: adds what <paramref name="k_other"/> has and this list does not (a document once, by kind, unit and key; an unread unit
     ''' once). Returns this list. The director has two lists, the older one and the flow's.</summary>
     Public Function Uneste(k_other As DdfDeSemnatLista) As DdfDeSemnatLista
         If k_other Is Nothing Then Return Me
         For Each k_rev As DdfDeSemnat In k_other.Revizii
             Dim k_copy As DdfDeSemnat = k_rev
             If Not Revizii.Any(Function(k_x) k_x.Idrev = k_copy.Idrev AndAlso
+                                             String.Equals(k_x.Kind, k_copy.Kind, StringComparison.Ordinal) AndAlso
                                              String.Equals(k_x.DbName, k_copy.DbName, StringComparison.OrdinalIgnoreCase)) Then
                 Revizii.Add(k_rev)
             End If
@@ -100,8 +101,36 @@ Public NotInheritable Class DdfDeSemnatLista
     End Function
 End Class
 
-''' <summary>0081-06: one revision in the director's list.</summary>
+''' <summary>0081-06: one document in a list of documents to sign: a DDF revision and, for a director (DIR1-05), also an
+''' ordonantare or a CAB correction note (CAB0-08). <see cref="Kind"/> says which; <see cref="Idrev"/> is then the IDREV, IDORDP or
+''' IDNC, <see cref="NumarRev"/> the revision / ordonantare / note number and <see cref="ObiectDdf"/> what the row is about.</summary>
 Public NotInheritable Class DdfDeSemnat
+    Public Const KindDdf As String = "ddf"
+    Public Const KindOrd As String = "ord"
+    Public Const KindNote As String = "nc"
+
+    Public Property Kind As String = KindDdf
+
+    ''' <summary>The word the operator reads for the kind.</summary>
+    Public ReadOnly Property TipText As String
+        Get
+            Select Case Kind
+                Case KindDdf : Return "DDF"
+                Case KindOrd : Return "ORD"
+                Case KindNote : Return "Notă CAB"
+                Case Else
+                    Throw New ArgumentException($"Unknown document kind: '{Kind}'.")
+            End Select
+        End Get
+    End Property
+
+    ''' <summary>The number as the operator reads it: «rev. 2» for a DDF, «nr. 15» for the other two.</summary>
+    Public ReadOnly Property NumarText As String
+        Get
+            Return If(String.Equals(Kind, KindDdf, StringComparison.Ordinal), $"rev. {NumarRev}", $"nr. {NumarRev}")
+        End Get
+    End Property
+
     ''' <summary>The unit database the revision lives in (the director spans several).</summary>
     Public Property DbName As String = String.Empty
     Public Property NumeUnitate As String = String.Empty

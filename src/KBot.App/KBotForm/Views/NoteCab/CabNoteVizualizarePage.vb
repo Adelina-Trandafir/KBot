@@ -15,6 +15,9 @@ Public Class CabNoteVizualizarePage
 
     Public Event GenerateRequested As EventHandler Implements ICabNotePage.GenerateRequested
 
+    ''' <summary>Slice CAB0-02: «Generează XML» of the note on screen.</summary>
+    Public Event ExportXmlRequested As EventHandler
+
     Public Sub New()
         InitializeComponent()
     End Sub
@@ -27,6 +30,7 @@ Public Class CabNoteVizualizarePage
 
     Public Sub SetContext(ctx As CabNotePageContext) Implements ICabNotePage.SetContext
         Try
+            btnGenereazaXml.Enabled = ctx?.Note IsNot Nothing   ' a month has no single XML
             grdRanduri.BeginUpdate()
             Try
                 grdRanduri.ClearRows()
@@ -77,7 +81,15 @@ Public Class CabNoteVizualizarePage
     Private Sub ShowEmpty(empty As Boolean)
         lblEmpty.Visible = empty
         grdRanduri.Visible = Not empty
-        lblStare.Visible = Not empty
+        pnlSus.Visible = Not empty
+    End Sub
+
+    Private Sub btnGenereazaXml_Click(sender As Object, e As EventArgs) Handles btnGenereazaXml.Click
+        Try
+            RaiseEvent ExportXmlRequested(Me, EventArgs.Empty)
+        Catch ex As Exception
+            GlobalErrorLog.Write("CabNoteVizualizarePage.btnGenereazaXml_Click", ex)
+        End Try
     End Sub
 
     Public Sub ApplyTheme(scheme As ThemeScheme) Implements IThemedControl.ApplyTheme
@@ -85,11 +97,14 @@ Public Class CabNoteVizualizarePage
             If scheme Is Nothing Then Return
             Dim p As ThemePalette = scheme.Palette
             BackColor = scheme.PanelBack()
+            pnlSus.BackColor = scheme.PanelBack()
             lblStare.BackColor = scheme.PanelBack()
             lblStare.ForeColor = p.TextColor
             lblEmpty.BackColor = scheme.PanelBack()
             lblEmpty.ForeColor = p.TextDimColor
             grdRanduri.ApplyTheme(scheme)
+            ' The theme does not walk into a self-theming control: the button asks for the button rules itself.
+            ThemeManager.Apply(btnGenereazaXml)
         Catch ex As Exception
             GlobalErrorLog.Write("CabNoteVizualizarePage.ApplyTheme", ex)
         End Try

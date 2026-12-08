@@ -145,11 +145,11 @@ target: KbotForm.capBar
 part: year
 Anul pentru care lucrezi. Un clic pe el arată anii unității; schimbarea lui reîncarcă lista de angajamente și toate ecranele.
 
-## Bara de titlu › Sursa și sectorul
-<!-- slice: 0001, 0086, 0097-03, 0097-06 -->
+## Bara de titlu › Subunitatea
+<!-- slice: 0001, 0086, 0097-03, 0097-06, 0133-01, 0000-239 -->
 target: KbotForm.capBar
-part: ss
-Sursa și sectorul (de exemplu 02A) din anul ales. Ultima sursă aleasă se ține minte pentru data viitoare. Alegerea «Toate» arată în listă toate sursele anului; la schimbarea sortării listei, alegerea trece singură pe «Toate».
+part: subunit
+Subunitatea pe care lucrezi, cu sursa și sectorul ei înaintea numelui (de exemplu «02A · Numele»). Apare când ai de ales. Alegerea «Toate» arată toate sursele anului; la schimbarea sortării listei, alegerea trece singură pe «Toate».
 
 ## Bara de titlu › Temă
 <!-- slice: 0028-09, 0036, 0000-23 -->

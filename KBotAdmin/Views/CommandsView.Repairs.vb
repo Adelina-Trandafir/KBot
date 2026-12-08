@@ -246,7 +246,7 @@ Partial Public Class CommandsView
     End Sub
 
     ''' <summary>Uses the summary count, so detail truncation cannot limit the repair.</summary>
-    Private Shared Function HasRepairableRows(k_result As CommandResult, k_title As String, k_columnName As String) As Boolean
+    Friend Shared Function HasRepairableRows(k_result As CommandResult, k_title As String, k_columnName As String) As Boolean
         For Each k_block As CommandBlock In k_result.Blocks
             If Not k_block.Title.StartsWith(k_title, StringComparison.Ordinal) Then Continue For
             Dim k_column As Integer = k_block.Columns.IndexOf(k_columnName)

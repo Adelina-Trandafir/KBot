@@ -226,6 +226,47 @@ slice number. Worklogs: `SLICE-0000-NN-<slug>.md`.
 
 ### Ajutorul e la zi până la
 
+**08.12.2026 (0000-240): lista din FOREXE ia toate sursele, sectorul 01 are programul 0000002510, proiectele pot avea același capitol (feliile 0133-02/03/04); nicio captură.** [worklog](../SLICE-0000-240-ajutor-sursa-01-si-lista.md)
+
+**08.12.2026 (0000-239): selectorul de subunitate în locul celui de sursă (felia 0133-01); capturile cu bara de titlu sunt de refăcut.** [worklog](../SLICE-0000-239-ajutor-selector-subunitate.md)
+
+**08.12.2026 (0000-227): cu parola salvată, fereastra de conectare nu mai apare în timpul lucrului (felia 0097-17); nicio captură în plus.** [worklog](../SLICE-0000-227-ajutor-parola-salvata-fara-fereastra.md)
+
+**08.12.2026 (0000-231): «Mesajul de lângă ceas» rescris în `director/lista` (felia TRAY-03); nicio captură.** [worklog](../SLICE-0000-231-ajutor-iconita-in-installer.md)
+
+**08.12.2026 (0000-234): ștergerea unei note de corecție nesemnate (felia CAB0-09) în `contabil.notecab`; nicio captură în plus.** [worklog](../SLICE-0000-234-ajutor-stergere-nota-cab.md)
+
+**08.12.2026 (0000-235): avertismentul «fără subunitate» din «Operații contabile» (felia AV02-11) în `contabil.nomenclatoare.operatii`; nicio captură în plus.** [worklog](../SLICE-0000-235-ajutor-mesaj-fara-subunitate.md)
+
+**08.12.2026 (0000-238): `director/lista` spune ce semnături trebuie să aibă o ordonanțare ca să ajungă la director (felia ORD0-01); nicio captură în plus.**
+
+**08.12.2026 (0000-237): semnăturile ordonanțării: CFP propriu face parte din minim (1, 2, 3 și 5), după MB01-16, în `contabil/vederi/ord.md` și turul ordonanțării; nicio captură în plus.**
+
+**08.12.2026 (0000-236): selectorul «Subunitate» al ferestrei «Operații contabile» e cel din bara principală (felia AV02-12), în `contabil.nomenclatoare.operatii`; nicio captură în plus.**
+
+**08.12.2026 (0000-233): ce vede și semnează directorul (DIR1-05, CAB0-08) în paginile `director.*` și `contabil.notecab`.** [worklog](../SLICE-0000-233-ajutor-director-ord-note.md)
+
+**08.12.2026 (0000-232): fila «FOREXE» din Setări > Aplicație (felia 0114-33) în `contabil.setari`, trimiterile și `tur-avansat`; captura `setari` de refăcut.** [worklog](../SLICE-0000-232-ajutor-fila-forexe-setari.md)
+
+**08.12.2026 (0000-230): «Configurare K-BOT» la director (felia DIR1-04) în `director`; nicio captură în plus.** [worklog](../SLICE-0000-230-ajutor-setari-director.md)
+
+**08.12.2026 (0000-229): sectiunea «Unitatile care sunt proiect» in `contabil.nomenclatoare.clasificatii` (felia AV24-01); fara capturi noi; `help-version.txt` = `2026-12-08`.**
+**08.12.2026 (0000-228): «Deschide extrasul» și «Tipărește extrasul» (felia EXT0-01); nicio captură în plus.** [worklog](../SLICE-0000-228-ajutor-pdf-extras.md)
+
+**08.12.2026 (0000-226): după semnare, documentul se redeschide din arbore (felia ADB0-05); nicio captură în plus.** [worklog](../SLICE-0000-226-ajutor-redeschidere-din-arbore-dupa-semnare.md)
+
+**08.12.2026 (0000-225): Adobe rămâne blocat după «Salvare» până se deschide alt document (felia ADB0-04); nicio captură în plus.** [worklog](../SLICE-0000-225-ajutor-adobe-blocat-pana-la-alt-document.md)
+
+**08.12.2026 (0000-224): bifa «salvare automată după semnătură» scoasă din Setări (felia ADB0-03); textul nu o descria, doar eticheta de felie; nicio captură în plus.** [worklog](../SLICE-0000-224-ajutor-fara-salvare-dupa-semnatura.md)
+
+**08.12.2026 (0000-223): Adobe blocat la salvare (felia ADB0-01); nicio captură în plus.** [worklog](../SLICE-0000-223-ajutor-adobe-blocat-la-salvare.md)
+
+**08.12.2026 (0000-222): un singur «Salvează» în «Operațiuni necorelate» și semnarea notei (feliile CAB0-06, CAB0-07); captura `operatiuni-necorelate` de refăcut.** [worklog](../SLICE-0000-222-ajutor-salveaza-si-semnare-nota.md)
+
+**08.12.2026 (0000-221): «Semnarea notei» de corecție (felia CAB0-04); nicio captură în plus.** [worklog](../SLICE-0000-221-ajutor-semnarea-notei-cab.md)
+
+**08.12.2026 (0000-220): «Generează XML» și «Salvează rândul» la notele de corecție (feliile CAB0-02, CAB0-03); capturile `operatiuni-necorelate` și `note-corectie` de refăcut.** [worklog](../SLICE-0000-220-ajutor-xml-si-salveaza-randul.md)
+
 **07.12.2026 (0000-219): «Când expiră sesiunea» — 30 de minute, și în «Setări» (felia 0097-16); nicio captură de refăcut.** [worklog](../SLICE-0000-219-ajutor-sesiune-30-minute.md)
 
 **07.12.2026 (0000-218): «Transport cadre» — luni adăugate, «Nomenclatoare», meniul rândului (felia SC01-07); nicio captură de refăcut.** [worklog](../SLICE-0000-218-ajutor-transport-cadre-luni-nomenclatoare.md)
@@ -329,7 +370,6 @@ Mută acest reper la fiecare 0000-NN (și data din `src/KBot.App/HelpContent/hel
   - AV23-01 (07.12.2026, neacoperit în ajutor): `contabil.vederi.sumar-angajamente` — după orice descărcare din FOREXE, cifrele K-BOT din sumar se recitesc singure la sfârșitul descărcării (versiunea aleasă rămâne); la fel se reîncarcă vederea de pe ecran și «Extrase de cont»; sumarul se recitește și după salvarea asocierilor de recepții, după «Reanalizează rezervările» și după un buget sau o clasificație nouă din «Clasificații»
   - DGV0-11 (04.12.2026, neacoperit în ajutor): `contabil/liste.md`, «Capul tabelului» — lista de valori din fila «Filtrare» arată cel mult 10 rânduri, restul se derulează; captura `liste-meniu-coloana` de verificat
   - 0113-06 (01.12.2026, neacoperit în ajutor): `contabil/fereastra.md`, «Pagini și ferestre» — cele cinci ferestre late NU mai trec de marginile aplicației când sunt mărite («și mărite la fel» e greșit); «Fereastra mărită» trebuie să spună că, în spațiu îngust, acoperă și panoul lateral
-  - TRAY-02 (10.11.2026, neacoperit în ajutor): `director/lista.md`, secțiunea «Mesajul de lângă ceas» (0000-142) e învechită — tray-ul e acum program separat pentru Director / Administrator / Secretar, deschide singur fereastra de semnare (nu mai pornește K-BOT), meniul are «Documente de semnat» și se actualizează singur; secțiunea de rescris la următoarea trecere de ajutor
   - 0130-01 (08.11.2026, neacoperit în ajutor): chenarele și liniile grilelor au culori noi în Classic / Modern — capturile cu grile, câmpuri și arbori pot diferi ușor; de refăcut la următoarea trecere de capturi
   - 0085-04 (07.11.2026, neacoperit în ajutor): toate grilele au antet / subsol de 30 px, Calibri 9 Bold, culori din temă — capturile cu grile pot diferi ușor; de refăcut la următoarea trecere de capturi
   - 0128 (06.11.2026, acoperit în 0000-152, textul): captura `efactura-receptii` de refăcut (marcată `redo` în `contabil/efactura/index.md`)

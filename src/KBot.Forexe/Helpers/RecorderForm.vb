@@ -5,6 +5,7 @@ Imports System.Windows.Forms
 Imports KBot.Common
 Imports KBot.Theming
 Imports WorkflowModels
+Imports KBot.Domain
 
 ' =============================================================================
 '  RecorderForm - the K-BOT recorder bench.
@@ -744,6 +745,7 @@ Public Class RecorderForm
                 dialog.DefaultExt = "wfl"
                 dialog.FileName = "inregistrare.wfl"
                 If dialog.ShowDialog(Me) <> DialogResult.OK Then Return
+                dialog.FileName = AsciiNames.FilePath(dialog.FileName)
 
                 Dim numeWorkflow As String = Path.GetFileNameWithoutExtension(dialog.FileName)
                 Dim xml As String = BuildWfl(numeWorkflow)

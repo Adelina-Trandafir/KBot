@@ -11,7 +11,7 @@ Partial Public Class CommandsView
     ' Formatting: aligned text, one block per database
     ' ------------------------------------------------------------------
 
-    Private Shared Function RenderResult(k_result As CommandResult) As String
+    Friend Shared Function RenderResult(k_result As CommandResult) As String
         Dim k_sb As New StringBuilder()
         For Each k_block As CommandBlock In k_result.Blocks
             k_sb.AppendLine("== " & k_block.Db & " - " & k_block.Title & " ==")

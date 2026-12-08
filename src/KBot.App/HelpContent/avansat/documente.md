@@ -15,7 +15,7 @@ lui: PDF-urile DDF și ORD, atașamentele Word și Excel.
 <!-- capture: avansat-documente | caption: Setări › Aplicație, fila «Documente» | goto: setari:aplicatie | prepare: Alegeți fila «Documente» din pagina «Aplicație». -->
 
 ## PDF — motorul de previzualizare
-<!-- slice: 0072-01, 0078-05, 0078-10 -->
+<!-- slice: 0072-01, 0078-05, 0078-10, ADB0-03 -->
 
 | Motor | Ce înseamnă |
 |-------|-------------|

@@ -70,6 +70,8 @@ Public NotInheritable Class DdfFluxServerHarnessForm
         KBot.Xfa.TemplateDownloader.TokenProvider = Function() _session.Token
         ' The bench works on the template the server holds right now, never on a copy left in the cache folder.
         KBot.Xfa.TemplateDownloader.UseLocalCache = False
+        cboAngajament.CaptionSelector = Function(k_item) CommitmentCaption(DirectCast(k_item, AngajamentTreeInfo))
+        cboRevizie.CaptionSelector = Function(k_item) RevisionCaption(DirectCast(k_item, RevizieRow))
         AddHandler AdobeHostLog.LineWritten, AddressOf OnAdobeLogLine
         _logHooked = True
         AddHandler preview.DocumentSaved, AddressOf OnDocumentSaved
@@ -78,23 +80,101 @@ Public NotInheritable Class DdfFluxServerHarnessForm
         ShowEtapa()
         Write("Banc pornit. Fiecare pas semnat se încarcă în tabela de probă de pe server (KBOT_BANC_PDF, doar în 000_DEMO); " &
               "DDF-ul real al reviziei nu se scrie. Fișierele locale sunt în «" & TempPdfStore.Root & "» și se șterg după fiecare pas.")
-        Write("1) Autentificare, cod angajament + IDREV, «1. Generează A…»: semnați A în Adobe; încărcarea, închiderea Adobe și ștergerea merg singure.")
+        Write("1) Autentificare, angajamentul și revizia din liste, «1. Generează A…»: semnați A în Adobe; încărcarea, închiderea Adobe și ștergerea merg singure.")
         Write("2) «2. A de pe server…»: ia A semnat de pe server, inserează Secțiunea B, semnați B; aceleași trei acțiuni.")
         Write("3) «3. A+B de pe server…»: ia documentul semnat A+B, directorul semnează (doar «Ordonator»); aceleași trei acțiuni.")
     End Sub
 
     ' ── Buttons (UI boundaries: log and swallow) ────────────────────────────────
-    Private Sub btnAutentificare_Click(sender As Object, e As EventArgs) Handles btnAutentificare.Click
+    Private Async Sub btnAutentificare_Click(sender As Object, e As EventArgs) Handles btnAutentificare.Click
         Try
             Using login As LoginForm = _loginFactory.Invoke()
-                If login.ShowDialog(Me) = DialogResult.OK Then Write("Autentificat.")
+                If login.ShowDialog(Me) <> DialogResult.OK Then Return
             End Using
+            Write("Autentificat.")
             UpdateSessionLabel()
+            Await LoadCommitmentsAsync().ConfigureAwait(True)
         Catch ex As Exception
             GlobalErrorLog.Write("DdfFluxServerHarnessForm.btnAutentificare_Click", ex)
-            Write("Autentificarea a eșuat: " & ex.Message)
+            Write("Autentificarea sau citirea angajamentelor a eșuat: " & ex.Message)
         End Try
     End Sub
+
+    ' ── Angajament and revision ─────────────────────────────────────────────────
+    ' The route of the application's own tree. A bench sign-in picks no year (the main window does), so this year and
+    ' the one before; only the angajamente that have a DDF.
+    Private Async Function LoadCommitmentsAsync() As Task
+        ' Another sign-in may be another database: nothing read before it is kept.
+        _data = Nothing
+        _dataCod = Nothing
+        cboAngajament.SelectedIndex = -1
+        cboAngajament.Items.Clear()
+        cboRevizie.SelectedIndex = -1
+        cboRevizie.Items.Clear()
+
+        Dim k_year As Integer = If(_session.An = 0, Date.Today.Year, _session.An)
+        Dim k_found As New Dictionary(Of String, AngajamentTreeInfo)(StringComparer.Ordinal)
+        For Each k_an As Integer In New Integer() {k_year, k_year - 1}
+            Dim k_rows As IReadOnlyList(Of AngajamentTreeInfo) =
+                Await _api.GetTreeAsync(k_an, ApiClient.TreeAllSources, True, CancellationToken.None).ConfigureAwait(True)
+            For Each k_row As AngajamentTreeInfo In k_rows.Where(Function(k_r) k_r.AreDDF)
+                k_found.TryAdd(k_row.CodAngajament, k_row)
+            Next
+        Next
+
+        cboAngajament.BeginUpdate()
+        Try
+            For Each k_row As AngajamentTreeInfo In k_found.Values.OrderBy(Function(k_a) k_a.CodAngajament)
+                cboAngajament.Items.Add(k_row)
+            Next
+        Finally
+            cboAngajament.EndUpdate()
+        End Try
+        Write(If(cboAngajament.Items.Count = 0, $"Pe {_session.DbName} nu există niciun angajament cu DDF.",
+                 $"{cboAngajament.Items.Count} angajamente cu DDF citite din {_session.DbName}."))
+    End Function
+
+    Private Async Sub cboAngajament_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cboAngajament.SelectedIndexChanged
+        Try
+            cboRevizie.SelectedIndex = -1
+            cboRevizie.Items.Clear()
+            Dim k_commitment As AngajamentTreeInfo = TryCast(cboAngajament.SelectedItem, AngajamentTreeInfo)
+            If k_commitment Is Nothing Then Return
+            _data = Nothing   ' picked again = read again: the revisions may have changed
+            Dim k_data As DdfInfo = Await LoadDataAsync(k_commitment.CodAngajament).ConfigureAwait(True)
+            ' The operator picked another angajament meanwhile: this answer is stale.
+            If Not ReferenceEquals(cboAngajament.SelectedItem, k_commitment) Then Return
+            cboRevizie.BeginUpdate()
+            Try
+                For Each k_revizie As RevizieRow In k_data.Revizii.OrderBy(Function(k_r) k_r.NumarRev)
+                    cboRevizie.Items.Add(k_revizie)
+                Next
+            Finally
+                cboRevizie.EndUpdate()
+            End Try
+            Write($"Angajamentul {k_commitment.CodAngajament}: {k_data.Revizii.Count} revizii.")
+        Catch ex As Exception
+            GlobalErrorLog.Write("DdfFluxServerHarnessForm.cboAngajament_SelectedIndexChanged", ex)
+            Write("Reviziile angajamentului nu au putut fi citite: " & ex.Message)
+        End Try
+    End Sub
+
+    Private Shared Function CommitmentCaption(k_commitment As AngajamentTreeInfo) As String
+        Return $"{k_commitment.CodAngajament} — {k_commitment.Descriere}"
+    End Function
+
+    Private Shared Function RevisionCaption(k_revizie As RevizieRow) As String
+        Return $"Rev. {k_revizie.NumarRev} · {k_revizie.DataRev:dd.MM.yyyy} · IDREV {k_revizie.Idrev} · {k_revizie.Stare}"
+    End Function
+
+    Private Function TryGetSelection(ByRef k_cod As String, ByRef k_idrev As Integer) As Boolean
+        Dim k_commitment As AngajamentTreeInfo = TryCast(cboAngajament.SelectedItem, AngajamentTreeInfo)
+        Dim k_revizie As RevizieRow = TryCast(cboRevizie.SelectedItem, RevizieRow)
+        If k_commitment Is Nothing OrElse k_revizie Is Nothing Then Return False
+        k_cod = k_commitment.CodAngajament
+        k_idrev = k_revizie.Idrev
+        Return True
+    End Function
 
     ''' <summary>
     ''' Sample captures for step 2: image files picked here are written into section B's Table4 instead of the revision's own
@@ -425,11 +505,10 @@ Public NotInheritable Class DdfFluxServerHarnessForm
     ''' </summary>
     Private Async Function SectiuneaBXmlAsync(k_pdfBytes As Byte()) As Task(Of String)
         Dim k_count As Integer = 0
+        Dim k_cod As String = Nothing
         Dim k_idrev As Integer
         Dim k_formXml As String = Await Task.Run(Function() XfaSignedDocument.ReadFormData(k_pdfBytes)).ConfigureAwait(True)
-        If txtCod.Text.Trim().Length > 0 AndAlso Integer.TryParse(txtIdrev.Text.Trim(), k_idrev) AndAlso
-           _session IsNot Nothing AndAlso _session.IsAuthenticated Then
-            Dim k_cod As String = txtCod.Text.Trim()
+        If TryGetSelection(k_cod, k_idrev) AndAlso _session IsNot Nothing AndAlso _session.IsAuthenticated Then
             Dim k_data As DdfInfo = Await LoadDataAsync(k_cod).ConfigureAwait(True)
             Dim k_revizie As RevizieRow = k_data.Revizii.FirstOrDefault(Function(k_r) k_r.Idrev = k_idrev)
             Dim k_sb As List(Of SectiuneBRow) = k_data.SectiuneB.Where(Function(k_s) k_s.Idrev = k_idrev).ToList()
@@ -454,7 +533,7 @@ Public NotInheritable Class DdfFluxServerHarnessForm
             Return Nothing
         End If
         Dim k_capturiB As List(Of String) = _capturiProba.ToList()
-        If k_capturiB.Count = 0 AndAlso _data IsNot Nothing AndAlso Integer.TryParse(txtIdrev.Text.Trim(), k_idrev) Then
+        If k_capturiB.Count = 0 AndAlso _data IsNot Nothing AndAlso TryGetSelection(k_cod, k_idrev) Then
             k_capturiB = Await CapturiAsync(_data, k_idrev).ConfigureAwait(True)
         End If
         Dim k_built As String = FromSectionA(k_formXml, k_codB, k_indicator, k_count, k_capturiB)
@@ -675,6 +754,8 @@ Public NotInheritable Class DdfFluxServerHarnessForm
         btnPas1.Enabled = Not k_busy
         btnPas2.Enabled = Not k_busy
         btnPas3.Enabled = Not k_busy
+        cboAngajament.Enabled = Not k_busy
+        cboRevizie.Enabled = Not k_busy
     End Sub
 
     Private Sub Track(k_path As String)
@@ -699,9 +780,8 @@ Public NotInheritable Class DdfFluxServerHarnessForm
     End Sub
 
     Private Function TryReadTarget(ByRef k_cod As String, ByRef k_idrev As Integer) As Boolean
-        k_cod = txtCod.Text.Trim()
-        If k_cod.Length > 0 AndAlso Integer.TryParse(txtIdrev.Text.Trim(), k_idrev) AndAlso k_idrev > 0 Then Return True
-        Write("Scrieți codul angajamentului (cel din FX_DDF) și IDREV-ul reviziei.")
+        If TryGetSelection(k_cod, k_idrev) Then Return True
+        Write("Alegeți angajamentul și revizia din liste (după «Autentificare…»).")
         Return False
     End Function
 

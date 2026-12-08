@@ -26,6 +26,12 @@ Public Interface ICabNotesApi
     ''' </summary>
     Function SaveCabNotesAsync(notes As IReadOnlyList(Of CabCorrectionNote), ct As CancellationToken) As Task
 
+    ''' <summary>
+    ''' Slice CAB0-09: DELETE /api/forexe/note-cab/{idnc} -- removes a note nobody has signed; returns how many
+    ''' operations became uncorrelated again. 404 unknown note, 409 signed note.
+    ''' </summary>
+    Function DeleteCabNoteAsync(idNc As Integer, ct As CancellationToken) As Task(Of Integer)
+
     ''' <summary>The notes of one angajament, with the sha of the stored PDF.</summary>
     Function GetCabNotesAsync(codAngajament As String, ct As CancellationToken) As Task(Of List(Of CabCorrectionNote))
 

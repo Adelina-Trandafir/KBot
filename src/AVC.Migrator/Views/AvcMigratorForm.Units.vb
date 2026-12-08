@@ -6,6 +6,19 @@ Imports KBot.Common
 ' The registry cale.accdb, the DC, the unit grid and the subunits it describes.
 Partial Public Class AvcMigratorForm
 
+    ' Slice ME01-52: the project marks the server holds, and the «Proiect» ticks the operator changed (IdUnitate -> tick).
+    Private _projectState As New AvcProjectState()
+    Private ReadOnly _projectChoices As New Dictionary(Of Integer, Boolean)()
+
+    ' The operator's tick first, else what the unit table holds, else what the subunit holds.
+    Private Function ShownProject(k_idUnitate As Integer) As Boolean
+        Dim k_value As Boolean
+        If _projectChoices.TryGetValue(k_idUnitate, k_value) Then Return k_value
+        If _projectState.Units.TryGetValue(k_idUnitate, k_value) Then Return k_value
+        If _projectState.Subunits.TryGetValue(k_idUnitate, k_value) Then Return k_value
+        Return False
+    End Function
+
     ' ---- the registry --------------------------------------------------------------------------------------------
 
     Private Sub BtnRasfoireRegistru_Click(sender As Object, e As EventArgs) Handles btnRasfoireRegistru.Click
@@ -145,8 +158,10 @@ Partial Public Class AvcMigratorForm
     Private Sub FillUnitList(Optional p_restoring As Boolean = False)
         Dim k_dc = Convert.ToString(cboDc.SelectedItem, CultureInfo.InvariantCulture)
         ResetRead()
+        _projectChoices.Clear()
         Dim units As IEnumerable(Of CaiUnit) = CaiRegistry.UnitsOf(_units, k_dc)
         If p_restoring Then
+            _projectState = New AvcProjectState()
             _existing.Clear()
             _subunitsKnown = False
             Dim comparer = StringComparer.Create(CultureInfo.GetCultureInfo("ro-RO"), True)
@@ -165,12 +180,13 @@ Partial Public Class AvcMigratorForm
                 k_row("id") = k_unit.IdUnitate.ToString(CultureInfo.InvariantCulture)
                 k_row("nume") = k_unit.NumeUnitate
                 k_row("sursa") = k_unit.Sursa
+                k_row("proiect") = ShownProject(k_unit.IdUnitate)
                 k_row("parinte") = If(_parents.ContainsKey(k_unit.IdUnitate), _parents(k_unit.IdUnitate).ToString(CultureInfo.InvariantCulture), String.Empty)
                 k_row("anDate") = k_unit.AnDate
 
                 Dim k_done = PortedSubunit(k_unit)
                 If k_done IsNot Nothing Then
-                    ShowPorted(k_row, k_done)
+                    ShowPorted(k_row, k_done, _parents.GetValueOrDefault(k_unit.IdUnitate))
                 Else
                     ' Every unit of a source gets the chapter of that source; a repeat is the operator's to keep or correct.
                     Dim k_capitol = AvcSubunitStore.SuggestedCapitol(k_unit.Sursa)
@@ -192,11 +208,14 @@ Partial Public Class AvcMigratorForm
     End Function
 
     ''' <summary>A ported unit shows the subunit as it is on the server; its denomination, chapter and decimals are no longer editable.</summary>
-    Private Shared Sub ShowPorted(k_row As KBot.Controls.KBotDataRow, k_done As AvcSubunit)
+    Private Shared Sub ShowPorted(k_row As KBot.Controls.KBotDataRow, k_done As AvcSubunit, k_accessParent As Integer)
         k_row("denumire") = k_done.Denumire
         k_row("capitol") = k_done.Capitol
         k_row("zec") = k_done.Zecimale.ToString(CultureInfo.InvariantCulture)
-        k_row("stare") = $"Portată (id {k_done.IdSubunitate.ToString(CultureInfo.InvariantCulture)})"
+        ' slice ME01-51: the line says when the run still has a parent to give this subunit
+        Dim k_state = $"Portată (id {k_done.IdSubunitate.ToString(CultureInfo.InvariantCulture)})"
+        If k_accessParent > 0 AndAlso k_done.IdSubunitateParinte = 0 Then k_state &= " - fără părinte, bifați pentru legare"
+        k_row("stare") = k_state
     End Sub
 
     ''' <summary>
@@ -206,6 +225,7 @@ Partial Public Class AvcMigratorForm
     Private Sub LoadSubunitState(k_dc As String)
         _existing = New List(Of AvcSubunit)()
         _subunitsKnown = False
+        _projectState = New AvcProjectState()
         If _server Is Nothing OrElse k_dc.Length = 0 Then Return
         Try
             Using k_cn = _server.Open(k_dc)
@@ -219,6 +239,7 @@ Partial Public Class AvcMigratorForm
                     Return
                 End If
                 _existing = AvcSubunitStore.List(k_cn)
+                _projectState = AvcProjectStore.Read(k_cn, k_dc)
                 _subunitsKnown = True
             End Using
         Catch ex As Exception
@@ -268,6 +289,13 @@ Partial Public Class AvcMigratorForm
     Private Sub DgvUnitati_CellValueChanged(sender As Object, e As KBot.Controls.KBotCellValueEventArgs) Handles dgvUnitati.CellValueChanged
         Try
             If _busy OrElse _initializing Then Return
+            If e.ColumnKey = "proiect" Then
+                Dim k_unit = TryCast(dgvUnitati.Rows(e.RowIndex).Tag, CaiUnit)
+                If k_unit IsNot Nothing Then _projectChoices(k_unit.IdUnitate) = Convert.ToBoolean(e.NewValue, CultureInfo.InvariantCulture)
+                _report = Nothing
+                RefreshMigrateButton()
+                Return
+            End If
             If e.ColumnKey = "denumire" OrElse e.ColumnKey = "capitol" OrElse e.ColumnKey = "zec" Then
                 ' The subunit the step will create changed: what was verified no longer applies, what was read still does.
                 _report = Nothing
@@ -343,7 +371,12 @@ Partial Public Class AvcMigratorForm
             If Not Integer.TryParse(Convert.ToString(k_row("zec"), CultureInfo.InvariantCulture), NumberStyles.Integer, CultureInfo.InvariantCulture, k_zec) Then k_zec = -1
             Dim k_parent As Integer = 0
             _parents.TryGetValue(k_unit.IdUnitate, k_parent)
+            ' Nothing = the tick was not touched (an If() with Nothing would turn it into False).
+            Dim k_project As Boolean? = Nothing
+            Dim k_projectTick As Boolean
+            If _projectChoices.TryGetValue(k_unit.IdUnitate, k_projectTick) Then k_project = k_projectTick
             k_drafts.Add(New AvcSubunit() With {
+                .Proiect = k_project,
                 .Denumire = Convert.ToString(k_row("denumire"), CultureInfo.InvariantCulture).Trim(),
                 .Capitol = Convert.ToString(k_row("capitol"), CultureInfo.InvariantCulture).Trim(),
                 .SursaSector = k_unit.Sursa.Trim().ToUpperInvariant(),
@@ -362,9 +395,10 @@ Partial Public Class AvcMigratorForm
             For Each k_row In dgvUnitati.Rows
                 Dim k_unit = TryCast(k_row.Tag, CaiUnit)
                 If k_unit Is Nothing Then Continue For
+                k_row("proiect") = ShownProject(k_unit.IdUnitate)
                 Dim k_done = PortedSubunit(k_unit)
                 If k_done IsNot Nothing Then
-                    ShowPorted(k_row, k_done)
+                    ShowPorted(k_row, k_done, _parents.GetValueOrDefault(k_unit.IdUnitate))
                 ElseIf p_restoring AndAlso _subunitsKnown Then
                     Dim hasChapter = Not String.IsNullOrWhiteSpace(Convert.ToString(k_row("capitol"), CultureInfo.InvariantCulture))
                     k_row("stare") = If(hasChapter, "De portat", "De portat (completați capitolul)")

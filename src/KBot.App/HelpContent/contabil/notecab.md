@@ -23,27 +23,29 @@ la fiecare conectare și te ajută să faci **nota contabilă de corecție CAB**
 - Rândurile pe care le-ai omis nu mai apar aici; se regăsesc în **«Operațiuni omise»** (vezi mai jos).
 - Fereastra de corectare se deschide ca fereastră peste fereastra principală; o închizi cu «Ieșire» sau cu Esc.
 
-<!-- capture: operatiuni-necorelate | caption: Fereastra de corectare a operațiunilor necorelate | goto: menu:operatiuni_necorelate | prepare: E nevoie de cel puțin o operațiune necorelată în baza unității. Deschideți-o din ribbon, Angajamente › Verificări › «Operațiuni necorelate». | redo: 2026-10-16 12:00 | why: 0113-01: fereastra e o fereastră cu bara ei de titlu, mai mică decât spațiul de lucru, nu o pagină a ferestrei principale -->
+<!-- capture: operatiuni-necorelate | caption: Fereastra de corectare a operațiunilor necorelate | goto: menu:operatiuni_necorelate | prepare: E nevoie de cel puțin o operațiune necorelată în baza unității. Deschideți-o din ribbon, Angajamente › Verificări › «Operațiuni necorelate». | redo: 2026-12-08 10:40 | why: 0113-01: fereastra e o fereastră cu bara ei de titlu, mai mică decât spațiul de lucru, nu o pagină a ferestrei principale; CAB0-06: un singur buton «Salvează» -->
 
 ## Cum faci nota
-<!-- slice: 0088, 0113, 0088-06, 0088-09, 0000-167, CAB0-01 -->
+<!-- slice: 0088, 0113, 0088-06, 0088-09, 0000-167, CAB0-01, CAB0-06, 0000-222 -->
 
-1. Pentru **fiecare** operațiune alegi **angajamentul** și **indicatorul** căruia îi aparține.
+1. Pentru fiecare operațiune alegi **angajamentul** și **indicatorul** căruia îi aparține.
    Un rând complet primește o bifă. Cele două căsuțe **«Simbol cont»** se completează singure, din
    sectorul, sursa și clasificația operațiunii, respectiv ale indicatorului ales. Dacă una rămâne
    goală, rândul de jos îți spune de ce și o scrii tu.
-2. **Salvează tot** se aprinde doar când toate rândurile rămase în notă sunt bifate. Salvează o singură notă
-   cu toate corecțiile.
-3. K-BOT face PDF-ul notei și închide fereastra. Nota **nu se încarcă în CAB la salvare**: nu are încă
+2. Apeși **«Salvează»**. Butonul se aprinde când cel puțin un rând este bifat și salvează **doar
+   rândurile bifate**, câte o notă pentru fiecare număr de notă. Rândurile salvate dispar din tabel, iar ce
+   ai completat pe celelalte rămâne. Fereastra se închide când nu mai rămâne niciun rând. Dacă un rând
+   nebifat avea numărul unei note care se salvează, K-BOT te întreabă și îi dă următorul număr liber.
+3. K-BOT face PDF-ul fiecărei note salvate. Nota **nu se încarcă în CAB la salvare**: nu are încă
    semnăturile. O semnezi în vederea **«Note corecție»**, apoi o trimiți de acolo cu **«Trimite în CAB»**
    (mai jos).
 
 ### Un rând care nu se corectează de aici
-<!-- slice: 0088-06 -->
+<!-- slice: 0088-06, CAB0-06, 0000-222 -->
 
 Unele rânduri sunt operațiuni făcute de mână în FOREXE, fără documente în K-BOT. Pe ele nu poți
 face nota de aici. Alege rândul în tabel și apasă **«Omite rândul»** (K-BOT te întreabă dacă ești sigur).
-Rândul dispare din tabel, iar **Salvează tot** se aprinde când celelalte rânduri sunt gata.
+Rândul dispare din tabel.
 
 Un rând omis **rămâne omis**: nu mai apare în fereastra de corectare, nu mai este numărat în
 **«Operațiuni necorelate»** (nici în meniu, nici în ribbon) și nu mai apare la conectările următoare,
@@ -65,6 +67,41 @@ Arată notele care privesc angajamentul selectat: arborele cu notele, rândurile
 Cât Adobe încă deschide documentul, arborele nu primește altă notă —
 [Cât se deschide un document](topic:contabil.liste).
 
-Nota se trimite în CAB cu butonul **«Trimite în CAB»** din ribbon, în grupul **«Note corecție»** (în dreapta, lângă «Închide»): se aprinde când ai ales o notă în arbore (pe o lună rămâne stins) și îți cere o confirmare înainte de încărcare. Pentru o notă deja trimisă își schimbă numele în **«Trimite din nou în CAB»**. Arborele nu mai are meniu cu clic dreapta. Când salvezi o notă nouă din fereastra de corectare, vederea apare singură în bara vederilor, fără să închizi aplicația.
+Nota se trimite în CAB cu butonul **«Trimite în CAB»** din ribbon, în grupul **«Note corecție»** (în dreapta, lângă «Închide»): se aprinde când ai ales o notă în arbore (pe o lună rămâne stins) și îți cere o confirmare înainte de încărcare. Pentru o notă deja trimisă își schimbă numele în **«Trimite din nou în CAB»**. Când salvezi o notă nouă din fereastra de corectare, vederea apare singură în bara vederilor, fără să închizi aplicația.
 
-<!-- capture: note-corectie | caption: Vederea «Note corecție» | goto: view:notecab | prepare: Selectați un angajament pentru care s-a făcut o notă de corecție. | redo: 2026-10-17 20:00 | why: 0114-06/14: ribbonul are in dreapta grupul machetei (langa «Inchide») si grupul vederii; meniul din subsolul listei are doua randuri; E-Factura sta sub Extrase in bara vederilor; 0114-05: arborii nu mai au iconita de descarcare a extraselor (cea cu cardul din lista angajamentelor a plecat; descarcarea e butonul din ribbon) -->
+### Ștergerea unei note
+<!-- slice: CAB0-09, 0000-234 -->
+
+O notă **nesemnată** se șterge cu clic dreapta pe ea în arbore, apoi **«Șterge nota»**. Pe o lună, **«Șterge TOATE
+notele lunii»** apare doar dacă nicio notă din lună nu e semnată. K-BOT întreabă întâi; după ștergere, operațiunile
+notei se întorc în **«Operațiuni necorelate»** și le poți corecta din nou. După ultima notă a angajamentului,
+vederea «Note corecție» dispare din bara vederilor.
+
+O notă cu cel puțin o semnătură nu are meniu și nu se șterge. O notă trimisă în CAB fără semnături se poate șterge
+din K-BOT (întrebarea te avertizează), dar ștergerea **nu o retrage din FOREXE**.
+
+### Semnarea notei
+<!-- slice: CAB0-04, CAB0-07, CAB0-08, ADB0-04, ADB0-05, 0000-221, 0000-222, 0000-226, 0000-233 -->
+
+**Prima semnătură este a directorului**: nota salvată apare la el, în «Documente de semnat», fără să faci
+tu vreun document. A doua se pune după ce a semnat el.
+
+Semnezi pe pagina **Document**: întâi validezi nota cu butonul din formular, apoi semnezi. Documentul semnat
+trebuie **salvat** (dacă fereastra de salvare nu apare singură, apeși «Salvare» în Adobe). Cum se salvează,
+K-BOT îl trimite pe server și îți spune. Nu trece la altă notă înainte de salvare: semnătura s-ar pierde.
+
+După «Salvare», documentul din fereastră nu mai primește clicuri și taste; la fiecare clic pe documentul semnat
+K-BOT îți spune că trebuie redeschis. Pentru a doua semnătură, pusă imediat sau mai târziu, **redeschide nota din
+arbore**: K-BOT aduce documentul de pe server și semnezi în a doua casetă.
+
+Până la prima semnătură, documentul există doar pe calculatorul tău: pe server nu ajunge nimic nesemnat.
+Ca să faci documentul, K-BOT are nevoie de legătura cu serverul.
+
+### XML-ul notei
+<!-- slice: CAB0-02, 0000-220 -->
+
+Pe pagina **Vizualizare**, butonul **«Generează XML»** salvează XML-ul notei alese, unde spui tu. Îl poți
+aduce în formularul «Nota contabilă corecție CAB» cu butonul lui, **«IMPORT XML»**. Butonul din K-BOT se
+aprinde când ai ales o notă în arbore (pe o lună rămâne stins).
+
+<!-- capture: note-corectie | caption: Vederea «Note corecție» | goto: view:notecab | prepare: Selectați un angajament pentru care s-a făcut o notă de corecție. | redo: 2026-12-08 10:40 | why: CAB0-02: butonul «Generează XML» pe pagina Vizualizare; 0114-06/14: ribbonul are in dreapta grupul machetei (langa «Inchide») si grupul vederii; meniul din subsolul listei are doua randuri; E-Factura sta sub Extrase in bara vederilor; 0114-05: arborii nu mai au iconita de descarcare a extraselor (cea cu cardul din lista angajamentelor a plecat; descarcarea e butonul din ribbon) -->

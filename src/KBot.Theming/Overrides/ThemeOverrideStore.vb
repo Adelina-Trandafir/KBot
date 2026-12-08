@@ -4,6 +4,7 @@ Imports System.Text.Encodings.Web
 Imports System.Text.Json
 Imports System.Text.Unicode
 Imports KBot.Common
+Imports KBot.Domain
 
 ''' <summary>
 ''' Citirea/scrierea fișierelor de suprascrieri (<see cref="ThemeOverrideSet"/>) — sora lui
@@ -112,7 +113,7 @@ Public Module ThemeOverrideStore
         If String.IsNullOrWhiteSpace(raw) Then Return String.Empty
         Dim sb As New Text.StringBuilder()
         Dim invalid As Char() = Path.GetInvalidFileNameChars()
-        For Each ch As Char In raw.Trim()
+        For Each ch As Char In AsciiNames.Fold(raw).Trim()
             sb.Append(If(Array.IndexOf(invalid, ch) >= 0, "_"c, ch))
         Next
         Return sb.ToString()

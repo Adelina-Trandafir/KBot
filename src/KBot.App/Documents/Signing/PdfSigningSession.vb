@@ -104,7 +104,7 @@ Public NotInheritable Class PdfSigningSession
     ''' so the uploaded file holds that change: 8 s once the keys went out
     ''' (<see cref="NotifySaveKeysSent"/>), 60 s when they could not be sent (the operator is asked to
     ''' save by hand). False = the save could not be asked for; the upload goes ahead as is.
-    ''' <see cref="ReaderHostPreview"/> sets it on every session it is given.
+    ''' Slice ADB0-03: switched OFF -- <see cref="ReaderHostPreview"/> leaves it Nothing, so nothing is asked or waited for.
     ''' </summary>
     Public Property SaveAfterSignature As Func(Of Boolean)
 
@@ -115,8 +115,17 @@ Public NotInheritable Class PdfSigningSession
     ''' </summary>
     Public Property AllowedNewRoles As IReadOnlyCollection(Of String)
 
+    ''' <summary>
+    ''' Slice ADB0-05: the window showing the document has a tree to reopen it from. After a signature the viewer then
+    ''' answers every click on the locked document with «reopen it from the tree».
+    ''' </summary>
+    Public Property ReopenFromTree As Boolean
+
     ' The signed-field key already refused, so the same file is not refused again on every file event.
     Private _refusedKey As String
+
+    ' DIR1-05: the unit of the document, fixed when the session starts: the window's unit may change underneath it.
+    Private ReadOnly _unitDb As String
 
     Public Sub New(kind As PdfDocKind, id As Integer, displayedPath As String, cachePath As String,
                    serverSha As String, api As IApiClient)
@@ -128,6 +137,7 @@ Public NotInheritable Class PdfSigningSession
         Me.CachePath = If(cachePath, String.Empty)
         Me.ServerSha = If(serverSha, String.Empty)
         _api = api
+        _unitDb = PendingPdfUploads.UnitOf(api)
         _ui = If(SynchronizationContext.Current, New SynchronizationContext())
     End Sub
 
@@ -324,9 +334,11 @@ Public NotInheritable Class PdfSigningSession
                 AdobeHostLogLine($"Semnătură în câmp nepermis ({k_where}) — documentul NU se încarcă.")
                 RaiseCompleted(New PdfSigningOutcome With {
                     .Status = PdfSigningStatus.Refused,
-                    .Message = "Semnătura NU a fost trimisă pe server: ați semnat în alt câmp decât cel al ordonatorului (" & k_where & ")." &
-                               Environment.NewLine & Environment.NewLine &
-                               "Directorul semnează doar în câmpul «Ordonator»."})
+                    .Message = If(Kind = PdfDocKind.Nc,
+                        "Semnătura NU a fost trimisă pe server: ați semnat în alt câmp decât prima semnătură a notei (" & k_where & ")." &
+                        Environment.NewLine & Environment.NewLine & "Directorul semnează doar prima semnătură a notei de corecție.",
+                        "Semnătura NU a fost trimisă pe server: ați semnat în alt câmp decât cel al ordonatorului (" & k_where & ")." &
+                        Environment.NewLine & Environment.NewLine & "Directorul semnează doar în câmpul «Ordonator».")})
                 Return False
             End If
         End If
@@ -355,7 +367,9 @@ Public NotInheritable Class PdfSigningSession
         _unfinishedSince = Nothing
 
         ' The signature is written; let Adobe save its postSign change before uploading.
-        If SaveAfterSignature IsNot Nothing Then
+        ' Slice CAB0-04 (operator, 08.12.2026): NOT for a CAB correction note -- no Ctrl+S and no waiting, the
+        ' file as the signing saved it goes to the server at once.
+        If SaveAfterSignature IsNot Nothing AndAlso Kind <> PdfDocKind.Nc Then
             If Not String.Equals(_saveRequestedKey, key, StringComparison.Ordinal) Then
                 If SaveAfterSignature.Invoke() Then
                     _saveRequestedKey = key
@@ -390,7 +404,7 @@ Public NotInheritable Class PdfSigningSession
         ' ones a kept copy of this document added and never managed to report.
         Dim records As List(Of PdfSignatureRecord) = SignatureRecords.Added(info, _baselineKey)
         Try
-            Dim kept As PendingPdfUpload = PendingPdfUploads.TryGet(Kind, Id)
+            Dim kept As PendingPdfUpload = PendingPdfUploads.TryGet(Kind, Id, _unitDb)
             If kept IsNot Nothing Then records = SignatureRecords.Merge(records, kept.Semnaturi)
         Catch ex As Exception
             GlobalErrorLog.Write("PdfSigningSession.CheckOnceAsync.Pending", ex)
@@ -420,6 +434,10 @@ Public NotInheritable Class PdfSigningSession
         Dim roles As String = If(String.IsNullOrEmpty(semnatura), Nothing, semnatura)
         Try
             Dim resp As PutPdfResponse
+            ' DIR1-05: the same key in another unit is another document. Not sent; kept for its own unit (below).
+            If Not String.Equals(PendingPdfUploads.UnitOf(_api), _unitDb, StringComparison.OrdinalIgnoreCase) Then
+                Throw New InvalidOperationException($"The session left unit {_unitDb} before the upload.")
+            End If
             resp = Await PendingPdfUploads.UploadToServerAsync(_api, Kind, Id, bytes, precedent, roles, records).ConfigureAwait(True)
 
             ServerSha = resp.sha256
@@ -437,7 +455,8 @@ Public NotInheritable Class PdfSigningSession
             End If
             ' A kept copy of this document is now obsolete: the server has a newer signed version.
             Try
-                If PendingPdfUploads.TryGet(Kind, Id) IsNot Nothing Then PendingPdfUploads.Remove(Kind, Id)
+                Dim k_old As PendingPdfUpload = PendingPdfUploads.TryGet(Kind, Id, _unitDb)
+                If k_old IsNot Nothing Then PendingPdfUploads.Remove(Kind, Id, k_old.UnitDb)
             Catch ex As Exception
                 GlobalErrorLog.Write("PdfSigningSession.UploadAsync.Pending", ex)
             End Try
@@ -473,7 +492,7 @@ Public NotInheritable Class PdfSigningSession
                      records As List(Of PdfSignatureRecord), conflict As Boolean)
         Try
             Dim entry As New PendingPdfUpload With {
-                .Kind = Kind, .Id = Id, .ShaPrecedent = precedent, .Semnatura = If(semnatura, String.Empty),
+                .Kind = Kind, .Id = Id, .UnitDb = _unitDb, .ShaPrecedent = precedent, .Semnatura = If(semnatura, String.Empty),
                 .CachePath = CachePath, .Created = DateTime.Now, .Conflict = conflict,
                 .Semnaturi = If(records, New List(Of PdfSignatureRecord)())}
             PendingPdfUploads.Save(entry, bytes)

@@ -19,23 +19,25 @@ Imports KBot.Theming
 ''' <para><b>How it is filled</b> (operator, 28.09.2026): the operator selects EACH row of the grid
 ''' and fills the bottom part -- the angajament (those with an indicator on the operation's source
 ''' and classification come first) and its indicator (chosen by itself when the angajament has only
-''' one). A complete row gets its tick in the first column. «Salvează tot» is enabled only when
-''' EVERY row is ticked, and saves them ALL at once, all or nothing.</para>
+''' one). A complete row gets its tick in the first column. «Salvează» (slice CAB0-06, the only save
+''' button) is enabled while at least one row is ticked and saves ONLY the ticked rows, all or nothing;
+''' they leave the grid, the others stay, and the window closes when none is left. The saving code is in
+''' <c>CabNoteForm.Save.vb</c>.</para>
 '''
 ''' <para><b>Omitted rows</b> (operator, slice 0088-06): a row made by hand in FOREXE, with no documents in
 ''' K-BOT, cannot be corrected from here. «Omite rândul» marks it omitted ON THE SERVER
 ''' (<c>FX_Operatiuni.Omis</c>) and it leaves the grid: it is no longer asked for here, nor counted by the menu
 ''' and the ribbon, until it is brought back by hand. That happens in the same window opened from
 ''' «Operațiuni omise» (<c>skippedMode</c>): it lists ONLY the omitted rows, read-only, and «Reia rândul» sends
-''' the chosen one back to «Operațiuni necorelate». «Salvează tot» then covers the rows left in the grid.</para>
+''' the chosen one back to «Operațiuni necorelate».</para>
 '''
 ''' <para><b>Note numbers</b> (operator, slice 0088-05): the number is per row. Choosing an
 ''' angajament already chosen on another row brings that row's number; a new angajament gets the
 ''' next number free on the server and in this window. One number = one note = one PDF. A number
 ''' given to two angajamente, or already used on the server this year, stops the save: nothing is
-''' stored. Each note is then offered for upload into CAB on its own.</para>
+''' stored.</para>
 '''
-''' <para>«Ieșire» saves nothing: the operations are already in <c>FX_Operatiuni</c> (the login
+''' <para>«Ieșire» saves nothing more (rows already saved stay saved): the operations are already in <c>FX_Operatiuni</c> (the login
 ''' stored them) and come back through the menu.</para>
 ''' </summary>
 Public Class CabNoteForm
@@ -76,12 +78,13 @@ Public Class CabNoteForm
     Private _current As Integer = -1
     Private _loading As Boolean
     Private _saving As Boolean
-    Private _saved As List(Of CabCorrectionNote)
+    ' Every note saved while this window was open.
+    Private ReadOnly _savedNotes As New List(Of CabCorrectionNote)()
 
     ''' <summary>The notes saved by this window (one per number); empty when closed without saving.</summary>
     Public ReadOnly Property SavedNotes As IReadOnlyList(Of CabCorrectionNote)
         Get
-            Return If(_saved, New List(Of CabCorrectionNote)())
+            Return _savedNotes
         End Get
     End Property
 
@@ -237,8 +240,8 @@ Public Class CabNoteForm
         Finally
             _loading = False
         End Try
-                ShowRowState(index)
-        If _saved Is Nothing AndAlso Not _skippedMode AndAlso String.IsNullOrEmpty(d.CommitmentCode) Then ActiveControl = cmbAngajament
+        ShowRowState(index)
+        If Not _skippedMode AndAlso String.IsNullOrEmpty(d.CommitmentCode) Then ActiveControl = cmbAngajament
     End Sub
 
     ' The unit's angajamente, those with an indicator on the operation's SS + classification first.
@@ -355,9 +358,16 @@ Public Class CabNoteForm
             Dim n As Integer = RowNumber(i)
             If n > 0 AndAlso String.Equals(_drafts(i).CommitmentCode, commitmentCode, StringComparison.OrdinalIgnoreCase) Then Return n
         Next
+        Return NextFreeNumber(row)
+    End Function
+
+    ' The first number free on the server, on every row of the grid but k_exceptRow (-1 = on every row)
+    ' and not among k_given (numbers already promised to other rows).
+    Private Function NextFreeNumber(k_exceptRow As Integer, Optional k_given As IEnumerable(Of Integer) = Nothing) As Integer
         Dim taken As New HashSet(Of Integer)(_preparation.UsedNumbers)
+        If k_given IsNot Nothing Then taken.UnionWith(k_given)
         For i As Integer = 0 To _operations.Count - 1
-            If i <> row AndAlso RowNumber(i) > 0 Then taken.Add(RowNumber(i))
+            If i <> k_exceptRow AndAlso RowNumber(i) > 0 Then taken.Add(RowNumber(i))
         Next
         Dim candidate As Integer = Math.Max(1, _preparation.NextNumber)
         While taken.Contains(candidate)
@@ -397,7 +407,6 @@ Public Class CabNoteForm
     End Sub
 
     Private Sub EditorsChanged()
-        If _saved IsNot Nothing Then Return
         Dim d As CabNoteCorrection = _drafts(_current)
         Dim commitment As CabCommitment = ChosenCommitment()
         Dim ind As CabCommitmentIndicator = ChosenIndicator()
@@ -428,15 +437,13 @@ Public Class CabNoteForm
         End If
         Dim problems As List(Of String) = RowProblems(index)
         Dim done As Boolean = problems.Count = 0
-        If _saved Is Nothing Then
-            grdOperatii.Item(ColDone, index) = done
-            grdOperatii.Item(ColState, index) = If(done, $"Completă — nota nr. {RowNumber(index)}", "De completat")
-            grdOperatii.InvalidateRow(index)
-        End If
-        If index = _current AndAlso _saved Is Nothing Then
+        grdOperatii.Item(ColDone, index) = done
+        grdOperatii.Item(ColState, index) = If(done, $"Completă — nota nr. {RowNumber(index)}", "De completat")
+        grdOperatii.InvalidateRow(index)
+        If index = _current Then
             Dim open As Integer = _operations.Count - CompleteCount()
             lblStare.Text = If(done,
-                               If(open = 0, "Toate rândurile sunt complete: «Salvează tot».",
+                               If(open = 0, "Toate rândurile sunt complete: «Salvează».",
                                             $"Rând complet. Mai sunt de completat {open}."),
                                problems(0))
         End If
@@ -481,12 +488,10 @@ Public Class CabNoteForm
         Return Enumerable.Range(0, _operations.Count).Where(Function(i) RowProblems(i).Count = 0).Count()
     End Function
 
-    ' Trivial: enabled only when EVERY row is complete (operator, 28.09.2026). Never in the list of omitted rows.
+    ' Slice CAB0-06: «Salvează» works while at least one row is ticked. Never in the list of omitted rows.
     Private Sub UpdateSaveEnabled()
-        btnSalveaza.Enabled = Not _skippedMode AndAlso _saved Is Nothing AndAlso Not _saving AndAlso _operations.Count > 0 AndAlso
-                              CompleteCount() = _operations.Count
-        btnOmite.Enabled = _opsApi IsNot Nothing AndAlso _saved Is Nothing AndAlso Not _saving AndAlso _current >= 0 AndAlso
-                           _current < _operations.Count
+        btnSalveaza.Enabled = Not _skippedMode AndAlso Not _saving AndAlso CompleteCount() > 0
+        btnOmite.Enabled = _opsApi IsNot Nothing AndAlso Not _saving AndAlso _current >= 0 AndAlso _current < _operations.Count
         btnOmite.Text = If(_skippedMode, "Reia rândul", "Omite rândul")
     End Sub
 
@@ -496,7 +501,7 @@ Public Class CabNoteForm
     ''' </summary>
     Private Async Sub btnOmite_Click(sender As Object, e As EventArgs) Handles btnOmite.Click
         Try
-            If _opsApi Is Nothing OrElse _saved IsNot Nothing OrElse _saving OrElse _current < 0 OrElse _current >= _operations.Count Then Return
+            If _opsApi Is Nothing OrElse _saving OrElse _current < 0 OrElse _current >= _operations.Count Then Return
             Dim op As UncorrectedOperation = _operations(_current)
             If Not _skippedMode Then
                 Dim question As String = $"Omiți operațiunea {op.TreasuryReference} / nr. {op.DocumentNumber}?" & Environment.NewLine & Environment.NewLine &
@@ -515,7 +520,7 @@ Public Class CabNoteForm
             Finally
                 UpdateSaveEnabled()
             End Try
-            RemoveRowOf(op)
+            RemoveRows({op})
         Catch ex As Exception
             GlobalErrorLog.Write("CabNoteForm.btnOmite_Click", ex)
             KBotMessage.Show(Me, "Rândul nu a putut fi " & If(_skippedMode, "reluat", "omis") & ": " & ex.Message, "Nota de corecție",
@@ -523,13 +528,16 @@ Public Class CabNoteForm
         End Try
     End Sub
 
-    ' The row stored as omitted / brought back leaves this grid; what the operator filled on the others stays.
-    Private Sub RemoveRowOf(op As UncorrectedOperation)
+    ' The rows stored (omitted, brought back, or saved) leave this grid; what the operator filled on
+    ' the others stays.
+    Private Sub RemoveRows(k_gone As IReadOnlyCollection(Of UncorrectedOperation))
         For i As Integer = 0 To _operations.Count - 1
             _stash(_operations(i).IdFxp) = New StashedRow With {.Draft = _drafts(i), .NumberText = _numberTexts(i)}
         Next
-        _stash.Remove(op.IdFxp)
-        _operations.Remove(op)
+        For Each k_op As UncorrectedOperation In k_gone
+            _stash.Remove(k_op.IdFxp)
+            _operations.Remove(k_op)
+        Next
         _loading = True
         Try
             PopulateGrid()
@@ -537,6 +545,12 @@ Public Class CabNoteForm
             _loading = False
         End Try
         ShowFirstOperation()
+        ' Every row's tick and «Stare» again: the rebuild left them all «De completat».
+        If Not _skippedMode Then
+            For i As Integer = 0 To _operations.Count - 1
+                ShowRowState(i)
+            Next
+        End If
     End Sub
 
     ''' <summary>What the operator filled for a row, kept while the grid is rebuilt.</summary>
@@ -544,130 +558,6 @@ Public Class CabNoteForm
         Public Property Draft As CabNoteCorrection
         Public Property NumberText As String
     End Class
-
-    ' ══════════════════════════════════════════════════════════════════════════
-    ' Saving -- ALL rows, one note per number (slice 0088-05)
-    ' ══════════════════════════════════════════════════════════════════════════
-
-    ''' <summary>
-    ''' The rows grouped into notes, one per number, in number order. The operator's rules (28.09.2026):
-    ''' a number belongs to ONE angajament -- given to two in this window, or already used on the
-    ''' server this year, is an error and nothing is saved.
-    ''' </summary>
-    Private Function BuildNotes(errors As List(Of String)) As List(Of CabCorrectionNote)
-        Dim today As Date = Date.Today
-        Dim entityName As String = CabCorrectionNoteRules.EntityName(txtDenumire.Text)
-        Dim taxCode As String = CabCorrectionNoteRules.TaxCode(txtCif.Text)
-        Dim notes As New List(Of CabCorrectionNote)()
-        For Each g In Enumerable.Range(0, _operations.Count).GroupBy(AddressOf RowNumber).OrderBy(Function(x) x.Key)
-            Dim number As Integer = g.Key
-            If number <= 0 Then
-                errors.Add("Fiecare rând trebuie să aibă numărul notei (un număr mai mare ca 0).")
-                Continue For
-            End If
-            Dim commitments As List(Of String) = g.Select(Function(i) _drafts(i).CommitmentCode).
-                Distinct(StringComparer.OrdinalIgnoreCase).ToList()
-            If commitments.Count > 1 Then
-                errors.Add($"Numărul {number} este dat la angajamente diferite ({String.Join(", ", commitments)}): " &
-                           "fiecare angajament nou are numărul lui.")
-            End If
-            If _preparation.UsedNumbers.Contains(number) Then
-                errors.Add($"Numărul {number} este deja folosit de o notă de corecție din {today.Year} pe server.")
-            End If
-            Dim note As New CabCorrectionNote With {
-                .NoteNumber = number, .Year = today.Year, .NoteDate = today,
-                .EntityName = entityName, .EntityTaxCode = taxCode}
-            For Each i As Integer In g
-                note.Corrections.Add(_drafts(i))
-            Next
-            errors.AddRange(CabCorrectionNoteRules.Validate(note).Select(Function(x) $"Nota nr. {number}: {x}"))
-            notes.Add(note)
-        Next
-        Return notes
-    End Function
-
-    Private Async Sub btnSalveaza_Click(sender As Object, e As EventArgs) Handles btnSalveaza.Click
-        ' UI boundary (async Sub): log and tell, never rethrow.
-        Try
-            If _saving OrElse _saved IsNot Nothing Then Return
-            Dim errors As New List(Of String)()
-            Dim notes As List(Of CabCorrectionNote) = BuildNotes(errors)
-            If errors.Count > 0 Then
-                lblStare.Text = "Nu s-a salvat nimic."
-                KBotMessage.Show(Me, "Nu s-a salvat nimic:" & Environment.NewLine & Environment.NewLine &
-                                 String.Join(Environment.NewLine, errors.Distinct().Select(Function(x) "• " & x)),
-                                 "Nota de corecție", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-                Return
-            End If
-
-            _saving = True
-            UpdateSaveEnabled()
-            UseWaitCursor = True
-            Dim pdfWarnings As New List(Of String)()
-            Try
-                lblStare.Text = If(notes.Count = 1, "Se salvează nota...", $"Se salvează {notes.Count} note...")
-                Try
-                    ' All or nothing: the server stores every note in one transaction.
-                    Await _gate.RunAsync(Function() _api.SaveCabNotesAsync(notes, CancellationToken.None))
-                Catch ex As ApiException
-                    GlobalErrorLog.Write("CabNoteForm.btnSalveaza_Click.Save", ex)
-                    lblStare.Text = "Nu s-a salvat nimic."
-                    KBotMessage.Show(Me, "Nu s-a salvat nimic: " & ex.Message, "Nota de corecție",
-                                     MessageBoxButtons.OK, MessageBoxIcon.Error)
-                    Return
-                End Try
-
-                ' One PDF per note (operator: two numbers = two documents).
-                For Each note As CabCorrectionNote In notes
-                    lblStare.Text = $"Se face PDF-ul notei nr. {note.NoteNumber}..."
-                    Dim current As CabCorrectionNote = note
-                    Dim pdfPath As String = Await Task.Run(Function() CabNoteFiles.Generate(current))
-                    Try
-                        ' Stored unsigned («-»): the note has its document on the server from the start;
-                        ' the signed copy replaces it (PdfSigningSession, precedent = this sha).
-                        Dim resp As PutPdfResponse = Await _gate.RunAsync(Function() _api.UploadCabNotePdfAsync(
-                            current.IdNc, File.ReadAllBytes(pdfPath), ApiClient.ShaFaraRand, ApiClient.ShaFaraRand,
-                            Nothing, CancellationToken.None))
-                        note.PdfSha256 = resp.sha256
-                    Catch ex As Exception
-                        GlobalErrorLog.Write("CabNoteForm.btnSalveaza_Click.Pdf", ex)
-                        pdfWarnings.Add($"Nota nr. {note.NoteNumber}: PDF-ul NU a ajuns pe server ({ex.Message}); " &
-                                        "se poate genera din nou din vederea «Note corecție».")
-                    End Try
-                Next
-            Finally
-                _saving = False
-                UseWaitCursor = False
-            End Try
-
-            _saved = notes
-            For i As Integer = 0 To _operations.Count - 1
-                grdOperatii.Item(ColState, i) = $"Salvată — nota nr. {RowNumber(i)}"
-                grdOperatii.InvalidateRow(i)
-            Next
-            SetEditorsEnabled(False)
-            Dim summary As String = If(notes.Count = 1,
-                $"Nota nr. {notes(0).NoteNumber} a fost salvată ({notes(0).Corrections.Count} operațiuni).",
-                $"Au fost salvate {notes.Count} note: nr. {String.Join(", ", notes.Select(Function(n) n.NoteNumber))}.")
-            lblStare.Text = summary
-            If pdfWarnings.Count > 0 Then
-                KBotMessage.Show(Me, summary & Environment.NewLine & Environment.NewLine & String.Join(Environment.NewLine, pdfWarnings),
-                                 "Nota de corecție", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-            End If
-
-            ' Slice 0088-09: the note has no signatures yet, so it is NOT offered for upload into CAB here;
-            ' the operator signs it in «Note corecție» and uploads it from there.
-            DialogResult = DialogResult.OK
-            Close()
-        Catch ex As Exception
-            GlobalErrorLog.Write("CabNoteForm.btnSalveaza_Click", ex)
-            lblStare.Text = "Salvarea s-a oprit. Detalii în jurnalul de erori."
-            KBotMessage.Show(Me, "Salvarea notelor s-a oprit: " & ex.Message, "Nota de corecție",
-                             MessageBoxButtons.OK, MessageBoxIcon.Error)
-        Finally
-            UpdateSaveEnabled()
-        End Try
-    End Sub
 
     Private Sub SetEditorsEnabled(enabled As Boolean)
         For Each c As Control In {CType(cmbAngajament, Control), cmbIndicator, txtSimbolCont, txtSimbolContCorectie,

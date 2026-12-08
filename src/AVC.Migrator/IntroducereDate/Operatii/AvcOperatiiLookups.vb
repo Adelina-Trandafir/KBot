@@ -111,6 +111,10 @@ Friend NotInheritable Class AvcOperatiiLookups
                     k_result.Subunits.TryAdd(k_pair.Key, (CType(Nothing, Integer?), k_pair.Value.SursaSector))
                     If k_pair.Value.ParinteUnitateAccess > 0 Then k_result.UnitateParinte.TryAdd(k_pair.Key, k_pair.Value.ParinteUnitateAccess)
                 Next
+                ' slice ME01-51: parents the subunits step will give to subunits that already exist
+                For Each k_pair In k_preview.PlannedParentLinks
+                    k_result.UnitateParinte.TryAdd(k_pair.Key, k_pair.Value)
+                Next
                 ' slice ME01-46: a classification the step «Unități și clasificații» adds is found by its number (placeholder id 0 here)
                 For Each k_pair In k_preview.PlannedClassifications
                     k_result.Clasificatii.TryAdd(Key2(k_pair.Key.IdUnitate, k_pair.Key.IdClsfAcc.ToString(CultureInfo.InvariantCulture)), 0)

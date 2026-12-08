@@ -25,9 +25,9 @@ Macheta **«Jurnal activitate»** arată și jurnalele serverului pentru utiliza
 arate. Fără opțiunile avansate lista nu se vede deloc: macheta arată doar jurnalele de pe acest calculator.
 
 ## Consola FOREXE detaliată
-<!-- slice: 0071, 0072 -->
+<!-- slice: 0071, 0072, 0114-33, 0000-232 -->
 
-În **Setări › Aplicație**, **«Consola FOREXE detaliată»** alege cât scrie consola robotului:
+În **Setări › Aplicație › FOREXE**, **«Consola FOREXE detaliată»** alege cât scrie consola robotului:
 «Pornit» arată fiecare pas și fiecare așteptare, «Oprit» doar mesajele importante și erorile.
 Fișierul de jurnal primește oricum tot.
 

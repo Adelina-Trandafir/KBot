@@ -5,6 +5,7 @@ Imports System.Text
 Imports KBot.Api
 Imports KBot.Common
 Imports KBot.Controls
+Imports KBot.Domain
 
 ''' <summary>
 ''' K-BOT's help (slice 0000-01): owns the topics, decides which parts this login may read, maps
@@ -481,9 +482,10 @@ Public NotInheritable Class HelpService
             Using dlg As New SaveFileDialog()
                 dlg.Title = If(whole, "Salvează manualul K-BOT", "Salvează din ajutorul K-BOT")
                 dlg.Filter = "Pagină web (*.html)|*.html"
-                dlg.FileName = scope.FileStem & "_" & DateTime.Now.ToString("yyyyMMdd") & ".html"
+                dlg.FileName = AsciiNames.Fold(scope.FileStem) & "_" & DateTime.Now.ToString("yyyyMMdd") & ".html"
                 dlg.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
                 If dlg.ShowDialog(owner) <> DialogResult.OK Then Return
+                dlg.FileName = AsciiNames.FilePath(dlg.FileName)
                 Dim version As String = AppUpdateService.CurrentVersion.ToString()
                 Dim html As String = If(whole, HelpHtml.Manual(Library, ManualParts(), version),
                                         HelpHtml.Excerpt(Library, scope.Topics, version))

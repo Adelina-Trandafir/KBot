@@ -18,11 +18,9 @@ Imports KBot.Forexe
 Public Class ForexeRunDumpTests
 
     Private Shared Function Sesiune() As SessionContext
-        Return New SessionContext With {
-            .DbName = "000_TEST",
-            .An = 2026,
-            .SectorSursa = "02A"
-        }
+        Dim k_session As New SessionContext With {.DbName = "000_TEST"}
+        k_session.SelectSubunit(2026, New SubunitateInfo With {.IdSubunitate = 1, .SursaSector = "02A"})
+        Return k_session
     End Function
 
     ' A result with one two-row table and one scalar, as the runner would hand it over.

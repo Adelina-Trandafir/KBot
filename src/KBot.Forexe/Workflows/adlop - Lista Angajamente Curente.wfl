@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Workflow name="FOREXEBUG - Listă angajamente curente" startUrl="current" expectedUrl="https://forexe.mfinante.gov.ro/CABWeb/home">
-  <!-- V.6
-    1. Cauta Angajamente dupa (opțional) 'Data Început', 'Cod Program', 'Sursa', 'Cod Indicator'.
+  <!-- V.7
+    1. Cauta Angajamente dupa (opțional) 'Data Început', 'Cod Program'. Never by source (slice 0133-02): every source is read.
     2. Citește tabelul generat (table.table-striped) de la PRIMA pagină, în ordinea din FOREXE
     3. Apasă 'Next' (a[rel='next']) până întâlnește {{COD_IESIRE}} (primul angajament deja cunoscut) sau până la ultima pagină
     4. Dacă FOREXE răspunde cu pagina de eroare, păstrează ce a citit până atunci
@@ -31,11 +31,6 @@
     <Click selector=".select2-container:has(+ input[name='program:sel']) a.select2-choice"/>
     <WaitFor selector=".select2-results li:has-text('{{COD_PROGRAM}}')" timeout="5"/>
     <Click selector="#select2-drop ul.select2-results li:has-text('{{COD_PROGRAM}}')" />
-  </IfVar>
-
-  <IfVar value="{{SURSA}}">
-    <Log message="Selectez Sursa de finanțare {{SURSA}}" level="info" isCheckpoint="true"/>
-    <Select selector="select[name='sursa']" value="{{SURSA}}"/>
   </IfVar>
 
   <Click selector="button:has-text('Caută')" timeout="5" LogValue="Execut căutarea..."/>

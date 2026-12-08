@@ -97,6 +97,11 @@ Partial Public Class AvcMigratorForm
                 If unit Is Nothing OrElse Not selectedIds.Contains(unit.IdUnitate) Then Continue For
                 row("bifa") = True
                 Dim draft As AvcSubunit = Nothing
+                ' slice ME01-52: a saved project tick comes back on every line, ported or not
+                If drafts.TryGetValue(unit.IdUnitate, draft) AndAlso draft.Proiect.HasValue Then
+                    _projectChoices(unit.IdUnitate) = draft.Proiect.Value
+                    row("proiect") = draft.Proiect.Value
+                End If
                 If drafts.TryGetValue(unit.IdUnitate, draft) AndAlso PortedSubunit(unit) Is Nothing Then
                     row("denumire") = draft.Denumire
                     row("capitol") = draft.Capitol

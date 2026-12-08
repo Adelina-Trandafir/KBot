@@ -249,6 +249,44 @@ Friend NotInheritable Class TrayChecker
         Return TrayStatus.NoList
     End Function
 
+    ''' <summary>
+    ''' DIR1-05: moves the tray's session to another unit of the account, the unit of a document picked in the message above the
+    ''' clock. False when there is no session or the role there is not one this program signs with. A session the server dropped is
+    ''' signed in again, once. Boundary (HTTP): logs and rethrows.
+    ''' </summary>
+    Friend Async Function SwitchToUnitAsync(k_dc As String, k_ct As CancellationToken) As Task(Of Boolean)
+        Try
+            Try
+                Return Await SwitchOnceAsync(k_dc, k_ct).ConfigureAwait(True)
+            Catch ex As ApiException When ex.StatusCode.HasValue AndAlso ex.StatusCode.Value = 401 AndAlso _session.IsAuthenticated
+                _session.Clear()   ' sign in again below, outside the Catch
+            End Try
+            Dim k_again As TrayCheckResult = Await CheckAsync(k_ct).ConfigureAwait(True)
+            If k_again.Status <> TrayStatus.Listed Then Return False
+            Return Await SwitchOnceAsync(k_dc, k_ct).ConfigureAwait(True)
+        Catch ex As Exception
+            GlobalErrorLog.Write("TrayChecker.SwitchToUnitAsync", ex)
+            Throw
+        End Try
+    End Function
+
+    Private Async Function SwitchOnceAsync(k_dc As String, k_ct As CancellationToken) As Task(Of Boolean)
+        If Not _session.IsAuthenticated Then Return False
+        If String.Equals(k_dc, _session.DbName, StringComparison.OrdinalIgnoreCase) Then Return True
+        Dim k_mine As IReadOnlyList(Of UnitInfo) = Await _auth.GetMyUnitsAsync(_session.Token, k_ct).ConfigureAwait(True)
+        Dim k_unit As UnitInfo = k_mine.FirstOrDefault(Function(k_u) String.Equals(k_u.DC, k_dc, StringComparison.OrdinalIgnoreCase))
+        If k_unit Is Nothing OrElse Not IsSignerRole(k_unit.Rol) Then
+            TrayLog.Write("unit", $"unit {k_dc} not opened: no Director / Administrator / Secretar role there")
+            Return False
+        End If
+        Dim k_switched As LoginResult = Await _auth.SwitchUnitAsync(_session.Token, k_unit.DC, Environment.MachineName, k_ct).ConfigureAwait(True)
+        _session.Populate(_sessionUser, k_switched.Token, k_switched.SessionContext)
+        ' The next check reads the lists of the role of the unit the session is on.
+        _isDirector = String.Equals(_session.Role, RoleDirector, StringComparison.OrdinalIgnoreCase)
+        TrayLog.Write("unit", $"moved to unit {k_unit.DC}, role {_session.Role}")
+        Return True
+    End Function
+
     ''' <summary>Ends the server session, if there is one. Best effort: a failure is logged only.</summary>
     Friend Async Function LogoutAsync() As Task
         Dim k_token As String = _session.Token

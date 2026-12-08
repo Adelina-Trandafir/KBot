@@ -134,13 +134,13 @@ Friend NotInheritable Class AvcParteneriStep
             Next
             If k_findings.Any(Function(f) f.IsBlocking) Then Return k_findings
 
-            ' Parteneri.IdUnitate is a foreign key to Unitati.
-            Dim k_units As HashSet(Of Integer) = LoadUnits(k_cn)
-            k_units.UnionWith(k_context.PlannedUnits)   ' slice ME01-46: the step «Unități și clasificații» of this run creates them before this one writes
+            ' Parteneri.IdUnitate points at the unit's subunit (slice 0133-05): one that exists, or one the step «Subunități» of this run adds.
+            Dim k_units As New HashSet(Of Integer)(AvcSubunitStore.UnitMap(k_cn, Nothing).Keys)
+            k_units.UnionWith(k_context.PlannedSubunits.Keys)
             Dim k_noUnit = _rows.Where(Function(k_r) Not k_units.Contains(k_r.IdUnitate)).ToList()
             If k_noUnit.Count > 0 Then
                 k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.REZUMAT, FindingClass.Blocant, Table, "IdUnitate",
-                                           "parteneri ai unor unități care nu sunt în «Unitati»: " &
+                                           "parteneri ai unor unități care nu au subunitate (bifați și pasul «Subunități»): " &
                                            String.Join(", ", k_noUnit.Select(Function(k_r) k_context.UnitLabel(k_r.IdUnitate)).Distinct()), k_noUnit.Count),
                     k_noUnit.Select(Function(k_r) k_r.SourceRow)))
             End If
@@ -281,18 +281,6 @@ Friend NotInheritable Class AvcParteneriStep
         Return k_sorted.Fills.GroupBy(Function(k_f) k_f.IdPartener).
             Where(Function(k_g) k_g.Select(Function(k_f) k_f.Row.CodClient).Distinct(StringComparer.Ordinal).Count() > 1).
             Select(Function(k_g) k_g.ToList()).ToList()
-    End Function
-
-    Private Shared Function LoadUnits(k_cn As MySqlConnection) As HashSet(Of Integer)
-        Dim k_result As New HashSet(Of Integer)()
-        Using k_cmd As New MySqlCommand("SELECT `IdUnitate` FROM `Unitati`", k_cn)
-            Using k_reader = k_cmd.ExecuteReader()
-                While k_reader.Read()
-                    k_result.Add(k_reader.GetInt32(0))
-                End While
-            End Using
-        End Using
-        Return k_result
     End Function
 
     Private Shared Function IsTooLong(k_row As AvcPartnerRow) As Boolean

@@ -51,6 +51,12 @@
 #ifndef WithKBotMigrator
   #define WithKBotMigrator WithAccess
 #endif
+; /DWithTray=1|0 (slice TRAY-03), default 0: KBot.Tray.* is in the package and the wizard offers it as a component of its
+; own, unticked by default. The ticked PC gets the marker file {app}\tray.enabled: K-BOT starts the tray only where that
+; file is (the in-app updates carry the tray files to every PC).
+#ifndef WithTray
+  #define WithTray 0
+#endif
 
 #define MyAppName        "K-BOT"
 ; Stable AppId: upgrades replace the same entry in "Programs and Features" and
@@ -60,6 +66,13 @@
 #define MyPublisher      "AVATAR SOFT SRL"
 #define MyAppExe         "KBot.App.exe"
 #define MyMigratorExe    "KBot.Migrator.exe"
+#define MyTrayExe        "KBot.Tray.exe"
+#define TrayMarker       "tray.enabled"
+#if Int(WithTray) != 0
+  #define TrayExcludes   ",\KBot.Tray.*"
+#else
+  #define TrayExcludes   ""
+#endif
 #define RuntimeSetup     "prereq\windowsdesktop-runtime-8-win-x64.exe"
 #define RomanianIsl      "Romanian.isl"
 
@@ -152,6 +165,10 @@ Name: "app";     Description: "Aplicația {#MyAppName} și robotul FOREXE (oblig
 #if Int(WithKBotMigrator) != 0
 Name: "migrare"; Description: "Utilitarul de migrare Access → MariaDB";               Types: full
 #endif
+#if Int(WithTray) != 0
+; In no type on purpose: unticked until somebody ticks it.
+Name: "tray";    Description: "Iconița de lângă ceas cu documentele de semnat (pentru director)"
+#endif
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -169,7 +186,10 @@ Name: "{app}\Logs"
 ; is already in {app} and not in the package is ever deleted: the data folders
 ; (Asociere\, WorkflowResults\, Extrase\, ...) and kbot_paths.json survive an
 ; upgrade, as they do an automatic update.
-Source: "{#SourceDir}\*";         DestDir: "{app}";         Excludes: "\Migrare\*,\Logs\*"; Flags: ignoreversion recursesubdirs; Components: app
+Source: "{#SourceDir}\*";         DestDir: "{app}";         Excludes: "\Migrare\*,\Logs\*{#TrayExcludes}"; Flags: ignoreversion recursesubdirs; Components: app
+#if Int(WithTray) != 0
+Source: "{#SourceDir}\KBot.Tray.*"; DestDir: "{app}";                                       Flags: ignoreversion; Components: tray
+#endif
 #if Int(WithKBotMigrator) != 0
 Source: "{#SourceDir}\Migrare\*"; DestDir: "{app}\Migrare";                                 Flags: ignoreversion recursesubdirs; Components: migrare
 #endif
@@ -197,6 +217,9 @@ Filename: "{app}\{#MyAppExe}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; W
 [UninstallDelete]
 ; Logs are written at runtime, so Inno would otherwise leave the folder behind.
 Type: filesandordirs; Name: "{app}\Logs"
+; Written by [Code] and by the in-app updates, so not in the install log.
+Type: files; Name: "{app}\{#TrayMarker}"
+Type: files; Name: "{app}\KBot.Tray.*"
 
 [Code]
 #ifdef HAVE_NEWS
@@ -458,6 +481,11 @@ begin
   NewsPage := CreateOutputMsgMemoPage(wpWelcome, 'Noutăți {#MyAppName}',
     'Ce s-a schimbat în ultimele versiuni', Intro, NewsText);
 #endif
+#if Int(WithTray) != 0
+  // The tick stays as this PC has it, even if the last package installed here had no tray component to remember.
+  if (InstalledDir <> '') and FileExists(AddBackslash(InstalledDir) + '{#TrayMarker}') then
+    WizardSelectComponents('tray');
+#endif
   if not IsUpgrade then
     Exit;
   if IsReinstall then
@@ -472,4 +500,66 @@ begin
     'Dacă {#MyAppName} este pornit, vi se va cere să îl închideți.';
   if InstalledDir <> '' then
     WizardForm.DirEdit.Text := InstalledDir;
+end;
+
+// ------------------------------------------------------------------------------
+//  The notification-area program (slice TRAY-03).
+// ------------------------------------------------------------------------------
+const
+  RunKey = 'Software\Microsoft\Windows\CurrentVersion\Run';
+
+// A running tray holds files of the folder (KBot.App.dll among them): ended before anything is written or removed.
+procedure EndTray;
+var
+  ResultCode: Integer;
+begin
+  Exec(ExpandConstant('{sys}\taskkill.exe'), '/F /IM {#MyTrayExe}', '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+end;
+
+// The "start with Windows" entry the tray wrote, removed only when it points into this folder (the separately
+// installed signer edition uses the same entry and must keep it).
+procedure RemoveTrayAutostart;
+var
+  Value: String;
+begin
+  if RegQueryStringValue(HKCU, RunKey, 'KBotTray', Value) then
+    if Pos(Uppercase(AddBackslash(ExpandConstant('{app}'))), Uppercase(Value)) > 0 then
+      RegDeleteValue(HKCU, RunKey, 'KBotTray');
+end;
+
+function PrepareToInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  EndTray;
+end;
+
+#if Int(WithTray) != 0
+// Only a package that offers the component decides the marker: a package without the tray leaves the PC as it was.
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Marker: String;
+begin
+  if CurStep <> ssPostInstall then
+    Exit;
+  Marker := ExpandConstant('{app}\{#TrayMarker}');
+  if WizardIsComponentSelected('tray') then
+  begin
+    if not SaveStringToFile(Marker, 'K-BOT starts KBot.Tray.exe while this file exists.' + #13#10, False) then
+      Log('The tray marker could not be written: ' + Marker);
+  end
+  else
+  begin
+    DeleteFile(Marker);
+    RemoveTrayAutostart;
+  end;
+end;
+#endif
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+begin
+  if CurUninstallStep = usUninstall then
+  begin
+    EndTray;
+    RemoveTrayAutostart;
+  end;
 end;

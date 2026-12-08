@@ -94,6 +94,7 @@ Operator, 30.10.2026. Plan and decisions: [SLICE-0124-01](../SLICE-0124-01-flux-
 | 0124-07 | Section B + captures: the old logic after K-BOT's own sending, plus the operator's step 6 gate (flow revision: the reservation must exist in K-BOT's table) | GATA pe cod; **nerulat** | [SLICE-0124-07](../SLICE-0124-07-sectiunea-b-la-vederea-rezervarii.md) |
 | 0124-08 | Help: `ddf/semnare.md` (new section), `ddf/secretar.md` (new), `setari.md` (page «Semnare DDF») | GATA; fara poze | [SLICE-0124-08](../SLICE-0124-08-ajutor.md) |
 | 0124-09 | Corectiv: fereastra de PIN a tokenului (si «Signing») adusa in fata de capcana Adobe, o data, FARA sa i se citeasca textul (a doua trecere: prima n-a tinut); `KBot.Controls` 1.74.0.0; ajutor 0124-09 in `ddf/semnare.md` | GATA pe cod (build 0 erori); **nevazut pe ecran, nerulat**; titlurile sunt cele englezesti masurate azi | [SLICE-0124-09](../SLICE-0124-09-fereastra-pin-in-fata.md) |
+| 0124-10 | Bancul `DdfFluxServerHarnessForm`: angajamentul (doar cele cu DDF) si revizia se aleg din combo, ca in bancul CAB | GATA pe cod (build Debug 0/0); **bancul nedeschis, nevazut** | [SLICE-0124-10](../SLICE-0124-10-banc-flux-angajament-din-combo.md) |
 
 ### Open threads — 0124
 

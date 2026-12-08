@@ -3,6 +3,7 @@ Imports System.Text
 Imports KBot.Common
 Imports Microsoft.Playwright
 Imports WorkflowModels
+Imports KBot.Domain
 
 Partial Public Class WorkflowExecutor
 
@@ -22,7 +23,7 @@ Partial Public Class WorkflowExecutor
 
         Dim download = Await downloadTask
         ' Slice ORG0-02: both may name a variable of the run ([[...]]): the downloads of a loop need a file each.
-        Dim fileName As String = If(String.IsNullOrEmpty(action.FileName), download.SuggestedFilename, ReplaceInternalVariables(action.FileName))
+        Dim fileName As String = AsciiNames.Fold(If(String.IsNullOrEmpty(action.FileName), download.SuggestedFilename, ReplaceInternalVariables(action.FileName)))
         Dim folderPath As String = If(String.IsNullOrEmpty(action.SaveFolder), Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Downloads"), ReplaceInternalVariables(action.SaveFolder))
 
         If Not Directory.Exists(folderPath) Then Directory.CreateDirectory(folderPath)

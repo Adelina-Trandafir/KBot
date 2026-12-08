@@ -49,19 +49,16 @@ Public Class PlanContForm
         InitializeComponent()
     End Sub
 
-    ''' <param name="k_session">The application's session: the working year (the year of the opening balances) and the sector/source the window starts on.</param>
-    ''' <param name="k_sources">The choices of the application's source selector (key, text), offered on this window's title bar.</param>
-    ''' <param name="k_idSubunitate">The subunit in force in the main window; Nothing = none.</param>
-    Public Sub New(k_api As IConturiApi, k_gate As ReauthGate, k_session As SessionContext,
-                   k_sources As IEnumerable(Of KeyValuePair(Of String, String)), Optional k_idSubunitate As Integer? = Nothing)
+    ''' <param name="k_session">The application's session: the working year (the year of the opening balances) and the subunit the window starts on.</param>
+    ''' <param name="k_yearSources">The sources of the working year: the subunits offered on this window's title bar are those of these sources.</param>
+    Public Sub New(k_api As IConturiApi, k_gate As ReauthGate, k_session As SessionContext, k_yearSources As IEnumerable(Of String))
         ArgumentNullException.ThrowIfNull(k_api)
         ArgumentNullException.ThrowIfNull(k_gate)
         ArgumentNullException.ThrowIfNull(k_session)
         InitializeComponent()
-        _period = New PopupPeriod(k_session, k_sources)
+        _period = New PopupPeriod(k_session, k_yearSources)
         _ctx = New PlanContContext(k_api, k_gate, _period.Session)
-        _startSubunit = k_idSubunitate
-        _period.ShowOn(capBar)
+        _startSubunit = k_session.IdSubunitate
         SetCaption()
     End Sub
 
@@ -69,12 +66,6 @@ Public Class PlanContForm
     Private ReadOnly Property CaptionYear As Integer? Implements IPopupCaptionContext.CaptionYear
         Get
             Return If(_ctx Is Nothing, Nothing, CType(_ctx.An, Integer?))
-        End Get
-    End Property
-
-    Private ReadOnly Property CaptionSs As String Implements IPopupCaptionContext.CaptionSs
-        Get
-            Return String.Empty   ' the subunit selector is taken from the window's own bar (the source is the subunit's)
         End Get
     End Property
 
@@ -147,7 +138,7 @@ Public Class PlanContForm
 
     ' The name the title bar shows for a subunit.
     Private Shared Function SubunitateCaption(k_sub As SubunitateInfo) As String
-        Return PopupPeriod.ChoiceText(k_sub) & If(k_sub.Activ, String.Empty, " · inactivă")
+        Return SubunitChoice.Label(k_sub) & If(k_sub.Activ, String.Empty, " · inactivă")
     End Function
 
     ' ── Loading ─────────────────────────────────────────────────────────────────
@@ -278,34 +269,21 @@ Public Class PlanContForm
         End Try
     End Sub
 
-    ' A choice of the subunit selector (slice 0113-07): «Toate» lifts the source filter; a subunit of another source (or any subunit, after «Toate»)
-    ' moves the source to its own; another subunit of the same source only changes the chart. The caller catches.
+    ' A choice of the subunit selector: «Toate» (the chart on screen stays) or another subunit. The caller catches.
     Private Async Function PickSubunitAsync(k_key As String) As Task
-        If String.Equals(k_key, ApiClient.TreeAllSources, StringComparison.Ordinal) Then
-            If _period.CurrentKey = ApiClient.TreeAllSources Then Return
-            If Not Await ActiveView.CommitAsync().ConfigureAwait(True) Then Return
-            If IsDisposed Then Return
-            _period.Pick(capBar, k_key)   ' the period event reads the chart again; the subunit on screen stays
-            capBar.SetSelectorKey(KBotCaptionBar.SelectorSubunit, k_key)
-            Return
+        Dim k_new As SubunitateInfo = Nothing
+        If Not String.Equals(k_key, SubunitChoice.AllKey, StringComparison.Ordinal) Then
+            Dim k_id As Integer
+            If Not Integer.TryParse(k_key, NumberStyles.Integer, CultureInfo.InvariantCulture, k_id) Then Return
+            k_new = _ctx.Subunitati.FirstOrDefault(Function(k_s) k_s.IdSubunitate = k_id)
+            If k_new Is Nothing Then Return
         End If
-        Dim k_id As Integer
-        If Not Integer.TryParse(k_key, NumberStyles.Integer, CultureInfo.InvariantCulture, k_id) Then Return
-        Dim k_new As SubunitateInfo = _ctx.Subunitati.FirstOrDefault(Function(k_s) k_s.IdSubunitate = k_id)
-        If k_new Is Nothing OrElse (_ctx.Subunitate IsNot Nothing AndAlso k_new.IdSubunitate = _ctx.Subunitate.IdSubunitate AndAlso Not _ctx.Session.ToateSursele) Then Return
+        If String.Equals(k_key, _period.CurrentKey, StringComparison.Ordinal) Then Return
         If Not Await ActiveView.CommitAsync().ConfigureAwait(True) Then Return
         If IsDisposed Then Return
-        _ctx.Subunitate = k_new   ' before the source moves: the period event keeps the subunit on screen when it belongs to the new source
-        Dim k_moves As Boolean = Not String.IsNullOrEmpty(k_new.SursaSector) AndAlso
-            (_ctx.Session.ToateSursele OrElse Not String.Equals(_ctx.Session.SectorSursa, k_new.SursaSector, StringComparison.OrdinalIgnoreCase))
-        If k_moves Then
-            _period.Pick(capBar, k_new.SursaSector)   ' the period event reads the chart again
-            capBar.SetSelectorKey(KBotCaptionBar.SelectorSubunit, k_key)
-            Return
-        End If
+        If k_new IsNot Nothing Then _ctx.Subunitate = k_new   ' before the choice: the period event keeps the subunit on screen
+        _period.Choose(k_new)   ' the period event reads the chart again
         capBar.SetSelectorKey(KBotCaptionBar.SelectorSubunit, k_key)
-        RefreshButtons()
-        Await ReloadAndBindAsync(Nothing).ConfigureAwait(True)
     End Function
 
     ' ── The two views ───────────────────────────────────────────────────────────
@@ -341,6 +319,7 @@ Public Class PlanContForm
                 k_dialog.FileName = $"Plan_conturi_{PlanContExcel.SafeName(_ctx.Subunitate.Capitol)}_{_ctx.An.ToString(CultureInfo.InvariantCulture)}.xlsx"
                 k_dialog.OverwritePrompt = True
                 If k_dialog.ShowDialog(Me) <> DialogResult.OK Then Return
+                k_dialog.FileName = AsciiNames.FilePath(k_dialog.FileName)
                 Try
                     System.IO.File.WriteAllBytes(k_dialog.FileName, PlanContExcel.Build(_ctx))
                 Catch ex As System.IO.IOException

@@ -23,4 +23,13 @@ Public Class ImportExtraseRezultat
 
     ''' <summary>What the server could not resolve. Empty when everything lined up.</summary>
     Public ReadOnly Property Avertismente As New List(Of String)()
+
+    ''' <summary>The statements this import wrote, so their PDFs can be uploaded (slice EXT0-01).</summary>
+    Public ReadOnly Property Noi As New List(Of ExtrasImportat)()
+End Class
+
+''' <summary>One statement written by an import: its place in the sent list and its FX_Extrase_F key.</summary>
+Public Class ExtrasImportat
+    Public Property Pozitie As Integer
+    Public Property IdExf As Integer
 End Class

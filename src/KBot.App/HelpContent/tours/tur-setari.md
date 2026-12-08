@@ -62,10 +62,3 @@ target: SetariInfoView.navPagini
 part: item:autentificare
 goto: setari:info
 Fila «Autentificare» a paginii Informații: ce ține minte fereastra de conectare (utilizatorul, unitatea; «Uită datele memorate» le șterge), ce face K-BOT când expiră sesiunea (îți arată fereastra de conectare sau se reconectează singur, cel mult o dată la intervalul ales) și adresa serverului K-BOT.
-
-## Jurnal
-<!-- slice: 0031-04, 0072-01, 0089 -->
-target: SetariForm.navViews
-part: item:jurnal
-goto: setari:jurnal
-Jurnalele K-BOT și mesajele pe care ți le-a arătat, pentru când ceva nu merge. Golește jurnale șterge fișierele alese, definitiv.

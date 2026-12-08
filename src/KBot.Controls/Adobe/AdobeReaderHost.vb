@@ -96,6 +96,8 @@ Public NotInheritable Class AdobeReaderHost
     Private ReadOnly _hook As AdobeCreationHook
     ' Slice 0078-02: forces Adobe's «Save As» onto the hosted document's own path.
     Private ReadOnly _saveTrap As AdobeSaveTrap
+    ' Slice ADB0-01: Adobe takes no input while a save is handled.
+    Private ReadOnly _saveLock As AdobeSaveLock
     ' The document hosted right now -- the ONLY path the save trap may ever force.
     Private _hostedPath As String
     ' Slice 0078-12: the script windows (errors, messages, console) of the document hosted now, and
@@ -149,6 +151,8 @@ Public NotInheritable Class AdobeReaderHost
         ' Slice 0078-12: writes to acropdf_trace.log too, but only while the trace switch is on AND
         ' this host has a recording open (BeginTrace) -- otherwise it writes nothing, as before.
         _saveTrap.Traced = True
+        _saveLock = New AdobeSaveLock(Function() _host.Handle, AddressOf Report)
+        AddHandler _saveTrap.Saving, AddressOf OnTrapSaving
         AddHandler _saveTrap.Saved, AddressOf OnTrapSaved
         AddHandler _saveTrap.Failed, AddressOf OnTrapFailed
         AddHandler _saveTrap.ScriptBurstEnded, AddressOf OnScriptBurstEnded
@@ -401,9 +405,24 @@ Public NotInheritable Class AdobeReaderHost
         Return pids
     End Function
 
+    ''' <summary>Slice ADB0-04: the document is being closed or replaced: the panel takes input again.</summary>
+    Public Sub ReleaseSaveLock(Optional k_reason As String = Nothing)
+        _saveLock.Release(k_reason)
+    End Sub
+
+    ''' <summary>Slice ADB0-02, for the bench: locks Adobe by hand, with no save running.</summary>
+    Public Sub EngageSaveLock()
+        _saveLock.Engage()
+    End Sub
+
     ' Trap events arrive on the UI thread (hook + WinForms timer); forwarded as they are.
+    Private Sub OnTrapSaving()
+        _saveLock.Engage()
+    End Sub
+
     Private Sub OnTrapSaved(path As String)
         Try
+            _saveLock.Engage()   ' slice ADB0-04: the document is saved; nothing more reaches it
             RaiseEvent DocumentSaved(path)
         Catch ex As Exception
             GlobalErrorLog.Write("AdobeReaderHost.OnTrapSaved", ex)
@@ -412,6 +431,7 @@ Public NotInheritable Class AdobeReaderHost
 
     Private Sub OnTrapFailed(reason As String)
         Try
+            _saveLock.Release("salvarea a fost oprită")
             RaiseEvent SaveTrapFailed(reason)
         Catch ex As Exception
             GlobalErrorLog.Write("AdobeReaderHost.OnTrapFailed", ex)
@@ -927,6 +947,7 @@ Public NotInheritable Class AdobeReaderHost
     Private Sub GiveUp(vk As UShort, reason As String)
         Report($"{reason} {ManualHint(vk)}")
         If vk = VK_S Then
+            _saveLock.Release("Ctrl+S nu a ajuns la Adobe")   ' the operator has to press Ctrl+S
             RaiseEvent SaveNotSent("K-BOT nu a putut salva documentul după semnătură (Adobe nu a primit tastele)." &
                                    Environment.NewLine & Environment.NewLine &
                                    "Faceți clic în document și apăsați Ctrl+S, ca schimbările făcute de formular după " &
@@ -977,6 +998,9 @@ Public NotInheritable Class AdobeReaderHost
             If _pendingKeys.Count = 0 Then _readModeTimer.Stop()
             Return
         End If
+
+        ' Slice ADB0-01: the save after a signature is K-BOT's own: it goes through the lock.
+        If planned.Contains(VK_S) Then _saveLock.LetKeysThrough()
 
         ' After a failed attempt the Adobe window itself is focused first, then the page.
         If _focusFailures > 0 Then AdobeNativeMethods.SetFocus(_hostedWindow)
@@ -1204,6 +1228,7 @@ Public NotInheritable Class AdobeReaderHost
             GlobalErrorLog.Write("AdobeReaderHost.Detach", ex)
         Finally
             _saveTrap.Stop()
+            _saveLock.Release("documentul se închide")
         End Try
     End Sub
 
@@ -1296,6 +1321,8 @@ Public NotInheritable Class AdobeReaderHost
             RemoveHandler _readyDeadline.Tick, AddressOf OnReadyDeadline
             _readyDeadline.Dispose()
             _hook.Dispose()
+            RemoveHandler _saveTrap.Saving, AddressOf OnTrapSaving
+            _saveLock.Dispose()
             RemoveHandler _saveTrap.Saved, AddressOf OnTrapSaved
             RemoveHandler _saveTrap.Failed, AddressOf OnTrapFailed
             RemoveHandler _saveTrap.ScriptBurstEnded, AddressOf OnScriptBurstEnded

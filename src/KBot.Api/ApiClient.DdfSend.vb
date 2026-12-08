@@ -41,6 +41,9 @@ Partial Public Class ApiClient
 
     Private NotInheritable Class DeSemnatResponse
         Public Property revizii As List(Of DeSemnatWire)
+        ' DIR1-05 / CAB0-08: only the director's route sends these two (same shape as a revision).
+        Public Property ordonantari As List(Of DeSemnatWire)
+        Public Property note_cab As List(Of DeSemnatWire)
         Public Property unitati_necitite As List(Of String)
     End Class
 
@@ -185,26 +188,9 @@ Partial Public Class ApiClient
                     Dim payload As DeSemnatResponse = JsonSerializer.Deserialize(Of DeSemnatResponse)(respText, _json)
                     Dim rezultat As New DdfDeSemnatLista()
                     If payload?.unitati_necitite IsNot Nothing Then rezultat.UnitatiNecitite.AddRange(payload.unitati_necitite)
-                    If payload?.revizii Is Nothing Then Return rezultat
-                    For Each w As DeSemnatWire In payload.revizii
-                        rezultat.Revizii.Add(New DdfDeSemnat() With {
-                            .DbName = If(w.db_name, String.Empty),
-                            .NumeUnitate = If(w.nume_unitate, String.Empty),
-                            .Idrev = w.idrev,
-                            .Iddf = w.iddf,
-                            .Cual = w.cual,
-                            .CodAngajament = If(w.cod_angajament, String.Empty),
-                            .ObiectDdf = If(w.obiect_ddf, String.Empty),
-                            .NumarRev = w.numar_rev,
-                            .DataRev = w.data_rev,
-                            .DescScurta = If(w.desc_scurta, String.Empty),
-                            .Total = w.total,
-                            .Semnatura = If(w.semnatura, String.Empty),
-                            .PdfSha256 = If(w.pdf_sha256, String.Empty),
-                            .DeSemnat = If(w.de_semnat, String.Empty),
-                            .Incarcat = w.incarcat,
-                            .Preluat = w.preluat})
-                    Next
+                    AdaugaDeSemnat(rezultat, payload?.revizii, DdfDeSemnat.KindDdf)
+                    AdaugaDeSemnat(rezultat, payload?.ordonantari, DdfDeSemnat.KindOrd)
+                    AdaugaDeSemnat(rezultat, payload?.note_cab, DdfDeSemnat.KindNote)
                     Return rezultat
                 End Using
             End Using
@@ -215,6 +201,31 @@ Partial Public Class ApiClient
             Throw
         End Try
     End Function
+
+    ' Reached only through CitesteListaDeSemnatAsync, which logs.
+    Private Shared Sub AdaugaDeSemnat(k_lista As DdfDeSemnatLista, k_rows As List(Of DeSemnatWire), k_kind As String)
+        If k_rows Is Nothing Then Return
+        For Each w As DeSemnatWire In k_rows
+            k_lista.Revizii.Add(New DdfDeSemnat() With {
+                .Kind = k_kind,
+                .DbName = If(w.db_name, String.Empty),
+                .NumeUnitate = If(w.nume_unitate, String.Empty),
+                .Idrev = w.idrev,
+                .Iddf = w.iddf,
+                .Cual = w.cual,
+                .CodAngajament = If(w.cod_angajament, String.Empty),
+                .ObiectDdf = If(w.obiect_ddf, String.Empty),
+                .NumarRev = w.numar_rev,
+                .DataRev = w.data_rev,
+                .DescScurta = If(w.desc_scurta, String.Empty),
+                .Total = w.total,
+                .Semnatura = If(w.semnatura, String.Empty),
+                .PdfSha256 = If(w.pdf_sha256, String.Empty),
+                .DeSemnat = If(w.de_semnat, String.Empty),
+                .Incarcat = w.incarcat,
+                .Preluat = w.preluat})
+        Next
+    End Sub
 
     Public Async Function GetCompRolAsync(ct As CancellationToken) As Task(Of DdfCompRol) _
         Implements IDdfSendApi.GetCompRolAsync

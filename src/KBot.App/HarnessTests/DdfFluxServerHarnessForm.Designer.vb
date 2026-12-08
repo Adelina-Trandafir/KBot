@@ -8,10 +8,10 @@ Partial Class DdfFluxServerHarnessForm
 
     Friend WithEvents pnlBara As Panel
     Friend WithEvents btnAutentificare As Button
-    Friend WithEvents lblCod As Label
-    Friend WithEvents txtCod As TextBox
-    Friend WithEvents lblIdrev As Label
-    Friend WithEvents txtIdrev As TextBox
+    Friend WithEvents lblAngajament As Label
+    Friend WithEvents cboAngajament As KBot.Controls.KBotComboBox
+    Friend WithEvents lblRevizie As Label
+    Friend WithEvents cboRevizie As KBot.Controls.KBotComboBox
     Friend WithEvents lblCodB As Label
     Friend WithEvents txtCodB As TextBox
     Friend WithEvents lblIndicator As Label
@@ -57,10 +57,10 @@ Partial Class DdfFluxServerHarnessForm
         components = New ComponentModel.Container()
         pnlBara = New Panel()
         btnAutentificare = New Button()
-        lblCod = New Label()
-        txtCod = New TextBox()
-        lblIdrev = New Label()
-        txtIdrev = New TextBox()
+        lblAngajament = New Label()
+        cboAngajament = New KBot.Controls.KBotComboBox()
+        lblRevizie = New Label()
+        cboRevizie = New KBot.Controls.KBotComboBox()
         lblCodB = New Label()
         txtCodB = New TextBox()
         lblIndicator = New Label()
@@ -93,20 +93,20 @@ Partial Class DdfFluxServerHarnessForm
         pnlVerdict.SuspendLayout()
         SuspendLayout()
         '
-        ' pnlBara -- sign-in, the revision, and the data section B needs when the server has no rows for it
+        ' pnlBara -- first row: sign-in, angajament, revision; second row: the data section B needs when the server has no rows for it
         '
         pnlBara.Controls.Add(btnAutentificare)
-        pnlBara.Controls.Add(lblCod)
-        pnlBara.Controls.Add(txtCod)
-        pnlBara.Controls.Add(lblIdrev)
-        pnlBara.Controls.Add(txtIdrev)
+        pnlBara.Controls.Add(lblAngajament)
+        pnlBara.Controls.Add(cboAngajament)
+        pnlBara.Controls.Add(lblRevizie)
+        pnlBara.Controls.Add(cboRevizie)
         pnlBara.Controls.Add(lblCodB)
         pnlBara.Controls.Add(txtCodB)
         pnlBara.Controls.Add(lblIndicator)
         pnlBara.Controls.Add(txtIndicator)
         pnlBara.Controls.Add(btnCapturi)
         pnlBara.Dock = DockStyle.Top
-        pnlBara.Height = 44
+        pnlBara.Height = 80
         pnlBara.Name = "pnlBara"
         pnlBara.TabIndex = 0
         '
@@ -119,47 +119,51 @@ Partial Class DdfFluxServerHarnessForm
         btnAutentificare.Text = "Autentificare…"
         btnAutentificare.UseVisualStyleBackColor = True
         '
-        ' lblCod
+        ' lblAngajament
         '
-        lblCod.AutoSize = True
-        lblCod.Location = New Point(140, 14)
-        lblCod.Name = "lblCod"
-        lblCod.TabIndex = 1
-        lblCod.Text = "Cod angajament (FX_DDF):"
+        lblAngajament.AutoSize = True
+        lblAngajament.Location = New Point(140, 14)
+        lblAngajament.Name = "lblAngajament"
+        lblAngajament.TabIndex = 1
+        lblAngajament.Text = "Angajament:"
         '
-        ' txtCod -- the server reads a DDF by angajament code, not by IDREV
+        ' cboAngajament -- the server reads a DDF by angajament code, not by IDREV
         '
-        txtCod.Location = New Point(300, 10)
-        txtCod.Name = "txtCod"
-        txtCod.Size = New Size(130, 23)
-        txtCod.TabIndex = 2
+        cboAngajament.DropDownWidth = 760
+        cboAngajament.Location = New Point(226, 8)
+        cboAngajament.MaxDropDownItems = 20
+        cboAngajament.Name = "cboAngajament"
+        cboAngajament.Size = New Size(580, 28)
+        cboAngajament.TabIndex = 2
         '
-        ' lblIdrev
+        ' lblRevizie
         '
-        lblIdrev.AutoSize = True
-        lblIdrev.Location = New Point(442, 14)
-        lblIdrev.Name = "lblIdrev"
-        lblIdrev.TabIndex = 3
-        lblIdrev.Text = "IDREV:"
+        lblRevizie.AutoSize = True
+        lblRevizie.Location = New Point(820, 14)
+        lblRevizie.Name = "lblRevizie"
+        lblRevizie.TabIndex = 3
+        lblRevizie.Text = "Revizia:"
         '
-        ' txtIdrev
+        ' cboRevizie -- the revisions of the chosen angajament
         '
-        txtIdrev.Location = New Point(494, 10)
-        txtIdrev.Name = "txtIdrev"
-        txtIdrev.Size = New Size(70, 23)
-        txtIdrev.TabIndex = 4
+        cboRevizie.DropDownWidth = 460
+        cboRevizie.Location = New Point(880, 8)
+        cboRevizie.MaxDropDownItems = 20
+        cboRevizie.Name = "cboRevizie"
+        cboRevizie.Size = New Size(390, 28)
+        cboRevizie.TabIndex = 4
         '
         ' lblCodB
         '
         lblCodB.AutoSize = True
-        lblCodB.Location = New Point(584, 14)
+        lblCodB.Location = New Point(140, 50)
         lblCodB.Name = "lblCodB"
         lblCodB.TabIndex = 5
         lblCodB.Text = "Secțiunea B, dacă serverul n-o are — cod:"
         '
         ' txtCodB
         '
-        txtCodB.Location = New Point(830, 10)
+        txtCodB.Location = New Point(386, 46)
         txtCodB.MaxLength = 11
         txtCodB.Name = "txtCodB"
         txtCodB.Size = New Size(110, 23)
@@ -168,14 +172,14 @@ Partial Class DdfFluxServerHarnessForm
         ' lblIndicator
         '
         lblIndicator.AutoSize = True
-        lblIndicator.Location = New Point(952, 14)
+        lblIndicator.Location = New Point(508, 50)
         lblIndicator.Name = "lblIndicator"
         lblIndicator.TabIndex = 7
         lblIndicator.Text = "Indicator:"
         '
         ' txtIndicator
         '
-        txtIndicator.Location = New Point(1016, 10)
+        txtIndicator.Location = New Point(572, 46)
         txtIndicator.MaxLength = 3
         txtIndicator.Name = "txtIndicator"
         txtIndicator.Size = New Size(50, 23)
@@ -183,7 +187,7 @@ Partial Class DdfFluxServerHarnessForm
         '
         ' btnCapturi -- sample captures for step 2 (instead of the revision's own PrtScr attachments)
         '
-        btnCapturi.Location = New Point(1076, 7)
+        btnCapturi.Location = New Point(634, 43)
         btnCapturi.Name = "btnCapturi"
         btnCapturi.Size = New Size(194, 30)
         btnCapturi.TabIndex = 9

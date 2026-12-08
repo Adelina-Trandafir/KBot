@@ -20,7 +20,7 @@ End Class
 ''' enough for lines at all. No I/O -> no Try/Catch (house rule).
 '''
 ''' <para><b>Where the SS comes from.</b> From the document's PROGRAM, through
-''' <c>AVACONT_COMUN.DefaProgram</c> (0000000000 -> 02A / 02E, 0000002510 -> 01A). The same for a
+''' <c>AVACONT_COMUN.DefaProgram</c> (0000000000 -> 02A / 02E, 0000002510 -> every sector 01 source). The same for a
 ''' new angajament and for a new revision: an angajament may have lines on several SSs, as long
 ''' as they belong to its program. The SS chosen in K-BOT's main window is only the one proposed.</para>
 ''' </summary>
@@ -44,27 +44,30 @@ Public NotInheritable Class DdfSectiuneaAReguli
         Return False
     End Function
 
-    ''' <summary>The SS whose program is <see cref="Program01A"/>; every other SS belongs to <see cref="ProgramImplicit"/>.</summary>
-    Public Const Ss01A As String = "01A"
-    Public Const Program01A As String = "0000002510"
+    ''' <summary>Every source of this sector has <see cref="ProgramSector01"/>; every other one <see cref="ProgramImplicit"/>.</summary>
+    Public Const Sector01 As String = "01"
+    Public Const ProgramSector01 As String = "0000002510"
     Public Const ProgramImplicit As String = "0000000000"
 
+    ''' <summary>The program of one sector+source (operator, 08.12.2026: any 01 source).</summary>
+    Public Shared Function ProgramPentruSs(ss As String) As String
+        Return If(If(ss, String.Empty).Trim().StartsWith(Sector01, StringComparison.Ordinal), ProgramSector01, ProgramImplicit)
+    End Function
+
     ''' <summary>
-    ''' Slice 0114-27 (operator, 23.10.2026): the program a document starts with, from the SS of the angajament's indicators --
-    ''' <c>01A</c> gives <c>0000002510</c>, anything else (or no SS at all) gives <c>0000000000</c>. NEVER from the session: with
-    ''' «Ordonează după data creării» (how every operator works) the sector / source selector is hidden, so the session's SS says
-    ''' nothing about the angajament. Indicators on <c>01A</c> and on another SS together have no single program: empty, nothing guessed.
-    ''' The same rule as <c>program_pentru_surse</c> in <c>routes/forexe/ddf_program.py</c>.
+    ''' Slice 0114-27 / 0133-03: the program a document starts with, from the SS of the angajament's indicators (any sector 01
+    ''' source gives <c>0000002510</c>, anything else or no SS at all <c>0000000000</c>). NEVER from the session: the subunit in
+    ''' the title bar says nothing about the angajament. Indicators that call for both programs have no single one: empty,
+    ''' nothing guessed. The same rule as <c>program_pentru_surse</c> in <c>routes/forexe/ddf_program.py</c>.
     ''' </summary>
     ''' <param name="surseIndicatori">The distinct <c>FX_Indicatori.SS</c> joined by «;» or «,» (the tree node's <c>Surse</c>).</param>
     Public Shared Function ProgramPentruSurse(surseIndicatori As String) As String
-        Dim k_unice As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)
+        Dim k_programe As New HashSet(Of String)(StringComparer.Ordinal)
         For Each k_ss As String In If(surseIndicatori, String.Empty).Split({";"c, ","c}, StringSplitOptions.RemoveEmptyEntries)
-            If k_ss.Trim().Length > 0 Then k_unice.Add(k_ss.Trim())
+            If k_ss.Trim().Length > 0 Then k_programe.Add(ProgramPentruSs(k_ss))
         Next
-        Dim k_are01A As Boolean = k_unice.Contains(Ss01A)
-        If k_are01A AndAlso k_unice.Count > 1 Then Return String.Empty
-        Return If(k_are01A, Program01A, ProgramImplicit)
+        If k_programe.Count > 1 Then Return String.Empty
+        Return If(k_programe.Count = 1, k_programe.First(), ProgramImplicit)
     End Function
 
     ''' <summary>Are two SS codes the same? Trimmed, case ignored.</summary>

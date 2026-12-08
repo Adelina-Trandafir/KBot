@@ -8,7 +8,8 @@ Imports KBot.Controls
 Imports KBot.Theming
 
 ' Slices AV02-03 / AV02-04 -- the «OperatiiSabloane» window (the pages «Operatii diverse», «Facturi si plati» and, AV03-04, «Salarii»). Like «Sabloane», a MODAL window of the main window:
-' answered and gone, not a page and not kept in the history. It follows the year and the subunit of the title bar as they were when it opened.
+' answered and gone, not a page and not kept in the history. It follows the year of the title bar as it was when it opened; the subunit selector is the one
+' of the title bar (slice AV02-12), so a pick made in the window moves the application too.
 Partial Public Class KbotForm
 
     Friend Const MachetaOperatiiSabloane As String = "operatii_sabloane"
@@ -61,17 +62,6 @@ Partial Public Class KbotForm
         Return DeschideNotaManualaAsync(operatie, sid, an)
     End Function
 
-    ' The sectors+sources the window offers (slice AV02-06): the ones of the year of the title bar, only those that have a subunit (when the subunits are known);
-    ' else the ones of the subunits. Never «Toate»: the window works on one source at a time.
-    Private Function OperatiiSources() As List(Of String)
-        Dim k_withSubunit As List(Of String) = If(_subunitati Is Nothing, New List(Of String)(),
-            _subunitati.Where(Function(k_u) k_u.Activ AndAlso Not String.IsNullOrEmpty(k_u.SursaSector)).Select(Function(k_u) k_u.SursaSector).Distinct().ToList())
-        Dim k_year As List(Of String) = If(_state Is Nothing OrElse _state.Periods Is Nothing, New List(Of String)(),
-            _state.Periods.Where(Function(k_p) k_p.AN = _session.An).Select(Function(k_p) k_p.SS).Distinct().ToList())
-        If _subunitati IsNot Nothing Then k_year = k_year.Where(Function(k_s) k_withSubunit.Contains(k_s, StringComparer.OrdinalIgnoreCase)).ToList()
-        Return If(k_year.Count > 0, k_year, k_withSubunit)
-    End Function
-
     ''' <summary>Opens the modal window of the accounting operations; returns (the code below resumes) when it closed. UI boundary: logs and shows.</summary>
     Friend Async Sub DeschideOperatiiSabloane()
         Try
@@ -88,8 +78,16 @@ Partial Public Class KbotForm
                 Throw New InvalidOperationException("The API client does not implement IOperatiiApi / ISablonOperatiiApi / ISalariiApi / IBurseApi.")
             End If
             Dim k_gate As New ReauthGate(Function(k_action) WithReauth(Of Object)(k_action))
-            Using k_form As New OperatiiSabloaneForm(k_api, k_sablonApi, k_salariiApi, k_burseApi, k_gate, _session, CurrentSubunitId, CurrentSubunitSs, _subunitati, OperatiiSources(),
-                                                   Function(k_oper, k_subunit, k_year) DeschideNotaManualaAsync(k_oper, k_subunit, k_year))
+            ' Slice AV02-11: a subunit list that was never read is asked for again, so opening the window a second time can help.
+            If _subunitati Is Nothing Then LoadSubunitsAsync()
+            ' Slice 0133-01: the window works on one subunit. On «Toate» it is not opened; with no subunit at all it opens and says why.
+            If _session.ToateSursele AndAlso SubunitChoices().Count > 0 Then
+                KBotMessage.Show(Me, "Alegeți o subunitate în bara de titlu: operațiile contabile se salvează pe o subunitate.",
+                                 "Operații contabile", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                Return
+            End If
+            Using k_form As New OperatiiSabloaneForm(k_api, k_sablonApi, k_salariiApi, k_burseApi, k_gate, _session, _subunitati,
+                                                   Function(k_oper, k_subunit, k_year) DeschideNotaManualaAsync(k_oper, k_subunit, k_year), capBar)
                 Await ShowModalAsync(k_form, MachetaRef.Create(MachetaOperatiiSabloane)).ConfigureAwait(True)
             End Using
         Catch ex As Exception

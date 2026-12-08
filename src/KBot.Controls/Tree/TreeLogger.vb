@@ -1,5 +1,6 @@
 ﻿Imports System.Diagnostics
 Imports System.IO
+Imports KBot.Domain
 
 ''' <summary>
 ''' Logger centralizat bazat pe treeId.
@@ -154,7 +155,7 @@ Public Class TreeLogger
 
     Private Shared Function SanitizeFileName(name As String) As String
         Dim invalid As Char() = Path.GetInvalidFileNameChars()
-        Dim result As String = name
+        Dim result As String = AsciiNames.Fold(name)
         For Each c In invalid
             result = result.Replace(c, "_"c)
         Next

@@ -35,9 +35,9 @@ target: ForexeFooterView.btnIstoric
 Toate acțiunile duse prin FOREXE în sesiunea curentă, cu rezultatul și jurnalul fiecăreia. În K-BOT-ul de acum butonul e ascuns în bandă și nicio setare nu-l arată; îl vezi aici doar pentru tur.
 
 ## Browserul robotului
-<!-- slice: 0070, 0073, 0000-30 -->
+<!-- slice: 0070, 0073, 0000-30, 0114-33, 0000-232 -->
 target: ForexeFooterView.btnBrowser
-Arată browserul robotului. Apare doar cât ești conectat la FOREXE și cât e bifat în Setări › Aplicație «Butonul «Arată browserul» în banda FOREXE». Atenție: acolo lucrezi pe serverul FOREXE real; ce modifici de mână ocolește K-BOT.
+Arată browserul robotului. Apare doar cât ești conectat la FOREXE și cât e bifat în Setări › Aplicație › FOREXE «Butonul «Arată browserul» în banda FOREXE». Atenție: acolo lucrezi pe serverul FOREXE real; ce modifici de mână ocolește K-BOT.
 
 ## Consola
 <!-- slice: 0034, 0071, 0000-30 -->

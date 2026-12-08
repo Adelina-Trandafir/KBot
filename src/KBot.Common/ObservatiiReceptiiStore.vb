@@ -132,7 +132,7 @@ Public NotInheritable Class ObservatiiReceptiiStore
     ' The code goes into a FILE NAME: everything Windows refuses is dropped (as AsociereStore does).
     Private Shared Function CodSigur(k_cod As String) As String
         Dim k_rau As Char() = Path.GetInvalidFileNameChars()
-        Return New String(If(k_cod, String.Empty).Where(Function(k_c) Not k_rau.Contains(k_c)).ToArray())
+        Return New String(AsciiNames.Fold(k_cod).Where(Function(k_c) Not k_rau.Contains(k_c)).ToArray())
     End Function
 
 End Class

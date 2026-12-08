@@ -169,7 +169,7 @@ foreach ($t in $topics) {
 $PartsByType = @{
     'AdvancedTreeControl' = @('header', 'header.search', 'header.right', 'columns', 'node.icon', 'footer', 'footer.left', 'footer.right', 'footer.collapse')
     'KBotDataView'        = @('header', 'header.filter', 'rows', 'footer', 'footer.left', 'footer.right', 'footer.collapse')
-    'KBotCaptionBar'      = @('icon', 'title', 'unit', 'year', 'ss', 'subunit', 'options', 'theme', 'help', 'minimize', 'maximize', 'close')
+    'KBotCaptionBar'      = @('icon', 'title', 'unit', 'year', 'subunit', 'options', 'theme', 'help', 'minimize', 'maximize', 'close')
     'KBotNavList'         = @('collapse')   # plus item:<Key>
     'KBotHelpList'        = @('tutorials')   # slice 000T-07: the popup's tutorials block
 }
@@ -266,6 +266,10 @@ function Test-SliceId([string]$id, [string]$where) {
     # Slice CAB0 (CAB correction notes, family CAB0-nn): a row in the index and a worklog.
     elseif ($id -match '^CAB0(-\d{2})?$') {
         $ok = ($statusIndex -match '(?m)^\|\s*CAB0[\s|/-]') -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
+    }
+    # Slice EXT0 (bank statements, family EXT0-nn): a row in the index and a worklog.
+    elseif ($id -match '^EXT0(-\d{2})?$') {
+        $ok = ($statusIndex -match '(?m)^\|\s*EXT0[\s|/-]') -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
     }
     # Slice SC01 (scholarships and transport, family SC01-nn): a row in the index and a worklog.
     elseif ($id -match '^SC01(-\d{2})?$') {

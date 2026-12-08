@@ -25,6 +25,8 @@ Friend NotInheritable Class AvcSubunit
     Public Property IdSubunitateParinte As Integer
     ''' <summary>Of a row to add: the IdUnitate of the Access PARENT unit, 0 = none. Its subunit must exist or be added before this one.</summary>
     Public Property ParinteUnitateAccess As Integer
+    ''' <summary>Slice ME01-52, of a row to write: the operator's «Proiect» tick; Nothing = not touched in the unit grid.</summary>
+    Public Property Proiect As Boolean?
 
 End Class
 
@@ -163,6 +165,46 @@ Friend NotInheritable Class AvcSubunitStore
         If k_subunit.Zecimale <> 0 AndAlso k_subunit.Zecimale <> 2 Then Return "Zecimalele salariilor pot fi 0 sau 2."
         Return Nothing
     End Function
+
+    ''' <summary>
+    ''' Slice ME01-51: gives an EXISTING subunit its parent (Access <c>cai.IdUnitateParinte</c>), in place and inside the caller's
+    ''' transaction; the subunit keeps its number. Only a subunit that has no parent yet is changed, and the parent's subunit must
+    ''' exist by now. Throws <see cref="InvalidOperationException"/> with a Romanian reason; other server errors are logged and rethrown.
+    ''' </summary>
+    Public Shared Sub LinkParent(k_cn As MySqlConnection, k_tx As MySqlTransaction, k_child As AvcSubunit, k_parentUnit As Integer,
+                                 k_journal As Action(Of String, Dictionary(Of String, Object)))
+        Try
+            Dim k_parentId As Integer
+            Using k_cmd As New MySqlCommand("SELECT `IdSubunitate` FROM `TZ_Subunitati` WHERE `IdUnitateAccess` = @p", k_cn, k_tx)
+                k_cmd.Parameters.AddWithValue("@p", k_parentUnit)
+                Dim k_found = k_cmd.ExecuteScalar()
+                If k_found Is Nothing OrElse k_found Is DBNull.Value Then
+                    Throw New InvalidOperationException($"«{k_child.Denumire}»: părintele ei (unitatea {k_parentUnit}) nu este încă o subunitate. Bifați-l și pe el.")
+                End If
+                k_parentId = Convert.ToInt32(k_found, CultureInfo.InvariantCulture)
+            End Using
+
+            Dim k_sql = "UPDATE `TZ_Subunitati` SET `IdSubunitateParinte` = @par WHERE `IdSubunitate` = @id AND `IdSubunitateParinte` IS NULL"
+            Dim k_values As New Dictionary(Of String, Object)(StringComparer.OrdinalIgnoreCase) From {
+                {"par", k_parentId},
+                {"id", k_child.IdSubunitate}
+            }
+            Using k_cmd As New MySqlCommand(k_sql, k_cn, k_tx)
+                For Each k_entry In k_values
+                    k_cmd.Parameters.AddWithValue("@" & k_entry.Key, k_entry.Value)
+                Next
+                If k_cmd.ExecuteNonQuery() <> 1 Then
+                    Throw New InvalidOperationException($"«{k_child.Denumire}»: subunitatea s-a schimbat între timp. Reluați verificarea.")
+                End If
+            End Using
+            k_journal?.Invoke(k_sql, k_values)
+        Catch ex As InvalidOperationException
+            Throw
+        Catch ex As Exception
+            GlobalErrorLog.Write("AvcSubunitStore.LinkParent", ex)
+            Throw
+        End Try
+    End Sub
 
     ''' <summary>
     ''' Adds the subunits in ONE transaction (all or none) and returns how many. The list is in dependency order: a parent unit's

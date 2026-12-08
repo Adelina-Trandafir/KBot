@@ -16,9 +16,6 @@ Public Interface IConturiApi
     ''' <summary>Every subunit of the unit. Empty = the unit has none yet (the window asks for the first one).</summary>
     Function GetSubunitatiAsync(ct As CancellationToken) As Task(Of IReadOnlyList(Of SubunitateInfo))
 
-    ''' <summary>Reads the accounting catalogue or the display entries for the caption bar on an empty catalogue.</summary>
-    Function GetSubunitatiCapbarAsync(p_ct As CancellationToken) As Task(Of (Subunitati As IReadOnlyList(Of SubunitateInfo), Unitati As IReadOnlyList(Of UnitateCapbarInfo)))
-
     ''' <summary>
     ''' Saves a subunit and returns its number. <see cref="SubunitateInfo.IdSubunitate"/> 0 = a new one.
     ''' The first subunit of a unit is always the default one.
@@ -66,11 +63,3 @@ Public Interface IConturiApi
     Function DeleteContAsync(k_idCont As Integer, ct As CancellationToken) As Task
 
 End Interface
-
-''' <summary>A display entry from Unitati. Its identifier belongs to Unitati.</summary>
-Public NotInheritable Class UnitateCapbarInfo
-    Public Property IdUnitate As Integer
-    Public Property Denumire As String
-    Public Property SursaSector As String
-    Public Property An As Integer
-End Class

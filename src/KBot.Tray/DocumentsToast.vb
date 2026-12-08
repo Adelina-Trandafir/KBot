@@ -154,7 +154,7 @@ Friend Class DocumentsToast
             Dim k_ro As New CultureInfo("ro-RO")
             Dim k_date As String = If(k_document.DataRev.HasValue, k_document.DataRev.Value.ToString("dd.MM.yyyy", k_ro), String.Empty)
 
-            Dim k_top As String = $"{k_document.CodAngajament}  ·  rev. {k_document.NumarRev}  ·  {k_document.Total.ToString("#,##0.00", k_ro)}"
+            Dim k_top As String = $"{k_document.TipText}  ·  {k_document.CodAngajament}  ·  {k_document.NumarText}  ·  {k_document.Total.ToString("#,##0.00", k_ro)}"
             Dim k_bottom As String = $"{k_document.NumeUnitate}  ·  {k_document.ObiectDdf}"
             If k_date.Length > 0 Then k_bottom = k_date & "  ·  " & k_bottom
 

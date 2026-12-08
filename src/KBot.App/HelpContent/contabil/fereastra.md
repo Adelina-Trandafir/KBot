@@ -108,13 +108,13 @@ tot **spațiul paginilor**: sub ribbon și lângă panoul lateral, nu tot ecranu
   urmează), poți deschide temele și ajutorul de la **?** (al ferestrei mărite). **X** și butonul de istoric din bară
   stau stinse: K-BOT nu se închide cât fereastra e deschisă;
 - listele din bară (unitatea, anul, subunitatea) **se văd, dar sunt stinse** și nu se deschid. Dacă fereastra
-  lucrează pe alt an, altă subunitate sau altă sursă decât cele din bară, bara le arată pe ale ferestrei;
-- se poate alege doar din listele pe care fereastra le avea pe bara ei: **«Sursă/Sector»** la «Operații contabile», «Clasificații
-  cheltuieli» și «Plan de conturi», plus **«Subunitate»** la «Plan de conturi»;
+  lucrează pe alt an sau altă subunitate decât cele din bară, bara le arată pe ale ferestrei;
+- se poate alege doar din listele pe care fereastra le avea pe bara ei: **«Subunitate»** la «Operații contabile», «Clasificații
+  cheltuieli», «Șabloane» și «Plan de conturi»;
 - în dreapta ribbonului, lângă **«Închide»**, apare **«Restaurează»**: fereastra revine la mărimea ei, cu bara ei de
   titlu.
 
-Când restaurezi sau închizi fereastra, bara de titlu a K-BOT arată din nou unitatea, anul, subunitatea și sursa de
+Când restaurezi sau închizi fereastra, bara de titlu a K-BOT arată din nou unitatea, anul și subunitatea de
 dinainte.
 
 Ferestrele mici (o alegere, o confirmare, alegerea unui fișier), consola FOREXE, coada robotului, «Informații
@@ -144,7 +144,7 @@ interne» și fereastra de ajutor deschisă cu F1 sunt tot ferestre separate.
 - Același **roșu** îl are și un angajament cu **rezervări greșite**: o rezervare nu pornește de la valoarea la care s-a oprit cea de dinaintea ei. Ținând mouse-ul pe rând vezi ziua, indicatorul și valorile; dacă are ambele probleme, apar ambele mesaje. Se repară din vederea «Rezervări» — [Rezervări greșite și repararea lor](topic:contabil.vederi.rezervari).
 - Același **roșu** îl are și un angajament ale cărui **recepții nu se potrivesc cu rezervările**: într-o zi în care există și rezervare, și recepție, suma recepțiilor până în ziua aceea este **mai mare** decât valoarea la care s-a oprit rezervarea. De obicei o versiune de recepție este așezată pe altă recepție, iar ordonanțările din zilele respective ar vedea recepții greșite. Rezervarea mai mare decât recepțiile nu e o greșeală și nu se arată: rezervarea se poate face înaintea recepției sau peste ce s-a recepționat până atunci. Ținând mouse-ul pe rând vezi ziua, indicatorul, valoarea rezervată și cea recepționată. Se verifică în fereastra Asocieri — [Fereastra Asocieri](topic:contabil.asocieri.fereastra). La salvarea unei descărcări, dacă s-a găsit așa ceva, apare și un avertisment.
 - Un angajament scris într-un **alt roșu** (mai spre carmin decât primul) are **rezervări legate greșit**: sunt trecute ca avându-și revizia, dar revizia lor nu le cuprinde, deci nu au «+». Ținând mouse-ul pe rând vezi rezervarea (ziua, indicatorul, valoarea) și revizia de care e legată. Se repară tot din vederea «Rezervări» — [Rezervări legate greșit](topic:contabil.vederi.rezervari).
-- Un angajament scris într-un **al treilea roșu** (mai spre portocaliu decât primul) are un **program greșit** în documentul de fundamentare: programul din antetul DDF nu se potrivește cu SS-ul datelor salvate: indicatorii angajamentului, rândurile reviziilor DDF și rândurile ordonanțărilor (SS 01A are programul 0000002510, orice alt SS 0000000000). Ținând mouse-ul pe rând vezi programul din antet și, pentru fiecare loc care nu se potrivește (indicatori, «Revizia 3», «Ordonanțarea 12»), SS-ul găsit acolo și programul pe care îl cere; vezi și programul corect. Se repară din vederea «Fundamentare», cu butonul «Repară programul» din ribbon — [Programul documentului](topic:contabil.ddf).
+- Un angajament scris într-un **al treilea roșu** (mai spre portocaliu decât primul) are un **program greșit** în documentul de fundamentare: programul din antetul DDF nu se potrivește cu SS-ul datelor salvate: indicatorii angajamentului, rândurile reviziilor DDF și rândurile ordonanțărilor (sursele din sectorul 01 au programul 0000002510, toate celelalte 0000000000). Ținând mouse-ul pe rând vezi programul din antet și, pentru fiecare loc care nu se potrivește (indicatori, «Revizia 3», «Ordonanțarea 12»), SS-ul găsit acolo și programul pe care îl cere; vezi și programul corect. Se repară din vederea «Fundamentare», cu butonul «Repară programul» din ribbon — [Programul documentului](topic:contabil.ddf).
 - Biletul care apare când ții mouse-ul pe un angajament e un **tabel cu litere mai mari**: sus descrierea, apoi codul, starea, datele și sursele, iar erorile de mai sus în culoarea lor roșie. Rămâne pe ecran până muți mouse-ul pe alt rând sau în afara listei.
 - Angajamentele descărcate sau actualizate de la pornirea programului sunt **subliniate** în listă. Sublinierea dispare când închideți programul.
 - Dacă apăsați reîmprospătarea pe mai multe angajamente cât timp se descarcă deja unul, pentru ele nu se mai deschide fereastra de alegere a recepțiilor: se descarcă toate.
@@ -212,20 +212,21 @@ O vedere apare doar dacă angajamentul selectat are date de acel fel; altfel but
 Alege în listă alt angajament sau rezolvă condiția și butonul apare singur. Turul ghidat al ferestrei (din «?») îți arată și vederile care lipsesc acum, cu o notă care spune că le vezi doar pentru tur.
 
 ## Anul și subunitatea
-<!-- slice: 0097-03, 0097-06, 0113-07, 0113-08 -->
+<!-- slice: 0097-03, 0097-06, 0113-07, 0113-08, 0133-01, 0000-239 -->
 
 În **bara de titlu**, după unitate, sunt două liste: **An Date** (anul de lucru) și **Subunitate**
 (apare când unitatea are cel puțin două). Fiecare subunitate are sursa/sectorul ei (de exemplu 02A),
-așa că **sursa/sectorul nu mai are listă proprie**: alegând subunitatea, K-BOT trece singur pe sursa ei.
+așa că **sursa/sectorul nu are listă proprie**: alegând subunitatea, K-BOT trece singur pe sursa și pe programul ei.
 În listă și în caseta din bară, sursa/sectorul se scrie înaintea numelui («02A · Numele subunității»),
 la fel și în ferestrele care au lista **Subunitate** pe bara lor.
 Un clic pe listă arată alegerile; schimbarea oricăreia reîncarcă lista de
-angajamente și toate ecranele. Lista **Subunitate** are și alegerea **«Toate»**: lista de
-angajamente cuprinde atunci toate sursele anului, iar ecranele contabile rămân pe ultima
-subunitate aleasă. O subunitate anume (adică sursa ei) se ține minte pentru data viitoare;
-«Toate» nu. La schimbarea sortării listei, alegerea trece singură pe «Toate».
-Descărcările din FOREXE pornite după schimbare lucrează pe sursa aleasă. Dacă unitatea nu are
-subunități definite în contabilitate, lista arată unitățile anului, cu aceleași alegeri.
+angajamente și toate ecranele. Lista **Subunitate** are și alegerea **«Toate»**: se văd atunci toate
+sursele anului. Unde se lucrează pe o singură subunitate (operații contabile, un partener nou,
+bugetul de venituri), un mesaj îți cere să alegi una. Lista cuprinde subunitățile **active**,
+inclusiv cele de proiect; ele se adaugă și se schimbă în [Plan de conturi](topic:contabil.nomenclatoare.plan-conturi).
+Alegerea ta, și «Toate», se ține minte pe acest calculator; cât lista de angajamente e sortată după data
+creării, K-BOT pornește pe «Toate». La schimbarea sortării, alegerea trece singură pe «Toate».
+Descărcările din FOREXE pornite după schimbare lucrează pe sursa subunității alese.
 
 ## Unitatea de lucru
 <!-- slice: 0097, 0113, AV01-13, AV10-01, 0114-32 -->

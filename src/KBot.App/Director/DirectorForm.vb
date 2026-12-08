@@ -11,6 +11,10 @@ Imports KBot.Controls
 Imports KBot.Theming
 
 ''' <summary>
+''' DIR1-05: the list holds DDF revisions, ordonantari and CAB correction notes; each opens in its own view. A DDF / ORD is
+''' listed only while it waits for the «Ordonator» signature, a note as soon as it exists (the director signs it first).
+''' </summary>
+''' <summary>
 ''' Slice 0081-06 -- the director's K-BOT. Opened by <c>Program</c> instead of the main shell when
 ''' the login's role is <see cref="RolDirector"/>. «Aveti N documente de fundamentare de semnat»,
 ''' the list across every unit of the director (<c>GET /api/forexe/ddf/director/de-semnat</c>), and
@@ -18,9 +22,9 @@ Imports KBot.Theming
 ''' one that signs and uploads, so «Ordonator» lands in <c>Semnatura</c> -> S4.
 '''
 ''' <para><b>Several units, one session.</b> A session is bound to one unit database, and the
-''' document routes read the session's. A document of ANOTHER unit is opened after a login on that
-''' unit (the login window, with that unit pre-selected); the old session is logged out. No new
-''' authentication route: the director proves the password again, as at any login.</para>
+''' document routes read the session's. DIR1-05: a director's list holds the documents of EVERY unit
+''' of theirs; picking one of another unit moves the session there (<c>/api/auth/switch-unit</c>, no
+''' password), and closing the window moves it back to the unit it was opened on.</para>
 ''' </summary>
 Public Class DirectorForm
 
@@ -35,7 +39,13 @@ Public Class DirectorForm
     Private ReadOnly _loginFactory As Func(Of LoginForm)
 
     Private _ddfView As DdfView
+    Private _ordView As OrdView
+    Private _noteView As NoteCabView
     Private _loading As Boolean
+    ' DIR1-05: the unit the window was opened on (the session goes back to it), and a unit change under way.
+    Private _homeDc As String = String.Empty
+    Private _switching As Boolean
+    Private _restored As Boolean
 
     Public Sub New(apiClient As IApiClient, session As SessionContext, authApi As IAuthApi,
                    loginFactory As Func(Of LoginForm))
@@ -81,11 +91,23 @@ Public Class DirectorForm
         Dim k_flux As DdfDeSemnatLista = Await k_api.GetDdfDeSemnatAsync(CancellationToken.None).ConfigureAwait(True)
         If Not EsteDirector(k_session) Then Return k_flux
         Dim k_vechi As DdfDeSemnatLista = Await k_api.GetDdfDeSemnatDirectorAsync(CancellationToken.None).ConfigureAwait(True)
-        Return k_vechi.Uneste(k_flux)
+        Dim k_all As DdfDeSemnatLista = k_vechi.Uneste(k_flux)
+        ' DIR1-05: the flow's list also carries what the user signs with another role in other units.
+        k_all.Revizii.RemoveAll(Function(k_rev) Not EsteDocumentAlDirectorului(k_rev))
+        Return k_all
+    End Function
+
+    ''' <summary>DIR1-05: is this entry one the user signs as director? The director's route names no role; the flow's list
+    ''' says whose turn it is.</summary>
+    Public Shared Function EsteDocumentAlDirectorului(k_document As DdfDeSemnat) As Boolean
+        Return k_document IsNot Nothing AndAlso (String.IsNullOrEmpty(k_document.DeSemnat) OrElse
+               String.Equals(k_document.DeSemnat, RolDirector, StringComparison.OrdinalIgnoreCase))
     End Function
 
     Private Sub DirectorForm_Load(sender As Object, e As EventArgs) Handles Me.Load
         Try
+            _homeDc = _session.DbName
+            If Not EsteDirector(_session) Then lstDocumente.Column("unit").Visible = KBotColumnVisibility.Hidden
             ArataUnitatea()
             IncarcaListaAsync()
         Catch ex As Exception
@@ -123,9 +145,12 @@ Public Class DirectorForm
     End Sub
 
     Private Sub Umple(lista As DdfDeSemnatLista)
-        ' Only the unit the director is logged in on: the server lists every unit he is a director of.
+        ' DIR1-05: a director sees every unit of theirs, the one of the session first; the others only the session's.
+        Dim k_director As Boolean = EsteDirector(_session)
         Dim revizii As List(Of DdfDeSemnat) = If(lista?.Revizii, New List(Of DdfDeSemnat)()) _
-            .Where(Function(k_rev) String.Equals(k_rev.DbName, _session.DbName, StringComparison.OrdinalIgnoreCase)).ToList()
+            .Where(Function(k_rev) k_director OrElse IsSessionUnit(k_rev.DbName)) _
+            .OrderBy(Function(k_rev) If(IsSessionUnit(k_rev.DbName), 0, 1)) _
+            .ThenBy(Function(k_rev) k_rev.NumeUnitate, StringComparer.CurrentCultureIgnoreCase).ToList()
         Dim ro As New CultureInfo("ro-RO")
         lstDocumente.BeginUpdate()
         Try
@@ -133,6 +158,8 @@ Public Class DirectorForm
             For Each d As DdfDeSemnat In revizii
                 Dim k_row As KBotDataRow = lstDocumente.AddRow()
                 k_row.Tag = d
+                k_row("unit") = d.NumeUnitate
+                k_row("tip") = d.TipText
                 k_row("cod") = d.CodAngajament
                 k_row("obiect") = d.ObiectDdf
                 k_row("rev") = d.NumarRev.ToString(CultureInfo.InvariantCulture)
@@ -146,30 +173,48 @@ Public Class DirectorForm
         SelecteazaRevizia(0)
 
         lblTitlu.Text = If(revizii.Count = 0,
-                           "Nu aveți documente de fundamentare de semnat.",
-                           If(revizii.Count = 1, "Aveți 1 document de fundamentare de semnat.",
-                              $"Aveți {revizii.Count} documente de fundamentare de semnat."))
-        ' The unit that could not be read is named only when it is this one.
-        If lista IsNot Nothing AndAlso lista.UnitatiNecitite.Any(Function(k_name) String.Equals(k_name, _session.NumeUnitate, StringComparison.OrdinalIgnoreCase)) Then
+                           "Nu aveți documente de semnat.",
+                           If(revizii.Count = 1, "Aveți 1 document de semnat.", $"Aveți {revizii.Count} documente de semnat."))
+        ' A director is told which units are missing; the others only when it is their own.
+        If lista Is Nothing Then Return
+        If k_director AndAlso lista.UnitatiNecitite.Count > 0 Then
+            lblTitlu.Text &= "  Nu s-au putut citi acum: " & String.Join(", ", lista.UnitatiNecitite) & "."
+        ElseIf Not k_director AndAlso lista.UnitatiNecitite.Any(Function(k_name) String.Equals(k_name, _session.NumeUnitate, StringComparison.OrdinalIgnoreCase)) Then
             lblTitlu.Text &= "  Lista unității nu a putut fi citită acum."
         End If
     End Sub
 
-    ''' <summary>The revision to pick as soon as the list is read (the tray's click on a document); 0 = none.</summary>
+    ''' <summary>The document to pick as soon as the list is read (the tray's click on a document); 0 = none.</summary>
+    <System.ComponentModel.Browsable(False)>
+    <System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)>
     Public Property IdrevInitial As Integer
+
+    ''' <summary>DIR1-05: what <see cref="IdrevInitial"/> is the key of (<c>DdfDeSemnat.Kind</c>).</summary>
+    <System.ComponentModel.Browsable(False)>
+    <System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)>
+    Public Property KindInitial As String = DdfDeSemnat.KindDdf
+
+    ''' <summary>DIR1-05: the unit of <see cref="IdrevInitial"/> (empty = any): keys repeat from one unit database to another.</summary>
+    <System.ComponentModel.Browsable(False)>
+    <System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)>
+    Public Property DcInitial As String = String.Empty
 
     ''' <summary>
     ''' Picks the revision in the list, which opens its document. With 0 it picks <see cref="IdrevInitial"/> (once, when the
     ''' list has just been read). A revision that is not in the list (signed meanwhile, or the list is older than the tray's)
     ''' makes the list be read again first; if it is still not there, nothing is picked.
     ''' </summary>
-    Public Sub SelecteazaRevizia(k_idrev As Integer)
+    Public Sub SelecteazaRevizia(k_idrev As Integer, Optional k_kind As String = DdfDeSemnat.KindDdf, Optional k_dc As String = Nothing)
         Try
             Dim k_wanted As Integer = If(k_idrev > 0, k_idrev, IdrevInitial)
+            Dim k_wantedKind As String = If(k_idrev > 0, k_kind, KindInitial)
+            Dim k_wantedDc As String = If(k_idrev > 0, k_dc, DcInitial)
             If k_wanted <= 0 Then Return
             For k_index As Integer = 0 To lstDocumente.Rows.Count - 1
                 Dim k_document As DdfDeSemnat = TryCast(lstDocumente.Rows(k_index).Tag, DdfDeSemnat)
-                If k_document IsNot Nothing AndAlso k_document.Idrev = k_wanted Then
+                If k_document IsNot Nothing AndAlso k_document.Idrev = k_wanted AndAlso
+                   String.Equals(k_document.Kind, k_wantedKind, StringComparison.Ordinal) AndAlso
+                   (String.IsNullOrEmpty(k_wantedDc) OrElse String.Equals(k_document.DbName, k_wantedDc, StringComparison.OrdinalIgnoreCase)) Then
                     IdrevInitial = 0
                     lstDocumente.CurrentRowIndex = k_index   ' raises SelectionChanged, which opens the document
                     Return
@@ -178,6 +223,8 @@ Public Class DirectorForm
             ' Not among the rows. After a fresh read (IdrevInitial was already tried once) it is simply gone.
             If k_idrev > 0 Then
                 IdrevInitial = k_idrev
+                KindInitial = k_kind
+                DcInitial = k_dc
                 IncarcaListaAsync()
             Else
                 IdrevInitial = 0
@@ -193,8 +240,8 @@ Public Class DirectorForm
             Dim k_current As KBotDataRow = lstDocumente.CurrentRow
             If k_current Is Nothing Then Return
             Dim d As DdfDeSemnat = TryCast(k_current.Tag, DdfDeSemnat)
-            If d Is Nothing Then Return
-            Deschide(d)
+            If d Is Nothing OrElse _switching Then Return
+            DeschideAsync(d)
         Catch ex As Exception
             ' UI boundary (event handler): log and show.
             GlobalErrorLog.Write("DirectorForm.LstDocumente_SelectionChanged", ex)
@@ -203,29 +250,151 @@ Public Class DirectorForm
         End Try
     End Sub
 
-    ''' <summary>Opens the revision in the DDF view. The list holds only the unit the director is logged in on, so the
-    ''' revision is always on the session's database.</summary>
-    Private Sub Deschide(d As DdfDeSemnat)
-        Dim view As DdfView = VedereaDdf()
-        lblDocument.Visible = False
-        view.Visible = True
-        view.ArataRevizia(New AngajamentTreeInfo() With {
-            .CodAngajament = d.CodAngajament, .AreDDF = True, .IDDF = CLng(d.Iddf)}, d.Idrev)
+    ' ── The unit of the document (DIR1-05) ───────────────────────────────────────
+
+    Private Function IsSessionUnit(k_dc As String) As Boolean
+        Return String.IsNullOrEmpty(k_dc) OrElse String.Equals(k_dc, _session.DbName, StringComparison.OrdinalIgnoreCase)
+    End Function
+
+    ' Moves the session to the unit of the document, then opens it. UI boundary (async Sub): logged and shown.
+    Private Async Sub DeschideAsync(d As DdfDeSemnat)
+        Try
+            If Not IsSessionUnit(d.DbName) Then
+                Await TreciPeUnitateaAsync(d.DbName).ConfigureAwait(True)
+                If IsDisposed Then Return
+            End If
+            Deschide(d)
+        Catch ex As ApiException
+            GlobalErrorLog.Write("DirectorForm.DeschideAsync", ex)
+            KBotMessage.Show(Me, ex.Message, Titlu, MessageBoxButtons.OK, MessageBoxIcon.Warning)
+        Catch ex As Exception
+            GlobalErrorLog.Write("DirectorForm.DeschideAsync", ex)
+            KBotMessage.Show(Me, "Documentul nu a putut fi deschis. Detalii în jurnalul de erori.", Titlu,
+                            MessageBoxButtons.OK, MessageBoxIcon.Error)
+        End Try
     End Sub
 
-    ''' <summary>The DDF view, created once (its constructor takes the API client, so it cannot be
-    ''' declared in the Designer -- same as the shell's views). The write commands are not offered
-    ''' to a director.</summary>
+    ' The views hold the documents of the unit being left (and watch them for a signature): they are closed first.
+    ' Reached only through DeschideAsync and the closing, which log.
+    Private Async Function TreciPeUnitateaAsync(k_dc As String) As Task
+        _switching = True
+        lstDocumente.Enabled = False
+        SetBusy(True)
+        Try
+            InchideVederile()
+            Dim k_result As LoginResult = Await WithReauth(Of LoginResult)(
+                Function() _authApi.SwitchUnitAsync(_session.Token, k_dc, Environment.MachineName, CancellationToken.None)).ConfigureAwait(True)
+            _session.Populate(_session.OperatorName, k_result.Token, k_result.SessionContext)
+            If Not IsDisposed Then ArataUnitatea()
+        Finally
+            _switching = False
+            If Not IsDisposed Then
+                lstDocumente.Enabled = True
+                SetBusy(False)
+            End If
+        End Try
+    End Function
+
+    Private Sub InchideVederile()
+        For Each k_view As Control In New Control() {_ddfView, _ordView, _noteView}
+            If k_view Is Nothing Then Continue For
+            TryCast(k_view, IPutAway)?.PutAway()
+            pnlDocument.Controls.Remove(k_view)
+            k_view.Dispose()
+        Next
+        _ddfView = Nothing
+        _ordView = Nothing
+        _noteView = Nothing
+        lblDocument.Visible = True
+    End Sub
+
+    ' The window gives the session back on the unit it was opened on (the shell and the tray count on it).
+    Private Async Sub DirectorForm_FormClosing(sender As Object, e As FormClosingEventArgs) Handles Me.FormClosing
+        Try
+            If _restored OrElse e.CloseReason <> CloseReason.UserClosing Then Return
+            If _switching Then
+                e.Cancel = True   ' a unit change is under way: close after it
+                Return
+            End If
+            If IsSessionUnit(_homeDc) Then Return
+            e.Cancel = True
+            Try
+                Await TreciPeUnitateaAsync(_homeDc).ConfigureAwait(True)
+            Catch ex As Exception
+                GlobalErrorLog.Write("DirectorForm.DirectorForm_FormClosing", ex)
+            End Try
+            _restored = True
+            Close()
+        Catch ex As Exception
+            GlobalErrorLog.Write("DirectorForm.DirectorForm_FormClosing", ex)
+        End Try
+    End Sub
+
+    ''' <summary>Opens the document in the view of its kind; the session is already on the document's unit.</summary>
+    Private Sub Deschide(d As DdfDeSemnat)
+        Dim k_info As New AngajamentTreeInfo() With {
+            .CodAngajament = d.CodAngajament, .AreDDF = True, .IDDF = CLng(d.Iddf)}
+        Select Case d.Kind
+            Case DdfDeSemnat.KindDdf
+                Dim k_view As DdfView = VedereaDdf()
+                Arata(k_view)
+                k_view.ArataRevizia(k_info, d.Idrev)
+            Case DdfDeSemnat.KindOrd
+                Dim k_view As OrdView = VedereaOrd()
+                Arata(k_view)
+                k_view.ArataOrdonantarea(k_info, d.Idrev)
+            Case DdfDeSemnat.KindNote
+                Dim k_view As NoteCabView = VedereaNote()
+                Arata(k_view)
+                k_view.ArataNota(k_info, d.Idrev)
+            Case Else
+                Throw New ArgumentException($"Unknown document kind: '{d.Kind}'.", NameOf(d))
+        End Select
+    End Sub
+
+    ' One view on screen; the others let their document go first (all viewers share one Acrobat).
+    Private Sub Arata(k_view As Control)
+        For Each k_other As Control In New Control() {_ddfView, _ordView, _noteView}
+            If k_other Is Nothing OrElse ReferenceEquals(k_other, k_view) OrElse Not k_other.Visible Then Continue For
+            TryCast(k_other, IPutAway)?.PutAway()
+            k_other.Visible = False
+        Next
+        lblDocument.Visible = False
+        k_view.Visible = True
+        k_view.BringToFront()
+    End Sub
+
+    ''' <summary>The views, created once each (their constructors take the API client, so they cannot be declared in the
+    ''' Designer -- same as the shell's views). The write commands are not offered from this list.</summary>
     Private Function VedereaDdf() As DdfView
         If _ddfView IsNot Nothing Then Return _ddfView
         _ddfView = New DdfView(_apiClient, Function(op) WithReauth(Of DdfInfo)(op), _session, AddressOf ComandaRefuzata)
         _ddfView.ArboreAscuns = True   ' the revision is the one picked in the list: straight to «Vizualizare» / the document
-        _ddfView.Dock = DockStyle.Fill
-        pnlDocument.Controls.Add(_ddfView)
-        _ddfView.BringToFront()
-        ThemeManager.Apply(_ddfView)
+        Gazduieste(_ddfView)
         Return _ddfView
     End Function
+
+    Private Function VedereaOrd() As OrdView
+        If _ordView IsNot Nothing Then Return _ordView
+        _ordView = New OrdView(_apiClient, Function(op) WithReauth(Of OrdInfo)(op), _session)
+        _ordView.ArboreAscuns = True
+        Gazduieste(_ordView)
+        Return _ordView
+    End Function
+
+    Private Function VedereaNote() As NoteCabView
+        If _noteView IsNot Nothing Then Return _noteView
+        _noteView = New NoteCabView(_apiClient, Function(op) WithReauth(Of List(Of CabCorrectionNote))(op), k_session:=_session)
+        _noteView.ArboreAscuns = True
+        Gazduieste(_noteView)
+        Return _noteView
+    End Function
+
+    Private Sub Gazduieste(k_view As Control)
+        k_view.Dock = DockStyle.Fill
+        pnlDocument.Controls.Add(k_view)
+        ThemeManager.Apply(k_view)
+    End Sub
 
     Private Sub ComandaRefuzata(comanda As DdfComanda)
         KBotMessage.Show(Me, If(EsteDirector(_session), DirectorMode.ReadOnlyMessage,
@@ -234,20 +403,25 @@ Public Class DirectorForm
     End Sub
 
     ''' <summary>
-    ''' The 401 net: a login dialog on the SAME unit, then one retry. A second failure propagates.
+    ''' The 401 net: a silent re-login or a login dialog on the SAME unit, then one retry. A second failure propagates.
     ''' </summary>
     Private Async Function WithReauth(Of T)(action As Func(Of Task(Of T))) As Task(Of T)
         Dim expired As ApiException
+        Dim k_usedToken As String = _session.Token
         Try
             Return Await action().ConfigureAwait(True)
         Catch ex As ApiException When ex.StatusCode.HasValue AndAlso ex.StatusCode.Value = 401
             expired = ex
         End Try
-        Using login As LoginForm = _loginFactory()
-            login.PreferredDc = _session.DbName
-            If login.ShowDialog(Me) <> DialogResult.OK Then Throw expired
-        End Using
-        ArataUnitatea()
+        ' Slice 0097-17: with a saved password no window is shown.
+        If Not Await SilentRelogin.TryAsync(_session, _authApi, Nothing, k_usedToken,
+                                            k_intervalRule:=False).ConfigureAwait(True) Then
+            Using login As LoginForm = _loginFactory()
+                login.PreferredDc = _session.DbName
+                If login.ShowDialog(Me) <> DialogResult.OK Then Throw expired
+            End Using
+            ArataUnitatea()
+        End If
         Return Await action().ConfigureAwait(True)
     End Function
 

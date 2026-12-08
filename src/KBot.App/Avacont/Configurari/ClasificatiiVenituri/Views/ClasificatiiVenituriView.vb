@@ -331,7 +331,7 @@ Public Class ClasificatiiVenituriView
             ' A classification belongs to a source: on «Toate» there is no source to add it to.
             Dim k_ss As String = CurrentSs()
             If k_ss Is Nothing Then
-                KBotMessage.Show(Me, "Alegeți o sursă (nu «Toate») în bara de titlu: clasificația se adaugă la o sursă.",
+                KBotMessage.Show(Me, "Alegeți o subunitate (nu «Toate») în bara de titlu: clasificația se adaugă pe sursa ei.",
                                  "Clasificații venituri", MessageBoxButtons.OK, MessageBoxIcon.Information)
                 Return
             End If
@@ -623,7 +623,7 @@ Public Class ClasificatiiVenituriView
         gridTotal.Enabled = False
         _deletedIds.Clear()
         _deletedBudgetIds.Clear()
-        SetTitle(gridBuget, ColClsf, If(_scopeOk OrElse CurrentSs() IsNot Nothing, "Buget — alegeți o clasificație din arbore", "Buget — alegeți o sursă în bara de titlu"), String.Empty)
+        SetTitle(gridBuget, ColClsf, If(_scopeOk OrElse CurrentSs() IsNot Nothing, "Buget — alegeți o clasificație din arbore", "Buget — alegeți o subunitate în bara de titlu"), String.Empty)
         SetCorrectionsTitle("Rectificări bugetare")
         SetDirty(False)
     End Sub
@@ -1073,7 +1073,7 @@ Public Class ClasificatiiVenituriView
         If _catalog Is Nothing Then Return String.Empty
         Dim k_count As Integer = _catalog.Items.Count
         Dim k_label As String = If(k_count = 1, "clasificație", "clasificații")
-        If _treeSs Is Nothing Then Return $"{k_count} {k_label}. Alegeți sursa pentru buget."
+        If _treeSs Is Nothing Then Return $"{k_count} {k_label}. Alegeți o subunitate pentru buget."
         Return $"{k_count} {k_label} ({_treeSs})."
     End Function
 

@@ -21,7 +21,7 @@ Partial Public Class AvacontMain
     Private Const SwpNoActivate As UInteger = &H10UI
 
     Private Shared ReadOnly CaptionSelectorNames As String() = {KBotCaptionBar.SelectorUnit, KBotCaptionBar.SelectorYear,
-        KBotCaptionBar.SelectorSubunit, KBotCaptionBar.SelectorSector, KBotCaptionBar.SelectorKind}
+        KBotCaptionBar.SelectorSubunit, KBotCaptionBar.SelectorKind}
 
     Private ReadOnly _ownLimits As New Dictionary(Of KBotModalForm, Size)()        ' the MaximumSize each modal window came with
     Private ReadOnly _maximizedAt As New Dictionary(Of KBotModalForm, Rectangle)() ' maximised modal window -> area of the pages then
@@ -266,21 +266,17 @@ Partial Public Class AvacontMain
         Next
     End Sub
 
-    ' Year, source and subunit the window says it works on: shown only.
+    ' Year and subunit the window says it works on: shown only.
     Private Sub BorrowContext(k_context As IPopupCaptionContext)
         If k_context Is Nothing Then Return
         Dim k_bar As KBotCaptionBar = _kbot.capBar
         Dim k_year As Integer? = k_context.CaptionYear
         If k_year.HasValue Then BorrowOne(k_bar, KBotCaptionBar.SelectorYear, k_year.Value.ToString(CultureInfo.InvariantCulture))
         Dim k_subunit As Integer? = k_context.CaptionSubunitId
-        Dim k_ss As String = k_context.CaptionSs
-        If String.IsNullOrEmpty(k_ss) AndAlso k_subunit.HasValue Then k_ss = _kbot.SubunitSourceOf(k_subunit.Value)
-        If String.IsNullOrEmpty(k_ss) Then Return
-        BorrowOne(k_bar, KBotCaptionBar.SelectorSector, k_ss)
-        ' As on the application's own bar (slice 0113-07: the source is never drawn there, the subunit stands for it): every subunit of
-        ' the year, drawn only with two or more.
+        If Not k_subunit.HasValue Then Return
+        ' As on the application's own bar: every subunit of the year, drawn only with two or more.
         Dim k_choices As List(Of KeyValuePair(Of String, String)) = _kbot.SubunitChoices()
-        Dim k_key As String = If(k_subunit.HasValue, k_subunit.Value.ToString(CultureInfo.InvariantCulture), Nothing)
+        Dim k_key As String = k_subunit.Value.ToString(CultureInfo.InvariantCulture)
         If Not k_choices.Any(Function(k_p) String.Equals(k_p.Key, k_key, StringComparison.Ordinal)) Then k_key = Nothing
         k_bar.BorrowSelector(KBotCaptionBar.SelectorSubunit, k_choices, k_key, False)
     End Sub

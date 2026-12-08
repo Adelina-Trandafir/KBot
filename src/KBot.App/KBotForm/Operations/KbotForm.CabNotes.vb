@@ -308,6 +308,89 @@ Partial Public Class KbotForm
         End Try
     End Function
 
+    ' ── Delete (slice CAB0-09) ────────────────────────────────────────────────
+
+    ''' <summary>
+    ''' The right click of the notes tree: one note, or every note of a month (<paramref name="k_label"/> not
+    ''' empty). Only unsigned notes; their operations go back to «Operațiuni necorelate». One confirmation, then
+    ''' one DELETE per note, stopping at the first failure (what was deleted stays deleted). Never throws.
+    ''' </summary>
+    Friend Async Function DeleteCabNotesAsync(owner As IWin32Window, k_notes As IReadOnlyList(Of CabCorrectionNote),
+                                              k_label As String) As Task
+        Dim k_title As String = If(String.IsNullOrEmpty(k_label), "Șterge nota de corecție", "Șterge notele de corecție")
+        Try
+            If k_notes Is Nothing OrElse k_notes.Count = 0 Then Return
+            If ModDirector Then
+                KBotMessage.Show(owner, DirectorMode.ReadOnlyMessage, CabNoteCaption, MessageBoxButtons.OK, MessageBoxIcon.Information)
+                Return
+            End If
+            Dim api As ICabNotesApi = TryCast(_apiClient, ICabNotesApi)
+            If api Is Nothing Then Throw New InvalidOperationException("The API client does not implement ICabNotesApi.")
+            Dim k_unit As String = PendingPdfUploads.UnitOf(_apiClient)
+            If k_notes.Any(Function(n) NoteCabView.IsSignedForDelete(n, k_unit)) Then
+                KBotMessage.Show(owner, "O notă semnată nu se mai șterge.", k_title, MessageBoxButtons.OK, MessageBoxIcon.Information)
+                Return
+            End If
+
+            Dim k_total As Decimal = k_notes.Sum(Function(n) n.Total)
+            Dim question As String =
+                If(String.IsNullOrEmpty(k_label),
+                   $"Ștergeți nota de corecție nr. {k_notes(0).NoteNumber} din {CabCorrectionNoteRules.FormDate(k_notes(0).NoteDate)} — " &
+                   $"{k_notes(0).Corrections.Count} operațiuni, {k_total:N2} lei?" &
+                   vbCrLf & vbCrLf & "Operațiunile ei se întorc în «Operațiuni necorelate».",
+                   $"Ștergeți {k_notes.Count} note de corecție ({k_label}), în valoare totală de {k_total:N2} lei?" &
+                   vbCrLf & vbCrLf & "Operațiunile lor se întorc în «Operațiuni necorelate».")
+            Dim k_sent As List(Of Integer) = k_notes.Where(Function(n) n.Sent).Select(Function(n) n.NoteNumber).ToList()
+            If k_sent.Count > 0 Then
+                question &= vbCrLf & vbCrLf & $"Atenție: trimise deja în CAB: nota nr. {String.Join(", ", k_sent)}. " &
+                            "Ștergerea din K-BOT nu le retrage din FOREXE."
+            End If
+            If KBotMessage.Show(owner, question, k_title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) <> DialogResult.Yes Then
+                Return
+            End If
+
+            TryCast(_state.ActiveView, NoteCabView)?.LetGoBeforeDelete(k_notes)
+            Dim k_deleted As Integer = 0
+            Dim k_failed As CabCorrectionNote = Nothing
+            Dim k_reason As String = Nothing
+            busyBar.Running = True
+            Try
+                For Each k_note As CabCorrectionNote In k_notes
+                    Dim k_id As Integer = k_note.IdNc
+                    Try
+                        Dim k_freed As Integer = Await WithReauth(Function() api.DeleteCabNoteAsync(k_id, CancellationToken.None))
+                        k_deleted += 1
+                        ' As for an ORD (slice 0097): no box after a delete, only the operator log.
+                        OperatorLog.Write("KbotForm.DeleteCabNotesAsync", k_title,
+                                          $"Nota de corecție nr. {k_note.NoteNumber} a fost ștearsă; operațiuni revenite în «Operațiuni necorelate»: {k_freed}.")
+                        Await CabNoteFiles.DeleteCopiesAsync(k_note)
+                    Catch ex As Exception
+                        GlobalErrorLog.Write("KbotForm.DeleteCabNotesAsync", ex)
+                        k_failed = k_note
+                        k_reason = ex.Message
+                        Exit For
+                    End Try
+                Next
+            Finally
+                busyBar.Running = False
+            End Try
+
+            If k_failed IsNot Nothing Then
+                Dim k_text As String = $"Nota nr. {k_failed.NoteNumber} nu a fost ștearsă." & vbCrLf & $"Motiv: {k_reason}"
+                If k_notes.Count > 1 Then k_text &= vbCrLf & vbCrLf & $"Până acolo s-au șters {k_deleted} note; celelalte au rămas."
+                KBotMessage.Show(owner, k_text, k_title, MessageBoxButtons.OK, MessageBoxIcon.Error)
+            End If
+
+            ' The tree is read again: the view reloads its notes, and goes away with the last one.
+            Await LoadTreeAsync(pastreazaSelectia:=True)
+            Await RefreshUncorrelatedMarkAsync()
+        Catch ex As Exception
+            GlobalErrorLog.Write("KbotForm.DeleteCabNotesAsync", ex)
+            KBotMessage.Show(owner, "Ștergerea notei de corecție s-a oprit. Detalii în jurnalul de erori.",
+                             k_title, MessageBoxButtons.OK, MessageBoxIcon.Error)
+        End Try
+    End Function
+
     ' WithReauth wants a result; the mark has none.
     Private Shared Async Function MarkSentAsync(api As ICabNotesApi, idNc As Integer, answer As String, index As String) As Task(Of Boolean)
         Await api.MarkCabNoteSentAsync(idNc, answer, index, CancellationToken.None)

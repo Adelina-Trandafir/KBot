@@ -72,6 +72,7 @@ Partial Class AvcMigratorForm
         Dim KBotDataColumn15 As KBot.Controls.KBotDataColumn = New KBot.Controls.KBotDataColumn()
         Dim KBotDataColumn16 As KBot.Controls.KBotDataColumn = New KBot.Controls.KBotDataColumn()
         Dim KBotDataColumn17 As KBot.Controls.KBotDataColumn = New KBot.Controls.KBotDataColumn()
+        Dim KBotDataColumn18 As KBot.Controls.KBotDataColumn = New KBot.Controls.KBotDataColumn()
         tlpRoot = New KBot.Controls.KBotTableLayoutPanel()
         grpUnitate = New GroupBox()
         pnlUnitateSus = New Panel()
@@ -273,12 +274,21 @@ Partial Class AvcMigratorForm
         KBotDataColumn10.OptionGroup = Nothing
         KBotDataColumn10.ReadOnly = True
         KBotDataColumn10.Width = 220
+        KBotDataColumn18.AggregateFormatString = Nothing
+        KBotDataColumn18.ColumnType = KBot.Controls.KBotColumnType.CheckBox
+        KBotDataColumn18.FormatString = Nothing
+        KBotDataColumn18.HeaderText = "Proiect"
+        KBotDataColumn18.HeaderTextAlign = ContentAlignment.MiddleLeft
+        KBotDataColumn18.Key = "proiect"
+        KBotDataColumn18.OptionGroup = Nothing
+        KBotDataColumn18.Width = 80
         dgvUnitati.Columns.Add(KBotDataColumn1)
         dgvUnitati.Columns.Add(KBotDataColumn2)
         dgvUnitati.Columns.Add(KBotDataColumn3)
         dgvUnitati.Columns.Add(KBotDataColumn4)
         dgvUnitati.Columns.Add(KBotDataColumn5)
         dgvUnitati.Columns.Add(KBotDataColumn6)
+        dgvUnitati.Columns.Add(KBotDataColumn18)
         dgvUnitati.Columns.Add(KBotDataColumn7)
         dgvUnitati.Columns.Add(KBotDataColumn8)
         dgvUnitati.Columns.Add(KBotDataColumn9)

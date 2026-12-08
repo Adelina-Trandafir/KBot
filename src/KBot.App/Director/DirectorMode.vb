@@ -28,8 +28,14 @@ Friend NotInheritable Class DirectorMode
     ''' <summary>The director-only ribbon button that opens the list of documents waiting for the signature (slice 0081-06).</summary>
     Friend Const RibbonKeyToSign As String = "director_de_semnat"
 
-    ''' <summary>The only signature role a director may add to a document (a signature in any other field is not uploaded).</summary>
+    ''' <summary>The only signature role a director may add to a DDF / ORD (a signature in any other field is not uploaded).</summary>
     Friend Shared ReadOnly SigningRoles As String() = {"Ordonator"}
+
+    ''' <summary>CAB0-08: on a CAB correction note the director signs FIRST, in the first signature field.</summary>
+    Friend Shared ReadOnly NoteSigningRoles As String() = {"S1"}
+
+    ''' <summary>DIR1-05: what a director reads where the others would have the «Generează documentul» button.</summary>
+    Friend Const NoDocumentMessage As String = "Documentul nu este pe server. Cu rolul «Director» documentele nu se generează."
 
     ''' <summary>Is the logged-in role a director's? Read live: a re-login can change the role of the session.</summary>
     Friend Shared Function IsActive(k_session As SessionContext) As Boolean

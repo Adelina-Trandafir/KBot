@@ -280,7 +280,7 @@ Partial Class SetariAutentificareView
         chkRelogin.TabIndex = 0
         chkRelogin.Text = "Reafișează fereastra de autentificare când expiră sesiunea"
         tips.SetToolTipHeader(chkRelogin, "Fereastra de autentificare")
-        tips.SetToolTipText(chkRelogin, "Debifată, K-BOT se reautentifică singur, cu parola sau tokenul folosit la intrare." & vbLf & "Se poate schimba doar cu opțiunile avansate activate.")
+        tips.SetToolTipText(chkRelogin, "Debifată, K-BOT se reautentifică singur, cu parola sau tokenul folosit la intrare." & vbLf & "Cu parola ținută minte, fereastra nu apare, oricum ar fi bifa." & vbLf & "Se poate schimba doar cu opțiunile avansate activate.")
         chkRelogin.UseVisualStyleBackColor = True
         '
         ' lblIntervalCaption

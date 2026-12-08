@@ -39,6 +39,17 @@ Extrasele noi se aduc din FOREXE cu butonul **«Descarcă extrase»** din ribbon
 vederile ei) și la **macheta «Extrase de cont»**; pe celelalte pagini nu se vede. Arborii nu mai au iconiță de descărcare,
 iar macheta «Extrase de cont» nu mai are butonul ei de jos. După descărcare, extrasele deschise se reîncarcă.
 
+## Deschiderea și tipărirea extrasului
+<!-- slice: EXT0-01, 0000-228 -->
+
+Dă **click dreapta** pe un rând din tabele (un antet sau o operațiune) și alege:
+
+- **«Deschide extrasul»** — deschide PDF-ul original, semnat, în programul tău de PDF;
+- **«Tipărește extrasul»** — alegi imprimanta și fișierul se trimite la ea.
+
+PDF-ul extraselor descărcate de acum înainte se păstrează și pe server, deci le poți deschide de pe orice calculator.
+La **extrasele mai vechi** cele două comenzi merg numai pe calculatorul pe care se află fișierul; pe altul apare un mesaj.
+
 ## Ce coloane se văd
 <!-- slice: 0080-02 -->
 

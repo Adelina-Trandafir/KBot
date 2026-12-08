@@ -23,6 +23,7 @@ Partial Class SetariAplicatieView
         Dim KBotNavItem3 As KBotNavItem = New KBotNavItem()
         Dim KBotNavItem4 As KBotNavItem = New KBotNavItem()
         Dim KBotNavItem5 As KBotNavItem = New KBotNavItem()
+        Dim KBotNavItem6 As KBotNavItem = New KBotNavItem()
         tips = New KBotToolTip(components)
         pnlFinantare = New Panel()
         cboVerbose = New KBotComboBox()
@@ -47,7 +48,6 @@ Partial Class SetariAplicatieView
         chkAcroTrace = New CheckBox()
         chkAcroNou = New CheckBox()
         chkAcroLatime = New CheckBox()
-        chkAcroSalvare = New CheckBox()
         btnMesajeAdobe = New Button()
         cboExcelRibbon = New KBotComboBox()
         cboSortare = New KBotComboBox()
@@ -64,8 +64,10 @@ Partial Class SetariAplicatieView
         tlyComutatoare = New KBotTableLayoutPanel()
         lblVerbose = New Label()
         lblGrupFereastra = New Label()
-        lblGrupForexe = New Label()
         lblGrupAvansat = New Label()
+        tlyPaginaForexe = New KBotTableLayoutPanel()
+        lblTitluForexe = New Label()
+        tlyForexe = New KBotTableLayoutPanel()
         tlyPaginaDocumente = New KBotTableLayoutPanel()
         lblTitluDocumente = New Label()
         tlyDocumente = New KBotTableLayoutPanel()
@@ -86,6 +88,8 @@ Partial Class SetariAplicatieView
         CType(navPagini, ComponentModel.ISupportInitialize).BeginInit()
         tlyGenerale.SuspendLayout()
         tlyComutatoare.SuspendLayout()
+        tlyPaginaForexe.SuspendLayout()
+        tlyForexe.SuspendLayout()
         tlyPaginaDocumente.SuspendLayout()
         tlyDocumente.SuspendLayout()
         tlyPaginaKbot.SuspendLayout()
@@ -121,7 +125,7 @@ Partial Class SetariAplicatieView
         ' chkShowBrowser
         '
         chkShowBrowser.AutoSize = True
-        tlyComutatoare.SetColumnSpan(chkShowBrowser, 2)
+        tlyForexe.SetColumnSpan(chkShowBrowser, 2)
         chkShowBrowser.Location = New Point(4, 83)
         chkShowBrowser.Margin = New Padding(4, 0, 4, 10)
         chkShowBrowser.Name = "chkShowBrowser"
@@ -135,7 +139,7 @@ Partial Class SetariAplicatieView
         ' chkReceptii
         '
         chkReceptii.AutoSize = True
-        tlyComutatoare.SetColumnSpan(chkReceptii, 2)
+        tlyForexe.SetColumnSpan(chkReceptii, 2)
         chkReceptii.Location = New Point(4, 119)
         chkReceptii.Margin = New Padding(4, 0, 4, 10)
         chkReceptii.Name = "chkReceptii"
@@ -149,7 +153,7 @@ Partial Class SetariAplicatieView
         ' chkKeZi
         '
         chkKeZi.AutoSize = True
-        tlyComutatoare.SetColumnSpan(chkKeZi, 2)
+        tlyForexe.SetColumnSpan(chkKeZi, 2)
         chkKeZi.Location = New Point(4, 155)
         chkKeZi.Margin = New Padding(4, 0, 4, 10)
         chkKeZi.Name = "chkKeZi"
@@ -163,7 +167,7 @@ Partial Class SetariAplicatieView
         ' chkProtectiePlati
         '
         chkProtectiePlati.AutoSize = True
-        tlyComutatoare.SetColumnSpan(chkProtectiePlati, 2)
+        tlyForexe.SetColumnSpan(chkProtectiePlati, 2)
         chkProtectiePlati.Location = New Point(4, 191)
         chkProtectiePlati.Margin = New Padding(4, 0, 4, 10)
         chkProtectiePlati.Name = "chkProtectiePlati"
@@ -291,18 +295,6 @@ Partial Class SetariAplicatieView
         lblGrupFereastra.TabIndex = 1
         lblGrupFereastra.Text = "Fereastra principală"
         '
-        ' lblGrupForexe
-        '
-        lblGrupForexe.AutoSize = True
-        tlyComutatoare.SetColumnSpan(lblGrupForexe, 2)
-        lblGrupForexe.Font = New Font("Segoe UI Semibold", 10.5F)
-        lblGrupForexe.Location = New Point(4, 0)
-        lblGrupForexe.Margin = New Padding(4, 12, 4, 8)
-        lblGrupForexe.Name = "lblGrupForexe"
-        lblGrupForexe.Size = New Size(200, 28)
-        lblGrupForexe.TabIndex = 5
-        lblGrupForexe.Text = "FOREXE"
-        '
         ' lblGrupAvansat
         '
         lblGrupAvansat.AutoSize = True
@@ -419,19 +411,6 @@ Partial Class SetariAplicatieView
         tips.SetToolTipHeader(chkAcroLatime, "Pagina pe toată lățimea")
         tips.SetToolTipText(chkAcroLatime, "Bifat: după ce documentul se deschide, K-BOT îl potrivește pe toată lățimea ferestrei (ca Ctrl+2 în Adobe)." & vbLf & "Debifat: documentul rămâne la mărimea aleasă de Adobe." & vbLf & "Doar pentru motorul ActiveX. Se aplică de la următorul document deschis.")
         chkAcroLatime.UseVisualStyleBackColor = True
-        '
-        ' chkAcroSalvare -- ActiveX only: Ctrl+S after a signature, when the signing session asks for it (under test)
-        '
-        chkAcroSalvare.AutoSize = True
-        chkAcroSalvare.Location = New Point(404, 318)
-        chkAcroSalvare.Margin = New Padding(4, 0, 4, 10)
-        chkAcroSalvare.Name = "chkAcroSalvare"
-        chkAcroSalvare.Size = New Size(462, 26)
-        chkAcroSalvare.TabIndex = 12
-        chkAcroSalvare.Text = "ActiveX — salvare automată după semnătură"
-        tips.SetToolTipHeader(chkAcroSalvare, "Salvare automată după semnătură")
-        tips.SetToolTipText(chkAcroSalvare, "Bifat: după fiecare semnătură, K-BOT salvează documentul încă o dată (ca Ctrl+S în Adobe), ca să păstreze ce a completat formularul pentru semnatarul următor." & vbLf & "Debifat: documentul se trimite așa cum a fost salvat la semnare." & vbLf & "Doar pentru motorul ActiveX. În probă.")
-        chkAcroSalvare.UseVisualStyleBackColor = True
         '
         ' btnMesajeAdobe
         '
@@ -569,6 +548,10 @@ Partial Class SetariAplicatieView
         KBotNavItem4.Text = "AVACONT"
         navPagini.Items.Add(KBotNavItem3)
         navPagini.Items.Add(KBotNavItem4)
+        KBotNavItem6.Image = My.Resources.Resources.butonforexebug2022
+        KBotNavItem6.Key = "forexe"
+        KBotNavItem6.Text = "FOREXE"
+        navPagini.Items.Add(KBotNavItem6)
         KBotNavItem5.Image = My.Resources.Resources.Sekkyumu_Developpers_Web_Browser_32
         KBotNavItem5.Key = "finantare"
         KBotNavItem5.Text = "Finantare.Org"
@@ -627,26 +610,13 @@ Partial Class SetariAplicatieView
         tlyComutatoare.Controls.Add(chkSidebarInSpate, 0, 6)
         tlyComutatoare.Controls.Add(chkHistoryCaption, 0, 7)
         tlyComutatoare.Controls.Add(chkHistoryRibbon, 0, 8)
-        tlyComutatoare.Controls.Add(lblGrupForexe, 0, 9)
-        tlyComutatoare.Controls.Add(lblVerbose, 0, 10)
-        tlyComutatoare.Controls.Add(cboVerbose, 1, 10)
-        tlyComutatoare.Controls.Add(chkShowBrowser, 0, 11)
-        tlyComutatoare.Controls.Add(chkReceptii, 0, 12)
-        tlyComutatoare.Controls.Add(chkKeZi, 0, 13)
-        tlyComutatoare.Controls.Add(chkProtectiePlati, 0, 14)
-        tlyComutatoare.Controls.Add(lblGrupAvansat, 0, 15)
-        tlyComutatoare.Controls.Add(chkAvansate, 0, 16)
+        tlyComutatoare.Controls.Add(lblGrupAvansat, 0, 9)
+        tlyComutatoare.Controls.Add(chkAvansate, 0, 10)
         tlyComutatoare.Dock = DockStyle.Top
         tlyComutatoare.Location = New Point(28, 58)
         tlyComutatoare.Margin = New Padding(4, 0, 4, 24)
         tlyComutatoare.Name = "tlyComutatoare"
-        tlyComutatoare.RowCount = 18
-        tlyComutatoare.RowStyles.Add(New RowStyle())
-        tlyComutatoare.RowStyles.Add(New RowStyle())
-        tlyComutatoare.RowStyles.Add(New RowStyle())
-        tlyComutatoare.RowStyles.Add(New RowStyle())
-        tlyComutatoare.RowStyles.Add(New RowStyle())
-        tlyComutatoare.RowStyles.Add(New RowStyle())
+        tlyComutatoare.RowCount = 12
         tlyComutatoare.RowStyles.Add(New RowStyle())
         tlyComutatoare.RowStyles.Add(New RowStyle())
         tlyComutatoare.RowStyles.Add(New RowStyle())
@@ -673,6 +643,63 @@ Partial Class SetariAplicatieView
         lblVerbose.TabIndex = 6
         lblVerbose.Text = "Consola FOREXE detaliată (VerboseLogging)"
         lblVerbose.TextAlign = ContentAlignment.MiddleLeft
+        '
+        ' tlyPaginaForexe
+        '
+        tlyPaginaForexe.AutoScroll = True
+        tlyPaginaForexe.ColumnCount = 1
+        tlyPaginaForexe.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
+        tlyPaginaForexe.Controls.Add(lblTitluForexe, 0, 0)
+        tlyPaginaForexe.Controls.Add(tlyForexe, 0, 1)
+        tlyPaginaForexe.Dock = DockStyle.Fill
+        tlyPaginaForexe.Location = New Point(0, 60)
+        tlyPaginaForexe.Margin = New Padding(0)
+        tlyPaginaForexe.Name = "tlyPaginaForexe"
+        tlyPaginaForexe.Padding = New Padding(24, 18, 24, 18)
+        tlyPaginaForexe.RowCount = 3
+        tlyPaginaForexe.RowStyles.Add(New RowStyle())
+        tlyPaginaForexe.RowStyles.Add(New RowStyle())
+        tlyPaginaForexe.RowStyles.Add(New RowStyle(SizeType.Absolute, 20F))
+        tlyPaginaForexe.Size = New Size(960, 397)
+        tlyPaginaForexe.TabIndex = 6
+        tlyPaginaForexe.Visible = False
+        '
+        ' lblTitluForexe
+        '
+        lblTitluForexe.AutoSize = True
+        lblTitluForexe.Font = New Font("Segoe UI Semibold", 12F)
+        lblTitluForexe.Location = New Point(28, 18)
+        lblTitluForexe.Margin = New Padding(4, 0, 4, 8)
+        lblTitluForexe.Name = "lblTitluForexe"
+        lblTitluForexe.Size = New Size(97, 32)
+        lblTitluForexe.TabIndex = 0
+        lblTitluForexe.Text = "FOREXE"
+        '
+        ' tlyForexe
+        '
+        tlyForexe.AutoFitToTheme = False
+        tlyForexe.AutoSize = True
+        tlyForexe.ColumnCount = 2
+        tlyForexe.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 400F))
+        tlyForexe.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
+        tlyForexe.Controls.Add(lblVerbose, 0, 0)
+        tlyForexe.Controls.Add(cboVerbose, 1, 0)
+        tlyForexe.Controls.Add(chkShowBrowser, 0, 1)
+        tlyForexe.Controls.Add(chkReceptii, 0, 2)
+        tlyForexe.Controls.Add(chkKeZi, 0, 3)
+        tlyForexe.Controls.Add(chkProtectiePlati, 0, 4)
+        tlyForexe.Dock = DockStyle.Top
+        tlyForexe.Location = New Point(28, 58)
+        tlyForexe.Margin = New Padding(4, 0, 4, 24)
+        tlyForexe.Name = "tlyForexe"
+        tlyForexe.RowCount = 5
+        tlyForexe.RowStyles.Add(New RowStyle())
+        tlyForexe.RowStyles.Add(New RowStyle())
+        tlyForexe.RowStyles.Add(New RowStyle())
+        tlyForexe.RowStyles.Add(New RowStyle())
+        tlyForexe.RowStyles.Add(New RowStyle())
+        tlyForexe.Size = New Size(904, 191)
+        tlyForexe.TabIndex = 1
         '
         ' tlyPaginaDocumente
         '
@@ -721,16 +748,14 @@ Partial Class SetariAplicatieView
         tlyDocumente.Controls.Add(chkAcroTrace, 1, 5)
         tlyDocumente.Controls.Add(chkAcroNou, 1, 6)
         tlyDocumente.Controls.Add(chkAcroLatime, 1, 7)
-        tlyDocumente.Controls.Add(chkAcroSalvare, 1, 8)
-        tlyDocumente.Controls.Add(btnMesajeAdobe, 1, 9)
-        tlyDocumente.Controls.Add(lblExcelRibbon, 0, 10)
-        tlyDocumente.Controls.Add(cboExcelRibbon, 1, 10)
+        tlyDocumente.Controls.Add(btnMesajeAdobe, 1, 8)
+        tlyDocumente.Controls.Add(lblExcelRibbon, 0, 9)
+        tlyDocumente.Controls.Add(cboExcelRibbon, 1, 9)
         tlyDocumente.Dock = DockStyle.Top
         tlyDocumente.Location = New Point(28, 58)
         tlyDocumente.Margin = New Padding(4, 0, 4, 24)
         tlyDocumente.Name = "tlyDocumente"
-        tlyDocumente.RowCount = 11
-        tlyDocumente.RowStyles.Add(New RowStyle())
+        tlyDocumente.RowCount = 10
         tlyDocumente.RowStyles.Add(New RowStyle())
         tlyDocumente.RowStyles.Add(New RowStyle())
         tlyDocumente.RowStyles.Add(New RowStyle())
@@ -986,6 +1011,7 @@ Partial Class SetariAplicatieView
         AutoScaleDimensions = New SizeF(144F, 144F)
         AutoScaleMode = AutoScaleMode.Dpi
         Controls.Add(tlyGenerale)
+        Controls.Add(tlyPaginaForexe)
         Controls.Add(tlyPaginaDocumente)
         Controls.Add(tlyPaginaKbot)
         Controls.Add(tlyPaginaAvacont)
@@ -998,6 +1024,10 @@ Partial Class SetariAplicatieView
         tlyGenerale.PerformLayout()
         tlyComutatoare.ResumeLayout(False)
         tlyComutatoare.PerformLayout()
+        tlyPaginaForexe.ResumeLayout(False)
+        tlyPaginaForexe.PerformLayout()
+        tlyForexe.ResumeLayout(False)
+        tlyForexe.PerformLayout()
         tlyPaginaDocumente.ResumeLayout(False)
         tlyPaginaDocumente.PerformLayout()
         tlyDocumente.ResumeLayout(False)
@@ -1033,8 +1063,10 @@ Partial Class SetariAplicatieView
     Friend WithEvents chkKeZi As CheckBox
     Friend WithEvents chkProtectiePlati As CheckBox
     Friend WithEvents lblGrupFereastra As Label
-    Friend WithEvents lblGrupForexe As Label
     Friend WithEvents lblGrupAvansat As Label
+    Friend WithEvents tlyPaginaForexe As KBotTableLayoutPanel
+    Friend WithEvents lblTitluForexe As Label
+    Friend WithEvents tlyForexe As KBotTableLayoutPanel
     Friend WithEvents tlyPaginaDocumente As KBotTableLayoutPanel
     Friend WithEvents lblTitluDocumente As Label
     Friend WithEvents tlyDocumente As KBotTableLayoutPanel
@@ -1047,7 +1079,6 @@ Partial Class SetariAplicatieView
     Friend WithEvents chkAcroTrace As CheckBox
     Friend WithEvents chkAcroNou As CheckBox
     Friend WithEvents chkAcroLatime As CheckBox
-    Friend WithEvents chkAcroSalvare As CheckBox
     Friend WithEvents btnMesajeAdobe As Button
     Friend WithEvents lblExcelRibbon As Label
     Friend WithEvents cboExcelRibbon As KBotComboBox

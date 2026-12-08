@@ -28,6 +28,8 @@ Partial Public NotInheritable Class AcroPdfViewer
 
     Private _saveTrap As AdobeSaveTrap
     Private _saveTrapEnabled As Boolean
+    ' Slice ADB0-01: Adobe takes no input while a save is handled.
+    Private _saveLock As AdobeSaveLock
     ' The form whose minimise also takes the viewer off screen (found lazily: at construction the panel may not be on a
     ' form yet).
     Private _screenForm As Form
@@ -42,6 +44,8 @@ Partial Public NotInheritable Class AcroPdfViewer
         _saveTrap = New AdobeSaveTrap(AddressOf Report) With {
             .PidSource = AddressOf OwnerPids, .IsOnScreen = AddressOf IsOnScreen, .Traced = True,
             .BurstQuietMs = ActiveXBurstQuietMs, .BurstIntervalMs = ActiveXBurstIntervalMs}
+        _saveLock = New AdobeSaveLock(Function() _panel.Handle, AddressOf Report)
+        AddHandler _saveTrap.Saving, AddressOf OnTrapSaving
         AddHandler _saveTrap.Saved, AddressOf OnTrapSaved
         AddHandler _saveTrap.Failed, AddressOf OnTrapFailed
         AddHandler _saveTrap.ScriptBurstEnded, AddressOf OnScriptBurstEnded
@@ -52,6 +56,8 @@ Partial Public NotInheritable Class AcroPdfViewer
     ' Called by Dispose (wrapped there).
     Private Sub DisposeSaveTrap()
         If _saveTrap Is Nothing Then Return
+        RemoveHandler _saveTrap.Saving, AddressOf OnTrapSaving
+        _saveLock.Dispose()
         RemoveHandler _saveTrap.Saved, AddressOf OnTrapSaved
         RemoveHandler _saveTrap.Failed, AddressOf OnTrapFailed
         RemoveHandler _saveTrap.ScriptBurstEnded, AddressOf OnScriptBurstEnded
@@ -233,9 +239,24 @@ Partial Public NotInheritable Class AcroPdfViewer
         End Try
     End Sub
 
+    ''' <summary>Slice ADB0-04: the document is being closed or replaced: the panel takes input again.</summary>
+    Public Sub ReleaseSaveLock(Optional k_reason As String = Nothing)
+        _saveLock.Release(k_reason)
+    End Sub
+
+    ''' <summary>Slice ADB0-02, for the bench: locks Adobe by hand, with no save running.</summary>
+    Public Sub EngageSaveLock()
+        _saveLock.Engage()
+    End Sub
+
     ' Trap events arrive on the UI thread (hook + WinForms timer); forwarded as they are.
+    Private Sub OnTrapSaving()
+        _saveLock.Engage()
+    End Sub
+
     Private Sub OnTrapSaved(k_path As String)
         Try
+            _saveLock.Engage()   ' slice ADB0-04: the document is saved; nothing more reaches it
             Check($"+{Elapsed()} ms >>>>> SAVE TRAP: saved «{k_path}» <<<<<")             ' ACTIVEX-CHECK
             RaiseEvent DocumentSaved(k_path)
         Catch ex As Exception
@@ -245,6 +266,7 @@ Partial Public NotInheritable Class AcroPdfViewer
 
     Private Sub OnTrapFailed(k_reason As String)
         Try
+            _saveLock.Release("salvarea a fost oprită")
             Check($"+{Elapsed()} ms >>>>> SAVE TRAP: save cancelled: {k_reason} <<<<<")   ' ACTIVEX-CHECK
             RaiseEvent SaveTrapFailed(k_reason)
         Catch ex As Exception

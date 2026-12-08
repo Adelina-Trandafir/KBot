@@ -80,7 +80,7 @@ Partial Public Class KbotForm
                 _sumarAngajamenteForm = k_form
                 Try
                     ' The list follows the source of the title bar. The versions live on the server: the window shows them whenever it is opened, the connection need not be recent.
-                    k_form.View.SetSursa(SsAles())
+                    k_form.View.SetSursa(_session.SourceFilter)
                     IncarcaVersiunileVederii(k_form.View)
                     Await ShowModalAsync(k_form, MachetaRef.Create(MachetaSumarAngajamente))
                 Finally

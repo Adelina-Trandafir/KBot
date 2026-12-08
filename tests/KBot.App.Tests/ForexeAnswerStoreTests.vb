@@ -35,7 +35,9 @@ Public Class ForexeAnswerStoreTests
     End Function
 
     Private Shared Function Session() As SessionContext
-        Return New SessionContext With {.DbName = "000_DEMO", .An = 2026, .SectorSursa = "02A"}
+        Dim k_session As New SessionContext With {.DbName = "000_DEMO"}
+        k_session.SelectSubunit(2026, New SubunitateInfo With {.IdSubunitate = 1, .SursaSector = "02A"})
+        Return k_session
     End Function
 
     <Fact>

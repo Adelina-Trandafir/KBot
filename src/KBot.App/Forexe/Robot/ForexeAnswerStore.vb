@@ -183,7 +183,7 @@ Public NotInheritable Class ForexeAnswerStore
     ' The workflow and the code end up in a FILE NAME: drop whatever Windows refuses.
     Private Shared Function SafeName(name As String) As String
         Dim bad As Char() = Path.GetInvalidFileNameChars()
-        Return New String(name.Where(Function(c) Not bad.Contains(c) AndAlso c <> "_"c AndAlso Not Char.IsWhiteSpace(c)).ToArray())
+        Return New String(AsciiNames.Fold(name).Where(Function(c) Not bad.Contains(c) AndAlso c <> "_"c AndAlso Not Char.IsWhiteSpace(c)).ToArray())
     End Function
 
 End Class

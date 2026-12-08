@@ -199,6 +199,7 @@ Built and tried on screen in the copy `KBOT_TEST`, brought into `KBOT\src` on 13
 ### Open threads — 0114
 
 - **0114-32 nevăzut pe ecran**: popup-ul Setărilor, filele (Informații, Aplicație, Unitate, FOREXE), proporțiile din «Date unitate», butoanele din ribbon, «+» din tabelul de conturi, tabelul «Pagina FOREXE» sub opțiunile browserului. Textul vechi al `lblFoldereHint` (fila Foldere din FOREXE) probabil nu mai e adevărat; neschimbat.
+- **0114-33 nevăzut pe ecran** (08.12.2026): fila «FOREXE» din Setări > Aplicație, între «AVACONT» și «Finantare.Org» (fostul grup din «Generale»); build curat. [worklog](../SLICE-0114-33-setari-aplicatie-fila-forexe.md)
 
 - `KBotRibbon.md` (control documentation) and its line in `CONTROLS.md`: not written.
 - The Setări › Aplicație switch still reads «Rândul «Jurnal activitate» în meniul MENIU al ferestrei principale» (`chkLogViewer`); it now drives the ribbon button. Stale on-screen text, code not changed.

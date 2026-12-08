@@ -160,6 +160,32 @@ Public Class OrdView
     End Sub
 
     ''' <summary>
+    ''' DIR1-05: the tree is out of sight and the view shows only the pages of the ordonantare it was asked for (the director's
+    ''' list of documents to sign, as <c>DdfView.ArboreAscuns</c>). Runtime only.
+    ''' </summary>
+    <System.ComponentModel.Browsable(False)>
+    <System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)>
+    Public Property ArboreAscuns As Boolean
+        Get
+            Return split.Panel1Collapsed
+        End Get
+        Set(k_value As Boolean)
+            split.Panel1Collapsed = k_value
+        End Set
+    End Property
+
+    ''' <summary>DIR1-05: loads the angajament and lands on one ordonantare, in a single load.</summary>
+    Public Sub ArataOrdonantarea(k_info As AngajamentTreeInfo, k_idordp As Integer)
+        Try
+            _idordpDeSelectat = k_idordp
+            SetContext(k_info)
+        Catch ex As Exception
+            GlobalErrorLog.Write("OrdView.ArataOrdonantarea", ex)
+            Throw
+        End Try
+    End Sub
+
+    ''' <summary>
     ''' Butonul din subsolul arborelui («+ Adauga Ordonantare») — punctul de intrare
     ''' «Adauga». Cere shell-ului comanda; toata reteaua traieste acolo.
     ''' </summary>
@@ -345,6 +371,8 @@ Public Class OrdView
                 Case Else
                     Throw New ArgumentException($"Pagină ORD necunoscută: '{key}'.", NameOf(key))
             End Select
+            ' DIR1-05: a director does not generate documents.
+            If DirectorMode.IsActive(_session) Then TryCast(page, OrdDocumentPage)?.HideGenerate(DirectorMode.NoDocumentMessage)
             ' Uniform subscription, as in DdfView: a page with nothing to raise never raises.
             AddHandler page.GenerateRequested, AddressOf OnGenerateRequested
             Return page
@@ -529,6 +557,8 @@ Public Class OrdView
                     _pdfRezolvatPentruIdordp = 0
                     Dim nod As AdvancedTreeControl.TreeItem = Nothing
                     If _noduriOrd.TryGetValue(tinta.Idordp, nod) Then tree.SelectAndReveal(nod)
+                    ' DIR1-05: without the tree the ordonantare picked IS the document.
+                    If ArboreAscuns Then navSub.SelectedKey = PAGE_DOCUMENT
                     PushToActivePage()
                     ShowContent()
                     ' Slice 0078: a signed ordonantare shows nothing until its copy is checked.
@@ -688,7 +718,7 @@ Public Class OrdView
 
             ' Slice 0078: a signed copy kept on this machine (its upload failed earlier) goes first
             ' -- same rule as DdfView.EnsureSignedPdfAsync.
-            Dim pending As PendingPdfUpload = PendingPdfUploads.TryGet(PdfDocKind.Ord, idordp)
+            Dim pending As PendingPdfUpload = PendingPdfUploads.TryGet(PdfDocKind.Ord, idordp, PendingPdfUploads.UnitOf(_apiClient))
             If pending IsNot Nothing AndAlso Not pending.Conflict Then
                 If String.IsNullOrWhiteSpace(pending.CachePath) Then pending.CachePath = cachePath
                 Try
@@ -747,7 +777,7 @@ Public Class OrdView
     ' the client, exactly like EnsureSignedPdfAsync does for the signed PDF.
     Private Async Sub OnGenerateRequested(sender As Object, e As EventArgs)
         Try
-            If _generating Then Return
+            If _generating OrElse DirectorMode.IsActive(_session) Then Return   ' DIR1-05: a director never generates
             Dim cod As String = _requestedCod
             Dim ordonantare As OrdHeaderRow = _selectedOrd
             If String.IsNullOrWhiteSpace(cod) OrElse ordonantare Is Nothing OrElse _nodeIsRoot Then Return
@@ -896,7 +926,7 @@ Public Class OrdView
         End If
         ' A kept copy on screen started from ITS precedent, not from the server's current sha.
         Dim serverSha As String = o.PdfSha256
-        Dim pending As PendingPdfUpload = PendingPdfUploads.TryGet(PdfDocKind.Ord, o.Idordp)
+        Dim pending As PendingPdfUpload = PendingPdfUploads.TryGet(PdfDocKind.Ord, o.Idordp, PendingPdfUploads.UnitOf(_apiClient))
         If pending IsNot Nothing AndAlso String.Equals(pending.PdfPath, pdfPath, StringComparison.OrdinalIgnoreCase) Then
             serverSha = If(pending.ShaPrecedent = ApiClient.ShaFaraRand, String.Empty, pending.ShaPrecedent)
         End If
@@ -907,6 +937,7 @@ Public Class OrdView
         Dim cachePath As String = OrdPdfLocator.ExpectedPath(KBotPaths.Current.OrdPdfRoot, o, _requestedCod)
         _signing = New PdfSigningSession(PdfDocKind.Ord, o.Idordp, pdfPath, cachePath, serverSha, _apiClient)
         If DirectorMode.IsActive(_session) Then _signing.AllowedNewRoles = DirectorMode.SigningRoles
+        _signing.ReopenFromTree = Not ArboreAscuns   ' slice ADB0-05; no tree in the director's list (DIR1-05)
         AddHandler _signing.Completed, AddressOf OnSigningCompleted
         _signing.Begin()
         Return _signing
@@ -934,7 +965,7 @@ Public Class OrdView
                         o.PdfSha256 = outcome.NewSha
                         o.Semnatura = outcome.Semnatura
                     End If
-                    SigningMessages.ShowOutcome(FindForm(), outcome)
+                    SigningMessages.ShowOutcome(FindForm(), outcome, k_reopenFromTree:=Not ArboreAscuns)
                 Case PdfSigningStatus.Conflict
                     SigningMessages.ShowOutcome(FindForm(), outcome)
                     ' Reload: the list brings the server's current sha, the reselect path downloads it.
@@ -943,7 +974,7 @@ Public Class OrdView
                     SigningMessages.ShowOutcome(FindForm(), outcome)
                     RestoreAfterRefusalAsync(session, If(o Is Nothing, 0, o.Idordp))
                 Case Else
-                    SigningMessages.ShowOutcome(FindForm(), outcome)
+                    SigningMessages.ShowOutcome(FindForm(), outcome, k_reopenFromTree:=Not ArboreAscuns)
             End Select
         Catch ex As Exception
             GlobalErrorLog.Write("OrdView.OnSigningCompleted", ex)
@@ -1021,6 +1052,7 @@ Public Class OrdView
                 End Select
             End If
 
+            If DirectorMode.IsActive(_session) Then Throw New InvalidOperationException(DirectorMode.NoDocumentMessage)   ' DIR1-05
             Return Await OrdPdfGenerator.GenereazaAsync(_apiClient, _session, ordonantare, cod, _surse).ConfigureAwait(True)
         Catch ex As Exception
             GlobalErrorLog.Write("OrdView.ObtainPrintPdfAsync", ex)

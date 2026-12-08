@@ -6,6 +6,7 @@ Imports System.Windows.Forms
 Imports KBot.Common
 Imports KBot.Controls
 Imports KBot.Theming
+Imports KBot.Domain
 
 ''' <summary>
 ''' Suprafața «Document» a vederii DDF: PDF-ul REAL, deschis cu Adobe și găzduit în panou
@@ -43,8 +44,8 @@ Public Class ReaderHostPreview
     ''' <summary>
     ''' Slice 0078: the signing session of the document on screen (Nothing = nobody uploads, but the
     ''' Save As trap still keeps every save on the same path). Set by the page BEFORE ShowDocument.
-    ''' Slice 0078-05: a session given here gets <see cref="PdfSigningSession.SaveAfterSignature"/> =
-    ''' this viewer's <see cref="RequestSave"/> (Ctrl+S after each signature, before the upload).
+    ''' Slice ADB0-03: the session is NOT given a save to ask for (<see cref="SaveAfterSignatureOn"/>), so the
+    ''' file goes to the server as the signing saved it.
     ''' </summary>
     <System.ComponentModel.Browsable(False),
      System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)>
@@ -53,11 +54,18 @@ Public Class ReaderHostPreview
             Return _signing
         End Get
         Set(value As PdfSigningSession)
+            FollowSigning(_signing, value)   ' slice ADB0-05
             _signing = value
-            If value IsNot Nothing AndAlso value.SaveAfterSignature Is Nothing Then value.SaveAfterSignature = AddressOf RequestSave
+            If SaveAfterSignatureOn AndAlso value IsNot Nothing AndAlso value.SaveAfterSignature Is Nothing Then
+                value.SaveAfterSignature = AddressOf RequestSave
+            End If
         End Set
     End Property
     Private _signing As PdfSigningSession
+
+    ' Slice ADB0-03 (operator, 08.12.2026): the save K-BOT asked for after a signature (Ctrl+S, slice 0078-05) is
+    ' OFF for both engines: it held every upload back about 8 s. The path is kept; True brings it back.
+    Private Shared ReadOnly SaveAfterSignatureOn As Boolean = False
 
     ''' <summary>
     ''' Slice 0099: which server document the file about to be shown is (Nothing = the print is only
@@ -106,7 +114,7 @@ Public Class ReaderHostPreview
             .Title = "Salvează documentul", .Filter = "Document PDF (*.pdf)|*.pdf", .DefaultExt = "pdf",
             .AddExtension = True, .OverwritePrompt = True, .FileName = k_name}
             If k_dialog.ShowDialog(FindForm()) <> DialogResult.OK Then Return Nothing
-            Return k_dialog.FileName
+            Return AsciiNames.FilePath(k_dialog.FileName)
         End Using
     End Function
 
@@ -187,17 +195,13 @@ Public Class ReaderHostPreview
     End Property
 
     ''' <summary>
-    ''' Slice 0078-05: asks the hosted Adobe to save the document (Ctrl+S). Hosted window only; the
-    ''' ActiveX engines answer False. For <see cref="PdfSigningSession.SaveAfterSignature"/>.
+    ''' Slice 0078-05: asks Adobe to save the document (Ctrl+S), on either engine. For
+    ''' <see cref="PdfSigningSession.SaveAfterSignature"/>; not called while <see cref="SaveAfterSignatureOn"/> is False.
     ''' </summary>
     Public Function RequestSave() As Boolean
         Try
             If UsesActiveX() Then
-                ' Slice 0078-15 (operator, 07.10.2026): optional on ActiveX, from the settings page (under test).
-                If Not AppSettings.Current.AcroPdfSaveAfterSignature OrElse _acro Is Nothing Then
-                    AdobeHostLog.Write("Salvarea după semnătură pe ActiveX e oprită din setări; documentul se trimite așa cum a fost salvat.")
-                    Return False
-                End If
+                If _acro Is Nothing Then Return False
                 _acro.SaveAfterSignatureEnabled = True
                 Return _acro.RequestSave()
             End If
@@ -272,6 +276,9 @@ Public Class ReaderHostPreview
             StopPrintWatch()
             ' Ambele motoare folosesc ACELAȘI panou, deci cel nefolosit trebuie să-l elibereze —
             ' altfel controlul ActiveX ar rămâne peste fereastra reparentată, sau invers.
+            ' Slice ADB0-04: only another document unlocks Adobe after a «Salvare».
+            _signedHere = False   ' slice ADB0-05
+            ReleaseSaveLock("se deschide un document")
             ReleaseUnusedEngine()
             _host.Detach()
             ' Setting "control Adobe nou la fiecare document": the ActiveX control of the previous
@@ -449,6 +456,37 @@ Public Class ReaderHostPreview
             Return Nothing
         End Try
     End Function
+
+    Private Sub ReleaseSaveLock(k_reason As String)
+        Try
+            _host?.ReleaseSaveLock(k_reason)
+            _acro?.ReleaseSaveLock(k_reason)
+        Catch ex As Exception
+            GlobalErrorLog.Write("ReaderHostPreview.ReleaseSaveLock", ex)
+        End Try
+    End Sub
+
+    ' ── Slice ADB0-02, for the lock bench ────────────────────────────────────
+
+    ''' <summary>The window both engines disable (AdobeSaveLock).</summary>
+    Friend ReadOnly Property BenchLockWindow As IntPtr
+        Get
+            Return If(pnlHost.IsHandleCreated, pnlHost.Handle, IntPtr.Zero)
+        End Get
+    End Property
+
+    ''' <summary>Locks Adobe by hand, on the engine in use.</summary>
+    Friend Sub BenchLock()
+        Try
+            If UsesActiveX() Then _acro?.EngageSaveLock() Else _host.EngageSaveLock()
+        Catch ex As Exception
+            GlobalErrorLog.Write("ReaderHostPreview.BenchLock", ex)
+        End Try
+    End Sub
+
+    Friend Sub BenchUnlock()
+        ReleaseSaveLock("cerută din banc")
+    End Sub
 
     ' Slice 0078 -- host events, raised on the UI thread. UI boundary: log and swallow.
     Private Sub OnDocumentSaved(path As String)
@@ -798,6 +836,7 @@ Public Class ReaderHostPreview
             ' Slice 0078-15: the document that was on screen -- its local signed copy goes with it.
             Dim k_previous As String = _requestedPath
             _requestedPath = Nothing
+            _signedHere = False   ' slice ADB0-05
             StopPrintWatch()
             _host.Detach()
             _acro?.Clear()
@@ -823,6 +862,15 @@ Public Class ReaderHostPreview
     End Sub
 
     ''' <summary>
+    ''' DIR1-05: the «document lipsă» surface without its button, for a role that may not generate documents.
+    ''' Runtime only.
+    ''' </summary>
+    Public Sub HideGenerate(message As String)
+        lblMissing.Text = If(message, String.Empty)
+        btnGenereaza.Visible = False
+    End Sub
+
+    ''' <summary>
     ''' Slice 0088-04: a plain line instead of a document (e.g. «Se descarcă recipisa…» while the file
     ''' is on its way). Detaches whatever was shown, like <see cref="Clear"/>.
     ''' </summary>
@@ -830,6 +878,7 @@ Public Class ReaderHostPreview
         Try
             Dim k_previous As String = _requestedPath
             _requestedPath = Nothing
+            _signedHere = False   ' slice ADB0-05
             StopPrintWatch()
             _host.Detach()
             _acro?.Clear()

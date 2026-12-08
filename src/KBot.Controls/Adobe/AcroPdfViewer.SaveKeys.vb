@@ -52,6 +52,7 @@ Partial Public NotInheritable Class AcroPdfViewer
 
     ' One attempt, from TrySendReadMode (wrapped there): the conditions, the focus, then Ctrl+S once.
     Private Sub SendSaveStep(k_layout As AdobeLayout)
+        _saveLock.LetKeysThrough()   ' slice ADB0-01: this Ctrl+S is K-BOT's own
         Dim k_focus As IntPtr = FocusForKeys(k_layout)
         If k_focus = IntPtr.Zero Then Return
         Dim k_error As Integer = 0
@@ -63,6 +64,7 @@ Partial Public NotInheritable Class AcroPdfViewer
             Report("AcroPDF: Ctrl+S trimis documentului (salvare după semnătură).")
             RaiseEvent SaveKeysSent()
         Else
+            _saveLock.Release("Ctrl+S nu a ajuns la Adobe")   ' the operator has to press Ctrl+S
             RaiseEvent SaveNotSent($"K-BOT nu a putut cere salvarea documentului după semnătură (eroarea {k_error})." &
                                    Environment.NewLine & "Apăsați Ctrl+S în document.")
         End If

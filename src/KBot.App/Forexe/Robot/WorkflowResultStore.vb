@@ -572,7 +572,7 @@ Public NotInheritable Class WorkflowResultStore
     ' Codul angajamentului intră într-un NUME DE FIȘIER: scoatem tot ce Windows refuză.
     Private Shared Function CodSigur(cod As String) As String
         Dim rau As Char() = Path.GetInvalidFileNameChars()
-        Return New String(cod.Where(Function(c) Not rau.Contains(c)).ToArray())
+        Return New String(AsciiNames.Fold(cod).Where(Function(c) Not rau.Contains(c)).ToArray())
     End Function
 
 End Class

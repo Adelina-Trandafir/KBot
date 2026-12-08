@@ -271,10 +271,9 @@ Partial Public Class KbotForm
 
             ' The same period the tree was loaded for (see LoadTreeAsync).
             Dim k_an As Integer? = AnulAles()
-            Dim k_ssAles As String = SsAles()
-            If Not k_an.HasValue OrElse String.IsNullOrEmpty(k_ssAles) Then Return
+            If Not k_an.HasValue Then Return
             Dim k_anCerut As Integer = If(_grupaActiva Is Nothing, k_an.Value, 0)
-            Dim k_ssCerut As String = If(_grupaActiva IsNot Nothing, ApiClient.TreeAllSources, k_ssAles)
+            Dim k_ssCerut As String = If(_grupaActiva IsNot Nothing, ApiClient.TreeAllSources, _session.SourceFilter)
             Dim k_codCerut As String = _state.CurrentInfo.CodAngajament
 
             Dim k_randuri As IReadOnlyList(Of AngajamentTreeInfo) =

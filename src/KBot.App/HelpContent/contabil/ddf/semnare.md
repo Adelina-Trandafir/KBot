@@ -62,8 +62,11 @@ Dacă Secțiunea B nu are încă, pe server, codurile din FOREXE, K-BOT arată d
 > de fundamentare. Rămâne așa cum a fost semnat; ce mai trebuie adăugat se pune în el.
 
 ## Dacă ceva nu merge
-<!-- slice: 0078, 0079, 0124-09 -->
+<!-- slice: 0078, 0079, 0124-09, ADB0-01, ADB0-04, ADB0-05 -->
 
+- După ce apeși «Salvare», **documentul din fereastră nu mai primește clicuri și taste**, ca să nu fie salvat a doua oară.
+  Ca să lucrezi din nou în el (derulare, tipărire, altă semnătură), **redeschide-l din arbore**. K-BOT îți spune asta
+  în mesajul de după semnare și apoi la fiecare clic pe documentul semnat.
 - La semnare apare fereastra tokenului, în care scrii PIN-ul. K-BOT o aduce în față. Dacă nu o vezi,
   caută-o în bara de activități: documentul așteaptă PIN-ul și nu se salvează până nu îl scrii.
 - Documentul semnat se păstrează pe calculator până ajunge pe server. Dacă încărcarea nu reușește,

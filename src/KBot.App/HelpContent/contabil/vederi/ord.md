@@ -89,8 +89,8 @@ Numărul crește și când tipărești documentul din pagina **Document**.
 Pe pagina **Document**:
 
 - Dacă ordonanțarea nu are încă PDF, apasă **«Generează»**: K-BOT face documentul din datele
-  salvate. **Programul** din document se alege după sursa indicatorilor angajamentului (sursa 01A: 0000002510, orice
-  altă sursă: 0000000000), nu după sursa aleasă în fereastră.
+  salvate. **Programul** din document se alege după sursa indicatorilor angajamentului (orice sursă din sectorul 01: 0000002510,
+  toate celelalte: 0000000000), nu după subunitatea aleasă în fereastră. <!-- slice: 0133-03, 0000-240 -->
 - Documentul se semnează în Adobe, chiar în fereastra K-BOT. După fiecare semnătură, K-BOT îl
   urcă pe server.
 - Cât Adobe încă deschide documentul, arborele din stânga nu primește alt rând — așteaptă câteva
@@ -105,7 +105,7 @@ Pe pagina **Document**:
 
 
 ### Pașii în Adobe
-<!-- slice: 0000-10, 0000-14 -->
+<!-- slice: 0000-10, 0000-14, MB01-16, 0000-237 -->
 
 Documentul se validează și se semnează **pe rând**. Butoanele **«Validare formular»** și
 **«Anulare Validare»** sunt jos, în dreapta. Documentul făcut de K-BOT are **tot tabelul
@@ -115,8 +115,8 @@ completat**, deci nu scrii nimic în el: doar validezi și semnezi.
 |-------|------|---------|
 | 1 | compartimentul de specialitate | **«Validare formular»** → **semnătura 1**. Formularul spune apoi «Completați coloanele 1-3 ale tabelului...»: sunt deja completate, nu ai nimic de făcut. |
 | 2 | persoana cu acces la sistemul de control al angajamentelor | **«Validare formular»** (acum se verifică tot tabelul) → **semnătura 2**. Poate fi altă persoană, pe alt calculator, altă zi. |
-| 3 | CFP (dacă e cazul) | semnăturile 3 / 4 |
-| 4 | ordonatorul de credite | **semnătura 5** — documentul e complet |
+| 3 | persoana desemnată cu controlul financiar preventiv propriu | **semnătura 3** |
+| 4 | ordonatorul de credite sau persoana căreia i-a delegat atribuția | **semnătura 5**, după vize — documentul e complet |
 
 > **Semnătura 1 se pune doar pe un tabel complet.** Formularul Ministerului pare să permită
 > completarea coloanelor 1-3 după semnătura 1, dar asta merge doar cât documentul rămâne deschis:
@@ -140,7 +140,7 @@ anula validarea». De aici documentul rămâne așa cum a fost semnat: **verific
 semnătura 1**.
 
 ### Semnăturile
-<!-- slice: 0078, 0000-10 -->
+<!-- slice: 0078, 0000-10, MB01-16, 0000-237 -->
 
 | Semnătura | Cine semnează | Obligatorie |
 |-----------|---------------|-------------|
@@ -148,15 +148,15 @@ semnătura 1**.
 | 2. **Compartiment de specialitate** (dreapta) — «În calitate de persoană nominalizată pentru a avea acces la sistemul de control al angajamentelor, răspund pentru corectitudinea informațiilor din col. 1, 2, 3 și 5» | persoana cu acces la sistemul de control al angajamentelor | **da** |
 | **Alte Avize** (6 câmpuri) | alte avize cerute la voi; se pot pune între semnăturile 1 și 2 | nu |
 | **Verificat/Avizat** (6 câmpuri) | se pot pune după semnătura 2, înainte de CFP propriu | nu |
-| 3. **Control financiar preventiv propriu** | CFP propriu | nu |
+| 3. **Control financiar preventiv propriu** | persoana desemnată cu CFP propriu | **da** |
 | 4. **Control financiar preventiv delegat** | CFP delegat | nu |
-| 5. **Ordonator de credite** — «Aprob cele prevăzute în prezentul document» | ordonatorul | **da** |
+| 5. **Ordonator de credite** — «Aprob cele prevăzute în prezentul document» | ordonatorul sau persoana căreia i-a delegat atribuția | **da** |
 
 - **Semnătura 2 blochează tot documentul**: după ea nu se mai poate schimba nimic în tabel.
-- **Semnătura ordonatorului închide semnăturile CFP.** Dacă documentul trebuie să aibă viza CFP,
-  ea se pune **înainte** de semnătura ordonatorului.
-- Documentul e **complet** cu semnăturile **1, 2 și 5**. Pe baza lui se poate face recepția în
-  FOREXE.
+- **Semnătura ordonatorului închide semnăturile CFP.** Viza CFP se pune **înainte** de semnătura
+  ordonatorului.
+- Documentul e **complet** cu semnăturile **1, 2, 3 și 5**, în această ordine. Pe baza lui se poate
+  face recepția în FOREXE.
 
 > Ce cere Ministerul Finanțelor la trimiterea ordonanțării în FOREXE (transformarea ei în recepție
 > și încărcarea pe serverul CAB) nu e descris încă în acest ajutor: K-BOT nu face deocamdată acest

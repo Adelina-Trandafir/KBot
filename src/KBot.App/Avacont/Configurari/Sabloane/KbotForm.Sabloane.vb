@@ -5,7 +5,7 @@ Imports KBot.Controls
 Imports KBot.Theming
 
 ' Slice AV01-14 -- the «Sabloane» window (the operation templates, type M and type A, and the salary templates). Since AV01-16 a MODAL window of the main
-' window, like «Jurnale»: answered and gone, not a page and not kept in the history. It follows the sector+source of the title bar as it was when it opened.
+' window, like «Jurnale»: answered and gone, not a page and not kept in the history. It starts on the subunit of the title bar as it was when it opened.
 Partial Public Class KbotForm
 
     ''' <summary>Opens the modal templates window; returns (the code below resumes) when it closed. UI boundary: logs and shows.</summary>
@@ -19,8 +19,7 @@ Partial Public Class KbotForm
             Dim k_api As ISablonOperatiiApi = TryCast(_apiClient, ISablonOperatiiApi)
             If k_api Is Nothing Then Throw New InvalidOperationException("The API client does not implement ISablonOperatiiApi.")
             Dim k_gate As New ReauthGate(Function(k_action) WithReauth(Of Object)(k_action))
-            Using k_form As New SabloaneForm(k_api, TryCast(_apiClient, ISablonSalariiApi), k_gate, _session, CurrentSubunitId, CurrentSubunitSs,
-                                               capBar.GetSelectorItems(KBotCaptionBar.SelectorSector), _subunitati)
+            Using k_form As New SabloaneForm(k_api, TryCast(_apiClient, ISablonSalariiApi), k_gate, _session, YearSources(), _subunitati)
                 Await ShowModalAsync(k_form, MachetaRef.Create(MachetaSabloane)).ConfigureAwait(True)
             End Using
         Catch ex As Exception

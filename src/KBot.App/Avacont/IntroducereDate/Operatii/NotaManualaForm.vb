@@ -29,12 +29,6 @@ Public Class NotaManualaForm
         End Get
     End Property
 
-    Private ReadOnly Property CaptionSs As String Implements IPopupCaptionContext.CaptionSs
-        Get
-            Return String.Empty   ' the one of the subunit
-        End Get
-    End Property
-
     Private ReadOnly Property CaptionSubunitId As Integer? Implements IPopupCaptionContext.CaptionSubunitId
         Get
             Return _captionSubunit

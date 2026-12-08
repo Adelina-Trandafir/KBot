@@ -104,6 +104,7 @@ Partial Public Class ModificareOperatiiForm
                 k_dialog.FileName = $"Operatii_contabile_{_an.ToString(CultureInfo.InvariantCulture)}{If(k_asShown AndAlso gridOperatii.IsFiltered, "_filtrat", String.Empty)}.xlsx"
                 k_dialog.OverwritePrompt = True
                 If k_dialog.ShowDialog(Me) <> DialogResult.OK Then Return
+                k_dialog.FileName = AsciiNames.FilePath(k_dialog.FileName)
                 Try
                     System.IO.File.WriteAllBytes(k_dialog.FileName, ModificareOperatiiExcel.Build(k_ops))
                 Catch ex As System.IO.IOException

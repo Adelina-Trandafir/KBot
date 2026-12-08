@@ -27,9 +27,9 @@ Second icon button, left of the control box, that drops the scheme menu.
 The menu builds itself here, not in the host: `MainForm` used to own ~100 lines of it that a second bordered form would have had to copy.
 
 ## API — title selectors (`KBotCaptionBar.Selectors.vb`, slices 0097 / 0097-03)
-Painted drop-downs after the title, addressed by name: `SelectorUnit` (drawn with 2+ choices), `SelectorYear`, `SelectorSector`, `SelectorKind` (1+ choices; each has a dim label before the box). `SelectorKind` («Tip factură») is the invoice-kind selector of the E-Factura window (sales / purchases); it is not drawn until the host gives it choices.
+Painted drop-downs after the title, addressed by name: `SelectorUnit` and `SelectorSubunit` (drawn with 2+ choices), `SelectorYear`, `SelectorKind` (1+ choices; each has a dim label before the box). `SelectorKind` («Tip factură») is the invoice-kind selector of the E-Factura window (sales / purchases); it is not drawn until the host gives it choices.
 - `SetSelectorItems(selector, items, key)`, `ClearSelector(selector)` (overloads without a name = unit)
-- `GetSelectorKey`, `SetSelectorKey` (does not raise the event), `SetSelectorShown` (host hides one), `SetSelectorConcealed` (slice 0113-07: never drawn nor picked, shown-only borrowed choices included (pickable borrowed ones are still drawn); it keeps its choices and key, so the host still uses it as a state holder; the application's bar conceals `SelectorSector`)
+- `GetSelectorKey`, `SetSelectorKey` (does not raise the event), `SetSelectorShown` (host hides one), `SetSelectorConcealed` (slice 0113-07: never drawn nor picked, shown-only borrowed choices included (pickable borrowed ones are still drawn); it keeps its choices and key, so the host still uses it as a state holder)
 - `SelectorChanged` — `Selector` + `Key`; the selector moves only when the host sets the key.
 
 ## API — maximised popup window (`KBotCaptionBar.PopupWindow.vb`, slice 0113-05)

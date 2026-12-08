@@ -6,6 +6,7 @@ Imports GeneralClasses
 Imports KBot.Common
 Imports KBot.Controls
 Imports KBot.Theming
+Imports KBot.Domain
 
 ''' <summary>
 ''' ISTORICUL acțiunilor duse la capăt prin <c>KBot.Forexe</c> (felia 0040) — echivalentul lui
@@ -217,6 +218,7 @@ Public Class ForexeHistoryForm
                 sfd.Filter = "Text (*.txt)|*.txt"
                 sfd.FileName = $"IstoricForexe_{DateTime.Now:yyyyMMdd_HHmmss}.txt"
                 If sfd.ShowDialog(Me) <> DialogResult.OK Then Return
+                sfd.FileName = AsciiNames.FilePath(sfd.FileName)
 
                 File.WriteAllText(sfd.FileName, ComponeExport(), New UTF8Encoding(True))
                 KBotMessage.Show(Me, "Istoricul a fost scris în:" & Environment.NewLine & sfd.FileName,

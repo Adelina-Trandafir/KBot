@@ -1,9 +1,9 @@
 Imports KBot.Controls
 
-' The director's K-BOT (slice 0081-06): the DDF revisions waiting for the Ordonator's signature,
-' across every unit of the director, on the left; the document of the selected one on the right
-' (the DDF view, created at run time in pnlDocument like the shell's views -- its constructor
-' takes the API client). Nothing else: no tree, no FOREXE, no editing.
+' The director's K-BOT (slice 0081-06, DIR1-05): the documents waiting for the director's signature
+' (DDF, ORD, CAB correction notes) on the left; the document of the selected one on the right (the
+' DDF / ORD / notes view, created at run time in pnlDocument like the shell's views -- their
+' constructors take the API client). Nothing else: no tree, no FOREXE, no editing.
 '
 ' Inherits KBotShellForm (resizable, maximizable). All controls are declared HERE
 ' (docs/kbot-forms-ui-convention.md). Coordinates at 96 dpi, AutoScaleMode.Dpi (slice 0066-02).
@@ -29,6 +29,8 @@ Partial Class DirectorForm
         Dim KBotDataColumn3 As KBotDataColumn = New KBotDataColumn()
         Dim KBotDataColumn4 As KBotDataColumn = New KBotDataColumn()
         Dim KBotDataColumn5 As KBotDataColumn = New KBotDataColumn()
+        Dim KBotDataColumn6 As KBotDataColumn = New KBotDataColumn()
+        Dim KBotDataColumn7 As KBotDataColumn = New KBotDataColumn()
         components = New ComponentModel.Container()
         tips = New KBotToolTip(components)
         tlyMain = New KBotTableLayoutPanel()
@@ -85,7 +87,7 @@ Partial Class DirectorForm
         capBar.Size = New Size(1398, 44)
         capBar.TabIndex = 0
         capBar.TabStop = False
-        capBar.Text = "K-BOT — Documente de fundamentare de semnat"
+        capBar.Text = "K-BOT — Documente de semnat"
         '
         ' lblTitlu
         '
@@ -143,7 +145,7 @@ Partial Class DirectorForm
         KBotDataColumn2.ReadOnly = True
         KBotDataColumn2.Width = 180
         KBotDataColumn3.AutoSizeMode = KBotAutoSizeMode.None
-        KBotDataColumn3.HeaderText = "Rev."
+        KBotDataColumn3.HeaderText = "Nr."
         KBotDataColumn3.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn3.Key = "rev"
         KBotDataColumn3.ReadOnly = True
@@ -163,6 +165,20 @@ Partial Class DirectorForm
         KBotDataColumn5.ReadOnly = True
         KBotDataColumn5.TextAlign = ContentAlignment.MiddleRight
         KBotDataColumn5.Width = 100
+        KBotDataColumn6.AutoSizeMode = KBotAutoSizeMode.None
+        KBotDataColumn6.HeaderText = "Tip"
+        KBotDataColumn6.HeaderTextAlign = ContentAlignment.MiddleCenter
+        KBotDataColumn6.Key = "tip"
+        KBotDataColumn6.ReadOnly = True
+        KBotDataColumn6.Width = 70
+        KBotDataColumn7.AutoSizeMode = KBotAutoSizeMode.None
+        KBotDataColumn7.HeaderText = "Unitate"
+        KBotDataColumn7.HeaderTextAlign = ContentAlignment.MiddleCenter
+        KBotDataColumn7.Key = "unit"
+        KBotDataColumn7.ReadOnly = True
+        KBotDataColumn7.Width = 150
+        lstDocumente.Columns.Add(KBotDataColumn7)
+        lstDocumente.Columns.Add(KBotDataColumn6)
         lstDocumente.Columns.Add(KBotDataColumn1)
         lstDocumente.Columns.Add(KBotDataColumn2)
         lstDocumente.Columns.Add(KBotDataColumn3)
@@ -275,7 +291,7 @@ Partial Class DirectorForm
         Padding = New Padding(1)
         ShowInTaskbar = False
         StartPosition = FormStartPosition.CenterScreen
-        Text = "K-BOT — Documente de fundamentare de semnat"
+        Text = "K-BOT — Documente de semnat"
         tlyMain.ResumeLayout(False)
         split.Panel1.ResumeLayout(False)
         split.Panel2.ResumeLayout(False)

@@ -225,7 +225,7 @@ Public NotInheritable Class ForexeRunDump
     ' The code and the operation end up in a FOLDER NAME: drop whatever Windows refuses.
     Private Shared Function SafeName(name As String) As String
         Dim bad As Char() = Path.GetInvalidFileNameChars()
-        Return New String(name.Where(Function(c) Not bad.Contains(c)).ToArray())
+        Return New String(AsciiNames.Fold(name).Where(Function(c) Not bad.Contains(c)).ToArray())
     End Function
 
 End Class

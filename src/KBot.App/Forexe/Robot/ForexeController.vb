@@ -373,16 +373,12 @@ Partial Public NotInheritable Class ForexeController
             IntraInLucru()
             Try
                 RaporteazaStare("Descarc lista de angajamente...")
-                ' The source selector on «Toate» = the tree shows every source of the unit, so the list is
-                ' not narrowed to one source either (operator, 02.10.2026; the choice is the selector's since 25.10.2026).
-                Dim toateSursele As Boolean = _session.ToateSursele
-                If toateSursele Then RaporteazaStare("Lista pe toate sursele unității (alegerea din bară: Toate).")
                 ' Slice 0097-10: FOREXE lists the NEWEST angajament first, so the read goes forward from page 1 and stops at
                 ' the first one K-BOT already has (everything after it is older).
-                _listaCheie = CheieLista(toateSursele)
+                _listaCheie = CheieLista()
                 _listaUltimCod = String.Empty
                 Dim codIesire As String = CodIesireLista(_listaCheie)
-                Dim job As JobRequest = JobBuilder.BuildListaAngajamente(_session, toateSursele, codIesire)
+                Dim job As JobRequest = JobBuilder.BuildListaAngajamente(_session, codIesire)
                 jurnal.Note("cod_iesire", If(codIesire = WorkflowCatalog.DataIesireNiciuna, "niciunul (se citeste tot, de la sfarsit)", codIesire))
                 jurnal.NoteRequest(job)
                 Dim rezultat As JobResult = Await RunOrReplayAsync(job, String.Empty)
@@ -520,12 +516,12 @@ Partial Public NotInheritable Class ForexeController
     Private _listaUltimCod As String = String.Empty
 
     ''' <summary>
-    ''' The key one remembered «last known angajament» belongs to: unit | year | program | source. Slice 0113-08: the
-    ''' program is always «*» (the list is not narrowed by it), so what was remembered for one program is not reused.
+    ''' The key one remembered «last known angajament» belongs to: unit | year | program | source. The program (slice
+    ''' 0113-08) and the source (slice 0133-02) are always «*»: the list is narrowed by neither, so what was remembered
+    ''' for one of them is not reused.
     ''' </summary>
-    Private Function CheieLista(toateSursele As Boolean) As String
-        Return String.Join("|", _session.DbName, _session.An.ToString(Globalization.CultureInfo.InvariantCulture),
-                           "*", If(toateSursele, "*", _session.SectorSursa))
+    Private Function CheieLista() As String
+        Return String.Join("|", _session.DbName, _session.An.ToString(Globalization.CultureInfo.InvariantCulture), "*", "*")
     End Function
 
     ''' <summary>

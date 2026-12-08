@@ -13,5 +13,7 @@ Public Module Configs
     Public Const BASE_URL As String = "https://kbot.avatarsoft.ro/api/"
     Public Const DDF_URL As String = "mfp/templates/ddf"
     Public Const ORD_URL As String = "mfp/templates/ord"
+    ' CAB0-05 / CAB0-07: the prepared F1135 form of the CAB correction note.
+    Public Const CAB_URL As String = "mfp/templates/cab"
     Public Const CACHE_DIR As String = "c:\avacont\cache"
 End Module

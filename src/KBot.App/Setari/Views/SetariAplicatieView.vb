@@ -22,10 +22,13 @@ Imports KBot.Theming
 ''' purpose, and the page says a restart is needed.</para>
 '''
 ''' <para><b>The «Generale» tab is grouped by purpose (slice 0100):</b> «Fereastra principală» (how the
-''' main window starts and its menu), «FOREXE» (the console, the browser button, the reception picker),
+''' main window starts and its menu) and
 ''' «Avansat» (the advanced options and what hangs off them). Regrouping changed no behaviour. The multi-download
 ''' group that slice 0100 first put here moved to its own page, <see cref="SetariMultithreadView"/> (slice 0100-02:
 ''' the server decides whether it exists).</para>
+'''
+''' <para><b>The «FOREXE» tab (slice 0114-33)</b> holds what was the group «FOREXE» of «Generale» (the console, the browser button,
+''' the reception picker, the two reception protections); it sits before «Finantare.Org».</para>
 '''
 ''' <para><b>Three tabs (slice 0777).</b> A horizontal <see cref="KBotNavList"/> on top, like the
 ''' vertical one of the settings window: «Generale» (the switches), «Documente» (PDF / Excel)
@@ -47,25 +50,46 @@ Public Class SetariAplicatieView
     Private Const PAGE_DOCUMENTE As String = "documente"
     Private Const PAGE_KBOT As String = "kbot"
     Private Const PAGE_AVACONT As String = "avacont"   ' slice AV08-01 (SetariAplicatieView.Avacont.vb)
+    Private Const PAGE_FOREXE As String = "forexe"   ' slice 0114-33: after AVACONT, before «Finantare.Org»
     Private Const PAGE_FINANTARE As String = "finantare"   ' slice 0114-32: the page «Finantare.Org», after AVACONT
 
     ' Slice 0114-32: the server client of the page «Finantare.Org»; built at the first click on its tab.
     Private ReadOnly _apiClient As IApiClient
     Private ReadOnly _gate As ReauthGate   ' slice 0097-16
     Private _finantare As SetariFinantareView
+    ' Slice DIR1-04: the page as a director has it (DirectorMode).
+    Private ReadOnly _director As Boolean
 
     ''' <summary>Designer only.</summary>
     Public Sub New()
         Me.New(Nothing)
     End Sub
 
-    Public Sub New(k_apiClient As IApiClient, Optional k_gate As ReauthGate = Nothing)
+    Public Sub New(k_apiClient As IApiClient, Optional k_gate As ReauthGate = Nothing, Optional k_director As Boolean = False)
         InitializeComponent()
         _apiClient = k_apiClient
         _gate = If(k_gate, ReauthGate.Direct)
+        _director = k_director
         BuildCombos()
+        If _director Then AplicaModulDirector()
         ' Raises SelectionChanged, which shows the first tab.
         navPagini.SelectedKey = PAGE_GENERALE
+    End Sub
+
+    ' Slice DIR1-04: a director has neither the group «Avansat» of the tab «Generale», nor the tabs «AVACONT», «FOREXE»
+    ' and «Finantare.Org». The rows of the table are auto-sized: a hidden group leaves no gap.
+    Private Sub AplicaModulDirector()
+        Try
+            For Each k_control As Control In New Control() {lblGrupAvansat, chkAvansate}
+                k_control.Visible = False
+            Next
+            navPagini.SetItemVisible(PAGE_AVACONT, False)
+            navPagini.SetItemVisible(PAGE_FOREXE, False)
+            navPagini.SetItemVisible(PAGE_FINANTARE, False)
+        Catch ex As Exception
+            GlobalErrorLog.Write("SetariAplicatieView.AplicaModulDirector", ex)
+            Throw
+        End Try
     End Sub
 
     ' ---------------- tabs ----------------
@@ -78,6 +102,7 @@ Public Class SetariAplicatieView
                 Case PAGE_DOCUMENTE : page = tlyPaginaDocumente
                 Case PAGE_KBOT : page = tlyPaginaKbot
                 Case PAGE_AVACONT : page = tlyPaginaAvacont
+                Case PAGE_FOREXE : page = tlyPaginaForexe
                 Case PAGE_FINANTARE : page = pnlFinantare
                 Case Else
                     ' No silent no-ops: a tab added in the designer and forgotten here must show.
@@ -89,7 +114,7 @@ Public Class SetariAplicatieView
                                   Sub(k_text) RaiseEvent StatusChanged(k_text),
                                   Sub(k_busy) RaiseEvent BusyChanged(k_busy))
             End If
-            For Each p As Control In New Control() {tlyGenerale, tlyPaginaDocumente, tlyPaginaKbot, tlyPaginaAvacont, pnlFinantare}
+            For Each p As Control In New Control() {tlyGenerale, tlyPaginaDocumente, tlyPaginaKbot, tlyPaginaAvacont, tlyPaginaForexe, pnlFinantare}
                 p.Visible = ReferenceEquals(p, page)
             Next
             If ReferenceEquals(page, pnlFinantare) AndAlso _finantare IsNot Nothing Then _finantare.Activated()
@@ -147,6 +172,7 @@ Public Class SetariAplicatieView
     ' The documents tab is an advanced page (operator, 24.09.2026). Hidden while it is the
     ' selected tab -> back to the switches, so the page never shows a tab without its button.
     Private Sub AplicaOptiunileAvansate(shown As Boolean)
+        shown = shown AndAlso Not _director   ' slice DIR1-04
         navPagini.SetItemVisible(PAGE_DOCUMENTE, shown)
         If Not shown AndAlso String.Equals(navPagini.SelectedKey, PAGE_DOCUMENTE, StringComparison.Ordinal) Then
             navPagini.SelectedKey = PAGE_GENERALE
@@ -393,7 +419,6 @@ Public Class SetariAplicatieView
             chkAcroTrace.Checked = AcroPdfTraceLog.SwitchedOn
             chkAcroNou.Checked = AppSettings.Current.AcroPdfFreshControl
             chkAcroLatime.Checked = AppSettings.Current.AcroPdfFitWidth
-            chkAcroSalvare.Checked = AppSettings.Current.AcroPdfSaveAfterSignature
             chkAdobeClasic.Checked = AppSettings.Current.AdobeClassicUi
             IncarcaBifeleAdobe()
             ActualizeazaDisponibilitateaAdobe()
@@ -438,7 +463,6 @@ Public Class SetariAplicatieView
         chkAcroTrace.Visible = activeX
         chkAcroNou.Visible = activeX
         chkAcroLatime.Visible = activeX
-        chkAcroSalvare.Visible = activeX
         btnMesajeAdobe.Visible = activeX
     End Sub
 
@@ -585,15 +609,6 @@ Public Class SetariAplicatieView
                              "ActiveX: documentele se deschid la mărimea aleasă de Adobe."))
     End Sub
 
-    ' ActiveX only (slice 0078-15, operator 07.10.2026, under test): Ctrl+S after a signature. Read at every request.
-    Private Sub ChkAcroSalvare_CheckedChanged(sender As Object, e As EventArgs) Handles chkAcroSalvare.CheckedChanged
-        If _suppress Then Return
-        SalveazaComutator(Sub(s) s.AcroPdfSaveAfterSignature = chkAcroSalvare.Checked,
-                          If(chkAcroSalvare.Checked,
-                             "ActiveX: după fiecare semnătură, documentul se salvează automat încă o dată.",
-                             "ActiveX: documentul nu se mai salvează automat după semnătură."))
-    End Sub
-
     Private Sub CboExcelRibbon_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cboExcelRibbon.SelectedIndexChanged
         Dim item As RibbonItem = TryCast(cboExcelRibbon.SelectedItem, RibbonItem)
         If item Is Nothing Then Return
@@ -729,7 +744,7 @@ Public Class SetariAplicatieView
             Dim p As ThemePalette = scheme.Palette
             BackColor = scheme.PanelBack()
             For Each t As Control In New Control() {tlyGenerale, tlyComutatoare, tlyPaginaDocumente, tlyDocumente,
-                                                   tlyPaginaKbot, tlyArbore, tlyPaginaAvacont, pnlFinantare}
+                                                   tlyPaginaKbot, tlyArbore, tlyPaginaAvacont, tlyPaginaForexe, tlyForexe, pnlFinantare}
                 t.BackColor = scheme.PanelBack()
             Next
             For Each caption As Label In New Label() {lblVerbose, lblAdobeMotor, lblExcelRibbon,

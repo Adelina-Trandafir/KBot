@@ -29,6 +29,7 @@ Public Class ModificareOperatiiForm
     ' The subunit and year of the list on screen (Nothing / 0 = nothing loaded).
     Private _idSubunitate As Integer?
     Private _an As Integer
+    Private _askedForSubunit As Boolean
     Private _busy As Boolean
     ' Bumped by every load: a load that finds a newer one started leaves the screen to it.
     Private _loadSeq As Integer
@@ -125,10 +126,16 @@ Public Class ModificareOperatiiForm
             _an = k_an
             If Not k_sub.HasValue OrElse k_an = 0 Then
                 FillGrid(Array.Empty(Of OperatieContabila)(), 0)
-                SetStatus("Alegeți în bara de titlu sursa (și subunitatea) ale căror operații vreți să le vedeți. Unitatea nu are o subunitate pentru sursa aleasă.",
-                          NoticeKind.Warning)
+                SetStatus(String.Empty, NoticeKind.Warning)
+                ' Slice 0133-01: the list is the one of a subunit; on «Toate» the operator is asked, once, to choose one.
+                If Not k_sub.HasValue AndAlso Visible AndAlso Not _askedForSubunit Then
+                    _askedForSubunit = True
+                    KBotMessage.Show(Me, "Alegeți o subunitate în bara de titlu ca să vedeți operațiile ei.",
+                                     "Modificare operații", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                End If
                 Return
             End If
+            _askedForSubunit = False
             SetBusy(True)
             Dim k_list As OperatiiContabileLista = Await _gate.RunAsync(
                 Function() _api.GetOperatiiContabileAsync(k_sub.Value, k_an, CancellationToken.None)).ConfigureAwait(True)

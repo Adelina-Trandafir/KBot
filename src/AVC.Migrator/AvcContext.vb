@@ -112,6 +112,12 @@ Friend NotInheritable Class AvcContext
     ''' <summary>IdUnitate ▸ the subunit the run will CREATE for it; filled by the subunits step's verification so the steps after it know the unit gets one.</summary>
     Public ReadOnly Property PlannedSubunits As New Dictionary(Of Integer, AvcSubunit)()
 
+    ''' <summary>
+    ''' Slice ME01-51: IdUnitate -> IdUnitate of the parent, for the subunits that ALREADY exist and the run will give a parent to;
+    ''' filled by the subunits step's verification so the steps after it already read the parent's classifications.
+    ''' </summary>
+    Public ReadOnly Property PlannedParentLinks As New Dictionary(Of Integer, Integer)()
+
     Friend Property IsRestoredRead As Boolean
 
     ''' <summary>The full Access partner list seen during the read, available to the steps when a saved reading is restored.</summary>
@@ -130,8 +136,6 @@ Friend NotInheritable Class AvcContext
     ''' <summary>Slice AV20-05: the orders of payment (Access unit and <c>IDOP</c>) the verified step «Plati» will write, so the scholarships step does not report them as missing.</summary>
     Public ReadOnly Property PlannedOrders As New HashSet(Of (IdUnitate As Integer, IdOp As Integer))()
 
-    ''' <summary>Slice ME01-46: the units (Access <c>IdUnitate</c>) the verified step «Unități și clasificații» will add to <c>Unitati</c>, so the steps after it do not report them as missing.</summary>
-    Public ReadOnly Property PlannedUnits As New HashSet(Of Integer)()
 
     ''' <summary>Slice ME01-46: the classifications (Access unit and <c>IDClsf</c>) that step will add, with the key (<c>ClsfX</c>) and the subchapter the target will hold for each.</summary>
     Public ReadOnly Property PlannedClassifications As New Dictionary(Of (IdUnitate As Integer, IdClsfAcc As Long), (ClsfX As String, Form As String))()

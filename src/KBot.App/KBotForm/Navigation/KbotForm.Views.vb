@@ -151,7 +151,7 @@ Partial Public Class KbotForm
                     AddHandler k_sumar.PartnersAvailabilityChanged, AddressOf SumarPartnersAvailabilityChanged
                     ' Slice 0097-15: with no angajament selected this view shows the list of the active angajamente (newest version, no tree).
                     k_sumar.Overview.Bind(SumarApi(), AddressOf SincronizeazaDinSumarAsync, AddressOf DescarcaSumarAngajamenteAsync, AddressOf SelecteazaDinSumar)
-                    k_sumar.Overview.SetSursa(SsAles())
+                    k_sumar.Overview.SetSursa(_session.SourceFilter)
                     Return k_sumar
                 Case "indicatori" : Return New PlaceholderView(key, "Indicatori")
                 Case "istoric" : Return New IstoricView(_apiClient, Function(op) WithReauth(Of IstoricInfo)(op))
@@ -191,7 +191,8 @@ Partial Public Class KbotForm
                 ' «Încarcă în CAB» goes through the same step as the note window; «Validează
                 ' documentul» (page «Recipisă», slice 0088-04) opens the shell's receipt window.
                 Case "notecab" : Return New NoteCabView(_apiClient, Function(op) WithReauth(Of List(Of CabCorrectionNote))(op),
-                                                        AddressOf UploadCabNoteAsync, AddressOf OpenReceiptWindow, _session)
+                                                        AddressOf UploadCabNoteAsync, AddressOf OpenReceiptWindow, _session,
+                                                        AddressOf DeleteCabNotesAsync)
                 ' The live FOREXE page, docked into the shell (slice 0074). Only the
                 ' coordinator: the view docks, opens angajamente and follows the page
                 ' through it, and the shell keeps the reference for page-to-tree selection.

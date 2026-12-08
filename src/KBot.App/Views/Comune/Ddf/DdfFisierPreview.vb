@@ -4,6 +4,7 @@ Imports System.IO
 Imports KBot.Common
 Imports KBot.Controls
 Imports KBot.Theming
+Imports KBot.Domain
 
 ''' <summary>
 ''' The preview pane of the DDF editor's «Fisiere» page. It is handed the attachment the operator
@@ -432,7 +433,7 @@ Public Class DdfFisierPreview
 
     ''' <summary>The file name with anything Windows refuses replaced by an underscore.</summary>
     Private Shared Function NumeSigur(numeFisier As String) As String
-        Dim nume As String = Path.GetFileName(If(numeFisier, String.Empty)).Trim()
+        Dim nume As String = AsciiNames.Fold(Path.GetFileName(If(numeFisier, String.Empty))).Trim()
         If nume.Length = 0 Then Return "fisier"
         For Each c As Char In Path.GetInvalidFileNameChars()
             nume = nume.Replace(c, "_"c)

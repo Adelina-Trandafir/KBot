@@ -27,6 +27,7 @@ Partial Class MainForm
         Dim rbUnice As KBotRibbonButton = New KBotRibbonButton()
         Dim rbSursa As KBotRibbonButton = New KBotRibbonButton()
         Dim rbTriggere As KBotRibbonButton = New KBotRibbonButton()
+        Dim rbProiecte As KBotRibbonButton = New KBotRibbonButton()
         Dim rbSincronizare As KBotRibbonButton = New KBotRibbonButton()
         Dim rbDemo As KBotRibbonButton = New KBotRibbonButton()
         Dim rbTabele As KBotRibbonButton = New KBotRibbonButton()
@@ -107,6 +108,7 @@ Partial Class MainForm
         viewOnce = New OnceQueryView()
         viewSource = New SourceQueryView()
         viewTriggers = New TriggersView()
+        viewProjectUnits = New ProjectUnitsView()
         viewLogin = New LoginResetView()
         viewVerconReports = New VerconReportsView()
         viewVerconSfp = New VerconSfpView()
@@ -198,7 +200,13 @@ Partial Class MainForm
         rgRulare.Buttons.Add(rbComenzi)
         rgRulare.Buttons.Add(rbUnice)
         rgRulare.Buttons.Add(rbSursa)
+        rbProiecte.Image = AdminIcons.Get("database")
+        rbProiecte.Key = "proiecte"
+        rbProiecte.Text = "Unități proiect"
+        rbProiecte.ToolTipHeader = "Unități proiect"
+        rbProiecte.ToolTipText = "Bifa «Proiect» pe unitățile bazei alese și mutarea clasificațiilor lor pe unitatea care nu e proiect, pe o bază sau pe toate."
         rgRulare.Buttons.Add(rbTriggere)
+        rgRulare.Buttons.Add(rbProiecte)
         rgRulare.Text = "Rulare"
         rbSincronizare.Image = AdminIcons.Get("sync")
         rbSincronizare.Key = "sincronizare"
@@ -557,6 +565,7 @@ Partial Class MainForm
         pnlViews.Controls.Add(viewOnce)
         pnlViews.Controls.Add(viewSource)
         pnlViews.Controls.Add(viewTriggers)
+        pnlViews.Controls.Add(viewProjectUnits)
         pnlViews.Controls.Add(viewLogin)
         pnlViews.Controls.Add(viewVerconReports)
         pnlViews.Controls.Add(viewVerconSfp)
@@ -732,6 +741,16 @@ Partial Class MainForm
         viewTriggers.TabIndex = 41
         viewTriggers.Visible = False
         '
+        ' viewProjectUnits
+        '
+        viewProjectUnits.Dock = DockStyle.Fill
+        viewProjectUnits.Location = New Point(0, 0)
+        viewProjectUnits.Margin = New Padding(0)
+        viewProjectUnits.Name = "viewProjectUnits"
+        viewProjectUnits.Size = New Size(962, 512)
+        viewProjectUnits.TabIndex = 42
+        viewProjectUnits.Visible = False
+        '
         ' viewLogin
         '
         viewLogin.Dock = DockStyle.Fill
@@ -822,6 +841,7 @@ Partial Class MainForm
     Friend WithEvents viewOnce As OnceQueryView
     Friend WithEvents viewSource As SourceQueryView
     Friend WithEvents viewTriggers As TriggersView
+    Friend WithEvents viewProjectUnits As ProjectUnitsView
     Friend WithEvents viewLogin As LoginResetView
     Friend WithEvents viewVerconReports As VerconReportsView
     Friend WithEvents viewVerconSfp As VerconSfpView

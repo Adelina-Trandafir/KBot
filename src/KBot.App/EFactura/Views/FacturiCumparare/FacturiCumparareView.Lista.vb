@@ -111,7 +111,7 @@ Partial Public Class FacturiCumparareView
                     Dim k_detail As EFacturaPrimitaDetaliu = Await _gate.RunAsync(
                         Function() _api.GetPrimitaAsync(k_id, _cts.Token)).ConfigureAwait(True)
                     If IsDisposed Then Return
-                    Dim k_label As String = Regex.Replace(k_p.NrFact, "[^A-Za-z0-9_.-]", "_")
+                    Dim k_label As String = Regex.Replace(AsciiNames.Fold(k_p.NrFact), "[^A-Za-z0-9_.-]", "_")
                     TempPdfStore.EnsureRoot()
                     Dim k_path As String = TempPdfStore.PathFor($"primita_{k_label}_{DateTime.Now:HHmmssfff}.pdf")
                     FacturaPrimitaPdf.Write(k_path, k_detail)

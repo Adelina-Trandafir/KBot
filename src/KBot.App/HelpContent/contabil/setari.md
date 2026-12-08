@@ -8,7 +8,7 @@ screens: SetariForm, SetariInfoView, SetariAplicatieView, SetariUnitateView, Set
 keywords: token, certificat, inrolare token, intra cu token, setari, configurare, configurare k-bot, tema, marime text, parola, informatii, autentificare, sesiune expirata, reafiseaza fereastra, tine minte parola, uita datele memorate, certificat memorat, uita certificatul, schimbare unitate, fereastra marita, tot ecranul, full screen, maximizat, la pornire, tur initial, nu mai arata turul, tutorial initial, tutorialul de inceput, nu mai arata tutorialul, mini-meniu, meniul din pagina
 open: setari:aplicatie
 ---
-<!-- slice: 0072, 0072-01, 0100-02, 0113, 0114, 0118, 0124-08, ORG0-01, 0114-31, 0114-32 -->
+<!-- slice: 0072, 0072-01, 0100-02, 0113, 0114, 0118, 0124-08, ORG0-01, 0114-31, 0114-32, 0114-33, 0000-232 -->
 Setările se deschid din ribbon, **Configurări › Configurare › «Configurare K-BOT»**, într-o **fereastră de sine
 stătătoare** (de aceeași lățime cu «Operații contabile»), peste fereastra principală. Cât e deschisă, din ribbon merge
 doar capătul din dreapta: **«Închide»** o închide (tot așa o închid Esc sau butonul ei), iar pagina din fața ta poate avea acolo
@@ -17,14 +17,14 @@ Jurnalele și istoria versiunilor nu mai sunt pagini aici: au machetele lor, **�
 versiuni»**, în același grup al ribbonului — [Jurnal activitate](topic:contabil.jurnal),
 [Actualizarea K-BOT](topic:contabil.actualizare).
 
-<!-- capture: setari | caption: Fereastra de setări | goto: setari:aplicatie | redo: 2026-12-05 18:00 | why: 0114-32: setările sunt o fereastră popup, iar paginile Autentificare, Finantare.Org, Semnare DDF și Pagina FOREXE sunt file ale altor pagini; înainte, AV08-01: pagina «Aplicație» are o filă nouă, «AVACONT»; înainte, 0113 / 0118: paginile «Istoric versiuni» și «Jurnal» au ieșit din lista din stânga; înainte, 0078-14: pagina «Aplicație» are un comutator nou, «Avertizează dacă Adobe e mai vechi de 2025» (sub tutorialul de început); înainte, 000T-07: pagina «Aplicație» are un comutator nou, «Arată tutorialul de început la pornirea K-BOT» (sub turul inițial); înainte, 0100-02: comutatoarele regrupate (Fereastra principală, FOREXE, Avansat) și rândul «Descărcări multiple» (apare doar când unitatea o permite). -->
+<!-- capture: setari | caption: Fereastra de setări | goto: setari:aplicatie | redo: 2026-12-08 14:40 | why: 0114-33: grupul «FOREXE» a plecat din fila «Generale» în fila lui, «FOREXE», înainte de «Finantare.Org»; înainte, 0114-32: setările sunt o fereastră popup, iar paginile Autentificare, Finantare.Org, Semnare DDF și Pagina FOREXE sunt file ale altor pagini; înainte, AV08-01: pagina «Aplicație» are o filă nouă, «AVACONT»; înainte, 0113 / 0118: paginile «Istoric versiuni» și «Jurnal» au ieșit din lista din stânga; înainte, 0078-14: pagina «Aplicație» are un comutator nou, «Avertizează dacă Adobe e mai vechi de 2025» (sub tutorialul de început); înainte, 000T-07: pagina «Aplicație» are un comutator nou, «Arată tutorialul de început la pornirea K-BOT» (sub turul inițial); înainte, 0100-02: comutatoarele regrupate (Fereastra principală, FOREXE, Avansat) și rândul «Descărcări multiple» (apare doar când unitatea o permite). -->
 
 Lista din stânga are paginile de mai jos; unele au **file** sus (o bară orizontală), ca să nu stea paginile una sub alta:
 
 | Pagina | Ce găsești |
 |--------|------------|
 | **Informații** | fila **Informații**: datele sesiunii (utilizator, unitate, an, versiunile K-BOT), **schimbarea parolei** și «Caută actualizări»; fila **Autentificare**: ce ține minte fereastra de conectare, ce se întâmplă când expiră sesiunea, tokenul și adresa serverului K-BOT — mai jos |
-| **Aplicație** | filele **Generale** (comutatoarele de zi cu zi), **Documente** (doar cu opțiunile avansate), **KBOT** (opțiunile listei de angajamente: sortare, coloane), **AVACONT** (operațiile contabile) și **Finantare.Org** — mai jos |
+| **Aplicație** | filele **Generale** (comutatoarele de zi cu zi), **Documente** (doar cu opțiunile avansate), **KBOT** (opțiunile listei de angajamente: sortare, coloane), **AVACONT** (operațiile contabile), **FOREXE** (setările robotului și protecțiile la recepții) și **Finantare.Org** — mai jos |
 | **Unitate** | fila **Date unitate**: datele unității ca emitent de facturi, iar **sub ele** conturile ei bancare; fila **Semnare DDF** — [E-Factura: facturile emise](topic:contabil.efactura), [Conturile unității emitente](topic:contabil.efactura.conturi), mai jos |
 | **FOREXE** | filele **Starea** (starea robotului și certificatul memorat), **Browser** (opțiunile browserului și, cu opțiunile avansate, regulile paginii FOREXE), **Internet** (viteza internetului și timpii de așteptare), **Avansat** (proba și reîncărcarea, istoricul) și **Foldere** — mai jos |
 | **Descărcări multiple** | **apare doar dacă unitatea permite descărcarea pe mai multe taburi** — câte angajamente se descarcă deodată și actualizarea la conectare — [Mai multe descărcări deodată](topic:contabil.forexe.descarcare-multipla) |
@@ -67,14 +67,13 @@ la următoarea pornire. Nu schimbă afișarea panoului lateral. **Ctrl+Tab** ră
 debifate: selectorul cu miniaturi comută între machetele deschise, în ordinea ultimei utilizări.
 
 ## Pagina «Aplicație»: cum e grupată fila «Generale»
-<!-- slice: 0100, 0100-02, 0114, 0114-24, 0000-100, 0115-02, 0000-106, 04EF-01, 0000-175, AV02-08 -->
+<!-- slice: 0100, 0100-02, 0114, 0114-24, 0000-100, 0115-02, 0000-106, 04EF-01, 0000-175, AV02-08, 0114-33, 0000-232 -->
 
 Comutatoarele filei **Generale** sunt grupate după rostul lor; ce face fiecare nu s-a schimbat:
 
 | Grupul | Ce conține |
 |--------|-----------|
 | **Fereastra principală** | pornirea mărită, tutorialul de început, avertismentul despre Adobe, comutatorul **«Panglica din fereastra principală e compactă»** (iconițe și text mai mici în ribbon, pentru ecrane mici; se aplică imediat — [Ribbonul](topic:contabil.ribbon)), comutatorul **«Meniul lateral stă în spatele machetelor»** (bifat, implicit, panoul lateral se vede doar cât nu e nicio machetă pe ecran, iar o machetă deschisă ocupă toată lățimea; debifat, panoul se vede tot timpul; excepție: lângă **«Modificare operații»** panoul rămâne mereu la vedere; se aplică imediat — [Panoul lateral](topic:contabil.panou)) și comutatorul **«Rândul «Jurnal activitate» în meniul MENIU al ferestrei principale»** — acum el arată sau ascunde butonul **«Jurnal activitate»** din ribbon (Configurări › Configurare) |
-| **FOREXE** | consola detaliată, butonul «Arată browserul», selectorul de recepții, plus bifa **«Protectie contari Plati/Receptii»** (la **Contări**: cu bifa pusă, o plată pentru o factură fără recepție activă nu se poate salva; fără ea doar avertizează — [Contări](topic:contabil.efactura)) |
 | **Avansat** | «Activează opțiuni avansate» și, sub ea, modul de capturi |
 
 Descărcările pe mai multe taburi au pagina lor, **Descărcări multiple** —
@@ -108,6 +107,18 @@ Fila **AVACONT** are, la **«Operații contabile»**, bifa **«Protecție opera�
 [Notă manuală și Modifică operație](topic:contabil.nomenclatoare.nota-manuala) lista de conturi arată doar conturile potrivite
 clasificației alese, iar salvarea refuză un cont nepotrivit; debifată, poți alege orice cont al subunității. Bifa e a ta:
 fiecare utilizator are bifa lui.
+
+## Pagina «Aplicație», fila «FOREXE»
+<!-- slice: 0100, 04EF-01, 0000-175, 0114-33, 0000-232 -->
+
+Fila **FOREXE** vine după **AVACONT**, înainte de **Finantare.Org**, în bara de sus a paginii **Aplicație**. Are:
+
+- **«Consola FOREXE detaliată»** — cât scrie consola robotului — [Jurnalele](topic:avansat.jurnale);
+- **«Butonul «Arată browserul» în banda FOREXE»** — arată sau ascunde butonul de browser;
+- **«Selectorul de recepții se deschide cu toate recepțiile bifate»** — [Descărcarea](topic:contabil.forexe.descarcare);
+- **«La o factură primită, nu permite a doua recepție nouă în aceeași zi»** — [E-Factura](topic:contabil.efactura);
+- **«Protectie contari Plati/Receptii»** — la **Contări**: cu bifa pusă, o plată pentru o factură fără recepție activă nu se
+  poate salva; fără ea doar avertizează.
 
 ## Pagina «FOREXE», fila «Browser»: mini-meniul din pagină
 <!-- slice: 0097-02, 0114-32 -->
@@ -166,7 +177,7 @@ conexiunea FOREXE se închide oricum:
   [Pagina FOREXE](topic:avansat.pagina).
 
 ## Pagina «Informații», fila «Autentificare»
-<!-- slice: 0063, 0072, 0097, 0097-04, 0097-05, 0097-13, 0000-200, 0114-32 -->
+<!-- slice: 0063, 0072, 0097, 0097-04, 0097-05, 0097-13, 0000-200, 0114-32, 0097-17, 0000-227 -->
 
 Fila **Autentificare** se alege din bara de sus a paginii **Informații**.
 
@@ -178,6 +189,8 @@ Fila **Autentificare** se alege din bara de sus a paginii **Informații**.
 
 **«În timpul lucrului (sesiunea expirată)»** — ce face K-BOT când sesiunea expiră (vezi
 [Conectarea](topic:contabil.autentificare)):
+
+Cu [parola ținută minte](topic:contabil.autentificare), K-BOT se reconectează singur, oricum ar fi cele două setări de mai jos.
 
 - **«Reafișează fereastra de autentificare când expiră sesiunea»** — bifată, K-BOT îți arată
   fereastra de conectare; debifată, se reconectează singur, cu parola sau tokenul folosit la intrare. **Se poate

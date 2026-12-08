@@ -15,25 +15,53 @@ Public Class SessionContext
     ' (db_name) și valoare DC în FX_Angajamente. Populat la login.
     Public Property DbName As String = String.Empty
 
-    ' --- runtime, setate pe MainForm după login (SetPeriod) ---
-    Public Property An As Integer
-    Public Property SectorSursa As String = String.Empty
-    Public Property CodProgram As String = String.Empty
-    ' Hint venit de la login: ultimul SS ales de utilizator pe această bază (poate fi
-    ' Nothing). MainForm îl folosește pentru a preselecta SS-ul; nu e o valoare de lucru.
+    ' --- runtime, set by the main window after login (SelectSubunit) ---
+    Public ReadOnly Property An As Integer
+    ' Hint from the login: the last source chosen on this database (may be Nothing). Used only to preselect a subunit.
     Public Property LastSS As String
 
-    ''' <summary>
-    ''' True = the «Toate» choice of the source selector is in force: every source of the unit, not one.
-    ''' <see cref="SectorSursa"/> and <see cref="CodProgram"/> then keep the last concrete source (the
-    ''' robot and the documents still need a real program); read this flag to know the list is not narrowed.
-    ''' </summary>
-    Public Property ToateSursele As Boolean
+    ''' <summary>Slice 0133-01: the subunit in force, or «Toate». Changes only through <see cref="SelectSubunit"/>.</summary>
+    Public ReadOnly Property Choice As SubunitChoice = SubunitChoice.All
+
+    ''' <summary>Sector + source of the subunit in force; empty on «Toate».</summary>
+    Public ReadOnly Property SectorSursa As String
+        Get
+            Return Choice.SectorSursa
+        End Get
+    End Property
+
+    ''' <summary>Program of the subunit in force; empty on «Toate».</summary>
+    Public ReadOnly Property CodProgram As String
+        Get
+            Return Choice.CodProgram
+        End Get
+    End Property
+
+    ''' <summary>True = «Toate»: no subunit is in force, nothing is narrowed to a source.</summary>
+    Public ReadOnly Property ToateSursele As Boolean
+        Get
+            Return Choice.IsAll
+        End Get
+    End Property
+
+    ''' <summary>The subunit in force; Nothing on «Toate».</summary>
+    Public ReadOnly Property IdSubunitate As Integer?
+        Get
+            Return Choice.IdSubunitate
+        End Get
+    End Property
+
+    ''' <summary>What a list asks the server for: the sector+source, or <see cref="SubunitChoice.AllKey"/> on «Toate».</summary>
+    Public ReadOnly Property SourceFilter As String
+        Get
+            Return Choice.SourceFilter
+        End Get
+    End Property
 
     ''' <summary>
-    ''' App-wide message: the year, the source or the «Toate» choice changed. Raised on the thread that
-    ''' called <see cref="SetPeriod"/> (the UI thread); every window that follows the period listens to
-    ''' this one event, not to the selector of the main window. A handler must not throw.
+    ''' App-wide message: the year or the subunit changed. Raised on the thread that called <see cref="SelectSubunit"/>
+    ''' (the UI thread); every window that follows them listens to this one event, not to the selector of the main window.
+    ''' A handler must not throw.
     ''' </summary>
     Public Event PeriodChanged As EventHandler(Of PeriodChangedEventArgs)
 
@@ -65,27 +93,25 @@ Public Class SessionContext
         Me.OperatorName = username
         Me.Token = token
         Me.Role = If(ctx.Role, String.Empty)
+        ' A subunit belongs to its database: another database starts on «Toate».
+        If Not String.Equals(Me.DbName, ctx.DbName, StringComparison.Ordinal) Then _Choice = SubunitChoice.All
         Me.DbName = ctx.DbName
         Me.CF = ctx.CF
         Me.NumeUnitate = ctx.NumeUnitate
     End Sub
 
-    ''' <summary>
-    ''' Fixează perioada de lucru (an + SS + CodProgram), aleasă pe MainForm din catalog.
-    ''' </summary>
-    ''' <param name="k_toateSursele">True = the «Toate» choice: <paramref name="k_ss"/> and <paramref name="k_codProgram"/>
-    ''' stay the concrete source's, the list is not narrowed to it.</param>
-    ''' <remarks>Raises <see cref="PeriodChanged"/> only when the year, the source, the program or the flag differ.</remarks>
-    Public Sub SetPeriod(k_an As Integer, k_ss As String, k_codProgram As String, Optional k_toateSursele As Boolean = False)
+    ''' <summary>The one way the working year and subunit change.</summary>
+    ''' <param name="k_subunit">Nothing = «Toate».</param>
+    ''' <remarks>Raises <see cref="PeriodChanged"/> only when the year, the subunit, its source or its program differ.</remarks>
+    Public Sub SelectSubunit(k_an As Integer, k_subunit As SubunitateInfo)
+        Dim k_choice As New SubunitChoice(k_subunit)
         Dim k_changed As Boolean = Me.An <> k_an OrElse
-                                   Not String.Equals(Me.SectorSursa, k_ss, StringComparison.Ordinal) OrElse
-                                   Not String.Equals(Me.CodProgram, k_codProgram, StringComparison.Ordinal) OrElse
-                                   Me.ToateSursele <> k_toateSursele
-        Me.An = k_an
-        Me.SectorSursa = k_ss
-        Me.CodProgram = k_codProgram
-        Me.ToateSursele = k_toateSursele
-        If k_changed Then RaiseEvent PeriodChanged(Me, New PeriodChangedEventArgs(k_an, k_ss, k_codProgram, k_toateSursele))
+                                   Not String.Equals(Choice.Key, k_choice.Key, StringComparison.Ordinal) OrElse
+                                   Not String.Equals(SectorSursa, k_choice.SectorSursa, StringComparison.Ordinal) OrElse
+                                   Not String.Equals(CodProgram, k_choice.CodProgram, StringComparison.Ordinal)
+        _An = k_an
+        _Choice = k_choice
+        If k_changed Then RaiseEvent PeriodChanged(Me, New PeriodChangedEventArgs(k_an, k_choice))
     End Sub
 
     ''' <summary>Golește contextul (deconectare / închidere).</summary>
@@ -96,10 +122,8 @@ Public Class SessionContext
         Me.DbName = String.Empty
         Me.CF = String.Empty
         Me.NumeUnitate = String.Empty
-        Me.An = 0
-        Me.SectorSursa = String.Empty
-        Me.CodProgram = String.Empty
-        Me.ToateSursele = False
+        _An = 0
+        _Choice = SubunitChoice.All
         Me.LastSS = Nothing
     End Sub
 End Class
@@ -109,15 +133,10 @@ Public NotInheritable Class PeriodChangedEventArgs
     Inherits EventArgs
 
     Public ReadOnly Property An As Integer
-    Public ReadOnly Property SectorSursa As String
-    Public ReadOnly Property CodProgram As String
-    ''' <summary>True = «Toate»: <see cref="SectorSursa"/> is only the last concrete source, not a filter.</summary>
-    Public ReadOnly Property ToateSursele As Boolean
+    Public ReadOnly Property Choice As SubunitChoice
 
-    Public Sub New(k_an As Integer, k_sectorSursa As String, k_codProgram As String, k_toateSursele As Boolean)
+    Public Sub New(k_an As Integer, k_choice As SubunitChoice)
         Me.An = k_an
-        Me.SectorSursa = k_sectorSursa
-        Me.CodProgram = k_codProgram
-        Me.ToateSursele = k_toateSursele
+        Me.Choice = k_choice
     End Sub
 End Class

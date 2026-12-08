@@ -214,8 +214,6 @@ Partial Class ActiveXPdfHarnessForm
         ' chkAutoSave -- what the app's signing session does: once the signed copy is written, Ctrl+S on its own
         '
         chkAutoSave.AutoSize = True
-        chkAutoSave.Checked = True
-        chkAutoSave.CheckState = CheckState.Checked
         chkAutoSave.Margin = New Padding(8, 8, 3, 0)
         chkAutoSave.Name = "chkAutoSave"
         chkAutoSave.TabIndex = 10

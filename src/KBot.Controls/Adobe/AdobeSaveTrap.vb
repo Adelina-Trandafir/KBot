@@ -185,6 +185,12 @@ Public NotInheritable Class AdobeSaveTrap
     ''' <summary>After answering the close prompt, how long the window closing is still awaited.</summary>
     Public Const CloseAnswerWaitMs As Integer = 1000
 
+    ''' <summary>
+    ''' Slice ADB0-01: raised on the UI thread the moment a Save As is taken over, before its name is written and
+    ''' «Salvare» pressed. Not raised for the save made while K-BOT closes the document, nor when the operator chooses
+    ''' the file (<see cref="ChooseSavePath"/>).
+    ''' </summary>
+    Public Event Saving As Action
     ''' <summary>Raised on the UI thread after a trapped Save As closed. Argument = the target path.</summary>
     Public Event Saved As Action(Of String)
     ''' <summary>Raised on the UI thread when a Save As had to be cancelled. Argument = Romanian reason.</summary>
@@ -785,6 +791,7 @@ Public NotInheritable Class AdobeSaveTrap
         _lastDialog = hwnd
         _presses += 1
         Report($"Dialog «Salvare ca» prins: 0x{hwnd.ToInt64():X} {facts.Describe()} (apăsarea {_presses})")
+        If _presses = 1 AndAlso Not _closing AndAlso ChooseSavePath Is Nothing Then RaiseEvent Saving()
         If _presses > MaxPresses Then
             _pending = IntPtr.Zero
             Cancel(hwnd, $"Dialogul «Salvare ca» a reapărut după {MaxPresses} apăsări pe «Salvare».")

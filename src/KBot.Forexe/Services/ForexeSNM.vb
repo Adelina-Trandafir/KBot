@@ -8,6 +8,7 @@ Imports GeneralClasses   ' PdfExtractResult / RichTextBoxLogger
 Imports KBot.Common
 Imports Microsoft.Playwright
 Imports Newtonsoft.Json.Linq
+Imports KBot.Domain
 
 ''' <summary>
 ''' Downloads the SNM bank statements (extrase de cont) from FOREXE — slice 0057, the port
@@ -352,7 +353,7 @@ Public NotInheritable Class ForexeSNM
             Return Nothing
         End If
 
-        Dim cale As String = Path.Combine(folderDescarcare, numeFisier)
+        Dim cale As String = Path.Combine(folderDescarcare, AsciiNames.Fold(numeFisier))
         File.WriteAllBytes(cale, octeti)
         logger.LogSuccess($"SNM: salvat {numeFisier}.")
 

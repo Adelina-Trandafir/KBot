@@ -28,7 +28,7 @@ Public NotInheritable Class PlanContExcel
     ''' <summary>A file name part without the characters Windows refuses.</summary>
     Public Shared Function SafeName(k_name As String) As String
         Dim k_bad As Char() = Path.GetInvalidFileNameChars()
-        Dim k_clean As String = New String(If(k_name, "plan").Select(Function(k_c) If(Array.IndexOf(k_bad, k_c) >= 0, "_"c, k_c)).ToArray())
+        Dim k_clean As String = New String(AsciiNames.Fold(If(k_name, "plan")).Select(Function(k_c) If(Array.IndexOf(k_bad, k_c) >= 0, "_"c, k_c)).ToArray())
         Return If(k_clean.Length = 0, "plan", k_clean)
     End Function
 

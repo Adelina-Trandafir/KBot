@@ -4,15 +4,16 @@ Imports KBot.Common
 Imports MySqlConnector
 
 ''' <summary>
-''' Stage 1, first step «Unități și clasificații» (slice ME01-46): a unit the operator ticked that has no row in <c>Unitati</c> gets one, and the
-''' rows of its Access <c>Clasificatii</c> that the target does not hold (by <c>IdUnitate</c> + <c>IdClsfAcc</c>) are added. Without the unit row
-''' nothing else can be written: <c>Parteneri</c>, <c>Clasificatii</c> and others point at <c>Unitati</c> with a foreign key.
+''' Stage 1, the step after «Subunități» (slice ME01-46 / 0133-05): the rows of a ticked unit's Access <c>Clasificatii</c> that the
+''' target does not hold (by <c>IdUnitate</c> + <c>IdClsfAcc</c>) are added, and the unit's subunit gets the program code and the year it
+''' does not have yet. The classifications point at the subunit (<c>TZ_Subunitati.IdUnitateAccess</c>), so a unit with no subunit gets none.
+''' While the database still has the old table <c>Unitati</c>, a unit missing from it gets its row too.
 ''' </summary>
 ''' <remarks>
 ''' <para>
 ''' The same values KBot.Migrator wrote: <c>Detalii</c> = <c>UNIT.Detalii</c>, else the registry's <c>AlteDetalii</c>, else the unit name;
 ''' <c>SursaSector</c> = the registry's source; <c>An</c> = 2026; <c>CodProgram</c> = <c>UNIT.CodProgram</c>, and when the file leaves it empty
-''' the rule of the operator: <c>0000002510</c> for source 01A, <c>0000000000</c> for any other. A classification travels with its Access columns
+''' the rule of the operator: <c>0000002510</c> for every source of sector 01, <c>0000000000</c> for any other (slice ME01-53). A classification travels with its Access columns
 ''' (<c>Capitol</c>, <c>Subcapitol</c>, <c>Articol</c>, <c>Alineat</c>, <c>Denumire</c>); <c>Sector</c>, <c>Sursa</c> and <c>SS</c> come from
 ''' <see cref="ClasificatieDerived"/> as in KBot.Migrator. The budget columns (<c>TOTAL</c>, <c>Trim1..4</c>) are not brought.
 ''' </para>
@@ -27,7 +28,7 @@ Friend NotInheritable Class AvcUnitatiStep
     Private Const UnitTargetTable As String = "Unitati"
     Private Const ClassTargetTable As String = "Clasificatii"
     Private Const DefaultProgram As String = "0000000000"
-    Private Const ProgramOfSource01A As String = "0000002510"
+    Private Const ProgramOfSector01 As String = "0000002510"
     Private Shared ReadOnly UnitColumns As String() = {"IdUnitate", "Detalii", "SursaSector", "An", "CodProgram", "Ascuns"}
     Private Shared ReadOnly ClassColumns As String() = {"IdClsfAcc", "IdUnitate", "Capitol", "Subcapitol", "Articol", "Alineat", "Denumire", "Sector", "Sursa", "SS"}
 
@@ -46,6 +47,9 @@ Friend NotInheritable Class AvcUnitatiStep
         Public ReadOnly Property NewClassifications As New List(Of AvcClasificatieRow)()
         Public ReadOnly Property LeftOut As New List(Of (Row As AvcClasificatieRow, Why As String))()
         Public Property AlreadyThere As Integer
+        ''' <summary>The ticked units whose subunit gets a program code or a year, with the program.</summary>
+        Public ReadOnly Property Programs As New List(Of (IdUnitate As Integer, Label As String, Program As String))()
+        Public Property HasUnitTable As Boolean
     End Class
 
     Private _set As AvcUnitatiSet
@@ -64,7 +68,7 @@ Friend NotInheritable Class AvcUnitatiStep
 
     Public Overrides ReadOnly Property Title As String
         Get
-            Return "Unități și clasificații"
+            Return "Clasificații și programul subunității"
         End Get
     End Property
 
@@ -76,7 +80,7 @@ Friend NotInheritable Class AvcUnitatiStep
 
     Public Overrides ReadOnly Property TargetTables As IReadOnlyList(Of String)
         Get
-            Return {UnitTargetTable, ClassTargetTable}
+            Return {ClassTargetTable, "TZ_Subunitati"}
         End Get
     End Property
 
@@ -146,15 +150,17 @@ Friend NotInheritable Class AvcUnitatiStep
                                            "clasificații care sunt deja în «Clasificatii» (aceeași unitate și același IDClsf); rămân neschimbate", k_plan.AlreadyThere))
             End If
 
-            For Each k_new In k_plan.NewUnits
-                k_context.PlannedUnits.Add(k_new.IdUnitate)
-            Next
+            If k_plan.Programs.Count > 0 Then
+                k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Informativ, "TZ_Subunitati", "CodProgram",
+                                           $"{k_plan.Programs.Count} subunități primesc codul program și anul.", k_plan.Programs.Count).
+                    WithDetail(String.Join(vbLf, k_plan.Programs.Select(Function(k_p) $"{k_p.Label}: cod program {k_p.Program}"))))
+            End If
             For Each k_class In k_plan.NewClassifications
                 k_context.PlannedClassifications((k_class.IdUnitate, k_class.IdClsfAcc)) = (ClassKey(k_class), k_class.Subcapitol)
             Next
-            RowsToWrite = k_plan.NewUnits.Count + k_plan.NewClassifications.Count
+            RowsToWrite = k_plan.NewUnits.Count + k_plan.NewClassifications.Count + k_plan.Programs.Count
             k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Informativ, ClassTargetTable, String.Empty,
-                                       $"{k_plan.NewUnits.Count} unități ▸ «Unitati», {k_plan.NewClassifications.Count} clasificații ▸ «Clasificatii» (din {_set.Classifications.Count} rânduri Access).", RowsToWrite))
+                                       $"{k_plan.NewClassifications.Count} clasificații ▸ «Clasificatii» (din {_set.Classifications.Count} rânduri Access); {k_plan.NewUnits.Count} unități ▸ «Unitati».", RowsToWrite))
             Return k_findings
         Catch ex As Exception
             GlobalErrorLog.Write("AvcUnitatiStep.Verify", ex)
@@ -170,7 +176,12 @@ Friend NotInheritable Class AvcUnitatiStep
     ' What would be written now: which ticked units the target lacks, and which Access classifications it lacks. k_transaction is Nothing at verification.
     Private Function BuildPlan(k_context As AvcContext, k_cn As MySqlConnection, k_transaction As MySqlTransaction) As UnitPlan
         Dim k_plan As New UnitPlan()
-        Dim k_have As HashSet(Of Integer) = LoadUnits(k_cn, k_transaction)
+        k_plan.HasUnitTable = HasUnitTable(k_context, k_cn, k_transaction)
+        Dim k_have As HashSet(Of Integer) = If(k_plan.HasUnitTable, LoadUnits(k_cn, k_transaction), New HashSet(Of Integer)())
+        ' The units that have a subunit, now or once the step before this one has written.
+        Dim k_subunits = AvcProgramStore.ReadSubunits(k_cn, k_transaction)
+        Dim k_withSubunit As New HashSet(Of Integer)(k_subunits.Keys)
+        k_withSubunit.UnionWith(k_context.PlannedSubunits.Keys)
         Dim k_sectors As HashSet(Of String) = LoadCommon(k_context, k_cn, k_transaction, "DefaSursaSector", "SursaSector")
         Dim k_articles As HashSet(Of String) = LoadCommon(k_context, k_cn, k_transaction, "DefaArticol", "Articol")
         Dim k_forms As HashSet(Of String) = LoadCommon(k_context, k_cn, k_transaction, "DefaClsfF", "ClsfF")
@@ -178,16 +189,25 @@ Friend NotInheritable Class AvcUnitatiStep
 
         For Each k_unit In k_context.Units
             Dim k_label As String = k_context.UnitLabel(k_unit.IdUnitate)
+            Dim k_row As AvcUnitRow = _set.Units.FirstOrDefault(Function(k_u) k_u.IdUnitate = k_unit.IdUnitate)
+            Dim k_sursa As String = If(k_unit.Sursa, String.Empty).Trim().ToUpperInvariant()
+            Dim k_program As String = If(k_row Is Nothing, String.Empty, k_row.CodProgram)
+            If k_program.Length = 0 Then k_program = If(k_sursa.StartsWith("01", StringComparison.Ordinal), ProgramOfSector01, DefaultProgram)
+            If k_withSubunit.Contains(k_unit.IdUnitate) Then
+                Dim k_held As (Program As String, Year As Integer?) = Nothing
+                If Not k_subunits.TryGetValue(k_unit.IdUnitate, k_held) OrElse k_held.Program.Length = 0 OrElse Not k_held.Year.HasValue Then
+                    k_plan.Programs.Add((k_unit.IdUnitate, k_label, k_program))
+                End If
+            End If
+            If Not k_plan.HasUnitTable Then Continue For
             If k_have.Contains(k_unit.IdUnitate) Then
                 k_plan.ExistingUnits.Add(k_label)
                 Continue For
             End If
-            Dim k_row As AvcUnitRow = _set.Units.FirstOrDefault(Function(k_u) k_u.IdUnitate = k_unit.IdUnitate)
             Dim k_source As AvcSourceRow = If(k_row Is Nothing, Nothing, k_row.SourceRow)
             Dim k_detalii As String = If(k_row Is Nothing, String.Empty, k_row.Detalii)
             If String.IsNullOrWhiteSpace(k_detalii) Then k_detalii = If(k_unit.AlteDetalii, String.Empty).Trim()
             If String.IsNullOrWhiteSpace(k_detalii) Then k_detalii = If(k_unit.NumeUnitate, String.Empty).Trim()
-            Dim k_sursa As String = If(k_unit.Sursa, String.Empty).Trim().ToUpperInvariant()
             If k_detalii.Length = 0 OrElse k_detalii.Length > 255 Then
                 k_plan.BadUnits.Add(($"unitatea {k_label}: denumirea lipsește sau este mai lungă de 255 de caractere", k_source))
                 Continue For
@@ -196,8 +216,6 @@ Friend NotInheritable Class AvcUnitatiStep
                 k_plan.BadUnits.Add(($"unitatea {k_label}: sursa-sector «{k_sursa}» din registru nu este în «DefaSursaSector»", k_source))
                 Continue For
             End If
-            Dim k_program As String = If(k_row Is Nothing, String.Empty, k_row.CodProgram)
-            If k_program.Length = 0 Then k_program = If(k_sursa = "01A", ProgramOfSource01A, DefaultProgram)
             k_plan.NewUnits.Add(New NewUnit() With {.IdUnitate = k_unit.IdUnitate, .Label = k_label, .Detalii = k_detalii, .SursaSector = k_sursa, .CodProgram = k_program})
         Next
 
@@ -213,8 +231,8 @@ Friend NotInheritable Class AvcUnitatiStep
                 k_plan.LeftOut.Add((k_class, "același IDClsf apare a doua oară în fișierul unității; se ia primul rând"))
                 Continue For
             End If
-            If Not k_have.Contains(k_class.IdUnitate) AndAlso Not k_plan.NewUnits.Any(Function(k_n) k_n.IdUnitate = k_class.IdUnitate) Then
-                k_plan.LeftOut.Add((k_class, "unitatea nu are rând în «Unitati» și nici nu se poate crea"))
+            If Not k_withSubunit.Contains(k_class.IdUnitate) Then
+                k_plan.LeftOut.Add((k_class, "unitatea nu are subunitate; bifați și pasul «Subunități»"))
                 Continue For
             End If
             Dim k_why As String = Refusal(k_class, k_sectors, k_articles, k_forms, k_titles)
@@ -244,6 +262,14 @@ Friend NotInheritable Class AvcUnitatiStep
         If Not k_titles.Contains(k_derived.Titlu) Then k_why.Add($"titlul «{k_derived.Titlu}» nu este în «DefaTitlu»")
         If Not k_sectors.Contains(k_derived.SS) Then k_why.Add($"sursa-sectorul «{k_derived.SS}» nu este în «DefaSursaSector»")
         Return String.Join("; ", k_why)
+    End Function
+
+    ' True while the database still has the old table of units (the plan's script 4 drops it).
+    Private Shared Function HasUnitTable(k_context As AvcContext, k_cn As MySqlConnection, k_transaction As MySqlTransaction) As Boolean
+        Using k_cmd As New MySqlCommand("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = @db AND TABLE_NAME = 'Unitati'", k_cn, k_transaction)
+            k_cmd.Parameters.AddWithValue("@db", k_context.TargetDatabase)
+            Return Convert.ToInt64(k_cmd.ExecuteScalar(), CultureInfo.InvariantCulture) > 0
+        End Using
     End Function
 
     Private Shared Function LoadUnits(k_cn As MySqlConnection, k_transaction As MySqlTransaction) As HashSet(Of Integer)
@@ -293,7 +319,7 @@ Friend NotInheritable Class AvcUnitatiStep
                 Throw New InvalidOperationException("Unitățile de mai jos nu se pot crea: " & String.Join("; ", k_plan.BadUnits.Select(Function(k_b) k_b.Text)))
             End If
 
-            k_dump.WriteComment(UnitTargetTable, "Unitățile bifate care lipsesc; Detalii = UNIT.Detalii, apoi AlteDetalii din registru, apoi numele; CodProgram din UNIT, altfel 0000002510 la sursa 01A și 0000000000 la rest.")
+            k_dump.WriteComment(UnitTargetTable, "Unitățile bifate care lipsesc; Detalii = UNIT.Detalii, apoi AlteDetalii din registru, apoi numele; CodProgram din UNIT, altfel 0000002510 la sectorul 01 și 0000000000 la rest.")
             Dim k_unitRows As New List(Of AvcBulkRow)()
             For Each k_new In k_plan.NewUnits
                 k_unitRows.Add(New AvcBulkRow($"unitatea {k_new.Label} (IdUnitate {k_new.IdUnitate.ToString(CultureInfo.InvariantCulture)})",
@@ -301,7 +327,15 @@ Friend NotInheritable Class AvcUnitatiStep
                         {"IdUnitate", k_new.IdUnitate}, {"Detalii", k_new.Detalii}, {"SursaSector", k_new.SursaSector},
                         {"An", k_context.Year}, {"CodProgram", k_new.CodProgram}, {"Ascuns", 0}}))
             Next
-            Dim k_writtenUnits As Integer = AvcBulk.Insert(k_context, k_cn, k_transaction, k_dump, UnitTargetTable, UnitColumns, k_unitRows, "«Unitati»: unități", k_cancel)
+            Dim k_writtenUnits As Integer = 0
+            If k_unitRows.Count > 0 Then
+                k_writtenUnits = AvcBulk.Insert(k_context, k_cn, k_transaction, k_dump, UnitTargetTable, UnitColumns, k_unitRows, "«Unitati»: unități", k_cancel)
+            End If
+
+            For Each k_item In k_plan.Programs
+                AvcProgramStore.Fill(k_cn, k_transaction, k_item.IdUnitate, k_item.Program, k_context.Year,
+                                     Sub(k_sql, k_values) k_dump.WriteStatement("TZ_Subunitati", AvcSql.RenderStatement(k_sql, k_values)))
+            Next
 
             k_dump.WriteComment(ClassTargetTable, "Clasificațiile din Access care lipsesc la unitate (cheia: IdUnitate + IdClsfAcc); Sector, Sursa și SS ca la KBot.Migrator; fără TOTAL și Trim1..4.")
             Dim k_classRows As New List(Of AvcBulkRow)()
@@ -316,8 +350,8 @@ Friend NotInheritable Class AvcUnitatiStep
             Dim k_writtenClasses As Integer = AvcBulk.Insert(k_context, k_cn, k_transaction, k_dump, ClassTargetTable, ClassColumns, k_classRows, "«Clasificatii»: clasificații", k_cancel)
 
             k_dump.FlushAll()
-            k_progress.Report($"«{UnitTargetTable}»: {k_writtenUnits} unități; «{ClassTargetTable}»: {k_writtenClasses} clasificații (confirmate la COMMIT).")
-            Return New List(Of AvcWritten) From {New AvcWritten(UnitTargetTable, k_writtenUnits), New AvcWritten(ClassTargetTable, k_writtenClasses)}
+            k_progress.Report($"«{ClassTargetTable}»: {k_writtenClasses} clasificații; {k_plan.Programs.Count} subunități cu program și an; «{UnitTargetTable}»: {k_writtenUnits} rânduri (confirmate la COMMIT).")
+            Return New List(Of AvcWritten) From {New AvcWritten(ClassTargetTable, k_writtenClasses), New AvcWritten("TZ_Subunitati", k_plan.Programs.Count)}
         Catch ex As OperationCanceledException
             Throw
         Catch ex As Exception

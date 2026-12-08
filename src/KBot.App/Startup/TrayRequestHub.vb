@@ -106,12 +106,14 @@ Friend NotInheritable Class TrayRequestHub
 
     ''' <summary>
     ''' Starts the tray application (<c>KBot.Tray.exe</c>, next to this program) after the sign-in. It keeps itself single: a
-    ''' second start finds the first and ends. Not there (a developer's build folder) = nothing to start. Never throws.
+    ''' second start finds the first and ends. Not there (a developer's build folder), or not ticked at installation on this PC
+    ''' (<see cref="TrayRequest.EnabledMarkerFileName"/>, slice TRAY-03) = nothing to start. Never throws.
     ''' </summary>
     Friend Shared Sub StartTray()
         Try
             Dim k_exe As String = Path.Combine(AppContext.BaseDirectory, "KBot.Tray.exe")
             If Not File.Exists(k_exe) Then Return
+            If Not File.Exists(Path.Combine(AppContext.BaseDirectory, TrayRequest.EnabledMarkerFileName)) Then Return
             Process.Start(New ProcessStartInfo(k_exe) With {.UseShellExecute = False, .WorkingDirectory = AppContext.BaseDirectory})?.Dispose()
         Catch ex As Exception
             GlobalErrorLog.Write("TrayRequestHub.StartTray", ex)

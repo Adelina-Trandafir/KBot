@@ -147,7 +147,7 @@ Partial Public Class KbotForm
             If Not NomenclatoareContext("Clasificații cheltuieli", api, gate) Then Return
             ' Slice AV01-11: the window has a «Buget» page and a «Venituri» page; the second needs the revenue API and the session (year + source).
             Using k_form As New ClasificatiiForm(api, TryCast(_apiClient, IClasificatiiVenituriApi), gate, _session,
-                                                 capBar.GetSelectorItems(KBotCaptionBar.SelectorSector), _subunitati, CurrentSubunitId)
+                                                 YearSources(), _subunitati)
                 _clasificatiiForm = k_form
                 Try
                     Await ShowModalAsync(k_form, MachetaRef.Create(MachetaClasificatii)).ConfigureAwait(True)

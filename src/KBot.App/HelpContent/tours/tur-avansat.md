@@ -40,9 +40,10 @@ part: item:kbot
 Opțiunile listei de angajamente: sortarea și coloanele care se văd (aceleași ca rotița din capul listei).
 
 ## Consola FOREXE detaliată
-<!-- slice: 0071, 0072 -->
-target: SetariAplicatieView.cboVerbose
-Cât scrie consola robotului: fiecare pas sau doar mesajele importante. Jurnalul primește oricum tot.
+<!-- slice: 0071, 0072, 0114-33, 0000-232 -->
+target: SetariAplicatieView.navPagini
+part: item:forexe
+În fila «FOREXE», «Consola FOREXE detaliată» alege cât scrie consola robotului: fiecare pas sau doar mesajele importante. Jurnalul primește oricum tot.
 
 ## Pagina FOREXE
 <!-- slice: 0073-01, 0114-32 -->

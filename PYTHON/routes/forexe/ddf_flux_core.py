@@ -24,7 +24,9 @@ import json
 import logging
 import re
 
+import mysql.connector
 from flask import current_app, g, request
+from mysql.connector import errorcode
 
 from utils.database import get_kbot_connection
 
@@ -250,14 +252,99 @@ def refuza_restrans(path: str, method: str):
     return _interzis()
 
 
+# ---------------------------------------------------------------------------------------
+# DIR1-05: the director sees a DDF / ORD only from the moment it waits for the «Ordonator»
+# signature (and afterwards, once signed). Nothing that has not reached the director yet.
+# ---------------------------------------------------------------------------------------
+STARE_PDF_FINAL = 3   # FX_DDF_REV.StareTrimitere (ddf_stare.STAGE_FINAL_PDF)
+
+
+def _semnate(semnatura) -> set:
+    return {r.strip() for r in (semnatura or "").split(",") if r.strip()}
+
+
+def ddf_a_ajuns_la_director(revizie: dict) -> bool:
+    """Signed by the ordonator already, addressed to the director by the flow, or (revisions outside the
+    flow) A and B signed, PDF on the server and past the send -- the rule of ddf_director.py."""
+    semnate = _semnate(revizie.get("semnatura"))
+    if "Ordonator" in semnate or revizie.get("de_semnat") == ROL_DIRECTOR:
+        return True
+    trimisa = (revizie.get("stare_trimitere") == STARE_PDF_FINAL
+               or bool(revizie.get("incarcat")) or bool(revizie.get("preluat")))
+    return {"A", "B"} <= semnate and bool(revizie.get("pdf_sha256")) and trimisa
+
+
+# ORD0-01 (operator, 08.12.2026): the signature order of an ordonantare, which is also its minimum:
+# 1 specialist department, 2 the person with CAB / Forexebug access, 3 own preventive financial
+# control, then the credit orderer (form field 5). FX_ORD.Semnatura keeps fields 1-2 as one mark
+# («AB») and 3-4 as another («CD»), so each field is read from the signature log.
+ORD_FIELDS_BEFORE_APPROVAL = (1, 2, 3)
+
+
+def ord_fields_signed_sql(k_alias: str) -> str:
+    """SQL conditions: the signatures before the approval are logged for `<k_alias>.IDORDP`."""
+    return "".join(
+        " AND EXISTS (SELECT 1 FROM FX_PDF_SEMNATURI s "
+        f"             WHERE s.IDORDP = {k_alias}.IDORDP "
+        f"               AND s.Camp REGEXP 'SignatureField{k_field}([^0-9]|$)') "
+        for k_field in ORD_FIELDS_BEFORE_APPROVAL)
+
+
+def _ords_with_fields_signed(k_db_name: str, k_ids: list) -> set:
+    """The keys among `k_ids` that carry the signatures before the approval. None without the log."""
+    if not k_ids:
+        return set()
+    k_connection = None
+    try:
+        k_connection = get_kbot_connection(k_db_name)
+        k_cursor = k_connection.cursor()
+        k_marks = ", ".join(["%s"] * len(k_ids))
+        k_cursor.execute(
+            f"SELECT o.IDORDP FROM FX_ORD o WHERE o.IDORDP IN ({k_marks})" + ord_fields_signed_sql("o"),
+            tuple(k_ids))
+        return {k_row[0] for k_row in k_cursor.fetchall()}
+    except mysql.connector.Error as k_error:
+        if k_error.errno != errorcode.ER_NO_SUCH_TABLE:
+            logger.error("[forexe.ddf_flux] %s: ordonantare signatures could not be read: %s",
+                         k_db_name, k_error)
+            raise
+        logger.info("[forexe.ddf_flux] %s: no signature log: %s", k_db_name, k_error)
+        return set()
+    finally:
+        if k_connection is not None:
+            k_connection.close()
+
+
+def ord_a_ajuns_la_director(ordonantare: dict, k_fields_signed: bool) -> bool:
+    """Signed by the ordonator already, or waiting for that signature: the earlier ones logged and
+    marked on a PDF stored on the server."""
+    semnate = _semnate(ordonantare.get("semnatura"))
+    if "Ordonator" in semnate:
+        return True
+    return k_fields_signed and {"AB", "CD"} <= semnate and bool(ordonantare.get("pdf_sha256"))
+
+
+def filtreaza_ord(ordonantari: list, linii: list):
+    """The ORD read of a director keeps only what has reached them; everybody else gets it whole."""
+    if rol_sesiune() != ROL_DIRECTOR:
+        return ordonantari, linii
+    k_signed = _ords_with_fields_signed(g.session.db_name, [o["idordp"] for o in ordonantari])
+    ramase = {o["idordp"] for o in ordonantari if ord_a_ajuns_la_director(o, o["idordp"] in k_signed)}
+    return ([o for o in ordonantari if o["idordp"] in ramase],
+            [x for x in linii if x.get("idordp") in ramase])
+
+
 def filtreaza_ddf(revizii: list, linii: list, sectiuneb: list, atasamente: list):
-    """For a restricted role the DDF read keeps only the addressed revisions (and their rows); everybody else gets it whole.
-    A revision is addressed when its `de_semnat` is one of the role's. Returns the four lists."""
+    """For a restricted role the DDF read keeps only the addressed revisions (and their rows), for a director only
+    the revisions that have reached them (DIR1-05); everybody else gets it whole. Returns the four lists."""
     rol = rol_sesiune()
-    if rol not in ROLURI_RESTRANSE:
+    if rol == ROL_DIRECTOR:
+        ramase = {r["idrev"] for r in revizii if ddf_a_ajuns_la_director(r)}
+    elif rol in ROLURI_RESTRANSE:
+        vizibile = roluri_vizibile(rol)
+        ramase = {r["idrev"] for r in revizii if r.get("de_semnat") in vizibile}
+    else:
         return revizii, linii, sectiuneb, atasamente
-    vizibile = roluri_vizibile(rol)
-    ramase = {r["idrev"] for r in revizii if r.get("de_semnat") in vizibile}
     return ([r for r in revizii if r["idrev"] in ramase],
             [x for x in linii if x.get("idrev") in ramase],
             [x for x in sectiuneb if x.get("idrev") in ramase],

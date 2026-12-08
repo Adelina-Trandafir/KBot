@@ -6,6 +6,7 @@ Imports System.Linq
 Imports System.Text.Encodings.Web
 Imports System.Text.Json
 Imports System.Text.Unicode
+Imports KBot.Domain
 
 ''' <summary>
 ''' One picture taken out of the FOREXE page, while it waits on disk for its number
@@ -278,7 +279,7 @@ Public NotInheritable Class CapturaStore
 
     ''' <summary>Nothing from an angajament code or a word ever reaches a path raw.</summary>
     Private Shared Function CuratNume(text As String) As String
-        Dim curat As String = If(text, String.Empty).Trim()
+        Dim curat As String = AsciiNames.Fold(text).Trim()
         For Each c As Char In Path.GetInvalidFileNameChars()
             curat = curat.Replace(c, "_"c)
         Next
