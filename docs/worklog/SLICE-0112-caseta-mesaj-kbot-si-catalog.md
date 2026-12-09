@@ -94,3 +94,26 @@ New: `sql/0112_04_fx_raport_erori.sql`, `PYTHON/routes/error_report.py`, `Api/IE
 - Not committed (operator rule: no git writes).
 
 **0112-04 revision (operator, 09.10.2026):** no success or failure message on sending (a failure goes to the error log only). The button is dimmed while the server answers (new `KBotCaptionBar.OptionButtonEnabled`: dimmed, no hover, no click), hidden for good after a successful send, enabled again after a failed one. The first live try returned a 500 from the server because the table had not been created yet; `error_report.py` now logs the driver message and the stack. Build: `KBot.Controls` 0 warnings / 0 errors; `KBot.App` compiled but could not copy its DLLs while K-BOT was running (close it and build again). Help: `contabil.mesaje` (0000-59).
+
+
+---
+
+# SLICE 0112-05 — extra button asked for by the call: `KBotMessage.ShowExtra` (operator, 09.12.2026)
+
+## What changed and why
+The message window already had the extra button («jolly», left of the standard ones), but its caption could only come from the message catalog; no call in code could ask for it. New overloads in `KBotMessage` (Theming): `ShowExtra([owner,] text, caption, buttons, icon, extraButton)`. The caller reads `KBotMessage.LastExtraClicked` right after (the answer is then `DialogResult.None`) and runs its own action.
+- **Named `ShowExtra`, not `Show`**: `Show(text, caption, buttons, icon, "x")` would bind to the existing `<CallerFilePath>` overload and take «x» for a file name, silently.
+- `KBotMessage.Run` got an optional `k_extraButton`; a button named by the call replaces one the catalog added to the same call.
+- Only the overload: no call site uses it yet (first user to be decided). Nothing the operator sees changes, so no help topic is touched.
+
+## Files touched
+Edited: `src/KBot.Theming/KBotMessage.vb`, `src/KBot.Theming/MessageExtras.vb` (doc comment), `src/KBot.Controls/MessageBox/KBotMessageBox.md`.
+
+## Test results
+`dotnet build` KBot.Controls (builds KBot.Theming): 0 warnings, 0 errors. No tests written or run, nothing seen on screen.
+
+## Left unverified / deferred
+- No call uses `ShowExtra` yet; the extra button from code was never opened on screen.
+- `tools\MessageCatalog\scan.js` only finds `KBotMessage.Show/ShowOnTop`: `ShowExtra` calls will not be in the debug catalog.
+- Without the K-BOT window (no presenter, unit tests) there is no extra button and `LastExtraClicked` stays `False`.
+- FileVersion of `KBot.Theming` not bumped (the push script asks). Not committed (operator rule: no git writes).

@@ -17,6 +17,7 @@ Imports KBot.Theming
 Public Class SubunitateEditForm
 
     Private Shared ReadOnly CapitolRegex As New Regex("^\d{2}\.\d{2}$", RegexOptions.CultureInvariant)
+    Private Shared ReadOnly SursaContRegex As New Regex("^\d{2}[A-Za-z]$", RegexOptions.CultureInvariant)
 
     Private ReadOnly _api As IConturiApi
     Private ReadOnly _gate As ReauthGate
@@ -26,6 +27,19 @@ Public Class SubunitateEditForm
 
     ''' <summary>The number of the subunit once saved; 0 until then.</summary>
     Public Property SavedId As Integer
+
+    ''' <summary>True = the dialog opens with the cursor in «Cod trezorerie» (the «Ordine de plata» window sends the operator here when the code is missing).</summary>
+    Public Property FocusTreasuryCode As Boolean
+
+    ' UI boundary.
+    Protected Overrides Sub OnShown(k_e As EventArgs)
+        Try
+            MyBase.OnShown(k_e)
+            If FocusTreasuryCode Then txtSursaCont.Focus()
+        Catch ex As Exception
+            GlobalErrorLog.Write("SubunitateEditForm.OnShown", ex)
+        End Try
+    End Sub
 
     ''' <summary>Designer only.</summary>
     Public Sub New()
@@ -73,6 +87,7 @@ Public Class SubunitateEditForm
         Text = capBar.Text
         txtDenumire.Text = k_sub.Denumire
         txtCapitol.Text = k_sub.Capitol
+        txtSursaCont.Text = k_sub.SursaCont
         For k_i As Integer = 0 To cboSs.Items.Count - 1
             If String.Equals(CType(cboSs.Items(k_i), ClsfCont).Cod, k_sub.SursaSector, StringComparison.Ordinal) Then
                 cboSs.SelectedIndex = k_i
@@ -101,6 +116,11 @@ Public Class SubunitateEditForm
             ElseIf cboSs.SelectedItem Is Nothing Then
                 k_problem = "Alegeți sectorul și sursa."
                 cboSs.Focus()
+            ElseIf txtSursaCont.Text.Trim().Length > 0 AndAlso
+                   (Not SursaContRegex.IsMatch(txtSursaCont.Text.Trim()) OrElse
+                    Not CType(cboSs.SelectedItem, ClsfCont).Cod.EndsWith(txtSursaCont.Text.Trim().Substring(2), StringComparison.OrdinalIgnoreCase)) Then
+                k_problem = "Codul de trezorerie are forma 24A: două cifre și litera sursei alese."
+                txtSursaCont.Focus()
             End If
             If k_problem IsNot Nothing Then
                 KBotMessage.Show(Me, k_problem, "Subunitate", MessageBoxButtons.OK, MessageBoxIcon.Warning)
@@ -111,7 +131,7 @@ Public Class SubunitateEditForm
                 .IdSubunitate = If(_subunitate Is Nothing, 0, _subunitate.IdSubunitate),
                 .Denumire = k_denumire, .Capitol = k_capitol,
                 .SursaSector = CType(cboSs.SelectedItem, ClsfCont).Cod,
-                .Zecimale = If(cboZecimale.SelectedIndex = 1, 2, 0),
+                .Zecimale = If(cboZecimale.SelectedIndex = 1, 2, 0), .SursaCont = txtSursaCont.Text.Trim().ToUpperInvariant(),
                 .Implicita = chkImplicita.Checked, .Activ = chkActiv.Checked}
             SetBusy(True, "Se salvează subunitatea…")
             Dim k_id As Integer

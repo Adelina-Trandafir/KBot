@@ -29,6 +29,8 @@ Public NotInheritable Class SubunitateInfo
     Public Property CodProgram As String = String.Empty
     ''' <summary>0 or 2: decimals of the salaries.</summary>
     Public Property Zecimale As Integer
+    ''' <summary>Slice AV02-14 / ME01-56: the treasury code of the unit as 24A (two digits + the letter of the source); empty = none. Builds the payer IBAN of the orders of payment.</summary>
+    Public Property SursaCont As String = String.Empty
     Public Property Implicita As Boolean
     Public Property Activ As Boolean = True
     ''' <summary>How many accounts its chart holds (read only).</summary>

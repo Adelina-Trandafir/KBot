@@ -26,6 +26,7 @@ Partial Public Class ApiClient
         Public Property activ As Boolean
         Public Property conturi As Integer
         Public Property codprogram As String
+        Public Property sursacont As String
     End Class
 
     Private NotInheritable Class SubunitatiResponse
@@ -40,6 +41,7 @@ Partial Public Class ApiClient
         Public Property zecimale As Integer
         Public Property implicita As Boolean
         Public Property activ As Boolean
+        Public Property sursacont As String
     End Class
 
     Private NotInheritable Class SubunitateSaveResponse
@@ -138,7 +140,7 @@ Partial Public Class ApiClient
             .IdSubunitate = k_wire.idsubunitate, .Denumire = If(k_wire.denumire, String.Empty),
             .Capitol = If(k_wire.capitol, String.Empty), .SursaSector = If(k_wire.sursasector, String.Empty),
             .Zecimale = k_wire.zecimale, .Implicita = k_wire.implicita, .Activ = k_wire.activ,
-            .NrConturi = k_wire.conturi, .CodProgram = If(k_wire.codprogram, String.Empty)}
+            .NrConturi = k_wire.conturi, .CodProgram = If(k_wire.codprogram, String.Empty), .SursaCont = If(k_wire.sursacont, String.Empty)}
     End Function
 
     Public Async Function GetSubunitatiAsync(ct As CancellationToken) As Task(Of IReadOnlyList(Of SubunitateInfo)) _
@@ -166,7 +168,7 @@ Partial Public Class ApiClient
                     .idsubunitate = If(k_subunitate.IdSubunitate > 0, CType(k_subunitate.IdSubunitate, Integer?), Nothing),
                     .denumire = k_subunitate.Denumire, .capitol = k_subunitate.Capitol,
                     .sursasector = k_subunitate.SursaSector, .zecimale = k_subunitate.Zecimale,
-                    .implicita = k_subunitate.Implicita, .activ = k_subunitate.Activ},
+                    .implicita = k_subunitate.Implicita, .activ = k_subunitate.Activ, .sursacont = If(k_subunitate.SursaCont, String.Empty)},
                 "salvarea subunității", ct).ConfigureAwait(False)
             Dim k_payload As SubunitateSaveResponse = JsonSerializer.Deserialize(Of SubunitateSaveResponse)(k_resp, _json)
             If k_payload Is Nothing Then Throw New ApiException("Serverul nu a întors subunitatea salvată.")

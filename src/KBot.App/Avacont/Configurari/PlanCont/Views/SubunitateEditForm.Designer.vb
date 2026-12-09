@@ -29,6 +29,8 @@ Partial Class SubunitateEditForm
         cboSs = New KBotComboBox()
         lblZecimale = New Label()
         cboZecimale = New KBotComboBox()
+        lblSursaCont = New Label()
+        txtSursaCont = New KBotTextField()
         chkImplicita = New CheckBox()
         chkActiv = New CheckBox()
         pnlJos = New Panel()
@@ -67,14 +69,17 @@ Partial Class SubunitateEditForm
         tlyCorp.Controls.Add(cboSs, 1, 2)
         tlyCorp.Controls.Add(lblZecimale, 0, 3)
         tlyCorp.Controls.Add(cboZecimale, 1, 3)
-        tlyCorp.Controls.Add(chkImplicita, 1, 4)
-        tlyCorp.Controls.Add(chkActiv, 1, 5)
+        tlyCorp.Controls.Add(lblSursaCont, 0, 4)
+        tlyCorp.Controls.Add(txtSursaCont, 1, 4)
+        tlyCorp.Controls.Add(chkImplicita, 1, 5)
+        tlyCorp.Controls.Add(chkActiv, 1, 6)
         tlyCorp.Dock = DockStyle.Fill
         tlyCorp.Location = New Point(0, 66)
         tlyCorp.Margin = New Padding(0)
         tlyCorp.Name = "tlyCorp"
         tlyCorp.Padding = New Padding(21, 15, 21, 6)
-        tlyCorp.RowCount = 7
+        tlyCorp.RowCount = 8
+        tlyCorp.RowStyles.Add(New RowStyle(SizeType.Absolute, 54F))
         tlyCorp.RowStyles.Add(New RowStyle(SizeType.Absolute, 54F))
         tlyCorp.RowStyles.Add(New RowStyle(SizeType.Absolute, 54F))
         tlyCorp.RowStyles.Add(New RowStyle(SizeType.Absolute, 54F))
@@ -133,6 +138,31 @@ Partial Class SubunitateEditForm
         txtCapitol.TextPadding = New Padding(8, 0, 8, 0)
         tips.SetToolTipHeader(txtCapitol, "Capitol")
         tips.SetToolTipText(txtCapitol, "Capitolul bugetar al subunității, de forma 65.01. Același capitol îl pot avea doar o subunitate și copiii ei; subunitățile de proiect pot avea capitolul principalei.")
+        ' 
+        ' lblSursaCont
+        ' 
+        lblSursaCont.Dock = DockStyle.Fill
+        lblSursaCont.Location = New Point(21, 231)
+        lblSursaCont.Margin = New Padding(0)
+        lblSursaCont.Name = "lblSursaCont"
+        lblSursaCont.Size = New Size(255, 54)
+        lblSursaCont.TabIndex = 10
+        lblSursaCont.Text = "Cod trezorerie"
+        lblSursaCont.TextAlign = ContentAlignment.MiddleLeft
+        ' 
+        ' txtSursaCont
+        ' 
+        txtSursaCont.BackColor = Color.Transparent
+        txtSursaCont.Dock = DockStyle.Left
+        txtSursaCont.Location = New Point(276, 235)
+        txtSursaCont.Margin = New Padding(0, 4, 0, 4)
+        txtSursaCont.MaxLength = 3
+        txtSursaCont.Name = "txtSursaCont"
+        txtSursaCont.Size = New Size(240, 46)
+        txtSursaCont.TabIndex = 11
+        txtSursaCont.TextPadding = New Padding(8, 0, 8, 0)
+        tips.SetToolTipHeader(txtSursaCont, "Cod trezorerie")
+        tips.SetToolTipText(txtSursaCont, "Codul de trezorerie al unității, de forma 24A: două cifre și litera sursei. Din el se face contul IBAN al plătitorului pe ordinele de plată. Poate rămâne gol.")
         ' 
         ' lblSs
         ' 
@@ -297,6 +327,8 @@ Partial Class SubunitateEditForm
     Friend WithEvents tlyCorp As KBotTableLayoutPanel
     Friend WithEvents lblDenumire As Label
     Friend WithEvents txtDenumire As KBotTextField
+    Friend WithEvents lblSursaCont As Label
+    Friend WithEvents txtSursaCont As KBotTextField
     Friend WithEvents lblCapitol As Label
     Friend WithEvents txtCapitol As KBotTextField
     Friend WithEvents lblSs As Label

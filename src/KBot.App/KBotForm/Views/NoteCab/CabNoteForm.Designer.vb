@@ -40,7 +40,7 @@ Partial Class CabNoteForm
         txtSimbolContCorectie = New KBotTextField()
         txtCodProgramCorectie = New KBotTextField()
         txtNrNota = New KBotTextField()
-        txtDataOper = New KBotTextField()
+        txtDataOper = New KBotDatePicker()
         txtExplicatii = New KBotTextField()
         txtDenumire = New KBotTextField()
         btnSalveaza = New Button()
@@ -268,16 +268,13 @@ Partial Class CabNoteForm
         ' 
         ' txtDataOper
         ' 
-        txtDataOper.BackColor = Color.Transparent
+        txtDataOper.AllowEmpty = True
         txtDataOper.Dock = DockStyle.Fill
         txtDataOper.Location = New Point(969, 207)
         txtDataOper.Margin = New Padding(4, 3, 4, 3)
-        txtDataOper.MaxLength = 10
         txtDataOper.Name = "txtDataOper"
-        txtDataOper.ReadOnly = True
         txtDataOper.Size = New Size(418, 58)
         txtDataOper.TabIndex = 15
-        txtDataOper.TextPadding = New Padding(12, 0, 12, 0)
         tips.SetToolTipHeader(txtDataOper, "Data operațiunii inițiale")
         tips.SetToolTipText(txtDataOper, "zz.ll.aaaa -- «Dată plată» din FOREXE. Se poate corecta.")
         ' 
@@ -665,7 +662,7 @@ Partial Class CabNoteForm
     Friend WithEvents lblNrNotaCaption As Label
     Friend WithEvents txtNrNota As KBotTextField
     Friend WithEvents lblDataOperCaption As Label
-    Friend WithEvents txtDataOper As KBotTextField
+    Friend WithEvents txtDataOper As KBotDatePicker
     Friend WithEvents lblExplicatiiCaption As Label
     Friend WithEvents txtExplicatii As KBotTextField
     Friend WithEvents lblDenumireCaption As Label

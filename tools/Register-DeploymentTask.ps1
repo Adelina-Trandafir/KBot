@@ -1,7 +1,7 @@
 # SLICE-ME01-07. Run once the task's final file contents have been written.
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory = $true)][ValidatePattern('^SLICE-[A-Za-z0-9]{4}-[0-9]{2}$')][string]$Slice,
+    [Parameter(Mandatory = $true)][ValidatePattern('^SLICE-[A-Za-z0-9]{4}-[0-9]{2,4}$')][string]$Slice,
     [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$Reason,
     [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string[]]$Files
 )

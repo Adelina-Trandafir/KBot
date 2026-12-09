@@ -10,7 +10,8 @@ Partial Public Class KbotForm
         Dim baza As String = _session.DbName
         Dim subunitate As Integer? = CurrentSubunitId
         Dim an As Integer = _session.An
-        If String.IsNullOrWhiteSpace(baza) OrElse Not subunitate.HasValue OrElse an < 2000 OrElse an > 9998 Then
+        ' Slice AV02-16: no subunit (the title bar on «Toate») does not stop the window: it opens, warns and drops the subunit list down.
+        If String.IsNullOrWhiteSpace(baza) OrElse (Not subunitate.HasValue AndAlso SubunitChoices().Count = 0) OrElse an < 2000 OrElse an > 9998 Then
             KBotMessage.Show(Me, "Alegeți unitatea, subunitatea și anul de lucru.", "Transport cadre",
                              MessageBoxButtons.OK, MessageBoxIcon.Information)
             Return
@@ -23,7 +24,7 @@ Partial Public Class KbotForm
                     End If
                     Return p_actiune()
                 End Function))
-            Using window As New NavetaCadreForm(DirectCast(_apiClient, ApiClient), gate, subunitate.Value, an)
+            Using window As New NavetaCadreForm(DirectCast(_apiClient, ApiClient), gate, subunitate, an, capBar, _session)
                 Await ShowModalAsync(window, MachetaRef.Create(MachetaTransportCadre)).ConfigureAwait(True)
             End Using
         Catch ex As Exception

@@ -29,7 +29,6 @@ Public Class ModificareOperatiiForm
     ' The subunit and year of the list on screen (Nothing / 0 = nothing loaded).
     Private _idSubunitate As Integer?
     Private _an As Integer
-    Private _askedForSubunit As Boolean
     Private _busy As Boolean
     ' Bumped by every load: a load that finds a newer one started leaves the screen to it.
     Private _loadSeq As Integer
@@ -124,30 +123,34 @@ Public Class ModificareOperatiiForm
             Dim k_keep As Integer = If(k_select > 0, k_select, SelectedIdOper())
             _idSubunitate = k_sub
             _an = k_an
-            If Not k_sub.HasValue OrElse k_an = 0 Then
+            Dim k_ids As List(Of Integer) = If(k_sub.HasValue, New List(Of Integer)() From {k_sub.Value}, SubunitIds())
+            If k_an = 0 OrElse k_ids.Count = 0 Then
                 FillGrid(Array.Empty(Of OperatieContabila)(), 0)
-                SetStatus(String.Empty, NoticeKind.Warning)
-                ' Slice 0133-01: the list is the one of a subunit; on «Toate» the operator is asked, once, to choose one.
-                If Not k_sub.HasValue AndAlso Visible AndAlso Not _askedForSubunit Then
-                    _askedForSubunit = True
-                    KBotMessage.Show(Me, "Alegeți o subunitate în bara de titlu ca să vedeți operațiile ei.",
-                                     "Modificare operații", MessageBoxButtons.OK, MessageBoxIcon.Information)
-                End If
                 Return
             End If
-            _askedForSubunit = False
+            ' Slice AV02-16: on «Toate» (no subunit) the list holds the operations of every subunit of the year, without any message:
+            ' the list of each subunit is read and the rows are put together (each row says its subunit).
             SetBusy(True)
-            Dim k_list As OperatiiContabileLista = Await _gate.RunAsync(
-                Function() _api.GetOperatiiContabileAsync(k_sub.Value, k_an, CancellationToken.None)).ConfigureAwait(True)
-            If IsDisposed OrElse k_seq <> _loadSeq Then Return
-            FillGrid(k_list.Operatii, k_keep)
-            SetStatus(String.Empty, NoticeKind.Warning)
+            Dim k_all As New List(Of OperatieContabila)()
+            For Each k_id As Integer In k_ids
+                Dim k_cur As Integer = k_id
+                Dim k_list As OperatiiContabileLista = Await _gate.RunAsync(
+                    Function() _api.GetOperatiiContabileAsync(k_cur, k_an, CancellationToken.None)).ConfigureAwait(True)
+                If IsDisposed OrElse k_seq <> _loadSeq Then Return
+                For Each k_op As OperatieContabila In k_list.Operatii
+                    k_op.IdSubunitate = k_cur
+                    k_all.Add(k_op)
+                Next
+            Next
+            FillGrid(k_all, k_keep)
         Catch ex As ApiException
             GlobalErrorLog.Write("ModificareOperatiiForm.LoadList", ex)
-            If Not IsDisposed AndAlso k_seq = _loadSeq Then SetStatus(ex.Message, NoticeKind.Error)
+            If Not IsDisposed AndAlso k_seq = _loadSeq Then KBotMessage.Show(Me, ex.Message, Caption, MessageBoxButtons.OK, MessageBoxIcon.Warning)
         Catch ex As Exception
             GlobalErrorLog.Write("ModificareOperatiiForm.LoadList", ex)
-            If Not IsDisposed AndAlso k_seq = _loadSeq Then SetStatus("Lista operațiilor nu a putut fi încărcată. Detalii în jurnalul de erori.", NoticeKind.Error)
+            If Not IsDisposed AndAlso k_seq = _loadSeq Then
+                KBotMessage.Show(Me, "Lista operațiilor nu a putut fi încărcată. Detalii în jurnalul de erori.", Caption, MessageBoxButtons.OK, MessageBoxIcon.Error)
+            End If
         Finally
             If Not IsDisposed AndAlso k_seq = _loadSeq Then SetBusy(False)
         End Try
@@ -165,14 +168,17 @@ Public Class ModificareOperatiiForm
         RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)
     End Sub
 
-    ' Same system as «Plan de conturi»: the notice shows with a text and hides when there is none.
-    Private Sub SetStatus(k_text As String, k_kind As NoticeKind)
-        If String.IsNullOrEmpty(k_text) Then
-            ntfMesaj.Clear()
-        Else
-            ntfMesaj.Show(k_text, k_kind)
-        End If
-    End Sub
+    ' Slice AV02-16: the subunits the application's selector lists (without «Toate»); empty when none is known.
+    Private Function SubunitIds() As List(Of Integer)
+        Dim k_ids As New List(Of Integer)()
+        Dim k_host As KbotForm = TryCast(_host, KbotForm)
+        If k_host Is Nothing Then Return k_ids
+        For Each k_p As KeyValuePair(Of String, String) In k_host.SubunitChoices()
+            Dim k_id As Integer
+            If Integer.TryParse(k_p.Key, NumberStyles.Integer, CultureInfo.InvariantCulture, k_id) Then k_ids.Add(k_id)
+        Next
+        Return k_ids
+    End Function
 
     Protected Overrides Sub OnThemeChanged()
         Try

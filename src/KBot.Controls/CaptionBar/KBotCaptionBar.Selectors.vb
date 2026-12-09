@@ -358,6 +358,16 @@ Partial Public NotInheritable Class KBotCaptionBar
         Return _selectors.Any(Function(s) s.Active)
     End Function
 
+    ''' <summary>
+    ''' Slice AV02-13: opens the list of <paramref name="k_selector"/> as a click on it would (nothing happens when it cannot be opened or is not
+    ''' drawn yet). The host uses it to show the operator where to choose from. UI boundary: log and swallow (inside ShowSelectorMenu).
+    ''' </summary>
+    Public Sub OpenSelector(k_selector As String)
+        Dim k_target As TitleSelector = Sel(k_selector)
+        If Not CanOpenSelector(k_target) Then Return
+        ShowSelectorMenu(k_target)
+    End Sub
+
     ''' <summary>Opens the list of choices under <paramref name="s"/>. UI boundary: log and swallow.</summary>
     Private Sub ShowSelectorMenu(s As TitleSelector)
         Try

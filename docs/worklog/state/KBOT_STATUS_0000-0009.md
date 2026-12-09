@@ -226,6 +226,18 @@ slice number. Worklogs: `SLICE-0000-NN-<slug>.md`.
 
 ### Ajutorul e la zi până la
 
+**09.12.2026 (0000-246): «Toate» în Notă manuală, Transport cadre, Modificare operații, Ordine de plată (felia AV02-16); nicio captură.** [worklog](../SLICE-0000-246-ajutor-toate-fara-mesaj.md)
+
+**09.12.2026 (0000-245): butonul «Tipărește OP» și PDF-ul «Ordin de plată» cu cod de bare (felia AV02-15); nicio captură.** [worklog](../SLICE-0000-245-ajutor-pdf-ordin-de-plata.md)
+
+**09.12.2026 (0000-244): «Ordine de plată»: adaugă, modifică, salvează, renunță, ștergere (felia AV02-10 / AV02-14); nicio captură.** [worklog](../SLICE-0000-244-ajutor-ordine-de-plata-editare.md)
+
+**09.12.2026 (0000-243): «Cod trezorerie» (24A) in fereastra subunitatii, pentru IBAN-ul platitorului (felia AV02-14); nicio captura.** [worklog](../SLICE-0000-243-ajutor-cod-trezorerie.md)
+
+**09.12.2026 (0000-242): pagina nouă «Ordine de plată» (OP Cod Bare, citire; felia AV02-10); nicio captură.** [worklog](../SLICE-0000-242-ajutor-ordine-de-plata.md)
+
+**09.12.2026 (0000-241): «Operații contabile» pe «Toate» se deschide, avertizează și desface lista de subunități (felia AV02-13); nicio captură.** [worklog](../SLICE-0000-241-ajutor-operatii-pe-toate.md)
+
 **08.12.2026 (0000-240): lista din FOREXE ia toate sursele, sectorul 01 are programul 0000002510, proiectele pot avea același capitol (feliile 0133-02/03/04); nicio captură.** [worklog](../SLICE-0000-240-ajutor-sursa-01-si-lista.md)
 
 **08.12.2026 (0000-239): selectorul de subunitate în locul celui de sursă (felia 0133-01); capturile cu bara de titlu sunt de refăcut.** [worklog](../SLICE-0000-239-ajutor-selector-subunitate.md)
@@ -235,6 +247,8 @@ slice number. Worklogs: `SLICE-0000-NN-<slug>.md`.
 **08.12.2026 (0000-231): «Mesajul de lângă ceas» rescris în `director/lista` (felia TRAY-03); nicio captură.** [worklog](../SLICE-0000-231-ajutor-iconita-in-installer.md)
 
 **08.12.2026 (0000-234): ștergerea unei note de corecție nesemnate (felia CAB0-09) în `contabil.notecab`; nicio captură în plus.** [worklog](../SLICE-0000-234-ajutor-stergere-nota-cab.md)
+
+**09.12.2026 (0000-247): «Data operațiunii inițiale» din fereastra de corectare CAB e casetă de dată cu calendar (felia CAB0-10) în `contabil.notecab`; nicio captură în plus.** [worklog](../SLICE-0000-247-ajutor-data-nota-cab.md)
 
 **08.12.2026 (0000-235): avertismentul «fără subunitate» din «Operații contabile» (felia AV02-11) în `contabil.nomenclatoare.operatii`; nicio captură în plus.** [worklog](../SLICE-0000-235-ajutor-mesaj-fara-subunitate.md)
 
@@ -251,6 +265,8 @@ slice number. Worklogs: `SLICE-0000-NN-<slug>.md`.
 **08.12.2026 (0000-230): «Configurare K-BOT» la director (felia DIR1-04) în `director`; nicio captură în plus.** [worklog](../SLICE-0000-230-ajutor-setari-director.md)
 
 **08.12.2026 (0000-229): sectiunea «Unitatile care sunt proiect» in `contabil.nomenclatoare.clasificatii` (felia AV24-01); fara capturi noi; `help-version.txt` = `2026-12-08`.**
+**09.12.2026 (0000-248): factura PDF primită — salvarea Adobe nu mai e preluată de K-BOT (felia ADB0-06); nicio captură în plus.** [worklog](../SLICE-0000-248-ajutor-capcana-doar-pe-lista.md)
+
 **08.12.2026 (0000-228): «Deschide extrasul» și «Tipărește extrasul» (felia EXT0-01); nicio captură în plus.** [worklog](../SLICE-0000-228-ajutor-pdf-extras.md)
 
 **08.12.2026 (0000-226): după semnare, documentul se redeschide din arbore (felia ADB0-05); nicio captură în plus.** [worklog](../SLICE-0000-226-ajutor-redeschidere-din-arbore-dupa-semnare.md)

@@ -32,6 +32,8 @@ End Enum
 Public NotInheritable Class OperatieContabila
     Public Property IdOper As Integer
     Public Property IdDocument As Integer
+    ''' <summary>The subunit the operation belongs to (slice AV02-16: set by the client, which reads each subunit's list when the title bar is on «Toate»).</summary>
+    Public Property IdSubunitate As Integer
     Public Property NumarNC As Integer
     Public Property NumarDocument As String = String.Empty
     Public Property DataDocument As Date?

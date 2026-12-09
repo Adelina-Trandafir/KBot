@@ -38,7 +38,6 @@ Partial Class ModificareOperatiiForm
         tips = New KBotToolTip(components)
         tlyMain = New KBotTableLayoutPanel()
         capBar = New KBotCaptionBar()
-        ntfMesaj = New KBotNotice()
         pnlCard = New Panel()
         tlyBody = New KBotTableLayoutPanel()
         gridOperatii = New KBotDataView()
@@ -53,14 +52,12 @@ Partial Class ModificareOperatiiForm
         tlyMain.ColumnCount = 1
         tlyMain.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlyMain.Controls.Add(capBar, 0, 0)
-        tlyMain.Controls.Add(ntfMesaj, 0, 1)
-        tlyMain.Controls.Add(pnlCard, 0, 2)
+        tlyMain.Controls.Add(pnlCard, 0, 1)
         tlyMain.Dock = DockStyle.Fill
         tlyMain.Location = New Point(2, 2)
         tlyMain.Margin = New Padding(0)
         tlyMain.Name = "tlyMain"
-        tlyMain.RowCount = 3
-        tlyMain.RowStyles.Add(New RowStyle())
+        tlyMain.RowCount = 2
         tlyMain.RowStyles.Add(New RowStyle())
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
         tlyMain.Size = New Size(1612, 836)
@@ -81,18 +78,6 @@ Partial Class ModificareOperatiiForm
         capBar.TabIndex = 0
         capBar.TabStop = False
         capBar.Text = "K-BOT — Modificare operații"
-        ' 
-        ' ntfMesaj
-        ' 
-        ntfMesaj.BackColor = Color.Transparent
-        ntfMesaj.Dock = DockStyle.Fill
-        ntfMesaj.Location = New Point(12, 75)
-        ntfMesaj.Margin = New Padding(12, 9, 12, 0)
-        ntfMesaj.Name = "ntfMesaj"
-        ntfMesaj.Size = New Size(1588, 60)
-        ntfMesaj.TabIndex = 1
-        ntfMesaj.TabStop = False
-        ntfMesaj.Visible = False
         ' 
         ' pnlCard
         ' 
@@ -368,7 +353,6 @@ Partial Class ModificareOperatiiForm
     Friend WithEvents tips As KBotToolTip
     Friend WithEvents tlyMain As KBotTableLayoutPanel
     Friend WithEvents capBar As KBotCaptionBar
-    Friend WithEvents ntfMesaj As KBotNotice
     Friend WithEvents pnlCard As Panel
     Friend WithEvents tlyBody As KBotTableLayoutPanel
     Friend WithEvents gridOperatii As KBotDataView

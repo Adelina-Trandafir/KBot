@@ -1,5 +1,13 @@
 # VERCON — status (registru separat, ca ADECHIT_STATUS)
 
+## SLICE-VC06-45 — Selectorul de cont din Produse la OI și MF — 09.12.2026
+
+**IMPLEMENTAT LOCAL.** Conturile OIF și MFF sunt excluse din selectorul „Categorie / cont” din Produse și respinse la crearea unui produs sau la schimbarea contului. Proba în aplicație și publicarea sunt în așteptare. [Worklog VC06-45](../docs/worklog/SLICE-VC06-45-produse-fara-conturi-oif-mff.md).
+
+## SLICE-VC08-26 — Conturile în antetul bonului de consum — 09.12.2026
+
+**IMPLEMENTAT LOCAL.** Caseta de titlu a bonului de consum afișează conturile cu font mai mic, câte unul pe rând, în previzualizare și exporturi. Proba vizuală și publicarea sunt în așteptare. [Worklog VC08-26](../docs/worklog/SLICE-VC08-26-conturi-antet-bon-consum.md).
+
 ## SLICE-VC26-01 — Catalogul rapoartelor VERCON — 02.12.2026
 
 **IMPLEMENTAT LOCAL.** Catalog comun în `VC_SFP` și `VC_SFP_OPTIUNI`, editor cu drag-and-drop și salvare în lot în pagina **KBOTADMIN → VERCON → Catalog rapoarte** și selecția listelor de alimente direct la rădăcină în **Rapoarte** online. Buildul și proba acestei revizii sunt în așteptare. [Worklog VC26-01](../docs/worklog/SLICE-VC26-01-catalog-rapoarte-vercon.md).

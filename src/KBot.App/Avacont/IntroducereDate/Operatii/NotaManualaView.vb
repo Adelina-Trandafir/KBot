@@ -81,6 +81,11 @@ Public Class NotaManualaView
         RaiseEvent StareActiuniSchimbata(Me, EventArgs.Empty)
     End Sub
 
+    ''' <summary>Slice AV02-16: the window was opened on «Toate» and the operator picked the subunit: the note works on it from now on.</summary>
+    Friend Sub SeteazaSubunitate(p_sid As Integer)
+        _sid = p_sid
+    End Sub
+
     Friend ReadOnly Property SalvareInCurs As Boolean
         Get
             Return _saving

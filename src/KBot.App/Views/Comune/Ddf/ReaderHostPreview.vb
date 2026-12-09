@@ -29,9 +29,10 @@ Imports KBot.Domain
 ''' de salvare -- vezi mai jos.)
 '''
 ''' SIGNING (slice 0078, replaces the old «never sign while hosted» warning): the operator signs
-''' INSIDE this surface. The host's Save As trap is ALWAYS on here, so a save can only overwrite the
-''' document on screen, never land elsewhere. <see cref="Signing"/> (set by the page, may be
-''' Nothing) is told about every trapped save and decides whether to upload.
+''' INSIDE this surface. For the documents on the list (<see cref="AdobeTrapDocuments"/>: DDF, ORD, CAB note; slice
+''' ADB0-06) the window trap is on, so a save can only overwrite the document on screen, never land elsewhere; every
+''' other PDF runs with no trap. <see cref="Signing"/> (set by the page BEFORE ShowDocument; its kind picks the list entry)
+''' is told about every trapped save and decides whether to upload.
 ''' </summary>
 Public Class ReaderHostPreview
     Implements IDdfPreview, IThemedControl
@@ -140,8 +141,8 @@ Public Class ReaderHostPreview
     Public Sub New()
         InitializeComponent()
         _host = New AdobeReaderHost(pnlHost, AddressOf AdobeHostLog.Write)
-        ' Slice 0078: every save of the hosted Adobe goes back onto the document on screen.
-        _host.SaveTrapEnabled = True
+        ' Slice ADB0-06: the trap is NOT on by default; ApplySaveTrap turns it on for the documents on the list
+        ' (AdobeTrapDocuments) at every ShowDocument.
         AddHandler _host.DocumentSaved, AddressOf OnDocumentSaved
         AddHandler _host.SaveTrapFailed, AddressOf OnSaveTrapFailed
         AddHandler _host.SaveNotSent, AddressOf OnSaveNotSent
@@ -305,6 +306,16 @@ Public Class ReaderHostPreview
             ' Slice 0078-10: the classic interface, when the operator asked for it (Setari > Documente).
             AdobeUiPreference.EnsureApplied(AddressOf AdobeHostLog.Write)
 
+            ' Slice ADB0-06: the window trap only for the documents on the list. Turned on here, before Adobe loads; turned
+            ' off for the hosted window right away (Detach above already closed the previous one) and for the ActiveX
+            ' viewer after its load (see EmbedWithActiveXAsync), so the previous document's close prompt is still answered.
+            If AdobeTrapDocuments.IsTrapped(_signing) Then
+                _host.SaveTrapEnabled = True
+                If _acro IsNot Nothing Then _acro.SaveTrapEnabled = True
+            Else
+                _host.SaveTrapEnabled = False
+            End If
+
             ' Slice 0078: before Adobe starts, so the preference is already read by it.
             If Not _savePrefDone Then
                 _savePrefDone = True
@@ -397,6 +408,8 @@ Public Class ReaderHostPreview
         surface.DetailedWatch = AcroPdfTraceLog.SwitchedOn
         Dim result As AcroPdfResult = Await surface.ShowDocumentAsync(pdfPath).ConfigureAwait(True)
         If Not String.Equals(_requestedPath, pdfPath, StringComparison.Ordinal) Then Return
+        ' Slice ADB0-06: a document that is not on the list runs with no trap (turned off only now, after the load).
+        If Not AdobeTrapDocuments.IsTrapped(_signing) Then surface.SaveTrapEnabled = False
 
         ' Slice 0078-15: the previous document is surely released by now -- the delete that was still locked is retried.
         TryDeletePending()
@@ -443,7 +456,7 @@ Public Class ReaderHostPreview
                 _acro = New AcroPdfViewer(pnlHost, AddressOf AdobeHostLog.Write) With {
                     .PrimerPath = System.IO.Path.Combine(AppContext.BaseDirectory, "empty_pdf.pdf")}
                 ' Slice 0078-15 (operator, 07.10.2026): the rebuilt viewer traps Save As exactly like the hosted window.
-                _acro.SaveTrapEnabled = True
+                _acro.SaveTrapEnabled = AdobeTrapDocuments.IsTrapped(_signing)   ' slice ADB0-06
                 If _userChoosesSave Then _acro.ChooseSavePath = New Func(Of String, String)(AddressOf ChooseSaveFile)
                 AddHandler _acro.DocumentSaved, AddressOf OnDocumentSaved
                 AddHandler _acro.SaveTrapFailed, AddressOf OnSaveTrapFailed

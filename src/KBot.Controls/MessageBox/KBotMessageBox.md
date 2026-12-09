@@ -13,6 +13,16 @@ K-BOT's own message box: a themed window that stands in for the native `MessageB
 - `KBotMessageBox.Show(owner, spec) As KBotMessageResult` — the full form. `spec.ExtraButton` adds a button left of the standard ones; `Result.ExtraClicked` says it was pressed (`Result.Result` is then `None`). Safe from any thread (marshals to the owner's thread).
 - `KBotMessageSpec` — `Kind` (`None Info Warning Error Question`), `Buttons` (`OK OKCancel AbortRetryIgnore YesNoCancel YesNo RetryCancel`), `Caption`, `Text`, `ExtraButton`, `DefaultButton` (1-based among the standard ones), `TopMost`; `FromWinForms(...)`, `Clone()`.
 
+## Extra button from code (slice 0112-05)
+`KBotMessage.ShowExtra(text, caption, buttons, icon, extraButton)` (and the `owner` form) shows the message with ONE extra button from the call, no catalog entry needed. The caller reads `KBotMessage.LastExtraClicked` right after (the answer is then `DialogResult.None`) and runs its own action:
+
+```vb
+KBotMessage.ShowExtra(k_text, k_caption, MessageBoxButtons.OK, MessageBoxIcon.Warning, "Deschide subunitatea")
+If KBotMessage.LastExtraClicked Then ' the extra action
+```
+
+It is not called `Show` on purpose: `Show(text, caption, buttons, icon, "x")` would bind to the `<CallerFilePath>` overload and take «x» for a file name. A button named by the call replaces one the catalog added to the same call. Without the K-BOT window (no presenter, unit tests) there is no extra button and `LastExtraClicked` stays `False`. `tools\MessageCatalog\scan.js` looks for `KBotMessage.Show`, not `ShowExtra`: such calls are not in the catalog.
+
 ## Title bar, heading, HTML (slice 0112-03)
 - Borderless; `KBotCaptionBar` shows the caption, `ShowClose` is the X. `CloseButton`: `Auto` (X when there is a Cancel button, or OK alone — so never on Yes/No), `Show` (an X on a set with no Cancel answers Cancel), `Hide` (Alt+F4 does nothing either).
 - `Header` = a bold line above the text (the code has none; the catalog can add it). It was read as «the new text for the header of the message»; if a second title-bar text was meant, say so.
@@ -35,7 +45,7 @@ Everything is measured in units of the font height, so the box follows text size
 - `{expression}` holes (`{ex.Message}`) are read back from the real text and put into the edited template (`MessageTemplate.Fill`); a literal brace is `{{` / `}}`. The hole is named by its expression, so it may move, repeat or disappear.
 - No match (message reworded, catalog stale, file missing or broken) = the call keeps its own wording. A broken file is logged, never fatal.
 - A changed *buttons* value is applied as written: the code still tests the answers of the ORIGINAL set — the editor warns about it.
-- Extra button: pressing it returns `DialogResult.None` and sets `KBotMessage.LastExtraClicked` (per thread); no code reacts to it yet. `KBotMessage.ReloadCatalog()` re-reads the file (the editor calls it after a save).
+- Extra button: pressing it returns `DialogResult.None` and sets `KBotMessage.LastExtraClicked` (per thread). `KBotMessage.ReloadCatalog()` re-reads the file (the editor calls it after a save).
 
 ## Debug catalog (DevHarness only)
 Opened from the main menu: **MENIU › ADMIN › Mesaje (catalog)** (Debug build; ADMIN also holds «Capturi pentru ajutor» and «Designer tutoriale»). `tools\MessageCatalog\scan.js` lists every call in `src` into the catalog; the bench edits it. **Actualizează** runs `node tools\MessageCatalog\scan.js --merge`: new calls appear marked NOU, lines and the code's wording are refreshed, edits are kept, the previous file stays as `.bak`. **Revino la cod** drops the edits of one message. Saving also copies the file next to the executable and reloads it. Needs Node.js in PATH.

@@ -234,6 +234,9 @@ Public Class AvacontMain
                 Case "operatii_sabloane"
                     ' Slices AV02-03 / AV02-04: the posting window (operatii diverse, facturi si plati), a modal window (KbotForm.Operatii.vb).
                     _kbot.DeschideOperatiiSabloane()
+                Case KbotForm.MachetaOpuri
+                    ' Slice AV02-10: the orders of payment (OP Cod Bare), a modal window (KbotForm.Opuri.vb).
+                    _kbot.DeschideOpuri()
                 Case KbotForm.MachetaNotaManuala
                     Await _kbot.DeschideNotaManualaAsync()
                 Case KbotForm.MachetaTransportCadre
@@ -576,6 +579,7 @@ Public Class AvacontMain
         OperatiiRibbon.KeySave, OperatiiRibbon.KeyDiscard, OperatiiRibbon.KeyNewStat, OperatiiRibbon.KeyRenameStat, OperatiiRibbon.KeyDeleteStat,
         OperatiiRibbon.KeyAddDocument, OperatiiRibbon.KeyEditOperation, OperatiiRibbon.KeyDeleteOperation, OperatiiRibbon.KeyDeleteDocument,
         OperatiiRibbon.KeyImportBurse, OperatiiRibbon.KeyEliminaBurse,
+        OpuriRibbon.KeyAdd, OpuriRibbon.KeySave, OpuriRibbon.KeyDiscard, OpuriRibbon.KeyPrint,
         SetariUnitateView.KeyAnaf, SetariUnitateView.KeySave,
         NavetaCadreForm.KeyLunaNoua, NavetaCadreForm.KeyPersoanaNoua, NavetaCadreForm.KeyNomenclatoare}
 

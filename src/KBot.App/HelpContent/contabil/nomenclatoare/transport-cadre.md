@@ -7,8 +7,10 @@ parent: contabil.nomenclatoare
 screens: NavetaCadreForm, NavetaPresenceForm, NavetaExpenseForm, NavetaTariffForm, NavetaApprovalForm, NavetaPersonForm, NavetaNewMonthForm, NavetaNomenclatoareForm, NavetaTarifeView, NavetaPersoaneView
 keywords: naveta, navetă, decont, cadre didactice, profesori, abonament, bilete, autoturism, tren, pontaj, tarif, CJ Prahova, hotărâre CA, închidere lună, persoană nouă, CNP, adaugă lună, nomenclatoare, rute, traseu
 ---
-<!-- slice: SC01-06, SC01-07, 0000-217, 0000-218 -->
+<!-- slice: SC01-06, SC01-07, 0000-217, 0000-218, AV02-16, 0000-246 -->
 Din ribbon, **Introducere date › Transport cadre** se deschide fereastra cu pontajul și deconturile de navetă ale cadrelor didactice, pe subunitatea și anul în care lucrezi. Fereastra se poate **mări** din bara ei de titlu.
+
+Dacă în bara de titlu a aplicației este aleasă varianta **«Toate»**, fereastra se deschide totuși: un avertisment îți cere să alegi o subunitate în bara ei de titlu, iar lista **«Subunitate»** se desface singură. Până alegi, nu apare nicio lună și nicio valoare, iar «Persoană nouă» și «Nomenclatoare» sunt gri; după alegere se citesc lunile subunității (alegerea se face și în fereastra principală) și subunitatea rămâne aceea cât ține fereastra deschisă.
 
 În stânga sunt **lunile adăugate** în anul de lucru, fiecare cu **Abonamente**, **Autoturism** și **Bilete**. În dreapta alegi pagina **«Prezență»** sau **«Deconturi»**. Butoanele **«Adaugă»**, **«Reîncarcă»** și **«Salvează»** sunt deasupra tabelului. Ce modifici ajunge pe server doar la **«Salvează»**.
 

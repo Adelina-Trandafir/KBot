@@ -56,6 +56,7 @@ Operator request, 10.10.2026: an administration program for the OWNER only. Desk
 | ME01-53 | AVC.Migrator (08.12.2026): subunitatile unitatilor bifate primesc `CodProgram` si `An` din `Unitati` (doar unde lipsesc); unitatea noua fara program in Access ia `0000002510` la orice sector 01 | Build 0/0, **nerulat** | [ME01-53](../SLICE-ME01-53-avc-migrator-program-si-an-pe-subunitati.md) |
 | ME01-54 | KBotAdmin (08.12.2026): «Golire date contabile» nu mai goleste `TZ_Subunitati`; textele comenzii spun asta. KBotAdmin 1.2.0.27 | Build 0/0, **nerulat; serverul de publicat** | [ME01-54](../SLICE-ME01-54-golire-contabila-pastreaza-subunitatile.md) |
 | ME01-55 | AVC.Migrator (08.12.2026, parte din 0133-05): subunitatile se scriu inaintea clasificatiilor; parteneri, clasificatii si E-Factura verifica subunitatea; `Unitati` se mai scrie doar cat exista | Build 0/0, **nerulat** | [ME01-55](../SLICE-ME01-55-avc-migrator-fara-unitati.md) |
+| ME01-56 | AVC.Migrator (09.12.2026, cerut de OP Cod Bare): codul de trezorerie `UNIT.SursaCont` ajunge pe subunitate (`TZ_Subunitati.SursaCont`, script `ME01_56`); portul `CreeazaIBAN` in `utils/iban_trezorerie.py`; campul «Cod trezorerie» in fereastra subunitatii (editare manuala) | Build 0/0, **nerulat**; scriptul NERULAT | [ME01-56](../SLICE-ME01-56-avc-migrator-sursacont.md) |
 
 ## Current focus
 

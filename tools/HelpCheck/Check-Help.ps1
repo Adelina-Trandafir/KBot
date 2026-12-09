@@ -279,6 +279,10 @@ function Test-SliceId([string]$id, [string]$where) {
     elseif ($id -match '^CHAT-\d{2}$') {
         $ok = ($statusIndex -match '(?m)^\|\s*CHAT[\s|/-]') -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
     }
+    # Slice OP01 («Ordine de plata», family OP01-nn): a row in the index and a worklog.
+    elseif ($id -match '^OP01(-\d{2})?$') {
+        $ok = ($statusIndex -match '(?m)^\|\s*OP01[\s|/-]') -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
+    }
     # Slice ME (AVC.Migrator / AVACONT, family MEnn-nn; ME10-01): a row in the index and a worklog.
     elseif ($id -match '^(ME\d{2})(-\d{2})?$') {
         $ok = ($statusIndex -match "(?m)^\|\s*$($Matches[1])[\s|/-]") -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")

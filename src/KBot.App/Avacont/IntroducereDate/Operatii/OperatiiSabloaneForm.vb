@@ -13,7 +13,8 @@ Imports KBot.Theming
 ''' (<see cref="SalariiPage"/>, Salarii2015); the last two are read the first time they are shown.
 ''' Before the other page takes over, and before the window closes, the page in front settles what it has pending (the question of unsaved work); Cancel keeps the
 ''' operator where they are. The window follows the year of the title bar as it was when it opened (it is modal). Its own title bar carries the
-''' subunit selector (no «Toate»: the pages work on ONE). Slice 0133-01: it opens only on a subunit of the main window, never on «Toate».
+''' subunit selector (no «Toate»: the pages work on ONE). Slice 0133-01: the pages work on a subunit of the main window, never on «Toate».
+''' Slice AV02-13: on «Toate» the window still opens: it warns «choose a subunit in the title bar» and drops the selector's list down.
 ''' Slice AV02-12 (operator, 08.12.2026): that selector is the one of the application's bar: the same choices, and a pick goes to the application's bar,
 ''' which puts it in force as for a pick of its own; the pages then read again.
 ''' Slice AV02-11: when no subunit is in force at open, the WINDOW says why, once, after it is on screen; the pages stay empty and say nothing.
@@ -42,6 +43,8 @@ Public Class OperatiiSabloaneForm
     Private _boundBurse As Boolean
     Private _switching As Boolean
     Private _closeAfterCommit As Boolean
+    ' Slice AV02-13: the application is on «Toate» and the window has subunits to choose from: it warns and drops the list down once it is shown.
+    Private _mustPickSubunit As Boolean
 
     ''' <summary>Designer only.</summary>
     Public Sub New()
@@ -79,6 +82,8 @@ Public Class OperatiiSabloaneForm
         _subunits = k_subunits
         _mainBar = k_mainBar
         ShowSubunits()
+        _mustPickSubunit = _session.ToateSursele AndAlso Not _idSubunitate.HasValue AndAlso
+                           capBar.GetSelectorItems(KBotCaptionBar.SelectorSubunit).Count > 0
         SetCaption()
     End Sub
 

@@ -38,6 +38,12 @@ Public NotInheritable Class ClasificatiiComboFeed
         Return ClasificatiiComboItem.FromCode(k_c.IdClsf, k_c.Clsf, k_c.Denumire, String.Empty, k_c)
     End Function
 
+    ''' <summary>Slice OP01-01: a classification of the payer's account of an order of payment («Ordine de plata»).</summary>
+    Public Shared Function FromOpuri(k_c As OpuriClasificatie) As ClasificatiiComboItem
+        ArgumentNullException.ThrowIfNull(k_c)
+        Return ClasificatiiComboItem.FromCode(k_c.IdClsf, k_c.Clsf, k_c.Denumire, String.Empty, k_c)
+    End Function
+
     ''' <summary>A classification of an e-invoice booking; those the supplier is set up with are also listed in the group of the preferred ones.</summary>
     Public Shared Function FromContari(k_c As EFacturaContariClsf) As ClasificatiiComboItem
         ArgumentNullException.ThrowIfNull(k_c)

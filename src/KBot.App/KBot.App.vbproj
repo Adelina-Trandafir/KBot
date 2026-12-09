@@ -208,6 +208,22 @@
       <DependentUpon>SablonSalariiView.vb</DependentUpon>
       <SubType>Code</SubType>
     </Compile>
+    <Compile Update="Avacont\IntroducereDate\Operatii\OpuriForm.Ribbon.vb">
+      <DependentUpon>OpuriForm.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\IntroducereDate\Operatii\OpuriPage.Orders.vb">
+      <DependentUpon>OpuriPage.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\IntroducereDate\Operatii\OpuriForm.Tree.vb">
+      <DependentUpon>OpuriForm.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Update="Avacont\IntroducereDate\Operatii\OpuriPage.Parteneri.vb">
+      <DependentUpon>OpuriPage.vb</DependentUpon>
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Update="Avacont\IntroducereDate\Operatii\OperatiiSabloaneForm.Ribbon.vb">
       <DependentUpon>OperatiiSabloaneForm.vb</DependentUpon>
       <SubType>Code</SubType>

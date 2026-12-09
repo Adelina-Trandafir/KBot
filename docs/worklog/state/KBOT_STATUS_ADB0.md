@@ -15,8 +15,9 @@ Operator, 08.12.2026: lucrările la controlul Adobe au familie proprie, `ADBn-nn
 | ADB0-03 | Fără salvare automată după semnătură; bifa scoasă din Setări (ajutor 0000-224) | GATA pe cod (build 0/0), neprobat de operator | [ADB0-03](../SLICE-ADB0-03-fara-salvare-dupa-semnatura.md) |
 | ADB0-04 | După «Salvare», Adobe rămâne blocat până se deschide alt document; fără limita de 30 s (ajutor 0000-225) | GATA pe cod (build 0/0), neprobat | [ADB0-04](../SLICE-ADB0-04-blocat-pana-la-alt-document.md) |
 | ADB0-05 | Linia de jurnal explică blocarea; mesaj după semnare «redeschideți din arbore»; nota CAB se redeschide la clic (ajutor 0000-226) | GATA pe cod (build 0/0), neprobat | [ADB0-05](../SLICE-ADB0-05-mesaj-redeschidere-dupa-semnare.md) |
+| ADB0-06 | Capcana ferestrelor Adobe doar pe lista de documente (DDF, ORD, nota CAB; `AdobeTrapDocuments`); restul PDF-urilor fără capcană (ajutor 0000-248) | GATA pe cod (build 0/0), neprobat | [ADB0-06](../SLICE-ADB0-06-capcana-doar-pe-lista-de-documente.md) |
 
-Next free: ADB0-06
+Next free: ADB0-07
 
 ### Open threads — ADB0
 

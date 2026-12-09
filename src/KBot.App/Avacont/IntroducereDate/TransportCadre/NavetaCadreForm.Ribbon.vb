@@ -27,7 +27,8 @@ Partial Friend Class NavetaCadreForm
     Public Function RibbonButtonState(k_key As String) As ViewButtonState Implements IViewRibbon.RibbonButtonState
         Select Case k_key
             Case KeyLunaNoua : Return If(CanAddMonth(), ViewButtonState.Enabled, ViewButtonState.Dimmed)
-            Case KeyPersoanaNoua, KeyNomenclatoare : Return ViewButtonState.Enabled
+            ' Slice AV02-16: both work on a subunit; they wait for the pick when the window was opened on «Toate».
+            Case KeyPersoanaNoua, KeyNomenclatoare : Return If(_sid > 0, ViewButtonState.Enabled, ViewButtonState.Dimmed)
             Case Else : Return ViewButtonState.Hidden
         End Select
     End Function
@@ -39,7 +40,7 @@ Partial Friend Class NavetaCadreForm
     ' UI boundary (ribbon click).
     Public Async Sub RunRibbonButton(k_key As String) Implements IViewRibbon.RunRibbonButton
         Try
-            If _busy Then Return
+            If _busy OrElse _sid <= 0 Then Return
             Select Case k_key
                 Case KeyLunaNoua
                     Await AddMonthAsync()

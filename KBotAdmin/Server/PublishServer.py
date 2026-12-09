@@ -139,7 +139,7 @@ def snapshot_locked(root, repo, stage, message, items, paths, before, index_name
     if staged.returncode != 0:
         raise RuntimeError("Publicare blocată: există fișiere deja pregătite pentru commit pe server.")
     title = message.split("\r\n", 1)[0]
-    if not re.fullmatch(r"SLICE-[A-Z0-9]{4}-[0-9]{2}(?:/[0-9]{2})?(?:; SLICE-[A-Z0-9]{4}-[0-9]{2}(?:/[0-9]{2})?)*", title):
+    if not re.fullmatch(r"SLICE-[A-Z0-9]{4}-[0-9]{2,4}(?:/[0-9]{2,4})?(?:; SLICE-[A-Z0-9]{4}-[0-9]{2,4}(?:/[0-9]{2,4})?)*", title):
         raise RuntimeError("Titlu de commit invalid.")
     env = os.environ.copy()
     # No caller-provided Git repository, index, hooks or configuration overrides.

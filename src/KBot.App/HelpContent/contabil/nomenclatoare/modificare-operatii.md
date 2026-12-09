@@ -7,10 +7,10 @@ parent: contabil.nomenclatoare
 screens: ModificareOperatiiForm
 keywords: modificare operații, modificare note, ștergere operație, ștergere document, note contabile, operații contabile, ModificareNC, MNC, sold partener, ordonanțare, recepție
 ---
-<!-- slice: AV02-05, 0000-177, DGV0-02, 0000-181, AV08-05, 0000-182, AV02-08, 0133-01, 0000-239 -->
+<!-- slice: AV02-05, 0000-177, DGV0-02, 0000-181, AV08-05, 0000-182, AV02-08, 0133-01, 0000-239, AV02-16, 0000-246 -->
 Din ribbon, fila **Introducere date › Modificare Date › «Modificare operații»** se deschide lista tuturor operațiilor contabile
 ale anului, câte un rând pentru fiecare operație. Se deschide ca pagină a ferestrei principale și arată operațiile
-**subunității** și **anului** alese în bara de titlu; când schimbi subunitatea sau anul, lista se citește din nou. Pe **«Toate»** lista e goală și un mesaj îți cere să alegi o subunitate.
+**subunității** și **anului** alese în bara de titlu; când schimbi subunitatea sau anul, lista se citește din nou. Pe **«Toate»** lista arată operațiile **tuturor subunităților** anului, fără niciun mesaj; **«Modifică operație»** și **«Șterge»** lucrează pe subunitatea fiecărei operații.
 În stânga paginii rămâne la vedere [panoul lateral](topic:contabil.panou), oricum ar fi bifată setarea lui.
 
 Aici poți **vedea, căuta, exporta și șterge** operații. **«Modifică operație»** deschide operația aleasă în editor

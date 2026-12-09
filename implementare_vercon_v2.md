@@ -1037,3 +1037,7 @@ La salvare, daca valoarea din antet difera de totalul liniilor cu cel mult 1 leu
 ### [2026-12-02 — SLICE-VC24-05: Casetă de semnătură în antetul Listei de alimente](docs/worklog/SLICE-VC24-05-antet-lista-alimente-semnatura.md)
 
 ### [2026-12-02 — SLICE-VC08-25: Păstrarea derulării la selecția unui nod în VERCON](docs/worklog/SLICE-VC08-25-pozitie-derulare-arbori-vercon.md)
+
+### [2026-12-09 — SLICE-VC08-26: Conturile în antetul bonului de consum](docs/worklog/SLICE-VC08-26-conturi-antet-bon-consum.md)
+
+### [2026-12-09 — SLICE-VC06-45: Selectorul de cont din Produse la OI și MF](docs/worklog/SLICE-VC06-45-produse-fara-conturi-oif-mff.md)

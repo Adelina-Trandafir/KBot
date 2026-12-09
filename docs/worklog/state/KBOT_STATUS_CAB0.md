@@ -16,6 +16,7 @@ the F1135 notes; the feature itself was built under slice 0088.
 | CAB0-07 | **The note is written into the server's prepared form** (`CAB_V*.pdf`), no fallback to the old way | Code done 08.12.2026 (compiles); NOT run from the application | [CAB0-07](../SLICE-CAB0-07-nota-din-sablonul-serverului.md) | Help 0000-222. Xfa 1.5.1.0. A changed form needs a new file name |
 | CAB0-08 | **The director signs the note first:** it is in their list as soon as saved, the PDF is made on opening, signature accepted only in S1 | Code done 08.12.2026 (compiles); NOT run, server NOT published | [CAB0-08](../SLICE-CAB0-08-directorul-semneaza-primul.md) | Help 0000-233 |
 | CAB0-09 | **Delete an unsigned note** (right click in the notes tree, one note or a month); its operations are uncorrelated again; the server refuses a signed one | Code done 08.12.2026 (build 0/0); NOT run, server NOT published | [CAB0-09](../SLICE-CAB0-09-stergere-nota-nesemnata.md) | Help 0000-234. Api 1.0.39.0. Publish the server before the app |
+| CAB0-10 | **«Data operațiunii inițiale»** in the correction window is the custom date control (`KBotDatePicker`, empty allowed), no longer a text box | Code done 09.12.2026 (build 0/0); NOT run | [CAB0-10](../SLICE-CAB0-10-data-operatiune-control-data.md) | Help 0000-247 |
 
 ## Open threads
 

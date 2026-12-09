@@ -14,6 +14,12 @@ Public Enum PdfDocKind
     Ord = 1
     ''' <summary>Slice 0088: «Nota contabila corectie CAB» (F1135), id = FX_NoteCAB.IDNC.</summary>
     Nc = 2
+    ''' <summary>
+    ''' Slice ADB0-06 (operator, 09.12.2026): the OPME batch of payment orders. NOT BUILT YET -- named here so the window trap
+    ''' list (<c>AdobeTrapDocuments</c>) already knows it. The upload route, <c>DocType</c> and the operator's label are still to
+    ''' be written (each throws «Unknown PDF family» for it until then).
+    ''' </summary>
+    Opme = 3
 End Enum
 
 ''' <summary>

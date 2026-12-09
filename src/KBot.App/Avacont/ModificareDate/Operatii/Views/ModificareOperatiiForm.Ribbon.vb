@@ -81,8 +81,9 @@ Partial Public Class ModificareOperatiiForm
         Try
             Dim operatie As OperatieContabila = SelectedOperatie()
             Dim host As KbotForm = TryCast(_host, KbotForm)
-            If _busy OrElse operatie Is Nothing OrElse host Is Nothing OrElse Not _idSubunitate.HasValue Then Return
-            Await host.DeschideNotaManualaAsync(operatie.IdOper, _idSubunitate, _an)
+            If _busy OrElse operatie Is Nothing OrElse host Is Nothing OrElse operatie.IdSubunitate <= 0 Then Return
+            ' Slice AV02-16: the operation says its own subunit, so «Modificare» works on «Toate» too.
+            Await host.DeschideNotaManualaAsync(operatie.IdOper, operatie.IdSubunitate, _an)
         Catch ex As Exception
             GlobalErrorLog.Write("ModificareOperatiiForm.EditeazaOperatie", ex)
         End Try

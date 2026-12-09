@@ -22,7 +22,8 @@ Partial Public Class KbotForm
             Dim sid As Integer? = If(subunitate, CurrentSubunitId)
             Dim anLucru As Integer = If(an, _session.An)
             Dim baza As String = _session.DbName
-            If String.IsNullOrWhiteSpace(baza) OrElse Not sid.HasValue OrElse anLucru <= 0 Then
+            ' Slice AV02-16: no subunit (the title bar on «Toate») does not stop the window: it opens, warns and drops the subunit list down.
+            If String.IsNullOrWhiteSpace(baza) OrElse anLucru <= 0 OrElse (Not sid.HasValue AndAlso SubunitChoices().Count = 0) Then
                 KBotMessage.Show(Me, "Alegeți unitatea, subunitatea și anul de lucru.", "Notă manuală", MessageBoxButtons.OK, MessageBoxIcon.Information)
                 Return False
             End If
@@ -34,10 +35,11 @@ Partial Public Class KbotForm
                     End If
                     Return action()
                 End Function))
-            Using editor As New NotaManualaForm(api, gate, sid.Value, anLucru, idOper)
+            Using editor As New NotaManualaForm(api, gate, sid, anLucru, idOper, capBar, _session)
                 If Not Await ShowModalAsync(editor, MachetaRef.Create(MachetaNotaManuala)).ConfigureAwait(True) Then Return False
+                Dim sidLucrat As Integer = editor.Subunitate.GetValueOrDefault()
                 If editor.Salvat AndAlso _modificareOperatiiForm IsNot Nothing AndAlso Not _modificareOperatiiForm.IsDisposed AndAlso
-                    String.Equals(_session.DbName, baza, StringComparison.Ordinal) AndAlso CurrentSubunitId.GetValueOrDefault() = sid.Value AndAlso
+                    String.Equals(_session.DbName, baza, StringComparison.Ordinal) AndAlso (Not CurrentSubunitId.HasValue OrElse CurrentSubunitId.Value = sidLucrat) AndAlso
                     _session.An = anLucru Then
                     _modificareOperatiiForm.LoadList(editor.Rezultat.IdOper)
                 End If
@@ -80,10 +82,11 @@ Partial Public Class KbotForm
             Dim k_gate As New ReauthGate(Function(k_action) WithReauth(Of Object)(k_action))
             ' Slice AV02-11: a subunit list that was never read is asked for again, so opening the window a second time can help.
             If _subunitati Is Nothing Then LoadSubunitsAsync()
-            ' Slice 0133-01: the window works on one subunit. On «Toate» it is not opened; with no subunit at all it opens and says why.
-            If _session.ToateSursele AndAlso SubunitChoices().Count > 0 Then
+            ' Slice 0133-01: the window works on one subunit. Slice AV02-13: on «Toate» it opens all the same: the window warns and drops its
+            ' subunit list down (OperatiiSabloaneForm.Subunitate.vb). A director has no subunit list to choose from, so there it is not opened.
+            If _session.ToateSursele AndAlso ModDirector AndAlso SubunitChoices().Count > 0 Then
                 KBotMessage.Show(Me, "Alegeți o subunitate în bara de titlu: operațiile contabile se salvează pe o subunitate.",
-                                 "Operații contabile", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                                 "Operații contabile", MessageBoxButtons.OK, MessageBoxIcon.Warning)
                 Return
             End If
             Using k_form As New OperatiiSabloaneForm(k_api, k_sablonApi, k_salariiApi, k_burseApi, k_gate, _session, _subunitati,

@@ -48,7 +48,7 @@ Friend NotInheritable Class AvcUnitatiStep
         Public ReadOnly Property LeftOut As New List(Of (Row As AvcClasificatieRow, Why As String))()
         Public Property AlreadyThere As Integer
         ''' <summary>The ticked units whose subunit gets a program code or a year, with the program.</summary>
-        Public ReadOnly Property Programs As New List(Of (IdUnitate As Integer, Label As String, Program As String))()
+        Public ReadOnly Property Programs As New List(Of (IdUnitate As Integer, Label As String, Program As String, SursaCont As String))()
         Public Property HasUnitTable As Boolean
     End Class
 
@@ -152,8 +152,8 @@ Friend NotInheritable Class AvcUnitatiStep
 
             If k_plan.Programs.Count > 0 Then
                 k_findings.Add(New Finding(AvcKinds.REZUMAT, FindingClass.Informativ, "TZ_Subunitati", "CodProgram",
-                                           $"{k_plan.Programs.Count} subunități primesc codul program și anul.", k_plan.Programs.Count).
-                    WithDetail(String.Join(vbLf, k_plan.Programs.Select(Function(k_p) $"{k_p.Label}: cod program {k_p.Program}"))))
+                                           $"{k_plan.Programs.Count} subunități primesc codul program, anul și codul de trezorerie (SursaCont), unde le lipsesc.", k_plan.Programs.Count).
+                    WithDetail(String.Join(vbLf, k_plan.Programs.Select(Function(k_p) $"{k_p.Label}: cod program {k_p.Program}; SursaCont {If(k_p.SursaCont.Length = 0, "(Access nu are)", k_p.SursaCont)}"))))
             End If
             For Each k_class In k_plan.NewClassifications
                 k_context.PlannedClassifications((k_class.IdUnitate, k_class.IdClsfAcc)) = (ClassKey(k_class), k_class.Subcapitol)
@@ -192,11 +192,13 @@ Friend NotInheritable Class AvcUnitatiStep
             Dim k_row As AvcUnitRow = _set.Units.FirstOrDefault(Function(k_u) k_u.IdUnitate = k_unit.IdUnitate)
             Dim k_sursa As String = If(k_unit.Sursa, String.Empty).Trim().ToUpperInvariant()
             Dim k_program As String = If(k_row Is Nothing, String.Empty, k_row.CodProgram)
+            Dim k_sursaCont As String = If(k_row Is Nothing, String.Empty, k_row.SursaCont)   ' slice ME01-56
             If k_program.Length = 0 Then k_program = If(k_sursa.StartsWith("01", StringComparison.Ordinal), ProgramOfSector01, DefaultProgram)
             If k_withSubunit.Contains(k_unit.IdUnitate) Then
-                Dim k_held As (Program As String, Year As Integer?) = Nothing
-                If Not k_subunits.TryGetValue(k_unit.IdUnitate, k_held) OrElse k_held.Program.Length = 0 OrElse Not k_held.Year.HasValue Then
-                    k_plan.Programs.Add((k_unit.IdUnitate, k_label, k_program))
+                Dim k_held As (Program As String, Year As Integer?, SursaCont As String) = Nothing
+                If Not k_subunits.TryGetValue(k_unit.IdUnitate, k_held) OrElse k_held.Program.Length = 0 OrElse Not k_held.Year.HasValue OrElse
+                   (k_held.SursaCont.Length = 0 AndAlso k_sursaCont.Length > 0) Then
+                    k_plan.Programs.Add((k_unit.IdUnitate, k_label, k_program, k_sursaCont))
                 End If
             End If
             If Not k_plan.HasUnitTable Then Continue For
@@ -333,7 +335,7 @@ Friend NotInheritable Class AvcUnitatiStep
             End If
 
             For Each k_item In k_plan.Programs
-                AvcProgramStore.Fill(k_cn, k_transaction, k_item.IdUnitate, k_item.Program, k_context.Year,
+                AvcProgramStore.Fill(k_cn, k_transaction, k_item.IdUnitate, k_item.Program, k_context.Year, k_item.SursaCont,
                                      Sub(k_sql, k_values) k_dump.WriteStatement("TZ_Subunitati", AvcSql.RenderStatement(k_sql, k_values)))
             Next
 

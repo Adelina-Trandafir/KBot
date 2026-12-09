@@ -136,10 +136,11 @@ Partial Public NotInheritable Class KBotCaptionBar
         RaiseEvent SelectorChanged(Me, New CaptionSelectorChangedEventArgs(k_target.Name, k_key))
     End Sub
 
-    ' A selector opens unless the bar is locked and the selector holds nothing that may be picked.
+    ' A selector opens unless the bar is locked and the selector holds nothing that may be picked. A single choice is not worth opening
+    ' while it is the one chosen, but it is when nothing is chosen yet (slice AV02-13: the window of operations opened on «Toate»).
     Private Function CanOpenSelector(k_selector As TitleSelector) As Boolean
         If k_selector.Borrowed IsNot Nothing Then Return k_selector.Borrowed.CanPick
-        Return Not _selectorsLocked AndAlso (Not k_selector.ShowSingleChoice OrElse k_selector.Items.Count > 1)
+        Return Not _selectorsLocked AndAlso (Not k_selector.ShowSingleChoice OrElse k_selector.Items.Count > 1 OrElse String.IsNullOrEmpty(k_selector.Key))
     End Function
 
     ' The popup window's title: bold, from k_x to k_limit. Called only from OnPaint (transitive coverage).

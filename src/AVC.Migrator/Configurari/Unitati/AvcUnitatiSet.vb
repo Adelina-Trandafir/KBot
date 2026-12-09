@@ -9,6 +9,8 @@ Friend NotInheritable Class AvcUnitRow
     Public Property Detalii As String = String.Empty
     ''' <summary><c>UNIT.CodProgram</c>, trimmed; empty = the rule of the source.</summary>
     Public Property CodProgram As String = String.Empty
+    ''' <summary>Slice ME01-56: <c>UNIT.SursaCont</c> (treasury code of the unit, e.g. 24A), trimmed and upper case; empty = the file has none.</summary>
+    Public Property SursaCont As String = String.Empty
     Public Property SourceRow As AvcSourceRow
 End Class
 
@@ -81,6 +83,7 @@ Friend NotInheritable Class AvcUnitatiReader
                 .IdUnitate = k_idUnitate,
                 .Detalii = AvcSql.AsText(k_reader.ValueOrMissing("Detalii")).Trim(),
                 .CodProgram = AvcSql.AsText(k_reader.ValueOrMissing("CodProgram")).Trim(),
+                .SursaCont = AvcSql.AsText(k_reader.ValueOrMissing("SursaCont")).Trim().ToUpperInvariant(),
                 .SourceRow = k_reader.Row()})
         End Using
     End Sub

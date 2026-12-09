@@ -95,6 +95,11 @@ Partial Class AvacontMain
         Dim KBotRibbonButton53 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim KBotRibbonButton54 As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
         Dim btnTransportCadre As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
+        Dim btnOpuri As KBot.Controls.KBotRibbonButton = New Controls.KBotRibbonButton()
+        Dim btnOpuriAdauga As New Controls.KBotRibbonButton()
+        Dim btnOpuriSalveaza As New Controls.KBotRibbonButton()
+        Dim btnOpuriRenunta As New Controls.KBotRibbonButton()
+        Dim btnOpuriTipareste As New Controls.KBotRibbonButton()
         Dim btnNotaManuala As New Controls.KBotRibbonButton()
         Dim btnSabloaneAdauga As New Controls.KBotRibbonButton()
         Dim btnSabloaneModifica As New Controls.KBotRibbonButton()
@@ -545,6 +550,34 @@ Partial Class AvacontMain
         btnOperatiiRenunta.ToolTipText = "Renunță la ce ați completat pe pagină."
         btnOperatiiRenunta.Visible = False
         ribbon.RightGroup.Buttons.Add(btnOperatiiRenunta)
+        btnOpuriAdauga.Image = My.Resources.Resources.plus_green
+        btnOpuriAdauga.Key = "opuri_adauga"
+        btnOpuriAdauga.Text = "Adaugă OP"
+        btnOpuriAdauga.ToolTipHeader = "Adaugă OP"
+        btnOpuriAdauga.ToolTipText = "Începe un ordin de plată nou. Numărul propus este provizoriu; numărul final îl dă salvarea."
+        btnOpuriAdauga.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnOpuriAdauga)
+        btnOpuriSalveaza.Image = My.Resources.Resources.save_32
+        btnOpuriSalveaza.Key = "opuri_salveaza"
+        btnOpuriSalveaza.Text = "Salvează OP"
+        btnOpuriSalveaza.ToolTipHeader = "Salvează OP"
+        btnOpuriSalveaza.ToolTipText = "Înregistrează ordinul de plată și facturile plătite de el."
+        btnOpuriSalveaza.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnOpuriSalveaza)
+        btnOpuriRenunta.Image = My.Resources.Resources.Everaldo_Crystal_Clear_Action_cancel_128_resized
+        btnOpuriRenunta.Key = "opuri_renunta"
+        btnOpuriRenunta.Text = "Renunță"
+        btnOpuriRenunta.ToolTipHeader = "Renunță"
+        btnOpuriRenunta.ToolTipText = "Renunță la ordinul de plată în lucru."
+        btnOpuriRenunta.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnOpuriRenunta)
+        btnOpuriTipareste.Image = My.Resources.Resources.print
+        btnOpuriTipareste.Key = "opuri_tipareste"
+        btnOpuriTipareste.Text = "Tipărește OP"
+        btnOpuriTipareste.ToolTipHeader = "Tipărește OP"
+        btnOpuriTipareste.ToolTipText = "Face PDF-ul «Ordin de plată» cu cod de bare al ordinului ales, cu două exemplare pe pagină, și îl deschide."
+        btnOpuriTipareste.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnOpuriTipareste)
         btnOperatiiStatRedenumeste.Image = My.Resources.Resources.edit_fact
         btnOperatiiStatRedenumeste.Key = "operatii_stat_redenumeste"
         btnOperatiiStatRedenumeste.Text = "Modifică denumire"
@@ -728,6 +761,12 @@ Partial Class AvacontMain
         btnTransportCadre.Text = "Transport cadre"
         btnTransportCadre.ToolTipText = "Pontaj și deconturi lunare pentru naveta cadrelor didactice."
         KBotRibbonGroup13.Buttons.Add(btnTransportCadre)
+        btnOpuri.Image = My.Resources.Resources.credit_card
+        btnOpuri.Key = "opuri_cod_bare"
+        btnOpuri.Text = "Ordine de plată"
+        btnOpuri.ToolTipHeader = "Ordine de plată"
+        btnOpuri.ToolTipText = "Ordinele de plată ale subunității și anului: lista lor, datele fiecăruia și facturile plătite."
+        KBotRibbonGroup13.Buttons.Add(btnOpuri)
         KBotRibbonGroup13.Text = "Introducere Date"
         KBotRibbonButton55.Image = My.Resources.Resources.cells
         KBotRibbonButton55.Key = "modificare_operatii"

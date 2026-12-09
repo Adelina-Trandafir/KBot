@@ -9,18 +9,49 @@ Public Class NotaManualaForm
     Implements IPopupCaptionContext
 
     ' Slice 0113-05: what the note works on, shown on the application's caption bar while the window is maximised.
-    Private ReadOnly _captionSubunit As Integer?
+    Private _captionSubunit As Integer?
     Private ReadOnly _captionYear As Integer?
 
     Public Sub New()
         InitializeComponent()
     End Sub
 
-    Public Sub New(api As INotaManualaApi, gate As ReauthGate, sid As Integer, an As Integer, idOper As Integer?)
+    ' Slice AV02-16: opened on «Toate» (no subunit): the window offers the subunits in its bar, warns, and shows no values until one is picked.
+    Private _picker As PopupSubunitPicker
+    Private _mustPick As Boolean
+
+    ''' <param name="sid">The subunit; Nothing = the application is on «Toate» and the operator picks it in the title bar of this window.</param>
+    ''' <param name="mainBar">The application's caption bar (needed only when <paramref name="sid"/> is Nothing).</param>
+    Public Sub New(api As INotaManualaApi, gate As ReauthGate, sid As Integer?, an As Integer, idOper As Integer?,
+                   Optional mainBar As KBotCaptionBar = Nothing, Optional session As SessionContext = Nothing)
         Me.New()
         _captionSubunit = sid
         _captionYear = an
-        notaManualaView.Configureaza(api, gate, sid, an, idOper)
+        notaManualaView.Configureaza(api, gate, sid.GetValueOrDefault(), an, idOper)
+        If sid.HasValue OrElse mainBar Is Nothing OrElse session Is Nothing Then Return
+        _picker = New PopupSubunitPicker(Me, capBar, mainBar, session, "Notă manuală",
+                                         "Alegeți o subunitate în bara de titlu: nota manuală se salvează pe o subunitate.")
+        _mustPick = _picker.Prepare()
+        AddHandler _picker.Picked, AddressOf Picker_Picked
+    End Sub
+
+    ''' <summary>The subunit the note works on (the one picked in the window when it was opened on «Toate»); Nothing while none is chosen.</summary>
+    Public ReadOnly Property Subunitate As Integer?
+        Get
+            Return _captionSubunit
+        End Get
+    End Property
+
+    ' UI boundary (event of the picker): the note reads its lists for the subunit picked.
+    Private Async Sub Picker_Picked(sender As Object, e As PopupSubunitPickedEventArgs)
+        Try
+            _captionSubunit = e.IdSubunitate
+            _mustPick = False
+            notaManualaView.SeteazaSubunitate(e.IdSubunitate)
+            Await notaManualaView.IncarcaDateAsync()
+        Catch ex As Exception
+            GlobalErrorLog.Write("NotaManualaForm.Picker_Picked", ex)
+        End Try
     End Sub
 
     Private ReadOnly Property CaptionYear As Integer? Implements IPopupCaptionContext.CaptionYear
@@ -49,6 +80,10 @@ Public Class NotaManualaForm
 
     Protected Overrides Async Sub OnShown(e As EventArgs)
         MyBase.OnShown(e)
+        If _mustPick Then
+            _picker.WarnAndDrop()
+            Return
+        End If
         Await notaManualaView.IncarcaDateAsync()
     End Sub
 

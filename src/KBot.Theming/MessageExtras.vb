@@ -1,8 +1,9 @@
 Option Strict On
 
 ''' <summary>
-''' What a message can carry beyond text, caption, icon and the standard buttons -- all of it supplied by
-''' the message catalog (<c>Config\mesaje_catalog.json</c>), none of it by a plain <c>MessageBox.Show</c> call.
+''' What a message can carry beyond text, caption, icon and the standard buttons -- supplied by the message
+''' catalog (<c>Config\mesaje_catalog.json</c>), never by a plain <c>MessageBox.Show</c> call. The extra
+''' button can also come from a call to <c>KBotMessage.ShowExtra</c> (slice 0112-05).
 ''' </summary>
 Public NotInheritable Class MessageExtras
 

@@ -233,8 +233,11 @@ Public Class CabNoteForm
             txtSimbolContCorectie.Text = d.CorrectionAccountSymbol
             txtCodProgram.Text = d.ProgramCode
             txtCodProgramCorectie.Text = d.CorrectionProgramCode
-            txtDataOper.Text = If(d.OriginalOperationDate = Date.MinValue, String.Empty,
-                                  CabCorrectionNoteRules.FormDate(d.OriginalOperationDate))
+            If d.OriginalOperationDate = Date.MinValue Then
+                txtDataOper.ClearValue()
+            Else
+                txtDataOper.Value = d.OriginalOperationDate
+            End If
             txtExplicatii.Text = d.Explanation
             txtNrNota.Text = _numberTexts(index)
         Finally
@@ -386,12 +389,22 @@ Public Class CabNoteForm
     ' Every editor of the row: the draft follows what is typed.
     Private Sub RowEditor_TextChanged(sender As Object, e As EventArgs) _
         Handles txtSimbolCont.TextChanged, txtSimbolContCorectie.TextChanged, txtCodProgram.TextChanged,
-                txtCodProgramCorectie.TextChanged, txtDataOper.TextChanged, txtExplicatii.TextChanged, txtNrNota.TextChanged
+                txtCodProgramCorectie.TextChanged, txtExplicatii.TextChanged, txtNrNota.TextChanged
         Try
             If _loading OrElse _current < 0 Then Return
             EditorsChanged()
         Catch ex As Exception
             GlobalErrorLog.Write("CabNoteForm.RowEditor_TextChanged", ex)
+        End Try
+    End Sub
+
+    ' The date control raises ValueChanged (not TextChanged): same draft update as the text editors.
+    Private Sub DataOper_ValueChanged(sender As Object, e As EventArgs) Handles txtDataOper.ValueChanged
+        Try
+            If _loading OrElse _current < 0 Then Return
+            EditorsChanged()
+        Catch ex As Exception
+            GlobalErrorLog.Write("CabNoteForm.DataOper_ValueChanged", ex)
         End Try
     End Sub
 
@@ -417,9 +430,7 @@ Public Class CabNoteForm
         d.CorrectionAccountSymbol = txtSimbolContCorectie.Text.Trim().ToUpperInvariant()
         d.ProgramCode = txtCodProgram.Text.Trim()
         d.CorrectionProgramCode = txtCodProgramCorectie.Text.Trim()
-        Dim operationDate As Date
-        d.OriginalOperationDate = If(Date.TryParseExact(txtDataOper.Text.Trim(), "dd.MM.yyyy", CultureInfo.InvariantCulture,
-                                                        DateTimeStyles.None, operationDate), operationDate, Date.MinValue)
+        d.OriginalOperationDate = If(txtDataOper.HasValue, txtDataOper.Value.Date, Date.MinValue)
         d.Explanation = CabCorrectionNoteRules.CleanText(txtExplicatii.Text, CabCorrectionNoteRules.MaxExplanation, allowPunctuation:=True)
         _numberTexts(_current) = txtNrNota.Text.Trim()
         ShowRowState(_current)

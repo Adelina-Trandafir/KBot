@@ -16,7 +16,7 @@ Partial Friend Class NavetaCadreForm
 
     Private ReadOnly _api As ApiClient
     Private ReadOnly _gate As ReauthGate
-    Private ReadOnly _sid As Integer
+    Private _sid As Integer
     Private ReadOnly _year As Integer
     Private ReadOnly _closed As New Dictionary(Of Integer, String)   ' month number -> board decision
     Private ReadOnly _months As New SortedSet(Of Integer)            ' the months added to the year (slice SC01-07)
@@ -28,11 +28,24 @@ Partial Friend Class NavetaCadreForm
     Private _busy As Boolean
     Private _dirty As Boolean
 
-    Public Sub New(k_api As ApiClient, k_gate As ReauthGate, k_sid As Integer, k_year As Integer)
+    ' Slice AV02-16: opened on «Toate» (no subunit): the window offers the subunits in its bar, warns, and shows no values until one is picked.
+    Private _picker As PopupSubunitPicker
+    Private _mustPick As Boolean
+
+    ''' <param name="k_sid">The subunit; Nothing = the application is on «Toate» and the operator picks it in the title bar of this window.</param>
+    ''' <param name="k_mainBar">The application's caption bar (needed only when <paramref name="k_sid"/> is Nothing).</param>
+    Public Sub New(k_api As ApiClient, k_gate As ReauthGate, k_sid As Integer?, k_year As Integer,
+                   Optional k_mainBar As KBotCaptionBar = Nothing, Optional k_session As SessionContext = Nothing)
         InitializeComponent()
         _api = k_api
         _gate = k_gate
-        _sid = k_sid
+        _sid = k_sid.GetValueOrDefault()
+        If Not k_sid.HasValue AndAlso k_mainBar IsNot Nothing AndAlso k_session IsNot Nothing Then
+            _picker = New PopupSubunitPicker(Me, capBar, k_mainBar, k_session, Titlu,
+                                             "Alegeți o subunitate în bara de titlu: transportul cadrelor se lucrează pe o subunitate.")
+            _mustPick = _picker.Prepare()
+            AddHandler _picker.Picked, AddressOf Picker_Picked
+        End If
         _year = k_year
         _month = New Date(k_year, If(k_year = Date.Today.Year, Date.Today.Month, 12), 1)
         AddHandler tree.NodeMouseUp, AddressOf Tree_NodeMouseUp
@@ -45,9 +58,26 @@ Partial Friend Class NavetaCadreForm
     Protected Overrides Async Sub OnShown(e As EventArgs)
         MyBase.OnShown(e)
         Try
+            If _mustPick Then
+                _picker.WarnAndDrop()
+                Return
+            End If
             Await LoadMonthAsync(_month, "", True)
         Catch ex As Exception
             GlobalErrorLog.Write("NavetaCadreForm.OnShown", ex)
+        End Try
+    End Sub
+
+    ' UI boundary (event of the picker): the months and the month on screen are read for the subunit picked.
+    Private Async Sub Picker_Picked(sender As Object, e As PopupSubunitPickedEventArgs)
+        Try
+            _sid = e.IdSubunitate
+            _mustPick = False
+            _monthsLoaded = False
+            EnableActions()
+            Await LoadMonthAsync(_month, "", True)
+        Catch ex As Exception
+            GlobalErrorLog.Write("NavetaCadreForm.Picker_Picked", ex)
         End Try
     End Sub
 

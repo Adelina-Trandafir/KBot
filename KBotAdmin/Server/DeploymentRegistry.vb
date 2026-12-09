@@ -44,7 +44,7 @@ Public NotInheritable Class DebugDeployment
 End Class
 
 Public NotInheritable Class DeploymentRegistry
-    Private Shared ReadOnly SlicePattern As New Regex("^SLICE-[A-Z0-9]{4}-[0-9]{2}$", RegexOptions.CultureInvariant)
+    Private Shared ReadOnly SlicePattern As New Regex("^SLICE-[A-Z0-9]{4}-[0-9]{2,4}$", RegexOptions.CultureInvariant)
     Private Shared ReadOnly Romanian As StringComparer = StringComparer.Create(CultureInfo.GetCultureInfo("ro-RO"), True)
 
     Private Sub New()
@@ -65,12 +65,15 @@ Public NotInheritable Class DeploymentRegistry
             Dim k_result As New List(Of DeploymentRecord)
             If Not Directory.Exists(k_dir) Then Return k_result
             For Each k_path As String In Directory.EnumerateFiles(k_dir, "*.json")
-                Dim k_record As DeploymentRecord = JsonSerializer.Deserialize(Of DeploymentRecord)(File.ReadAllText(k_path))
-                If k_record Is Nothing OrElse Not Regex.IsMatch(If(k_record.id, ""), "^[a-f0-9]{32}$") OrElse
-                   Not String.Equals(Path.GetFileNameWithoutExtension(k_path), k_record.id, StringComparison.Ordinal) OrElse
-                   Not SlicePattern.IsMatch(If(k_record.slice, "")) OrElse String.IsNullOrWhiteSpace(k_record.reason) OrElse
-                   Not Regex.IsMatch(If(k_record.sha256, ""), "^[a-f0-9]{64}$") OrElse Not SafePath(k_record.file) Then
-                    Throw New ApplicationException("Înregistrare invalidă în nomenclator: " & k_path)
+                Dim k_record As DeploymentRecord
+                Try
+                    k_record = JsonSerializer.Deserialize(Of DeploymentRecord)(File.ReadAllText(k_path))
+                Catch k_jsonEx As JsonException
+                    Throw New ApplicationException("Fișierul " & Path.GetFileName(k_path) & " din nomenclator nu este un JSON valid (" & k_jsonEx.Message & "). Ștergeți-l sau refaceți-l prin înregistrarea taskului.", k_jsonEx)
+                End Try
+                Dim k_problem As String = RecordProblem(k_record, k_path)
+                If k_problem <> String.Empty Then
+                    Throw New ApplicationException("Fișierul " & Path.GetFileName(k_path) & " din nomenclator (docs\deployment\pending) este refuzat: " & k_problem)
                 End If
                 k_record.SourcePath = k_path
                 k_result.Add(k_record)
@@ -80,6 +83,31 @@ Public NotInheritable Class DeploymentRegistry
             GlobalErrorLog.Write("DeploymentRegistry.Read", ex)
             Throw
         End Try
+    End Function
+
+    ' Says in plain words which field of a registry record is wrong; empty = record is fine.
+    ' Reached only through Read (already wrapped), so no Try of its own.
+    Private Shared Function RecordProblem(k_record As DeploymentRecord, k_path As String) As String
+        If k_record Is Nothing Then Return "fișierul este gol."
+        If Not Regex.IsMatch(If(k_record.id, ""), "^[a-f0-9]{32}$") Then
+            Return "câmpul «id» (" & If(k_record.id, "") & ") trebuie să aibă exact 32 de caractere hexazecimale mici."
+        End If
+        If Not String.Equals(Path.GetFileNameWithoutExtension(k_path), k_record.id, StringComparison.Ordinal) Then
+            Return "câmpul «id» (" & k_record.id & ") nu este identic cu numele fișierului."
+        End If
+        If Not SlicePattern.IsMatch(If(k_record.slice, "")) Then
+            Return "câmpul «slice» are valoarea «" & If(k_record.slice, "") & "», dar formatul cerut este SLICE-XXXX-NN, cu 2 până la 4 cifre la final (de exemplu SLICE-0000-245)."
+        End If
+        If String.IsNullOrWhiteSpace(k_record.reason) Then
+            Return "câmpul «reason» (motivul) este gol."
+        End If
+        If Not Regex.IsMatch(If(k_record.sha256, ""), "^[a-f0-9]{64}$") Then
+            Return "câmpul «sha256» trebuie să aibă exact 64 de caractere hexazecimale mici."
+        End If
+        If Not SafePath(k_record.file) Then
+            Return "câmpul «file» («" & If(k_record.file, "") & "») nu este o cale relativă validă: folosiți «/» (nu «\»), fără «..», fără cale absolută, fără folderele .git sau .kbotadmin-deployment."
+        End If
+        Return String.Empty
     End Function
 
     Public Shared Function SafePath(k_path As String) As Boolean

@@ -134,6 +134,38 @@ Public Module KBotMessage
         Return Run(file, member, line, Nothing, text, caption, buttons, icon, MessageBoxDefaultButton.Button1, True)
     End Function
 
+    ' ---------------- a message with an extra button (slice 0112-05) ----------------
+
+    ' These two are NOT called Show on purpose: Show(text, caption, buttons, icon, "Extra") would
+    ' also fit the existing Show(text, caption, buttons, icon, <CallerFilePath> file), and VB would
+    ' pick that one (fewer optionals left out) and take "Extra" for a file name, with no error.
+
+    ''' <summary>
+    ''' Like <c>Show(owner, text, caption, buttons, icon)</c> plus ONE extra button (<paramref name="extraButton"/>),
+    ''' drawn left of the standard ones and never the default. Pressing it returns <c>DialogResult.None</c> and sets
+    ''' <see cref="LastExtraClicked"/>; the caller reads that right after the call and runs the extra action.
+    ''' The native box (no presenter, unit tests) has no extra button: the answer is then a standard one.
+    ''' A button set in the message catalog for the same call is replaced by this one.
+    ''' </summary>
+    Public Function ShowExtra(owner As IWin32Window, text As String, caption As String,
+                              buttons As MessageBoxButtons, icon As MessageBoxIcon,
+                              extraButton As String,
+                              <CallerFilePath> Optional file As String = Nothing,
+                              <CallerMemberName> Optional member As String = Nothing,
+                              <CallerLineNumber> Optional line As Integer = 0) As DialogResult
+        Return Run(file, member, line, owner, text, caption, buttons, icon, MessageBoxDefaultButton.Button1, False, extraButton)
+    End Function
+
+    ''' <summary>The same shape, without an owner.</summary>
+    Public Function ShowExtra(text As String, caption As String,
+                              buttons As MessageBoxButtons, icon As MessageBoxIcon,
+                              extraButton As String,
+                              <CallerFilePath> Optional file As String = Nothing,
+                              <CallerMemberName> Optional member As String = Nothing,
+                              <CallerLineNumber> Optional line As Integer = 0) As DialogResult
+        Return Run(file, member, line, Nothing, text, caption, buttons, icon, MessageBoxDefaultButton.Button1, False, extraButton)
+    End Function
+
     ' THERE IS NO SINGLE-ARGUMENT OVERLOAD. It would be ambiguous with Show(text, caption): the
     ' caller-info parameters are String and optional too, so Show("a", "b") would fit it as
     ' well, and the rule that decides (the candidate filling fewer optionals wins) is too thin
@@ -224,7 +256,8 @@ Public Module KBotMessage
     Private Function Run(k_file As String, k_member As String, k_line As Integer,
                          k_owner As IWin32Window, k_text As String, k_caption As String,
                          k_buttons As MessageBoxButtons, k_icon As MessageBoxIcon,
-                         k_default As MessageBoxDefaultButton, k_topMost As Boolean) As DialogResult
+                         k_default As MessageBoxDefaultButton, k_topMost As Boolean,
+                         Optional k_extraButton As String = Nothing) As DialogResult
         Dim k_extras As New MessageExtras()
         Try
             MessageOverrides.Apply(k_file, k_member, k_line, k_caption, k_text, k_buttons, k_icon, k_extras)
@@ -233,6 +266,8 @@ Public Module KBotMessage
             GlobalErrorLog.Write("KBotMessage.Run", ex)
             k_extras = New MessageExtras()
         End Try
+        ' The button the call asks for wins over one the catalog added to the same call.
+        If Not String.IsNullOrWhiteSpace(k_extraButton) Then k_extras.ExtraButton = k_extraButton.Trim()
         k_extras.Source = Source(k_file, k_member)
         k_extras.SourceLine = k_line
         Journal(k_file, k_member, k_caption, k_text, k_icon)

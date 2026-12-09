@@ -85,7 +85,7 @@ Partial Public Class ModificareOperatiiForm
         gridOperatii.BeginUpdate()
         Try
             gridOperatii.ClearRows()
-            For Each k_op As OperatieContabila In k_ops.OrderBy(Function(k_o) k_o.NumarNC).
+            For Each k_op As OperatieContabila In k_ops.OrderBy(Function(k_o) k_o.IdSubunitate).ThenBy(Function(k_o) k_o.NumarNC).
                                                        ThenBy(Function(k_o) If(k_o.DataDocument, Date.MinValue)).
                                                        ThenBy(Function(k_o) k_o.NumarDocument, StringComparer.CurrentCultureIgnoreCase).
                                                        ThenBy(Function(k_o) k_o.IdOper)

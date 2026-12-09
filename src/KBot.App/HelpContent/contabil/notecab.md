@@ -26,12 +26,14 @@ la fiecare conectare și te ajută să faci **nota contabilă de corecție CAB**
 <!-- capture: operatiuni-necorelate | caption: Fereastra de corectare a operațiunilor necorelate | goto: menu:operatiuni_necorelate | prepare: E nevoie de cel puțin o operațiune necorelată în baza unității. Deschideți-o din ribbon, Angajamente › Verificări › «Operațiuni necorelate». | redo: 2026-12-08 10:40 | why: 0113-01: fereastra e o fereastră cu bara ei de titlu, mai mică decât spațiul de lucru, nu o pagină a ferestrei principale; CAB0-06: un singur buton «Salvează» -->
 
 ## Cum faci nota
-<!-- slice: 0088, 0113, 0088-06, 0088-09, 0000-167, CAB0-01, CAB0-06, 0000-222 -->
+<!-- slice: 0088, 0113, 0088-06, 0088-09, 0000-167, CAB0-01, CAB0-06, 0000-222, CAB0-10 -->
 
 1. Pentru fiecare operațiune alegi **angajamentul** și **indicatorul** căruia îi aparține.
    Un rând complet primește o bifă. Cele două căsuțe **«Simbol cont»** se completează singure, din
    sectorul, sursa și clasificația operațiunii, respectiv ale indicatorului ales. Dacă una rămâne
-   goală, rândul de jos îți spune de ce și o scrii tu.
+   goală, rândul de jos îți spune de ce și o scrii tu. **«Data operațiunii inițiale»** este o casetă
+   de dată cu calendar: o scrii (zz.ll.aaaa) sau o alegi din calendarul care se deschide cu butonul din
+   dreapta ei sau cu F4.
 2. Apeși **«Salvează»**. Butonul se aprinde când cel puțin un rând este bifat și salvează **doar
    rândurile bifate**, câte o notă pentru fiecare număr de notă. Rândurile salvate dispar din tabel, iar ce
    ai completat pe celelalte rămâne. Fereastra se închide când nu mai rămâne niciun rând. Dacă un rând
