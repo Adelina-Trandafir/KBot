@@ -314,6 +314,7 @@ Friend NotInheritable Class AdobeNativeMethods
     Public Const INPUT_KEYBOARD As Integer = 1
     Public Const KEYEVENTF_KEYUP As UInteger = &H2UI
     Public Const VK_CONTROL As UShort = &H11US
+    Public Const VK_RETURN As UShort = &HDUS
 
     <StructLayout(LayoutKind.Sequential)>
     Public Structure MOUSEINPUT
@@ -448,6 +449,24 @@ Friend NotInheritable Class AdobeNativeMethods
         If hWnd = IntPtr.Zero Then Return False
         Dim result As IntPtr
         Return SendMessageTimeoutPtr(hWnd, msg, wParam, lParam, SMTO_ABORTIFHUNG, 2000UI, result) <> IntPtr.Zero
+    End Function
+
+    ''' <summary>DM_GETDEFID (WM_USER + 0): asks a dialog for its default button id.</summary>
+    Public Const DM_GETDEFID As UInteger = &H400UI
+    ''' <summary>High word of the DM_GETDEFID answer when the dialog has a default id.</summary>
+    Public Const DC_HASDEFID As Integer = &H534B
+
+    ''' <summary>
+    ''' The id the dialog manager sends for the Enter key: the dialog's default button id (DM_GETDEFID), <see cref="IDOK"/> when it
+    ''' has none or does not answer. Slice PDFV-01: the OK button of Adobe's script alerts has control id 0, so only this id closes them.
+    ''' </summary>
+    Public Shared Function GetDefaultDialogId(hDialog As IntPtr) As Integer
+        If hDialog = IntPtr.Zero Then Return IDOK
+        Dim result As IntPtr
+        Dim answered As IntPtr = SendMessageTimeoutPtr(hDialog, DM_GETDEFID, IntPtr.Zero, IntPtr.Zero, SMTO_ABORTIFHUNG, 2000UI, result)
+        Dim value As Integer = CInt(result.ToInt64() And &HFFFFFFFFL)
+        If answered <> IntPtr.Zero AndAlso ((value >> 16) And &HFFFF) = DC_HASDEFID Then Return value And &HFFFF
+        Return IDOK
     End Function
 
     ''' <summary>The window's text read with a timeout (works across processes); "" on failure.</summary>

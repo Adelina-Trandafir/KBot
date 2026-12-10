@@ -265,6 +265,10 @@ slice number. Worklogs: `SLICE-0000-NN-<slug>.md`.
 **08.12.2026 (0000-230): «Configurare K-BOT» la director (felia DIR1-04) în `director`; nicio captură în plus.** [worklog](../SLICE-0000-230-ajutor-setari-director.md)
 
 **08.12.2026 (0000-229): sectiunea «Unitatile care sunt proiect» in `contabil.nomenclatoare.clasificatii` (felia AV24-01); fara capturi noi; `help-version.txt` = `2026-12-08`.**
+**10.12.2026 (0000-250): Setări › Documente nu mai alege motorul PDF — PDF-urile se afișează mereu cu controlul Adobe din K-BOT (felia PDF01-01); `avansat.documente` rescris; captura `avansat-documente` de refăcut.** [worklog](../SLICE-0000-250-ajutor-pdf-motor-unic.md)
+
+**10.12.2026 (0000-249): butonul «Finantare.Org» din Clasificații (felia AV25-01) în `contabil.nomenclatoare.clasificatii`; nicio captură.** [worklog](../SLICE-0000-249-ajutor-buton-finantare-clasificatii.md)
+
 **09.12.2026 (0000-248): factura PDF primită — salvarea Adobe nu mai e preluată de K-BOT (felia ADB0-06); nicio captură în plus.** [worklog](../SLICE-0000-248-ajutor-capcana-doar-pe-lista.md)
 
 **08.12.2026 (0000-228): «Deschide extrasul» și «Tipărește extrasul» (felia EXT0-01); nicio captură în plus.** [worklog](../SLICE-0000-228-ajutor-pdf-extras.md)

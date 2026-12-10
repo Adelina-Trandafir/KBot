@@ -2,7 +2,7 @@
 
 Reunire documentară D001-25. Etapa inițială aduce marcarea și citirea jurnalelor; 01 le condiționează ulterior de opțiunile avansate. Exportul pe zile deschise, selecția sesiunilor, rotațiile și limitele sunt păstrate. «done» din registru rămâne un statut istoric, fără a certifica rularea pe VPS sau aspectul paginii.
 
-[0089-jurnale](#slice-0089-baza) · [0089-01](#slice-0089-01)
+[0089-jurnale](#slice-0089-baza) · [0089-01](#slice-0089-01) · [0089-02](#slice-0089-02)
 
 ## SLICE 0089 — Server journals in K-BOT, per user and per session <a id="slice-0089-baza"></a>
 
@@ -83,6 +83,25 @@ Read as a requirement («the server journals are connected to the advanced optio
 
 ### Test results
 `dotnet build src\KBot.App`: no compile errors. Nothing run on screen; the collapsed columns were not seen.
+
+## SLICE-0089-02 — row selectors on the journal grid (operator request, 10.12.2026) <a id="slice-0089-02"></a>
+
+### What changed and why
+Operator: the journal grid needs row selectors so that she can copy only some rows.
+
+`SetariJurnalView`:
+- `grila.ShowRowSelectors = True` in the Designer (the control already had the band, selection by click / drag / Shift / Ctrl, and `SelectedRows`).
+- `TextulAfisat`: rows marked on the band come first (RAW text, in the order the grid shows them); then the current row; then everything shown. «Copiază» uses it.
+- `ProcessCmdKey`: Ctrl+C on the grid with marked rows copies the same text. Needed because the own Ctrl+C of the grid puts its internal row format on the clipboard (a JSON with a prefix) and its key handler ignores what a KeyDown handler decided; ProcessCmdKey runs before the key reaches the grid.
+- Tooltip of «Copiază» says it.
+
+Help: `contabil/jurnal.md` (slice tag 0089-02), recorded here as the same task.
+
+### Files
+`src/KBot.App/Setari/Views/Comune/SetariJurnalView.vb`, `SetariJurnalView.Designer.vb`, `src/KBot.App/HelpContent/contabil/jurnal.md`. `KBotDataView` untouched.
+
+### Test results
+`dotnet build src\KBot.App` Debug: see the status row. Nothing run on screen; the band, the Ctrl+C and the pasted text were not seen.
 
 ## Repere unice din registrul 0089
 

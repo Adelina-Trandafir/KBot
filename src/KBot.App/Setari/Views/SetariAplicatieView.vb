@@ -458,12 +458,16 @@ Public Class SetariAplicatieView
     ' acts (same rule as DdfDocumentPage). The reverse holds for the ActiveX rows and the script
     ' messages button: they are shown only while an ActiveX engine is the one in use.
     Private Sub ActualizeazaDisponibilitateaAdobe()
-        Dim activeX As Boolean = MotorulCurent() <> AdobePreviewEngine.WindowHost
-        btnAdobeGazduire.Enabled = Not activeX
-        chkAcroTrace.Visible = activeX
-        chkAcroNou.Visible = activeX
-        chkAcroLatime.Visible = activeX
-        btnMesajeAdobe.Visible = activeX
+        ' Slice PDF01-01 (operator, 10.12.2026): PDFV2 is the only viewer. The hosted window is not offered any more: the engine
+        ' combo, the options button for it, «control nou la fiecare document» and the old viewer's detailed trace are hidden (a
+        ' switch that changes nothing looks like it acts). The page-width box and the alerts button stay.
+        lblAdobeMotor.Visible = False
+        cboAdobeMotor.Visible = False
+        btnAdobeGazduire.Visible = False
+        chkAcroTrace.Visible = False
+        chkAcroNou.Visible = False
+        chkAcroLatime.Visible = True
+        btnMesajeAdobe.Visible = True
     End Sub
 
     ' The engine picked in the combo; with nothing picked (the stored engine is one the combo no

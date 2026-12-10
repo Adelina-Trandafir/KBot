@@ -20,6 +20,10 @@ Imports KBot.Common
 ''' Two interchangeable watches drive the fixes (<see cref="DetailedWatch"/>): the small one (default,
 ''' AcroPdfViewer.LightWatch.vb) writes nothing; the big one (ACTIVEX-CHECK, kept for future investigations) also
 ''' writes every window event to <c>&lt;AppDir&gt;\Logs\activex_check.log</c>.
+'''
+''' <para><b>DEPRECATED (slice PDF01-01, operator 10.12.2026):</b> the application shows PDFs through <see cref="PdfV2Viewer"/>
+''' (PdfV2\ folder, notes in PDFV-01.md). This class is kept only for the old ActiveX bench; it is deleted once PDFV2 has run in
+''' production.</para>
 ''' </summary>
 Partial Public NotInheritable Class AcroPdfViewer
     Implements IDisposable

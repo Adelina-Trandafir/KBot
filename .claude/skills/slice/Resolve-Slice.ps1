@@ -25,7 +25,7 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 
 # ---------- parse the spec ----------
-$s = $Spec.Trim() -replace '(?i)^slice-', ''
+$s = $Spec.Trim().TrimStart('/') -replace '(?i)^slice[- ]', ''
 $a = $s
 $b = $null
 if ($s -match '^(?<a>.+)-(?<b>mm|MM|\d{2,3})$') { $a = $Matches['a']; $b = $Matches['b'] }

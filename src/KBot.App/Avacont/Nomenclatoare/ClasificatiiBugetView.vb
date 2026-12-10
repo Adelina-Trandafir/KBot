@@ -1644,6 +1644,18 @@ Public Class ClasificatiiBugetView
         End If
     End Sub
 
+    ''' <summary>
+    ''' Slice AV25-03: the progress of the Finantare.Org robot in the footer of the tree. Empty / Nothing puts the usual text back (the child-subunit
+    ''' note or the classification count). UI thread only. UI boundary: logs and swallows.
+    ''' </summary>
+    Public Sub ShowProgress(k_text As String)
+        Try
+            SetStatus(k_text)
+        Catch ex As Exception
+            GlobalErrorLog.Write("ClasificatiiBugetView.ShowProgress", ex)
+        End Try
+    End Sub
+
     ' The footer falls back to the child-subunit note or the classification count when the status clears.
     Private Sub SetStatus(text As String)
         Dim defaultCaption As String = If(String.IsNullOrEmpty(_childNote), _countCaption, _childNote)

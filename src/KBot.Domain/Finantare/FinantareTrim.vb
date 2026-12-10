@@ -1,0 +1,39 @@
+Option Strict On
+Imports System.Collections.Generic
+
+''' <summary>
+''' Slice AV25-01: one line of a version as it is saved on the server (<c>ORG_BugetTrimCheltuiala</c> / <c>ORG_BugetTrimVenit</c>): the budget
+''' after the version, quarter by quarter. What a rectification changed is not saved: it is the difference between two versions.
+''' </summary>
+Public NotInheritable Class FinantareTrimLinie
+    Public Property Sursa As String = String.Empty
+    ''' <summary>«65.04.02».</summary>
+    Public Property Cf As String = String.Empty
+    ''' <summary>«20.01.01»; empty on a revenue line.</summary>
+    Public Property Ce As String = String.Empty
+    ''' <summary>The budget after the version (four quarters).</summary>
+    Public ReadOnly Property Buget As Decimal?() = New Decimal?(3) {}
+End Class
+
+''' <summary>Slice AV25-01: one version of finantare.org, whole, as it is sent to the server.</summary>
+Public NotInheritable Class FinantareTrimVersiune
+    Public Property IdFinantare As Integer
+    Public Property Denumire As String = String.Empty
+    Public Property DataText As String = String.Empty
+    Public Property Data As Date
+    ''' <summary>The document number of a rectification.</summary>
+    Public Property Motiv As String = String.Empty
+    ''' <summary>«Initial» or «Rectificare».</summary>
+    Public Property Tip As String = String.Empty
+    ''' <summary>The fiscal code in the Excel file (the server checks it against the unit's own).</summary>
+    Public Property CuiUnitate As String = String.Empty
+    Public ReadOnly Property Linii As New List(Of FinantareTrimLinie)()
+End Class
+
+''' <summary>Slice AV25-01: what the unit's database already holds of the versions with quarters.</summary>
+Public NotInheritable Class FinantareTrimIstoric
+    ''' <summary>The unit's own fiscal code, normalized; empty when the unit has none.</summary>
+    Public Property CuiUnitate As String = String.Empty
+    ''' <summary>The site's budget numbers already saved.</summary>
+    Public ReadOnly Property IdSalvate As New HashSet(Of Integer)()
+End Class

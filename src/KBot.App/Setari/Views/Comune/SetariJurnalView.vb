@@ -878,8 +878,31 @@ Public Class SetariJurnalView
     ' ACTIONS
     ' =====================================================================
 
-    ''' <summary>Copies the selected row, or -- with no selection -- everything shown now.</summary>
+    ''' <summary>Copies the rows marked on the row selectors, else the current row, else everything shown now.</summary>
     Private Sub btnCopiaza_Click(sender As Object, e As EventArgs) Handles btnCopiaza.Click
+        CopiazaInClipboard()
+    End Sub
+
+    ''' <summary>
+    ''' Ctrl+C on the grid with rows marked on the selector band (slice 0089-02) puts the RAW TEXT of
+    ''' those rows on the clipboard. Without this, the grid's own Ctrl+C would copy its internal
+    ''' row format, which Notepad shows as JSON. It has to be done here, before the key reaches
+    ''' the grid: the grid copies in its own key handler and does not look at what a KeyDown
+    ''' handler decided.
+    ''' </summary>
+    Protected Overrides Function ProcessCmdKey(ByRef k_msg As Message, k_keyData As Keys) As Boolean
+        Try
+            If k_keyData = (Keys.Control Or Keys.C) AndAlso grila.Focused AndAlso grila.SelectedRows.Count > 0 Then
+                CopiazaInClipboard()
+                Return True
+            End If
+        Catch ex As Exception
+            GlobalErrorLog.Write("SetariJurnalView.ProcessCmdKey", ex)
+        End Try
+        Return MyBase.ProcessCmdKey(k_msg, k_keyData)
+    End Function
+
+    Private Sub CopiazaInClipboard()
         Try
             Dim text As String = TextulAfisat()
             If String.IsNullOrEmpty(text) Then
@@ -889,13 +912,23 @@ Public Class SetariJurnalView
             Clipboard.SetText(text)
             lblStare.Text = "Copiat în clipboard."
         Catch ex As Exception
-            GlobalErrorLog.Write("SetariJurnalView.btnCopiaza_Click", ex)
+            GlobalErrorLog.Write("SetariJurnalView.CopiazaInClipboard", ex)
             KBotMessage.Show(FindForm(), "Copierea nu a reușit: " & ex.Message, "Jurnale",
                             MessageBoxButtons.OK, MessageBoxIcon.Warning)
         End Try
     End Sub
 
     Private Function TextulAfisat() As String
+        ' Rows marked on the selector band come first, in the order the grid shows them.
+        Dim k_marcate As IReadOnlyList(Of KBotDataRow) = grila.SelectedRows
+        If k_marcate.Count > 0 Then
+            Dim k_sb As New StringBuilder()
+            For Each k_row As KBotDataRow In k_marcate
+                Dim k_en As LogEntry = TryCast(k_row.Tag, LogEntry)
+                If k_en IsNot Nothing Then k_sb.AppendLine(k_en.Raw)
+            Next
+            If k_sb.Length > 0 Then Return k_sb.ToString()
+        End If
         Dim curent As LogEntry = TryCast(grila.CurrentRow?.Tag, LogEntry)
         If curent IsNot Nothing Then Return curent.Raw
         Dim sb As New StringBuilder()

@@ -8,9 +8,10 @@ Partial Public Class DbBrowserView
     ''' <summary>The groups the owner named: prefix of the table name -> what the group shows. Any other prefix shows as it is. The groups are ordered by the name they show.</summary>
     Private Shared ReadOnly GroupNames As New Dictionary(Of String, String)(StringComparer.Ordinal) From {
         {"AD_", "ADECHIT"}, {"EF_", "EFACTURA"}, {"FX_", "FOREXE"}, {"TZ_", "AVACONT"}, {"VC_", "VERCON"},
-        {"Parteneri_", "PARTENERI"}, {"Clasificatii_", "CLASIFICATII"}, {"Burse_", "BURSE"}, {"Sablon_", "SABLOANE"}, {"Salarii_", "SALARII"}}
+        {"Parteneri_", "PARTENERI"}, {"Clasificatii_", "CLASIFICATII"}, {"Burse_", "BURSE"}, {"Sablon_", "SABLOANE"}, {"Salarii_", "SALARII"},
+        {"ORG_", "ORG"}, {"NavetaCadre_", "NavetaCadre"}}
     ''' <summary>Groups made by a longer prefix; a table named like the prefix without «_» is that group's own table (a click on the group opens it, the others are under it).</summary>
-    Private Shared ReadOnly LongPrefixes As String() = {"Parteneri_", "Clasificatii_", "Burse_", "Sablon_", "Salarii_"}
+    Private Shared ReadOnly LongPrefixes As String() = {"Parteneri_", "Clasificatii_", "Burse_", "Sablon_", "Salarii_", "ORG_", "NavetaCadre_"}
     ''' <summary>
     ''' Slice ME01-49: the families inside a group (today only in FOREXE). The tables of a family sit one level deeper, under a row named like the family;
     ''' the table named exactly like the family is that row's own (a click on the row opens it).
@@ -148,9 +149,9 @@ Partial Public Class DbBrowserView
         Return If(GroupNames.TryGetValue(k_key, k_name), k_name, k_key)
     End Function
 
-    ''' <summary>The group of a table: its first three characters when they are of the form «AD_» / «VC_» / «FX_» (two letters or digits and an underscore), else the group «_Fara Grupare».</summary>
+    ''' <summary>The group of a table is its configured long prefix, its two-character prefix followed by an underscore, or «_Fara Grupare».</summary>
     Private Shared Function GroupOf(k_name As String) As String
-        ' Long prefixes (Parteneri_, Clasificatii_, Burse_, Sablon_, Salarii_): the table named exactly like the prefix without the underscore belongs to the group too (it is the group's own table).
+        ' A table named exactly like a long prefix without the underscore belongs to that group as its own table.
         For Each k_long As String In LongPrefixes
             If String.Equals(k_name, k_long.TrimEnd("_"c), StringComparison.OrdinalIgnoreCase) OrElse
                (k_name.Length > k_long.Length AndAlso k_name.StartsWith(k_long, StringComparison.OrdinalIgnoreCase)) Then Return k_long

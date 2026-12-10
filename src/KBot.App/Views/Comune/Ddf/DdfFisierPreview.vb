@@ -61,7 +61,8 @@ Public Class DdfFisierPreview
     ' Both hosts are created LAZILY: an operator who never selects a PDF never loads the Adobe
     ' machinery, and one who never selects a spreadsheet never starts an Excel process.
     Private _office As OfficeDocumentHost
-    Private _adobe As AdobeReaderHost
+    ' Slice PDF01-02 (operator, 10.12.2026): the PDF goes through PDFV2, like ReaderHostPreview (no more hosted window).
+    Private _adobe As PdfV2Viewer
     ''' <summary>The host currently holding the panel. See <see cref="InchideContainerele"/>.</summary>
     Private _container As DdfContainer = DdfContainer.Niciunul
 
@@ -180,15 +181,6 @@ Public Class DdfFisierPreview
         RaiseEvent OcupatChanged(valoare)
     End Sub
 
-    ' Host event, UI thread: Adobe finished opening the PDF (slice 0078-08). UI boundary.
-    Private Sub OnAdobeDocumentReady()
-        Try
-            SeteazaOcupat(False)
-        Catch ex As Exception
-            GlobalErrorLog.Write("DdfFisierPreview.OnAdobeDocumentReady", ex)
-        End Try
-    End Sub
-
     ' ══════════════════════════════════════════════════════════════════════════
     ' The three ways of showing something
     ' ══════════════════════════════════════════════════════════════════════════
@@ -263,29 +255,24 @@ Public Class DdfFisierPreview
     ' It also OWNS the busy flag from the moment ShowAttachment hands over -- the Finally below is
     ' the only thing that lets the grid back on, so it must not be able to be skipped.
     Private Async Sub ArataPdfAsync(cale As String)
-        ' Slice 0078-08: once hosted, the busy flag stays until Adobe says the document is done.
-        Dim asteaptaAdobe As Boolean = False
         Try
-            Dim gazda As AdobeReaderHost = AsiguraAdobe()
-            Dim rezultat As AdobeHostResult = Await gazda.ShowDocumentAsync(cale).ConfigureAwait(True)
+            Dim gazda As PdfV2Viewer = AsiguraAdobe()
+            ' PDFV2 returns when the document is loaded and laid out: the busy flag is let go in the Finally below.
+            Dim rezultat As AcroPdfResult = Await gazda.ShowDocumentAsync(cale).ConfigureAwait(True)
 
             ' The operator picked another file in the meantime: this answer is stale.
             If Not String.Equals(_caleCeruta, cale, StringComparison.Ordinal) Then Return
 
-            Select Case rezultat.Status
-                Case AdobeHostStatus.Hosted
-                    ArataSuprafata(pnlGazda)
-                    asteaptaAdobe = Not gazda.IsDocumentReady
-                Case AdobeHostStatus.Superseded
-                    ' A newer request took over; it owns the pane now.
-                Case Else
-                    ArataMesaj(rezultat.Message)
-            End Select
+            If rezultat.Succeeded Then
+                ArataSuprafata(pnlGazda)
+            Else
+                ArataMesaj(rezultat.Message)
+            End If
         Catch ex As Exception
             GlobalErrorLog.Write("DdfFisierPreview.ArataPdfAsync", ex)
             ArataMesaj("Documentul nu a putut fi afișat. Detalii în jurnalul de erori.")
         Finally
-            If Not asteaptaAdobe Then SeteazaOcupat(False)
+            SeteazaOcupat(False)
         End Try
     End Sub
 
@@ -303,17 +290,11 @@ Public Class DdfFisierPreview
     ''' <see cref="ReaderHostPreview"/> reads (release mode, «/n»). A broken setting falls back to
     ''' «Automat» and says so in the working log.
     ''' </summary>
-    Private Function AsiguraAdobe() As AdobeReaderHost
+    Private Function AsiguraAdobe() As PdfV2Viewer
         If _adobe IsNot Nothing Then Return _adobe
-
-        _adobe = New AdobeReaderHost(pnlGazda, AddressOf AdobeHostLog.Write)
-        AddHandler _adobe.DocumentReady, AddressOf OnAdobeDocumentReady
-        ' Detach mode: the operator's (slice 0072), same line as ReaderHostPreview.
-        AdobeHostSettings.ApplyTo(_adobe, AddressOf AdobeHostLog.Write)
-
-        Dim instanta As AdobeSettingRead(Of AdobeNewInstanceMode) = AdobeViewerSettings.CurrentNewInstance()
-        If instanta.HasWarning Then AdobeHostLog.Write("ATENȚIE: " & instanta.Warning)
-        _adobe.NewInstanceMode = instanta.Value
+        ' The save trap stays off (attachments are not signed here); the viewer still answers Adobe's closing question and
+        ' replaces one document by the next on the same control.
+        _adobe = New PdfV2Viewer(pnlGazda, AddressOf AdobeHostLog.Write)
         Return _adobe
     End Function
 
@@ -351,10 +332,8 @@ Public Class DdfFisierPreview
             End If
 
             If _adobe IsNot Nothing Then
-                If pastreaza = DdfContainer.Adobe Then
-                    _adobe.Detach()
-                Else
-                    RemoveHandler _adobe.DocumentReady, AddressOf OnAdobeDocumentReady
+                ' Kept: the next PDF replaces this one inside the same viewer (PDFV2 closes the old one itself).
+                If pastreaza <> DdfContainer.Adobe Then
                     _adobe.Dispose()
                     _adobe = Nothing
                 End If
@@ -478,7 +457,6 @@ Public Class DdfFisierPreview
         Try
             Select Case _container
                 Case DdfContainer.Office : _office?.Relayout()
-                Case DdfContainer.Adobe : _adobe?.Relayout()
             End Select
         Catch ex As Exception
             GlobalErrorLog.Write("DdfFisierPreview.pnlGazda_SizeChanged", ex)

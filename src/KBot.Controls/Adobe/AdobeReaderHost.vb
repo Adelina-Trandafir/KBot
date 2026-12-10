@@ -78,6 +78,9 @@ End Class
 ''' WHAT THIS CLASS DELIBERATELY DOES NOT DO: it never writes <c>bEnableAv2</c>, or any other Adobe
 ''' preference. The single, documented exception (slice 0078) is <see cref="AdobePrefs"/>: the
 ''' standard Windows «Save As» dialog, written only when a SIGNING session starts, never by this class.
+'''
+''' <para><b>DEPRECATED (slice PDF01-01 / PDF01-02, operator 10.12.2026):</b> the hosted window is no longer offered. The application
+''' shows PDFs through <see cref="PdfV2Viewer"/>; only the benches can still force this engine.</para>
 ''' </summary>
 Public NotInheritable Class AdobeReaderHost
     Implements IDisposable

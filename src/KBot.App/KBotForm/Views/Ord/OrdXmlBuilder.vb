@@ -3,6 +3,7 @@ Imports System.Collections.Generic
 Imports System.Globalization
 Imports System.Linq
 Imports System.Xml.Linq
+Imports KBot.Common
 Imports KBot.Domain
 
 ''' <summary>
@@ -24,7 +25,7 @@ Imports KBot.Domain
 '''   Table2 / Table3: Row1 (dummy), FooterRow, Row1... (real)
 '''
 ''' Fidelities kept from the source:
-'''   * <c>ToXmlNum_ORD</c> forces two decimals with a dot ("0.00") -- unlike the DDF one;
+'''   * numbers go through <c>DocNumbers.Text</c> only (slice 0134-01): rounded to 2 decimals, "0.00" with a dot;
 '''   * <c>AdaugaSubnod_ORD</c> writes no text node for an empty value;
 '''   * Cell3 is the session program code AS IS (no default: it cannot be missing);
 '''   * the first text document goes to "DocumenteJustificative", the rest to Table3;
@@ -145,10 +146,10 @@ Public NotInheritable Class OrdXmlBuilder
             Dim sExpl As String = String.Join("; ", expl)
 
             Dim footer As New XElement("FooterRow")
-            AddNode(footer, "Cell5", ToXmlNum(sumRec))
-            AddNode(footer, "Cell6", ToXmlNum(sumPlatiAnt))
-            AddNode(footer, "Cell7", ToXmlNum(sumVal))
-            AddNode(footer, "Cell8", ToXmlNum(sumRamas))
+            AddNode(footer, "Cell5", DocNumbers.Text(sumRec, DocNumberKind.OrdXml))
+            AddNode(footer, "Cell6", DocNumbers.Text(sumPlatiAnt, DocNumberKind.OrdXml))
+            AddNode(footer, "Cell7", DocNumbers.Text(sumVal, DocNumberKind.OrdXml))
+            AddNode(footer, "Cell8", DocNumbers.Text(sumRamas, DocNumberKind.OrdXml))
             table1.Add(footer)
 
             ' Pass 2: the real rows.
@@ -158,10 +159,10 @@ Public NotInheritable Class OrdXmlBuilder
                 AddNode(row, "Cell2", l.CodIndicator)
                 AddNode(row, "Cell3", ctx.CodProgram)
                 AddNode(row, "Cell4", l.CodSsi)
-                AddNode(row, "Cell5", ToXmlNum(l.TotalReceptii))
-                AddNode(row, "Cell6", ToXmlNum(l.PlatiAnt))
-                AddNode(row, "Cell7", ToXmlNum(l.Valoare))
-                AddNode(row, "Cell8", ToXmlNum(l.Ramas))
+                AddNode(row, "Cell5", DocNumbers.Text(l.TotalReceptii, DocNumberKind.OrdXml))
+                AddNode(row, "Cell6", DocNumbers.Text(l.PlatiAnt, DocNumberKind.OrdXml))
+                AddNode(row, "Cell7", DocNumbers.Text(l.Valoare, DocNumberKind.OrdXml))
+                AddNode(row, "Cell8", DocNumbers.Text(l.Ramas, DocNumberKind.OrdXml))
                 table1.Add(row)
             Next
             inf.Add(table1)
@@ -282,11 +283,6 @@ Public NotInheritable Class OrdXmlBuilder
         Return New XElement(name,
                             New XAttribute(XNamespace.Xmlns + "xfa", XfaNs.NamespaceName),
                             New XAttribute(XfaNs + "dataNode", "dataGroup"))
-    End Function
-
-    ' ToXmlNum_ORD: Format$(v, "0.00") with the decimal comma turned into a dot.
-    Private Shared Function ToXmlNum(value As Double) As String
-        Return value.ToString("0.00", CultureInfo.InvariantCulture)
     End Function
 
     ' Base64 of the image: the downloaded content first, then whatever the draft carries.

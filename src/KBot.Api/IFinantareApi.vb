@@ -36,4 +36,14 @@ Public Interface IFinantareApi
     Function SalveazaFinantareBugetAsync(versiune As FinantareVersiune, fisier As F1103Document,
                                          ct As CancellationToken) As Task(Of Boolean)
 
+    ''' <summary>Slice AV25-01: the unit's fiscal code and the numbers of the versions with quarters already saved (<c>/api/forexe/finantare/bugete-trim</c>).</summary>
+    Function GetFinantareTrimAsync(ct As CancellationToken) As Task(Of FinantareTrimIstoric)
+
+    ''' <summary>
+    ''' Slice AV25-01: saves one version with its quarters, whole or not at all. False when it was already saved (nothing changes then).
+    ''' Fails (409) with reason CLASIFICATIE_LIPSA when a line has no single classification (the text names the lines), or
+    ''' ALTA_UNITATE when the file is another unit's budget.
+    ''' </summary>
+    Function SalveazaFinantareTrimAsync(versiune As FinantareTrimVersiune, ct As CancellationToken) As Task(Of Boolean)
+
 End Interface

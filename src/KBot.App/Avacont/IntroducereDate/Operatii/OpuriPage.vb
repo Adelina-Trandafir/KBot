@@ -492,7 +492,7 @@ Partial Public Class OpuriPage
                 KBotMessage.Show(Me, k_text, "Ordine de plată", MessageBoxButtons.OK, MessageBoxIcon.Warning)
                 Return False
             End If
-            KBotMessage.ShowExtra(Me, k_text, "Ordine de plată", MessageBoxButtons.OK, MessageBoxIcon.Warning, "Completează codul")
+            KBotMessage.ShowExtra(Me, k_text, "Ordine de plată", MessageBoxButtons.OK, MessageBoxIcon.Warning, "Adaugă")
             If Not KBotMessage.LastExtraClicked Then Return False
             Dim k_sub As SubunitateInfo
             Dim k_sources As IReadOnlyList(Of ClsfCont)

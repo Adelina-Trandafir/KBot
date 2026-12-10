@@ -179,6 +179,9 @@ Public NotInheritable Class FinantareBugetRobot
                     .IdFinantare = Integer.Parse(k_item.GetProperty("id").GetString(), CultureInfo.InvariantCulture),
                     .Denumire = k_item.GetProperty("denumire").GetString(),
                     .DataText = k_item.GetProperty("data").GetString()}
+                ' Slice AV25-01: the «Motiv» (the document number of a rectification); a list written before it was kept has none.
+                Dim k_motiv As JsonElement = Nothing
+                If k_item.TryGetProperty("motiv", k_motiv) AndAlso k_motiv.ValueKind = JsonValueKind.String Then k_version.Motiv = k_motiv.GetString()
                 k_version.Fisier = Path.Combine(k_folder, $"buget_{k_version.IdFinantare.ToString(CultureInfo.InvariantCulture)}.xml")
                 k_out.Add(k_version)
             Next

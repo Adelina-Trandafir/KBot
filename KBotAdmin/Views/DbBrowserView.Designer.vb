@@ -97,6 +97,9 @@ Partial Class DbBrowserView
         treeTables.Location = New Point(0, 0)
         treeTables.Margin = New Padding(0)
         treeTables.Name = "treeTables"
+        treeTables.SearchDefaultText = "Nume tabel (minim 3 caractere)"
+        treeTables.SearchIn = AdvancedTreeControl.En_Tree_SearchIn.SearchIn_Both
+        treeTables.SearchShow = True
         treeTables.Size = New Size(270, 700)
         treeTables.TabIndex = 0
         '

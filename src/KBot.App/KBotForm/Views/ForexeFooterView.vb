@@ -202,8 +202,42 @@ Public Class ForexeFooterView
 
         ' Bara de progres se vede DOAR cât rulează ceva; în repaus se retrage la zero și dispare
         ' (fiind andocată la stânga, nu lasă gol în urmă).
-        pbProgress.Visible = ocupat
-        If Not ocupat Then pbProgress.Value = 0
+        pbProgress.Visible = ocupat OrElse _external
+        If Not ocupat AndAlso Not _external Then pbProgress.Value = 0
+    End Sub
+
+    ' ── Lucru din afara coordonatorului (felia AV25-02) ──────────────────
+
+    ' Robotul Finantare.Org are propriul runner, deci coordonatorul nu e ocupat: banda arată totuși ce face.
+    Private _external As Boolean
+
+    ''' <summary>
+    ''' Slice AV25-02: shows the text of a job that the controller does not run, and moves the progress bar to <paramref name="k_percent"/>
+    ''' (a negative percent leaves it where it is). May be called from any thread. Event boundary: logs and swallows.
+    ''' </summary>
+    Public Sub ShowExternal(k_text As String, k_percent As Integer)
+        Try
+            PeFirulDeUI(Sub()
+                            _external = True
+                            lblStatus.Text = If(k_text, String.Empty)
+                            pbProgress.Visible = True
+                            If k_percent >= 0 Then pbProgress.Value = Math.Max(0, Math.Min(100, k_percent))
+                        End Sub)
+        Catch ex As Exception
+            GlobalErrorLog.Write("ForexeFooterView.ShowExternal", ex)
+        End Try
+    End Sub
+
+    ''' <summary>Slice AV25-02: the outside job is over; the strip shows the controller's own state again.</summary>
+    Public Sub EndExternal()
+        Try
+            PeFirulDeUI(Sub()
+                            _external = False
+                            ActualizeazaStarea()
+                        End Sub)
+        Catch ex As Exception
+            GlobalErrorLog.Write("ForexeFooterView.EndExternal", ex)
+        End Try
     End Sub
 
     ' ── Butoane ──────────────────────────────────────────────────────────

@@ -4,6 +4,7 @@ Imports System.Globalization
 Imports System.Linq
 Imports System.Text
 Imports System.Xml.Linq
+Imports KBot.Common
 Imports KBot.Domain
 
 ''' <summary>
@@ -15,8 +16,8 @@ Imports KBot.Domain
 ''' liniile/secțiunea B ale acelei revizii.
 '''
 ''' Fidelități portate din sursă (fiecare cu test):
-'''   * <c>ToXmlNum</c> — înlocuiește virgula zecimală cu punct (cultură invariantă), FĂRĂ
-'''     zerouri forțate: 129705 -> «129705», nu «129705.00»;
+'''   * numerele se scriu DOAR prin <c>DocNumbers.Text</c> (slice 0134-01): rotunjite la 2 zecimale, cu punct,
+'''     «0.00» (129705 -> «129705.00»); lei întregi în NOTAFD (<c>NotafdWholeLei</c>);
 '''   * <c>AdaugaSubnod</c> — omite nodul-text când valoarea e goală (element gol «&lt;Cell4/&gt;»,
 '''     nu «&lt;Cell4&gt;&lt;/Cell4&gt;»);
 '''   * primul <c>Row1</c> e FICTIV (index 0, doar Cell1 gol) — macheta îl sare;
@@ -215,8 +216,8 @@ Public NotInheritable Class DdfXmlBuilder
             AddNode(row, "Cell2", program)
             AddNode(row, "Cell3", Cell3Of(l))
             AddNode(row, "Cell4", l.ParametriiFund)
-            AddNode(row, "Cell5", ToXmlNum(l.ValPrec))
-            AddNode(row, "Cell6", ToXmlNum(l.ValCur))
+            AddNode(row, "Cell5", DocNumbers.Text(l.ValPrec, DocNumberKind.DdfXml))
+            AddNode(row, "Cell6", DocNumbers.Text(l.ValCur, DocNumberKind.DdfXml))
             table1.Add(row)
         Next
 
@@ -236,10 +237,10 @@ Public NotInheritable Class DdfXmlBuilder
             AddNode(row, "Cell2", sb.CodIndicator)
             AddNode(row, "Cell3", program)
             AddNode(row, "Cell4", sb.CodSSI)
-            AddNode(row, "Cell5", ToXmlNum(sb.CaAnterior))
-            AddNode(row, "Cell6", ToXmlNum(sb.Inf1))
-            AddNode(row, "Cell8", ToXmlNum(sb.CbAnterior))
-            AddNode(row, "Cell9", ToXmlNum(sb.Inf2))
+            AddNode(row, "Cell5", DocNumbers.Text(sb.CaAnterior, DocNumberKind.DdfXml))
+            AddNode(row, "Cell6", DocNumbers.Text(sb.Inf1, DocNumberKind.DdfXml))
+            AddNode(row, "Cell8", DocNumbers.Text(sb.CbAnterior, DocNumberKind.DdfXml))
+            AddNode(row, "Cell9", DocNumbers.Text(sb.Inf2, DocNumberKind.DdfXml))
             table3.Add(row)
         Next
         ' Option 1 of section B (0081-02 left it unticked on the interim; 0078-04 ticks it on both).
@@ -331,9 +332,9 @@ Public NotInheritable Class DdfXmlBuilder
             row.Add(New XAttribute("program", program))
             row.Add(New XAttribute("codSSI", If(l.SS, String.Empty)))
             row.Add(New XAttribute("param_fd", Left(l.ParametriiFund, 500)))
-            row.Add(New XAttribute("valt_rev_prec", IntTrunc(l.ValPrec)))
-            row.Add(New XAttribute("influente", IntTrunc(l.ValCur)))
-            row.Add(New XAttribute("valt_actualiz", IntTrunc(l.ValPrec + l.ValCur)))
+            row.Add(New XAttribute("valt_rev_prec", DocNumbers.Text(l.ValPrec, DocNumberKind.NotafdWholeLei)))
+            row.Add(New XAttribute("influente", DocNumbers.Text(l.ValCur, DocNumberKind.NotafdWholeLei)))
+            row.Add(New XAttribute("valt_actualiz", DocNumbers.Text(l.ValPrec + l.ValCur, DocNumberKind.NotafdWholeLei)))
             angVal.Add(row)
         Next
         sectA.Add(angVal)
@@ -348,12 +349,12 @@ Public NotInheritable Class DdfXmlBuilder
             row.Add(New XAttribute("indicator_angajament", Left(sb.CodIndicator, 3)))
             row.Add(New XAttribute("program", program))
             row.Add(New XAttribute("cod_SSI", Left(sb.CodSSI, 15)))
-            row.Add(New XAttribute("sum_rezv_crdt_ang_af_rvz_prc", IntTrunc(sb.CaAnterior)))
-            row.Add(New XAttribute("influente_c6", IntTrunc(sb.Inf1)))
-            row.Add(New XAttribute("sum_rezv_crdt_ang_act", IntTrunc(sb.CaAnterior + sb.Inf1)))
-            row.Add(New XAttribute("sum_rezv_crdt_bug_af_rvz_prc", IntTrunc(sb.CbAnterior)))
-            row.Add(New XAttribute("influente_c9", IntTrunc(sb.Inf2)))
-            row.Add(New XAttribute("sum_rezv_crdt_bug_act", IntTrunc(sb.CbAnterior + sb.Inf2)))
+            row.Add(New XAttribute("sum_rezv_crdt_ang_af_rvz_prc", DocNumbers.Text(sb.CaAnterior, DocNumberKind.NotafdWholeLei)))
+            row.Add(New XAttribute("influente_c6", DocNumbers.Text(sb.Inf1, DocNumberKind.NotafdWholeLei)))
+            row.Add(New XAttribute("sum_rezv_crdt_ang_act", DocNumbers.Text(sb.CaAnterior + sb.Inf1, DocNumberKind.NotafdWholeLei)))
+            row.Add(New XAttribute("sum_rezv_crdt_bug_af_rvz_prc", DocNumbers.Text(sb.CbAnterior, DocNumberKind.NotafdWholeLei)))
+            row.Add(New XAttribute("influente_c9", DocNumbers.Text(sb.Inf2, DocNumberKind.NotafdWholeLei)))
+            row.Add(New XAttribute("sum_rezv_crdt_bug_act", DocNumbers.Text(sb.CbAnterior + sb.Inf2, DocNumberKind.NotafdWholeLei)))
             sectB.Add(row)
         Next
         root.Add(sectB)
@@ -411,16 +412,6 @@ Public NotInheritable Class DdfXmlBuilder
             parent.Add(New XElement(name, value))
         End If
     End Sub
-
-    ' ToXmlNum: virgulă zecimală -> punct, fără zerouri forțate (cultură invariantă).
-    Private Shared Function ToXmlNum(value As Double) As String
-        Return value.ToString(CultureInfo.InvariantCulture)
-    End Function
-
-    ' Int() din VBA = trunchiere spre −∞ (floor), NU spre zero. Rezultat ca întreg-șir.
-    Private Shared Function IntTrunc(value As Double) As String
-        Return CLng(Math.Floor(value)).ToString(CultureInfo.InvariantCulture)
-    End Function
 
     ' Cell3 = SS + Left(clsf,2) + Replace(Mid(clsf,7),".","") — cu gărzi pentru șiruri scurte.
     Private Shared Function Cell3Of(l As LinieSaRow) As String

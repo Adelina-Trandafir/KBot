@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Slice AV25-01: downloads the EXCEL file («Download Excel»: the whole budget of the version, with the four quarters) of EVERY dated
+  budget version of a sector from finantare.org that is not saved yet. What a rectification changed is NOT downloaded: K-BOT computes it
+  as the difference between its budget and the one of the version before it.
+
+  Plain parameters (text of this file): {{SECTOR}} = the sector as the site writes it ("02"),
+  {{KNOWN}} = the site's budget numbers already on disk, comma separated (empty on the first run: all versions come),
+  {{SAVE_FOLDER}} = the folder of this run.
+  Secrets (only in the executor's memory, read as [[NAME]]): FIN_EMAIL, FIN_PAROLA.
+  Returned to the caller: Versiuni = JSON array of the versions to bring ({id, denumire, data, motiv, tip}). The files are saved as
+  buget_<id>.xlsx, so a run that stops half way still hands over what it brought.
+  «motiv» is the «Motiv» column of the table (for a rectification: the number of the document); «tip» is «Initial» or «Rectificare»,
+  read from the tooltip of the version's name («Tip buget: Rectificare, Data: ...»).
+
+  Same page and same waits as «finantare - Buget.wfl» (slice ORG0-02): choosing the sector hides the table and shows it again when
+  the list is back, so the wait is «a row of the CHOSEN sector is on screen».
+-->
+<Workflow name="FINANTARE.ORG - Buget Excel" startUrl="https://finantare.org/accounting/#!/login">
+    <Log message="Încep descărcarea fișierelor Excel de pe finantare.org (sector {{SECTOR}})" level="info"/>
+
+    <!-- A browser that is already logged in goes past the login page by itself. -->
+    <IfExists selector="input[name='email']" timeout="15">
+        <Fill selector="input[name='email']" value="[[FIN_EMAIL]]" LogValue="Completez e-mailul"/>
+        <Fill selector="input[name='password']" value="[[FIN_PAROLA]]" secret="true" LogValue="Completez parola"/>
+        <Click selector="button[type='submit']:has-text('Logare')" timeout="15" LogValue="Apăs «Logare»"/>
+    </IfExists>
+
+    <!-- If the login is refused this never appears and the step times out with the message below. -->
+    <WaitFor selector="select[name='ddlSector']" timeout="60"
+             LogValue="Aștept pagina cu bugete (dacă expiră: e-mailul sau parola sunt greșite)"/>
+    <WaitFor selector="select[name='ddlSector'] option:has-text('{{SECTOR}}')" state="attached" timeout="60"
+             LogValue="Aștept lista de sectoare"/>
+
+    <Select selector="select[name='ddlSector']" text="{{SECTOR}}" LogValue="Aleg sectorul {{SECTOR}}"/>
+
+    <!-- False until a row of the chosen sector is on screen; then the list of dated versions that are not on disk yet. -->
+    <WaitForJS
+        expression="(() => { const want = parseInt('{{SECTOR}}', 10); const known = new Set('{{KNOWN}}'.split(',')); const rows = []; for (const r of document.querySelectorAll(`table[ng-table='vm.bugetTable'] tbody tr`)) { const a = r.querySelector('button[href*=bugetCheltuieli]'); if (!a) continue; const m = /bugetCheltuieli\/(\d+)\/(\d+)\/(\d+)\//.exec(a.getAttribute('href')); if (m === null || parseInt(m[3], 10) !== want) continue; rows.push({ row: r, id: m[2], date: r.querySelector(`td[data-title-text='Data'] span`) }); } if (rows.length === 0) return false; const list = rows.filter(x => x.date !== null &amp;&amp; x.date.offsetParent !== null &amp;&amp; x.date.textContent.trim() !== '' &amp;&amp; !known.has(x.id)).map(x => { const nm = x.row.querySelector(`td[data-title-text='Denumire']`); const sp = nm.querySelector('span'); const tm = /Tip buget:\s*([^,]+)/.exec(sp ? (sp.getAttribute('title') || '') : ''); const mot = x.row.querySelector(`td[data-title-text='Motiv']`); return { id: x.id, denumire: nm.textContent.trim(), data: x.date.textContent.trim(), motiv: mot ? mot.textContent.replace(/\s+/g, ' ').trim() : '', tip: tm ? tm[1].trim() : '' }; }); window.__kbotCount = list.length; return JSON.stringify(list); })()"
+        waitMode="truthy" saveTo="Versiuni" timeout="90" pollingMs="200"
+        LogValue="Aștept tabelul sectorului și citesc versiunile de buget"/>
+
+    <!-- How many versions will be brought: the application turns it into the percent of its progress bar. «0» is text, so it is truthy. -->
+    <WaitForJS expression="typeof window.__kbotCount === 'number' ? String(window.__kbotCount) : false"
+               waitMode="truthy" saveTo="Numar" timeout="10" pollingMs="200"
+               LogValue="Număr versiunile de adus"/>
+    <Log message="Descarc [[Numar]] versiuni" level="info"/>
+
+    <ForEachVar source="Versiuni" itemPrefix="B">
+        <Log message="Versiunea [[B.denumire]] din [[B.data]] ([[B.motiv]])" level="info"/>
+
+        <!-- Marks the row of this version, found by its budget number. -->
+        <WaitForJS
+            expression="(() => { document.querySelectorAll('[data-kbot-pick]').forEach(e => e.removeAttribute('data-kbot-pick')); const b = Array.from(document.querySelectorAll(`table[ng-table='vm.bugetTable'] tbody tr button[href*=bugetCheltuieli]`)).find(x => { const m = /bugetCheltuieli\/(\d+)\/(\d+)\/(\d+)\//.exec(x.getAttribute('href')); return m !== null &amp;&amp; m[2] === '[[B.id]]' &amp;&amp; parseInt(m[3], 10) === parseInt('{{SECTOR}}', 10); }); if (!b) return false; b.closest('tr').setAttribute('data-kbot-pick', '1'); return true; })()"
+            waitMode="truthy" timeout="90" pollingMs="200"
+            LogValue="Caut rândul versiunii"/>
+
+        <Click selector="tr[data-kbot-pick='1'] button:has-text('Download Excel')" timeout="15" LogValue="Apăs «Download Excel»"/>
+
+        <!-- The site asks first («Exportam si coloanele cu Credite de Angajament», a Da / Nu list); the file comes after «Salveaza». -->
+        <WaitFor selector=".txt-modal" timeout="30" LogValue="Aștept fereastra «Exportăm și coloanele cu Credite de Angajament»"/>
+
+        <Download selector=".txt-modal button:has-text('Salveaza')"
+                  saveFolder="{{SAVE_FOLDER}}" fileName="buget_[[B.id]].xlsx" timeout="90"
+                  LogValue="Apăs «Salveaza» și prind descărcarea"/>
+    </ForEachVar>
+
+    <Log message="Descărcarea s-a încheiat." level="success"/>
+</Workflow>

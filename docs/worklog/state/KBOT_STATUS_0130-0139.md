@@ -75,3 +75,20 @@ Proiectele rămân în lista de sus. Plan: [PLAN_SUBUNITATE_SURSA](../../PLANS/P
 
 - Ordinea: server publicat, scriptul 3, probă, scriptul 4, apoi «Triggere» și comparația de schemă din KBotAdmin.
 - Interogările schimbate nu au rulat pe nicio bază.
+
+---
+
+## Slice 0134 — Numerele documentelor oficiale, o singură funcție
+
+Operator, 10.12.2026: orice export către documente ANAF / Trezorerie rotunjește la 2 zecimale și respectă separatorii documentului; formatarea e într-un SINGUR loc, după tipul documentului (`KBot.Common/DocNumbers.vb`). Pornit de la DDF-ul AAB3B: din revizia 12 coloana 7 rămânea goală, din cauza valorilor cu coadă de zecimale (`76363.73000000001`).
+
+| Slice | Name | Status | Worklog |
+|------:|------|--------|---------|
+| 0134-01 | `DocNumbers.Text(valoare, DocNumberKind)` pentru DDF, ORD, OP (PDF) și NOTAFD; funcțiile proprii ale celor trei scriitori șterse | GATA pe cod (build 0/0); neprobat în Adobe; testele vechi de DDF așteaptă textul vechi | [0134-01](../SLICE-0134-01-numere-documente-o-singura-functie.md) |
+
+### Open threads — 0134
+
+- Regenerat DDF-ul AAB3B (revizia 12 și următoarele) și verificată coloana 7.
+- `DdfXmlBuilderTests` încă așteaptă «918446» / «-50.5»; de actualizat la cererea Adelinei.
+- Valorile salvate în `FX_DDF_REV_SA/SB` păstrează coada; nu s-au atins.
+- Alte exporturi (Excel, partea Python) nevăzute.

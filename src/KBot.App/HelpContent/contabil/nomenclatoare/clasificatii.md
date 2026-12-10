@@ -79,6 +79,18 @@ le are deja. Clasificațiile care există deja sunt sărite și numărate.
 
 Butonul **«Verifică bugetul»** din ribbon (grupul **Clasificații**, în dreapta) deschide fereastra [Verificare buget FOREXE](topic:contabil.nomenclatoare.verificare-buget): fiecare clasificație folosită în FOREXE, cu bugetul din K-BOT, creditul din FOREXE și diferența. Dublu clic pe un rând te duce direct la clasificația respectivă, în arbore.
 
+## Bugetul de pe Finantare.Org
+<!-- slice: AV25-01, AV25-02, AV25-03, 0000-249 -->
+
+Butonul **«Finantare.Org»** din ribbon (în dreapta, la grupul **Clasificații**; îl ai pe ambele pagini) aduce bugetul unității de pe finantare.org și îl compară cu clasificațiile. Folosește contul din **Setări › Aplicație › Finantare.Org**: dacă nu l-ai salvat încă, primești un mesaj.
+
+- **Prima dată** robotul descarcă toate versiunile cu dată (bugetul inițial și fiecare rectificare). **De fiecare dată după aceea** aduce doar versiunile noi; ce a descărcat înainte rămâne pe calculator și se ia de acolo. În timpul lucrului butonul e stins; în **footerul arborelui** (pagina «Buget») apare pasul în care e robotul, cu procentul, iar la sfârșit, cu bine sau cu eroare, revine textul obișnuit. În **banda robotului** (jos, în fereastra principală) vezi ce se întâmplă și unde e descărcarea (de exemplu «descarc versiunea 3 din 13»), cu bara de progres; dacă fereastra principală nu e vizibilă, rulează bara de încărcare de deasupra ribbonului.
+- Fiecare versiune se păstrează cu **motivul** ei de pe site, adică numărul documentului rectificării (de exemplu «HCL nr.208/29.06.2026»).
+- Dacă **nu sunt diferențe**, nu se deschide nimic. Dacă sunt, se deschide o fereastră cu o grilă: **clasificația**, **ce schimbă** (bugetul inițial sau rectificarea cu motivul ei), **data**, **cât era** în K-BOT, **cât este** pe finantare.org, **diferența** și diferența pe fiecare trimestru.
+- **Bugetul inițial** de pe finantare.org se compară cu bugetul pe care K-BOT îl are în vigoare la data lui. În K-BOT el se adaugă ca rând nou, lângă cel inițial de 1/12 din anul anterior, nu îl înlocuiește. **Rectificările** se compară cu rectificările pe care K-BOT le are deja cu același document.
+- Fiecare versiune descărcată se **salvează și pe server** (bugetul pe trimestre), legată de clasificații. Dacă o linie nu are o singură clasificație în K-BOT, versiunea nu se salvează pe server (mesajul numește liniile), dar tot se compară.
+- Fereastra **doar arată**: nu scrie nimic în clasificații. Rândurile cu venituri nu se compară, iar o linie de pe finantare.org fără clasificație în K-BOT apare cu mențiunea «clasificația nu există în K-BOT».
+
 ## Trimite în Access
 <!-- slice: 0103-06, 0126-03 -->
 

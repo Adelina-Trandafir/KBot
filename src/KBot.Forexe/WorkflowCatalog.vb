@@ -27,6 +27,10 @@ Namespace KBot.Forexe
         ' Slice ORG0-01: logs into finantare.org and downloads the F1103 XML of the last budget version of a sector.
         Public Const FinantareBugetFile As String = "finantare - Buget.wfl"
 
+        ' Slice AV25-01: the same login and table, but downloads the Excel files (whole budget + influences) of every version
+        ' not on disk, with the «Motiv» (the document number of a rectification).
+        Public Const FinantareBugetExcelFile As String = "finantare - Buget Excel.wfl"
+
         ' Numele variabilei tabelare produse de .wfl (ScrapeTable saveTo). Cheie în
         ' JobResult.Tables după RunJobAsync.
         Public Const ListaAngajamenteTable As String = "ListaAngajamente"

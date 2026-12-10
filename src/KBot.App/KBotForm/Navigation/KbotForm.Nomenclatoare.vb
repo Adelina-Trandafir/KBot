@@ -146,8 +146,9 @@ Partial Public Class KbotForm
             Dim gate As ReauthGate = Nothing
             If Not NomenclatoareContext("Clasificații cheltuieli", api, gate) Then Return
             ' Slice AV01-11: the window has a «Buget» page and a «Venituri» page; the second needs the revenue API and the session (year + source).
+            ' Slice AV25-01: the «Finantare.Org» button of the ribbon needs the account and the history (the API client has them).
             Using k_form As New ClasificatiiForm(api, TryCast(_apiClient, IClasificatiiVenituriApi), gate, _session,
-                                                 YearSources(), _subunitati)
+                                                 YearSources(), _subunitati, TryCast(_apiClient, IFinantareApi), CreateRobotReport())
                 _clasificatiiForm = k_form
                 Try
                     Await ShowModalAsync(k_form, MachetaRef.Create(MachetaClasificatii)).ConfigureAwait(True)
@@ -202,6 +203,63 @@ Partial Public Class KbotForm
             GlobalErrorLog.Write("MainForm.DeschidePartenerii", ex)
             KBotMessage.Show(Me, "Fereastra partenerilor nu a putut fi deschisă. Detalii în jurnalul de erori.",
                              "Parteneri", MessageBoxButtons.OK, MessageBoxIcon.Error)
+        End Try
+    End Sub
+
+    ' ── The robot's bar for a job the FOREXE controller does not run (slice AV25-02) ──────────────
+
+    ' True while the loading bar above the ribbon was started by such a job (so only that job stops it).
+    Private _robotBarOnRibbon As Boolean
+
+    ''' <summary>
+    ''' Slice AV25-02: the way a job with its own runner (the Finantare.Org robot) shows what it does. While the shell is on screen its footer
+    ''' shows the text and the progress bar; with a page over the shell, the loading bar above the ribbon runs.
+    ''' </summary>
+    Friend Function CreateRobotReport() As RobotWorkReport
+        Return New RobotWorkReport(AddressOf ShowRobotWork, AddressOf EndRobotWork, _forexeLogger)
+    End Function
+
+    ' Any thread. Event boundary (the job's callbacks): logs and swallows.
+    Private Sub ShowRobotWork(k_text As String, k_percent As Integer)
+        Try
+            If IsDisposed OrElse Not IsHandleCreated Then Return
+            If InvokeRequired Then
+                BeginInvoke(Sub() ShowRobotWork(k_text, k_percent))
+                Return
+            End If
+            ' Re-decided at every call: the operator may move between the shell and a page while the job runs.
+            If Visible AndAlso forexeFooter.Visible Then
+                forexeFooter.ShowExternal(k_text, k_percent)
+                If _robotBarOnRibbon Then
+                    busyBar.Running = False
+                    _robotBarOnRibbon = False
+                End If
+            Else
+                forexeFooter.EndExternal()
+                If Not _robotBarOnRibbon Then
+                    busyBar.Running = True
+                    _robotBarOnRibbon = True
+                End If
+            End If
+        Catch ex As Exception
+            GlobalErrorLog.Write("KbotForm.ShowRobotWork", ex)
+        End Try
+    End Sub
+
+    Private Sub EndRobotWork()
+        Try
+            If IsDisposed OrElse Not IsHandleCreated Then Return
+            If InvokeRequired Then
+                BeginInvoke(Sub() EndRobotWork())
+                Return
+            End If
+            forexeFooter.EndExternal()
+            If _robotBarOnRibbon Then
+                busyBar.Running = False
+                _robotBarOnRibbon = False
+            End If
+        Catch ex As Exception
+            GlobalErrorLog.Write("KbotForm.EndRobotWork", ex)
         End Try
     End Sub
 

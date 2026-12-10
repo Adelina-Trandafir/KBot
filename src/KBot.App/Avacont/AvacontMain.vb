@@ -182,7 +182,7 @@ Public Class AvacontMain
                     _kbot.DescarcaListaSumarDinRibbon()
                 Case "rezervari_repara", "rezervari_grafic", "rezervari_adauga", "receptii_reface", "receptii_asociere", "ddf_repara_program", "notecab_trimite", "plati_leaga_ord"
                     _kbot.RunViewRibbonButton(e.Key)
-                Case "plan_cont_solduri", "plan_cont_excel", ClasificatiiBugetView.KeyAdd, "clasificatii_salveaza", "clasificatii_verifica", "clasificatii_access", "clasificatii_sterge"
+                Case "plan_cont_solduri", "plan_cont_excel", ClasificatiiBugetView.KeyAdd, "clasificatii_salveaza", "clasificatii_verifica", "clasificatii_access", "clasificatii_sterge", ClasificatiiForm.KeyFinantare
                     ' Slice AV01-06: a button of the group of the PAGE on screen (the «Plan de conturi» window), not of a shell view.
                     ' Slice 0126-03: the same for the «Clasificatii» window (Salveaza / Verifica bugetul / Trimite in Access).
                     TryCast(CurrentPage, IViewRibbon)?.RunRibbonButton(e.Key)
@@ -571,7 +571,7 @@ Public Class AvacontMain
         "rezervari_repara", "rezervari_grafic", "rezervari_adauga", "receptii_reface", "receptii_asociere", "ddf_repara_program",
         "notecab_trimite", "plan_cont_solduri", "plan_cont_excel", KeyReceptieActiune, KeyReceptieRezervare, KeyReceptieOrd,
         KeyContareAdauga, KeyContareSalveaza, KeyContareRenunta, KeyContareSalveazaCa, KeyContareAscunde, KeyContareStergePlata,
-        "plati_leaga_ord", ClasificatiiBugetView.KeyAdd, "clasificatii_salveaza", "clasificatii_verifica", "clasificatii_access", "clasificatii_sterge",
+        "plati_leaga_ord", ClasificatiiBugetView.KeyAdd, "clasificatii_salveaza", "clasificatii_verifica", "clasificatii_access", "clasificatii_sterge", ClasificatiiForm.KeyFinantare,
         ParteneriForm.RibbonSterge, ParteneriForm.RibbonRenunta, ParteneriForm.RibbonAdauga, ParteneriForm.RibbonSalveaza,
         ModificareOperatiiForm.KeyReincarca, ModificareOperatiiForm.KeyOrdonare, ModificareOperatiiForm.KeyCurata,
         ModificareOperatiiForm.KeyExcel, ModificareOperatiiForm.KeyExcelTot, ModificareOperatiiForm.KeyEditeaza, ModificareOperatiiForm.KeyStergeOperatie, ModificareOperatiiForm.KeyStergeDocument,

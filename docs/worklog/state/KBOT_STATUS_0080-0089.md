@@ -164,3 +164,4 @@ Contractele, reviziile și limitele fiecărei etape sunt în jurnalul legat; rep
 |------:|------|--------|-----------|-------|
 | 0089 | Jurnalele serverului pe utilizator/sesiune | done | [0089](../SLICE-0089-jurnale-server-per-utilizator.md#slice-0089-baza) | Detaliile, probele și limitele sunt în etapa legată. |
 | 0089-01 | Jurnale server numai cu opțiuni avansate | GATA pe cod (build: nicio eroare de compilare) / nimic văzut pe ecran | [0089-01](../SLICE-0089-jurnale-server-per-utilizator.md#slice-0089-01) | Detaliile, probele și limitele sunt în etapa legată. |
+| 0089-02 | Selectori de rând pe grila jurnalului; Ctrl+C și «Copiază» iau rândurile marcate (cererea operatorului, 10.12.2026) | GATA pe cod / nimic văzut pe ecran | [0089-02](../SLICE-0089-jurnale-server-per-utilizator.md#slice-0089-02) | Detaliile, probele și limitele sunt în etapa legată. |

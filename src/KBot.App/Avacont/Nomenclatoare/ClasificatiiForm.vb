@@ -21,6 +21,8 @@ Public Class ClasificatiiForm
 
     Private Const KeyBuget As String = "buget"
     Private Const KeyVenituri As String = "venituri"
+    ' Slice AV25-01: the ribbon button that brings the budget of finantare.org and shows what differs from the classifications (both pages).
+    Public Const KeyFinantare As String = "clasificatii_finantare"
 
     Private _period As PopupPeriod
     Private _picking As Boolean
@@ -33,6 +35,9 @@ Public Class ClasificatiiForm
     Private _venituriBound As Boolean
     Private _switching As Boolean
     Private _closeAfterCommit As Boolean
+    Private _finantareApi As IFinantareApi
+    Private _robotReport As RobotWorkReport
+    Private _finantareRunning As Boolean
 
     ''' <summary>Designer only.</summary>
     Public Sub New()
@@ -45,8 +50,10 @@ Public Class ClasificatiiForm
     ''' <param name="k_session">The application's session: the working year (the year opened) and the subunit the window starts on.</param>
     ''' <param name="k_yearSources">The sources of the working year.</param>
     ''' <param name="k_subunits">Every subunit of the unit: the title bar of the window lists them.</param>
+    ''' <param name="k_finantareApi">Slice AV25-01: the Finantare.Org account and history. Nothing = the «Finantare.Org» button is not offered.</param>
     Public Sub New(k_api As INomenclatoareApi, k_venituriApi As IClasificatiiVenituriApi, k_gate As ReauthGate, k_session As SessionContext,
-                   k_yearSources As IEnumerable(Of String), k_subunits As IEnumerable(Of SubunitateInfo))
+                   k_yearSources As IEnumerable(Of String), k_subunits As IEnumerable(Of SubunitateInfo),
+                   Optional k_finantareApi As IFinantareApi = Nothing, Optional k_robotReport As RobotWorkReport = Nothing)
         ArgumentNullException.ThrowIfNull(k_api)
         ArgumentNullException.ThrowIfNull(k_gate)
         ArgumentNullException.ThrowIfNull(k_session)
@@ -55,6 +62,8 @@ Public Class ClasificatiiForm
         _period = New PopupPeriod(k_session, k_yearSources, k_subunits)
         _session = _period.Session   ' the pages follow the window's own source, not the application's
         _venituriApi = k_venituriApi
+        _finantareApi = k_finantareApi
+        _robotReport = k_robotReport
         _api = k_api
         _an = k_session.An
         _period.ShowOn(capBar)
@@ -171,11 +180,16 @@ Public Class ClasificatiiForm
 
     Public ReadOnly Property RibbonKeys As IReadOnlyList(Of String) Implements IViewRibbon.RibbonKeys
         Get
-            Return If(_activeKey = KeyBuget, ClasificatiiBugetView.RibbonKeys, ClasificatiiVenituriView.RibbonKeys)
+            Dim k_page As IReadOnlyList(Of String) = If(_activeKey = KeyBuget, ClasificatiiBugetView.RibbonKeys, ClasificatiiVenituriView.RibbonKeys)
+            Return k_page.Concat({KeyFinantare}).ToList()
         End Get
     End Property
 
     Public Function RibbonButtonState(k_key As String) As ViewButtonState Implements IViewRibbon.RibbonButtonState
+        If String.Equals(k_key, KeyFinantare, StringComparison.Ordinal) Then
+            If _finantareApi Is Nothing OrElse _api Is Nothing Then Return ViewButtonState.Hidden
+            Return If(_finantareRunning, ViewButtonState.Dimmed, ViewButtonState.Enabled)
+        End If
         Return If(_activeKey = KeyBuget, viewBuget.RibbonButtonState(k_key), viewVenituri.RibbonButtonState(k_key))
     End Function
 
@@ -184,7 +198,76 @@ Public Class ClasificatiiForm
     End Function
 
     Public Sub RunRibbonButton(k_key As String) Implements IViewRibbon.RunRibbonButton
+        If String.Equals(k_key, KeyFinantare, StringComparison.Ordinal) Then
+            RunFinantare()
+            Return
+        End If
         If _activeKey = KeyBuget Then viewBuget.RunRibbonButton(k_key) Else viewVenituri.RunRibbonButton(k_key)
+    End Sub
+
+    ' Slice AV25-01: UI boundary (async Sub): the flow tells the operator what it must; the button stays dimmed while it works.
+    Private Async Sub RunFinantare()
+        Try
+            If _finantareRunning OrElse _finantareApi Is Nothing OrElse _api Is Nothing Then Return
+            _finantareRunning = True
+            _progressOn = True
+            UseWaitCursor = True
+            RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)
+            Try
+                ' The progress goes to the footer of the tree (page «Buget») and, through _robotReport, to the shell's bar.
+                Dim k_report As New RobotWorkReport(AddressOf ShowRobotProgress, AddressOf EndRobotProgress, _robotReport?.Logger)
+                ' The demo database uses another unit's finantare.org account: its fiscal code is not checked.
+                Dim k_demo As Boolean = _session IsNot Nothing AndAlso String.Equals(_session.DbName, "000_DEMO", StringComparison.OrdinalIgnoreCase)
+                Await FinantareClasificatiiFlow.RunAsync(Me, _api, _finantareApi, _gate, _an, k_report, k_demo).ConfigureAwait(True)
+            Finally
+                EndRobotProgress()
+                _finantareRunning = False
+                If Not IsDisposed Then
+                    UseWaitCursor = False
+                    RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)
+                End If
+            End Try
+        Catch ex As Exception
+            GlobalErrorLog.Write("ClasificatiiForm.RunFinantare", ex)
+        End Try
+    End Sub
+
+    ' ── The robot's progress (slice AV25-03) ────────────────────────────────────
+
+    ' True from the start of the Finantare.Org work until it ends: a line that reaches the UI thread after the end is dropped, so the footer
+    ' never keeps a progress text.
+    Private _progressOn As Boolean
+
+    ' Any thread (the robot talks from its own). The text goes to the footer of the tree and to the shell's bar. Event boundary: logs and swallows.
+    Private Sub ShowRobotProgress(k_text As String, k_percent As Integer)
+        Try
+            _robotReport?.Show.Invoke(k_text, k_percent)
+            If IsDisposed OrElse Not IsHandleCreated Then Return
+            Dim k_line As String = If(k_percent >= 0, $"{k_text} ({k_percent}%)", k_text)
+            If InvokeRequired Then
+                BeginInvoke(Sub() ShowTreeProgress(k_line))
+            Else
+                ShowTreeProgress(k_line)
+            End If
+        Catch ex As Exception
+            GlobalErrorLog.Write("ClasificatiiForm.ShowRobotProgress", ex)
+        End Try
+    End Sub
+
+    Private Sub ShowTreeProgress(k_line As String)
+        If _progressOn AndAlso Not IsDisposed Then viewBuget.ShowProgress(k_line)
+    End Sub
+
+    ' The work is over, with success or with an error: the footer gets its usual text back and the shell's bar is freed. Called on the UI thread
+    ' (the flow ends there); safe to call twice.
+    Private Sub EndRobotProgress()
+        Try
+            _progressOn = False
+            _robotReport?.Finish.Invoke()
+            If Not IsDisposed Then viewBuget.ShowProgress(Nothing)
+        Catch ex As Exception
+            GlobalErrorLog.Write("ClasificatiiForm.EndRobotProgress", ex)
+        End Try
     End Sub
 
     ' UI boundary (event of the page): passes it on to the ribbon.

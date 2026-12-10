@@ -9,8 +9,33 @@ Public NotInheritable Class FinantareVersiune
     Public Property Denumire As String = String.Empty
     ''' <summary>The date of the version, the text exactly as the site shows it.</summary>
     Public Property DataText As String = String.Empty
-    ''' <summary>The downloaded F1103 file.</summary>
+    ''' <summary>The downloaded file: the F1103 XML (Setari), or the whole-budget Excel (slice AV25-01).</summary>
     Public Property Fisier As String = String.Empty
+    ''' <summary>
+    ''' Slice AV25-01: the «Motiv» column of the site's table. For a rectification it is the number of the document
+    ''' («HCL nr.208/29.06.2026»), the one a rectification of Clasificatii carries; runs of spaces are collapsed. Empty on a list
+    ''' written before this column was kept.
+    ''' </summary>
+    Public Property Motiv As String = String.Empty
+    ''' <summary>Slice AV25-01: «Initial» or «Rectificare», as the tooltip of the version's name says on the site.</summary>
+    Public Property Tip As String = String.Empty
+
+    ''' <summary>Slice AV25-01: the first version of the year, the initial budget.</summary>
+    Public ReadOnly Property EsteInitial As Boolean
+        Get
+            Return String.Equals(Tip, "Initial", StringComparison.OrdinalIgnoreCase)
+        End Get
+    End Property
+
+    ''' <summary>Slice AV25-01: the date of the version (the site writes «dd/MM/yyyy»); Nothing when the text is not a date.</summary>
+    Public ReadOnly Property Data As Date?
+        Get
+            Dim k_parsed As Date
+            If Date.TryParseExact(DataText, "dd/MM/yyyy", Globalization.CultureInfo.InvariantCulture,
+                                  Globalization.DateTimeStyles.None, k_parsed) Then Return k_parsed
+            Return Nothing
+        End Get
+    End Property
 End Class
 
 ''' <summary>What the unit's database holds of finantare.org (slice ORG0-02).</summary>

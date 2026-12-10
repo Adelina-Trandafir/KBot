@@ -134,6 +134,7 @@ Partial Class AvacontMain
         Dim btnModOpEditeaza As New Controls.KBotRibbonButton()
         Dim btnModOpStergeDoc As New Controls.KBotRibbonButton()
         Dim btnClasificatiiAdauga As New Controls.KBotRibbonButton()
+        Dim btnClasificatiiFinantare As New Controls.KBotRibbonButton()
         Dim btnParteneriSterge As New Controls.KBotRibbonButton()
         Dim btnParteneriRenunta As New Controls.KBotRibbonButton()
         Dim btnParteneriAdauga As New Controls.KBotRibbonButton()
@@ -377,6 +378,13 @@ Partial Class AvacontMain
         ribbon.RightGroup.Buttons.Add(KBotRibbonButton51)
         ribbon.RightGroup.Buttons.Add(KBotRibbonButton52)
         ribbon.RightGroup.Buttons.Add(KBotRibbonButton53)
+        btnClasificatiiFinantare.Image = My.Resources.Resources.Sekkyumu_Developpers_Web_Browser_32
+        btnClasificatiiFinantare.Key = "clasificatii_finantare"
+        btnClasificatiiFinantare.Text = "Finantare.Org"
+        btnClasificatiiFinantare.ToolTipHeader = "Bugetul de pe Finantare.Org"
+        btnClasificatiiFinantare.ToolTipText = "Aduce bugetul din finantare.org (prima dată toate versiunile, apoi doar cele noi) și îl compară cu clasificațiile." & vbLf & "Dacă sunt diferențe, arată fiecare clasificație cu ce schimbă bugetul inițial sau rectificarea, cât era, cât este și diferența. Nu scrie nimic în clasificații."
+        btnClasificatiiFinantare.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnClasificatiiFinantare)
         btnParteneriSterge.Image = My.Resources.Resources.minus_red
         btnParteneriSterge.Key = "parteneri_sterge"
         btnParteneriSterge.Text = "Ștergere"

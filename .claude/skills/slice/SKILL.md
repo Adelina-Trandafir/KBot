@@ -20,12 +20,21 @@ Slice-ul si familia le alege ea; tu rezolvi doar numarul liber. Fara argument: i
 | `SLICE-MEnn-50` | `nn` = primul numar liber al familiei ME (ME03...), sub-slice-ul ramane 50 |
 | `SLICE-MEnn-mm` | primul numar liber ME si sub-slice-ul `01` (un slice nou nu are sub-slice-uri) |
 | `SLICE-nnEF-mm` | cifre + litere (familia 00EF, 01EF...): primul `nn` liber inaintea literelor |
-| `SLICE-nnnn-mm` | primul slice de patru cifre liber (0131...) |
+| `SLICE-nnnn-mm` | primul slice de patru cifre liber (0131...), cu sub-slice-urile de la `01` (vezi mai jos) |
 | `SLICE-nnnn` / `SLICE-ME01` | doar slice-ul, fara sub-slice |
 
 Substituentii sunt `nn`, `mm`, `nnnn` (merg si cu litere mari). Un substituent se rezolva doar daca l-a scris
 Adelina; fara substituent si fara slice complet nu ghici, cere slice-ul. Numarul incepe de la 1 (`00` nu se propune),
 `nn`/`mm` au doua cifre, `nnnn` patru, cu zerouri in fata.
+
+## `/slice-nnnn-mm` (regula Adelinei, 10.12.2026)
+
+`/slice-nnnn-mm` (la fel `/slice nnnn-mm` sau `/slice SLICE-nnnn-mm`; `/`, spatiul si prefixul `SLICE-` nu conteaza)
+inseamna: **primul slice numeric de patru cifre liber, cu primul sub-slice numeric liber**, adica sub-slice-urile
+incep de la `01` si merg **pana la cat e nevoie pentru actiunea curenta** (`-01`, `-02`, `-03`...). Un slice nou nu are
+sub-slice-uri luate, deci primul este `01`; numeroteaza in ordine pasii reali ai taskului (nu rezerva in avans, nu sari).
+Rezolvi o singura data numarul slice-ului cu scriptul; sub-slice-urile urmatoare le dai tu, in ordine, pe masura ce
+taskul le cere, fiecare cu worklog-ul lui (`CODE_WORKFLOW.md` pct. 3).
 
 ## Ce inseamna «liber»
 

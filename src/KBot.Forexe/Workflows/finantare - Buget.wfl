@@ -7,7 +7,8 @@
   {{KNOWN}} = the site's budget numbers already saved, comma separated (empty on the first run: all versions come),
   {{SAVE_FOLDER}} = the folder of this run.
   Secrets (only in the executor's memory, read as [[NAME]]): FIN_EMAIL, FIN_PAROLA.
-  Returned to the caller: Versiuni = JSON array of the versions to bring ({id, denumire, data}). Each file is saved
+  Returned to the caller: Versiuni = JSON array of the versions to bring ({id, denumire, data, motiv}; «motiv» = the «Motiv»
+  column of the table, slice AV25-01). Each file is saved
   as buget_<id>.xml, so a run that stops half way still hands over what it brought.
 
   What the live page showed (the operator's console logs, 04.12.2026): choosing the sector hides the table in the same
@@ -36,7 +37,7 @@
 
     <!-- False until a row of the chosen sector is on screen; then the list of dated versions that are not saved yet. -->
     <WaitForJS
-        expression="(() => { const want = parseInt('{{SECTOR}}', 10); const known = new Set('{{KNOWN}}'.split(',')); const rows = []; for (const r of document.querySelectorAll(`table[ng-table='vm.bugetTable'] tbody tr`)) { const a = r.querySelector('button[href*=bugetCheltuieli]'); if (!a) continue; const m = /bugetCheltuieli\/(\d+)\/(\d+)\/(\d+)\//.exec(a.getAttribute('href')); if (m === null || parseInt(m[3], 10) !== want) continue; rows.push({ row: r, id: m[2], date: r.querySelector(`td[data-title-text='Data'] span`) }); } if (rows.length === 0) return false; return JSON.stringify(rows.filter(x => x.date !== null &amp;&amp; x.date.offsetParent !== null &amp;&amp; x.date.textContent.trim() !== '' &amp;&amp; !known.has(x.id)).map(x => ({ id: x.id, denumire: x.row.querySelector(`td[data-title-text='Denumire']`).textContent.trim(), data: x.date.textContent.trim() }))); })()"
+        expression="(() => { const want = parseInt('{{SECTOR}}', 10); const known = new Set('{{KNOWN}}'.split(',')); const rows = []; for (const r of document.querySelectorAll(`table[ng-table='vm.bugetTable'] tbody tr`)) { const a = r.querySelector('button[href*=bugetCheltuieli]'); if (!a) continue; const m = /bugetCheltuieli\/(\d+)\/(\d+)\/(\d+)\//.exec(a.getAttribute('href')); if (m === null || parseInt(m[3], 10) !== want) continue; rows.push({ row: r, id: m[2], date: r.querySelector(`td[data-title-text='Data'] span`) }); } if (rows.length === 0) return false; return JSON.stringify(rows.filter(x => x.date !== null &amp;&amp; x.date.offsetParent !== null &amp;&amp; x.date.textContent.trim() !== '' &amp;&amp; !known.has(x.id)).map(x => ({ id: x.id, denumire: x.row.querySelector(`td[data-title-text='Denumire']`).textContent.trim(), data: x.date.textContent.trim(), motiv: (x.row.querySelector(`td[data-title-text='Motiv']`) ? x.row.querySelector(`td[data-title-text='Motiv']`).textContent.replace(/\s+/g, ' ').trim() : '') }))); })()"
         waitMode="truthy" saveTo="Versiuni" timeout="90" pollingMs="200"
         LogValue="Aștept tabelul sectorului și citesc versiunile de buget"/>
 

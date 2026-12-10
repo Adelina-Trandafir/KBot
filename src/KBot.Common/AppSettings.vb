@@ -430,7 +430,9 @@ Public NotInheritable Class AppSettings
     ''' function», raised by the DDF / ORD scripts on open and changing nothing in the file.
     ''' </summary>
     Public Shared Function DefaultAdobeTrappedAlerts() As List(Of String)
-        Return New List(Of String) From {"GeneralError", "Operation failed", "TypeError", "^No error\.?$"}
+        Return New List(Of String) From {"GeneralError", "Operation failed", "TypeError", "^No error\.?$",
+                                         "nu\s+trebuie\s+sa\s+fie\s+deschise\s+mai\s+multe\s+pdf-uri",
+                                         "Not\s+supported\s+in\s+this\s+Acrobat\s+configuration"}
     End Function
 
     ''' <summary>
@@ -440,7 +442,7 @@ Public NotInheritable Class AppSettings
     ''' file's (<see cref="AdobeAlertDefaultsAddedIn"/>) and stamps the current one. A row the operator
     ''' deletes after that stays deleted. Raise it, and add the entry there, whenever a default is added.
     ''' </summary>
-    Public Const AdobeTrappedAlertsVersionCurrent As Integer = 2
+    Public Const AdobeTrappedAlertsVersionCurrent As Integer = 3
 
     Public Property AdobeTrappedAlertsVersion As Integer = AdobeTrappedAlertsVersionCurrent
 
@@ -448,6 +450,8 @@ Public NotInheritable Class AppSettings
     Public Shared Function AdobeAlertDefaultsAddedIn(k_version As Integer) As IReadOnlyList(Of String)
         Select Case k_version
             Case 2 : Return New String() {"^No error\.?$"}   ' 30.10.2026: Adobe's empty-code alert when a load is cut short
+            Case 3 : Return New String() {"nu\s+trebuie\s+sa\s+fie\s+deschise\s+mai\s+multe\s+pdf-uri",
+                                          "Not\s+supported\s+in\s+this\s+Acrobat\s+configuration"}   ' 10.12.2026: the F1135 CAB note's alert and the error that follows it
             Case Else : Return Array.Empty(Of String)()
         End Select
     End Function

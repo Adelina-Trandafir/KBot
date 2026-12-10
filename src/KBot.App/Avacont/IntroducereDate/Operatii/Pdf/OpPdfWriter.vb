@@ -66,13 +66,6 @@ Friend NotInheritable Class OpPdfWriter
 
     ' ── The values ──────────────────────────────────────────────────────────────
 
-    ''' <summary>Access <c>Replace(Format([valoare],"#.00;#.00;0.00;0.00"), ",", ".")</c>: two decimals, a dot, no zero before the dot under 1.</summary>
-    Friend Shared Function AmountText(k_value As Decimal) As String
-        If k_value = 0D Then Return "0.00"
-        Dim k_text As String = k_value.ToString("0.00", CultureInfo.InvariantCulture)
-        Return If(k_text.StartsWith("0.", StringComparison.Ordinal), k_text.Substring(1), If(k_text.StartsWith("-0.", StringComparison.Ordinal), "-" & k_text.Substring(2), k_text))
-    End Function
-
     Private Shared Function DateText(k_value As Date?) As String
         Return If(k_value.HasValue, k_value.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), String.Empty)
     End Function
@@ -90,7 +83,7 @@ Friend NotInheritable Class OpPdfWriter
         Dim k_unit As String = If(k_d.DenUnitate.Length > 30, k_d.DenUnitate.Substring(0, 30), k_d.DenUnitate)
         Return New Dictionary(Of String, String)(StringComparer.Ordinal) From {
             {"nrop", k_d.NrOP.ToString(CultureInfo.InvariantCulture)},
-            {"valoare", AmountText(k_d.Valoare)},
+            {"valoare", DocNumbers.Text(k_d.Valoare, DocNumberKind.OpPdf)},
             {"sumalit", NumberWordsRo.SumaLit(CDbl(k_d.Valoare)).Replace(","c, " și ")},
             {"denunitate", NoComma(k_unit)},
             {"cfunitate", k_d.CFUnitate},
@@ -113,7 +106,7 @@ Friend NotInheritable Class OpPdfWriter
     ''' <summary>The text of the bar code: CODBARE1 + CODBARE2 of the Access report rptOP2, field by field.</summary>
     Friend Shared Function BarcodeText(k_d As OpuriTiparire) As String
         Dim k_unit As String = If(k_d.DenUnitate.Length > 30, k_d.DenUnitate.Substring(0, 30), k_d.DenUnitate)
-        Dim k_first As String = "#" & k_d.NrOP.ToString(CultureInfo.InvariantCulture) & "#," & AmountText(k_d.Valoare) & ",#" &
+        Dim k_first As String = "#" & k_d.NrOP.ToString(CultureInfo.InvariantCulture) & "#," & DocNumbers.Text(k_d.Valoare, DocNumberKind.OpPdf) & ",#" &
             CommaLetters(k_unit).Replace(",", String.Empty).Replace(vbCr, String.Empty) & "#," & k_d.CFUnitate & ",#" & NoComma(k_d.Adresa) & "#,#" &
             k_d.ContUnitate & "#,#" & k_d.PBic.Trim() & "#,#" & CommaLetters(k_d.DenPartener).Replace(",", String.Empty).Replace(vbCr, String.Empty) & "#," &
             k_d.CFPartener & ",#" & k_d.ContBeneficiar & "#,#" & k_d.BBic.Trim() & "#,,#"

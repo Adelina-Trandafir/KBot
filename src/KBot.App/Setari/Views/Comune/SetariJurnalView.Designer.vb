@@ -236,6 +236,7 @@ Partial Class SetariJurnalView
         grila.Margin = New Padding(4, 5, 4, 5)
         grila.Name = "grila"
         grila.ReadOnlyGrid = True
+        grila.ShowRowSelectors = True
         grila.ShrinkColumnsToFit = False
         grila.Size = New Size(944, 261)
         grila.TabIndex = 0
@@ -297,7 +298,7 @@ Partial Class SetariJurnalView
         btnCopiaza.TabIndex = 4
         btnCopiaza.Text = "Copiază"
         tips.SetToolTipHeader(btnCopiaza, "Copiază")
-        tips.SetToolTipText(btnCopiaza, "Pune în clipboard rândul selectat sau, fără selecție, rândurile afișate acum.")
+        tips.SetToolTipText(btnCopiaza, "Pune în clipboard rândurile marcate pe banda din stânga (Ctrl+C face la fel), altfel rândul selectat sau, fără selecție, rândurile afișate acum.")
         btnCopiaza.UseVisualStyleBackColor = True
         ' 
         ' btnExporta

@@ -133,8 +133,9 @@ Public Class ReaderHostPreview
     ' Suprafața ActiveX, creată LENEȘ: dacă operatorul nu cere motorul «ActiveX», controlul COM nu
     ' se încarcă niciodată în proces.
     ' Slice 0078-15 (operator, 06.10.2026): the rebuilt viewer (the old AcroPdfSurface was removed 07.10.2026).
-    Private _acro As AcroPdfViewer
-    Private _engine As AdobePreviewEngine = AdobePreviewEngine.WindowHost
+    ' Slice PDF01-01 (operator, 10.12.2026): PDFV2 is the viewer; the old AcroPdfViewer is deprecated.
+    Private _acro As PdfV2Viewer
+    Private _engine As AdobePreviewEngine = AdobePreviewEngine.ActiveXReadMode
     ' Documentul cerut ultima dată — gardă anti-răspuns depășit (același tipar ca vederile).
     Private _requestedPath As String
 
@@ -201,11 +202,8 @@ Public Class ReaderHostPreview
     ''' </summary>
     Public Function RequestSave() As Boolean
         Try
-            If UsesActiveX() Then
-                If _acro Is Nothing Then Return False
-                _acro.SaveAfterSignatureEnabled = True
-                Return _acro.RequestSave()
-            End If
+            ' PDFV2 sends no Ctrl+S (the operator saves herself, slice PDF01-01): nothing to ask on the ActiveX engine.
+            If UsesActiveX() Then Return False
             Return _host.RequestSave()
         Catch ex As Exception
             GlobalErrorLog.Write("ReaderHostPreview.RequestSave", ex)
@@ -227,11 +225,10 @@ Public Class ReaderHostPreview
     Public Sub ApplySettings()
         Try
             Dim newInstance = AdobeViewerSettings.CurrentNewInstance()
-            Dim engine = AdobeViewerSettings.CurrentEngine()
             If newInstance.HasWarning Then AdobeHostLog.Write("ATENȚIE: " & newInstance.Warning)
-            If engine.HasWarning Then AdobeHostLog.Write("ATENȚIE: " & engine.Warning)
             _host.NewInstanceMode = newInstance.Value
-            _engine = If(_forcedEngine.HasValue, _forcedEngine.Value, engine.Value)
+            ' Slice PDF01-01: the engine setting is no longer read; the hosted window is not offered any more (only a bench can force it).
+            _engine = If(_forcedEngine.HasValue, _forcedEngine.Value, AdobePreviewEngine.ActiveXReadMode)
             ' Detach mode (slice 0072): the operator's, from app_settings.json.
             AdobeHostSettings.ApplyTo(_host, AddressOf AdobeHostLog.Write)
             AdobeHostLog.Write($"Setări gazdă Adobe: motor={AdobeViewerSettings.EngineLabel(_engine)}" &
@@ -282,10 +279,6 @@ Public Class ReaderHostPreview
             ReleaseSaveLock("se deschide un document")
             ReleaseUnusedEngine()
             _host.Detach()
-            ' Setting "control Adobe nou la fiecare document": the ActiveX control of the previous
-            ' document is closed and destroyed here, on the click; the load creates a new one. A
-            ' reused control sometimes stayed empty after LoadFile (client trace 24.09.2026).
-            If UsesActiveX() AndAlso AppSettings.Current.AcroPdfFreshControl Then _acro?.Clear()
 
             ' Slice 0078-15 (operator, 06.10.2026): moving to another document deletes the previous one's local
             ' SIGNED copy (the cache); the next opening checks its sum against the server and downloads it again.
@@ -382,7 +375,7 @@ Public Class ReaderHostPreview
     End Sub
 
     ''' <summary>
-    ''' The ActiveX path: loads the document into the AcroPDF control through <see cref="AcroPdfViewer"/> (slice
+    ''' The ActiveX path: loads the document into the AcroPDF control through <see cref="PdfV2Viewer"/> (slice PDF01-01; before: AcroPdfViewer, slice
     ''' 0078-15), which also sends Read Mode and traps Save As. The old viewer (AcroPdfSurface: pane wait, collapse,
     ''' hidden header) was removed on 07.10.2026.
     '''
@@ -390,7 +383,7 @@ Public Class ReaderHostPreview
     ''' asked for this engine explicitly, and a silent switch would hide that the setting did not apply.
     ''' </summary>
     Private Async Function EmbedWithActiveXAsync(pdfPath As String) As Task
-        Dim surface As AcroPdfViewer = EnsureAcroSurface()
+        Dim surface As PdfV2Viewer = EnsureAcroSurface()
         If surface Is Nothing Then
             ShowMessage("Documentul nu a putut fi afișat. Detalii în jurnalul de erori.")
             Return
@@ -404,8 +397,6 @@ Public Class ReaderHostPreview
 
         ' Slice 0078-15: both ActiveX engines use the rebuilt viewer. Ctrl+2 after Read Mode from the settings page.
         surface.FitWidthAfterReadMode = AppSettings.Current.AcroPdfFitWidth
-        ' The Settings switch «Jurnal de diagnostic detaliat» picks the big watch (activex_check.log); read at each load.
-        surface.DetailedWatch = AcroPdfTraceLog.SwitchedOn
         Dim result As AcroPdfResult = Await surface.ShowDocumentAsync(pdfPath).ConfigureAwait(True)
         If Not String.Equals(_requestedPath, pdfPath, StringComparison.Ordinal) Then Return
         ' Slice ADB0-06: a document that is not on the list runs with no trap (turned off only now, after the load).
@@ -449,19 +440,16 @@ Public Class ReaderHostPreview
         Return _engine = AdobePreviewEngine.ActiveX OrElse _engine = AdobePreviewEngine.ActiveXReadMode
     End Function
 
-    Private Function EnsureAcroSurface() As AcroPdfViewer
+    Private Function EnsureAcroSurface() As PdfV2Viewer
         Try
             If _acro Is Nothing Then
                 ' Slice 0078-15 primer test: the plain PDF shipped next to the exe (the primer is switched off in the viewer).
-                _acro = New AcroPdfViewer(pnlHost, AddressOf AdobeHostLog.Write) With {
-                    .PrimerPath = System.IO.Path.Combine(AppContext.BaseDirectory, "empty_pdf.pdf")}
+                _acro = New PdfV2Viewer(pnlHost, AddressOf AdobeHostLog.Write)
                 ' Slice 0078-15 (operator, 07.10.2026): the rebuilt viewer traps Save As exactly like the hosted window.
                 _acro.SaveTrapEnabled = AdobeTrapDocuments.IsTrapped(_signing)   ' slice ADB0-06
                 If _userChoosesSave Then _acro.ChooseSavePath = New Func(Of String, String)(AddressOf ChooseSaveFile)
                 AddHandler _acro.DocumentSaved, AddressOf OnDocumentSaved
                 AddHandler _acro.SaveTrapFailed, AddressOf OnSaveTrapFailed
-                AddHandler _acro.SaveKeysSent, AddressOf OnSaveKeysSent
-                AddHandler _acro.SaveNotSent, AddressOf OnSaveNotSent
             End If
             Return _acro
         Catch ex As Exception
@@ -834,12 +822,21 @@ Public Class ReaderHostPreview
         End If
     End Sub
 
+    ' Empties the viewer without blocking: PDFV2 waits (by events) for a save in progress and answers Adobe's closing question.
+    ' Fire-and-forget on purpose (the callers are synchronous handlers); a later load waits for it at the viewer's gate.
+    Private Async Sub ClearAcro()
+        Try
+            If _acro Is Nothing Then Return
+            Await _acro.ClearAsync().ConfigureAwait(True)
+        Catch ex As Exception
+            GlobalErrorLog.Write("ReaderHostPreview.ClearAcro", ex)
+        End Try
+    End Sub
+
     Private Sub DisposeAcro()
         If _acro Is Nothing Then Return
         RemoveHandler _acro.DocumentSaved, AddressOf OnDocumentSaved
         RemoveHandler _acro.SaveTrapFailed, AddressOf OnSaveTrapFailed
-        RemoveHandler _acro.SaveKeysSent, AddressOf OnSaveKeysSent
-        RemoveHandler _acro.SaveNotSent, AddressOf OnSaveNotSent
         _acro.Dispose()
         _acro = Nothing
     End Sub
@@ -852,7 +849,7 @@ Public Class ReaderHostPreview
             _signedHere = False   ' slice ADB0-05
             StopPrintWatch()
             _host.Detach()
-            _acro?.Clear()
+            ClearAcro()
             SetOpening(False)
             ShowMessage("Selectați o revizie din arbore.")
             QueueDeleteOfPrevious(k_previous, Nothing)
@@ -894,7 +891,7 @@ Public Class ReaderHostPreview
             _signedHere = False   ' slice ADB0-05
             StopPrintWatch()
             _host.Detach()
-            _acro?.Clear()
+            ClearAcro()
             ShowMessage(message)
             ' Slice 0078-15: the document that was on screen goes with its local signed copy.
             QueueDeleteOfPrevious(k_previous, Nothing)

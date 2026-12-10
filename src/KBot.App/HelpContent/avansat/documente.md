@@ -14,45 +14,20 @@ lui: PDF-urile DDF și ORD, atașamentele Word și Excel.
 
 <!-- capture: avansat-documente | caption: Setări › Aplicație, fila «Documente» | goto: setari:aplicatie | prepare: Alegeți fila «Documente» din pagina «Aplicație». -->
 
-## PDF — motorul de previzualizare
-<!-- slice: 0072-01, 0078-05, 0078-10, ADB0-03 -->
+## PDF — cum se afișează
+<!-- slice: 0072-01, 0078-05, 0078-10, ADB0-03, PDF01-01 -->
 
-| Motor | Ce înseamnă |
-|-------|-------------|
-| **ActiveX** | controlul Adobe (AcroPDF) rulează în interiorul K-BOT, cu barele ascunse prin modul citire (Ctrl+H) |
-| **Fereastră găzduită** | fereastra Adobe e mutată în panoul K-BOT |
+PDF-urile (DDF, ORD, nota CAB, factura, atașamentele) se afișează mereu cu controlul Adobe din interiorul K-BOT, cu barele
+ascunse prin modul citire (Ctrl+H). Nu mai e nimic de ales în Setări: fereastra Adobe mutată în panoul K-BOT
+(«fereastra găzduită») nu se mai folosește.
 
-Semnarea documentelor se face în Adobe, oricare ar fi motorul.
-
-Cu **Fereastră găzduită**, dacă închizi documentul chiar din Adobe, panoul spune «Fereastra Adobe a
-fost închisă» și K-BOT nu mai urmărește nimic pentru el; alege din nou revizia din arbore ca să
-îl deschizi.
-<!-- slice: 0078-10 -->
-
-**Opțiuni fereastră găzduită...** (se deschid singure când alegi «Fereastră găzduită»):
-
-- **Instanță nouă Adobe (/n)** — «Da»: Adobe pornește un proces nou, al K-BOT; «Nu»: Adobe poate
-  preda documentul unui Adobe deja deschis de tine. «Automat» = Da.
-- **La schimbarea documentului** — A: oprește procesul pornit de K-BOT (sigur); B: închide doar
-  fereastra și lasă procesul pornit (documentul următor se deschide mai repede).
-- **Readu fereastra Adobe la dimensiunea ecranului** — la închiderea K-BOT, Adobe se maximizează
-  înainte să se închidă, ca data viitoare să nu se deschidă la mărimea panoului K-BOT.
+Semnarea documentelor se face în Adobe.
 
 **Adobe pornește în interfața clasică** — bifat: la deschiderea unui PDF, K-BOT pune Adobe pe
 interfața clasică (bara din dreapta, meniurile vechi). Valoarea ta din Adobe se pune la loc când
 închizi K-BOT sau când debifezi, deci Adobe-ul tău obișnuit nu se schimbă. Se aplică de la
 următorul document deschis; un Adobe deja pornit rămâne cum era.
 <!-- slice: 0078-10 -->
-
-Rândurile de mai jos (și butonul «Mesaje de script Adobe...») se arată doar când motorul ales e
-**ActiveX**; cu «Fereastră găzduită» sunt ascunse.
-<!-- slice: 0078-10 -->
-
-- **Jurnal de diagnostic detaliat** — scrie în `Logs\activex_check.log` tot ce face controlul
-  Adobe, de la următorul document deschis. Pornește-l doar cât cauți o problemă.
-  <!-- slice: 0078-15 -->
-- **Control Adobe nou la fiecare document** — la schimbarea reviziei, controlul se distruge și
-  documentul se deschide într-unul nou.
 
 ## Mesaje de script Adobe
 <!-- slice: 0078-03 -->
