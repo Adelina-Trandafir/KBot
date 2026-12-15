@@ -24,10 +24,7 @@ Namespace KBot.Forexe
         ' iar calea se rezolvă prin `ResolvePath` — deci prin KBotPaths, ca orice altă cale.
         Public Const ConectareFile As String = "adlop - Conectare.wfl"
 
-        ' Slice ORG0-01: logs into finantare.org and downloads the F1103 XML of the last budget version of a sector.
-        Public Const FinantareBugetFile As String = "finantare - Buget.wfl"
-
-        ' Slice AV25-01: the same login and table, but downloads the Excel files (whole budget + influences) of every version
+        ' Slice AV25-01 / AV25-06: logs into finantare.org and downloads the Excel files (whole budget for the initial, influences for a rectification) of every version
         ' not on disk, with the «Motiv» (the document number of a rectification).
         Public Const FinantareBugetExcelFile As String = "finantare - Buget Excel.wfl"
 

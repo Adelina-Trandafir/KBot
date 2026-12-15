@@ -437,10 +437,6 @@ Partial Public Class FacturiCumparareView
     ' ── The buttons of the ribbon (slice 03EF-02..05): the view group of the window shows them while «Contari» is on screen ──
     ' The ribbon belongs to the shell, not to this view: the window asks these functions and hears ReceptiiActionChanged when an answer changes.
 
-    Public Const RibbonContareAdauga As String = "ef_contare_adauga"
-    Public Const RibbonContareSalveaza As String = "ef_contare_salveaza"
-    Public Const RibbonContareRenunta As String = "ef_contare_renunta"
-    Public Const RibbonContareSalveazaCa As String = "ef_contare_salveaza_ca"
     Public Const RibbonContareAscunde As String = "ef_contare_ascunde"
     Public Const RibbonContareStergePlata As String = "ef_contare_sterge_plata"
 
@@ -464,15 +460,11 @@ Partial Public Class FacturiCumparareView
         End Get
     End Property
 
-    ''' <summary>The button <paramref name="k_key"/> of the ribbon is on screen: «Adaugă» before the booking, «Salvează» and «Renunță» in its place while it lasts, the other two always.</summary>
+    ''' <summary>The button <paramref name="k_key"/> of the ribbon is on screen: «Ascunde» always, «Șterge plata» while nothing is being booked.</summary>
     Public Function ContareRibbonShown(k_key As String) As Boolean
         If Not InContare Then Return False
         Select Case k_key
-            Case RibbonContareAdauga
-                Return Not ContareEditing()
-            Case RibbonContareSalveaza, RibbonContareRenunta
-                Return ContareEditing()
-            Case RibbonContareSalveazaCa, RibbonContareAscunde
+            Case RibbonContareAscunde
                 Return True
             Case RibbonContareStergePlata
                 Return Not ContareEditing()   ' slice 04EF-01: while an invoice with payments is only looked at
@@ -486,12 +478,6 @@ Partial Public Class FacturiCumparareView
         Dim k_p As EFacturaPrimita = ShownInvoice()
         Dim k_listed As EFacturaPrimita = ShownListed()
         Select Case k_key
-            Case RibbonContareAdauga, RibbonContareSalveazaCa
-                Return k_p IsNot Nothing
-            Case RibbonContareSalveaza
-                Return Not _contareSalveaza AndAlso detalii.pgContare.PoateSalva
-            Case RibbonContareRenunta
-                Return True
             Case RibbonContareStergePlata
                 ' Only an order that is not locked (not in an OPME, not confirmed by a statement) can be deleted.
                 Dim k_pay As EFacturaContariPlataExistenta = detalii.pgContare.PlataAleasa
@@ -504,6 +490,85 @@ Partial Public Class FacturiCumparareView
         End Select
     End Function
 
+    ' ── Slice RBB0-01: «Adaugare», «Salvare», «Renunta» and «Export» of the view are the default commands ──
+
+    Private WithEvents _actions As New ViewRibbonActions()
+
+    ''' <summary>The default commands of the ribbon this view takes (slice RBB0-01).</summary>
+    Public ReadOnly Property RibbonActions As ViewRibbonActions Implements IRibbonActionsView.RibbonActions
+        Get
+            Return _actions
+        End Get
+    End Property
+
+    Private Sub Actions_QueryState(sender As Object, e As ViewRibbonStateEventArgs) Handles _actions.QueryState
+        If Not InContare Then Return
+        Select Case e.Action
+            Case KBotRibbonAction.Add
+                ' «Adauga» before the booking; «Salveaza» and «Renunta» in its place while it lasts.
+                If Not ContareEditing() Then
+                    e.Show(ShownInvoice() IsNot Nothing, "Adaugă operații contabile",
+                           "Începe înregistrarea facturii alese în arbore: factura se bifează, iar pagina se umple cu calculul. Se pot bifa și celelalte facturi ale aceluiași furnizor.")
+                End If
+            Case KBotRibbonAction.Save
+                If ContareEditing() Then
+                    Dim k_details As String = detalii.pgContare.Detalii
+                    e.Show(Not _contareSalveaza AndAlso detalii.pgContare.PoateSalva, "Salvează",
+                           If(k_details.Length = 0, SalveazaTip, SalveazaTip & vbLf & vbLf & k_details))
+                End If
+            Case KBotRibbonAction.Discard
+                If ContareEditing() Then e.Show(True, "Renunță", "Scoate toate bifele din arbore și golește pagina.")
+            Case KBotRibbonAction.Export
+                e.Show(ShownInvoice() IsNot Nothing, "Exportă factura", "Exportă pe disc factura aleasă în arbore: ca arhivă ZIP sau ca fișier XML.")
+        End Select
+    End Sub
+
+    ' UI boundary (ribbon command): log and swallow.
+    Private Sub Actions_Add(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.AddClicked
+        Try
+            Dim k_p As EFacturaPrimita = ShownInvoice()
+            If k_p Is Nothing Then Return
+            Dim k_ignored As Task = StartContareAsync(k_p)   ' never throws: it logs
+        Catch ex As Exception
+            GlobalErrorLog.Write("FacturiCumparareView.Actions_Add", ex)
+        End Try
+    End Sub
+
+    ' UI boundary (ribbon command): log and swallow.
+    Private Sub Actions_Save(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.SaveClicked
+        Try
+            SaveContare()
+        Catch ex As Exception
+            GlobalErrorLog.Write("FacturiCumparareView.Actions_Save", ex)
+        End Try
+    End Sub
+
+    ' UI boundary (ribbon command): log and swallow.
+    Private Sub Actions_Discard(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.DiscardClicked
+        Try
+            ClearTicks()
+            Dim k_ignored As Task = ShowBookedAsync()   ' slice 03EF-13: back to what the shown invoice has booked
+        Catch ex As Exception
+            GlobalErrorLog.Write("FacturiCumparareView.Actions_Discard", ex)
+        End Try
+    End Sub
+
+    ' UI boundary (ribbon command): the popup of «Export» under the button.
+    Private Sub Actions_Export(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.ExportClicked
+        Try
+            Dim k_p As EFacturaPrimita = ShownInvoice()
+            If k_p Is Nothing OrElse CustomPopup.ClosedJustNow Then Return
+            Dim k_items As New List(Of CustomPopupItem) From {
+                New CustomPopupItem(EFacturaTree.MenuZip, "Arhivă &ZIP"),
+                New CustomPopupItem(EFacturaTree.MenuXml, "Fișier &XML")}
+            Dim k_menu As New CustomPopup(k_items)
+            AddHandler k_menu.ItemClicked, Sub(k_sender As Object, k_args As CustomPopupItemEventArgs) arbore.RunInvoiceCommand(k_args.Item.Key, k_p)
+            k_menu.ShowBelow(e.Anchor, e.AnchorRect)
+        Catch ex As Exception
+            GlobalErrorLog.Write("FacturiCumparareView.Actions_Export", ex)
+        End Try
+    End Sub
+
     ''' <summary>The text of the button when it changes with the state («Ascunde...» becomes «Scoate din arhivă» for an archived invoice); empty = the designer's text stays.</summary>
     Public Function ContareRibbonText(k_key As String) As String
         If Not String.Equals(k_key, RibbonContareAscunde, StringComparison.Ordinal) Then Return String.Empty
@@ -511,43 +576,23 @@ Partial Public Class FacturiCumparareView
         Return If(k_p IsNot Nothing AndAlso arbore.IsArchived(k_p.IdPrimita), "Scoate din arhivă", "Ascunde...")
     End Function
 
-    ''' <summary>The tooltip of the button when it carries news: «Salvează» adds what the foot of the page used to say (the supplier, the warnings, the bookings). Empty = the designer's text stays.</summary>
+    ''' <summary>The tooltip of the button when it carries news (why a payment cannot be deleted). Empty = the designer's text stays.</summary>
     Public Function ContareRibbonTip(k_key As String) As String
         If String.Equals(k_key, RibbonContareStergePlata, StringComparison.Ordinal) Then
             Dim k_pay As EFacturaContariPlataExistenta = detalii.pgContare.PlataAleasa
             If k_pay IsNot Nothing AndAlso k_pay.Blocat Then Return "Plata nu se mai poate șterge. " & k_pay.MotivBlocare
             Return String.Empty
         End If
-        If Not String.Equals(k_key, RibbonContareSalveaza, StringComparison.Ordinal) Then Return String.Empty
-        Dim k_details As String = detalii.pgContare.Detalii
-        Return If(k_details.Length = 0, SalveazaTip, SalveazaTip & vbLf & vbLf & k_details)
+        Return String.Empty
     End Function
 
     ''' <summary>
-    ''' A button of the ribbon was pressed. <paramref name="k_anchor"/> is the ribbon and <paramref name="k_rect"/> the button in its client coordinates (for the popup of
-    ''' «Exportă...»). UI boundary: logs and swallows.
+    ''' One of the view's own ribbon buttons was pressed («Ascunde», «Șterge plata»). UI boundary: logs and swallows.
     ''' </summary>
     Public Sub RunContareRibbon(k_key As String, k_anchor As Control, k_rect As Rectangle)
         Try
             Dim k_p As EFacturaPrimita = ShownInvoice()
             Select Case k_key
-                Case RibbonContareAdauga
-                    If k_p Is Nothing Then Return
-                    Dim k_ignored As Task = StartContareAsync(k_p)   ' never throws: it logs
-                Case RibbonContareSalveaza
-                    If ContareRibbonEnabled(k_key) Then SaveContare()
-                Case RibbonContareRenunta
-                    ClearTicks()
-                    Dim k_ignoredBooked As Task = ShowBookedAsync()   ' slice 03EF-13: back to what the shown invoice has booked
-                Case RibbonContareSalveazaCa
-                    If k_p Is Nothing OrElse k_anchor Is Nothing OrElse k_rect.IsEmpty OrElse CustomPopup.ClosedJustNow Then Return
-                    Dim k_items As New List(Of CustomPopupItem) From {
-                        New CustomPopupItem(EFacturaTree.MenuZip, "Arhivă &ZIP"),
-                        New CustomPopupItem(EFacturaTree.MenuXml, "Fișier &XML")}
-                    Dim k_menu As New CustomPopup(k_items)
-                    Dim k_invoice As EFacturaPrimita = k_p
-                    AddHandler k_menu.ItemClicked, Sub(k_sender As Object, k_args As CustomPopupItemEventArgs) arbore.RunInvoiceCommand(k_args.Item.Key, k_invoice)
-                    k_menu.ShowBelow(k_anchor, k_rect)
                 Case RibbonContareStergePlata
                     If ContareRibbonEnabled(k_key) Then DeletePayment()
                 Case RibbonContareAscunde

@@ -11,12 +11,21 @@ Partial Public Class SablonOperatiiView
 
     Public Event RibbonStateChanged As EventHandler Implements ISablonRibbonPage.RibbonStateChanged
 
-    Public Function RibbonState(k_key As String) As ViewButtonState Implements ISablonRibbonPage.RibbonState
+    Private WithEvents _actions As New ViewRibbonActions()
+
+    ''' <summary>The default commands of the ribbon this page takes (slice RBB0-01).</summary>
+    Public ReadOnly Property RibbonActions As ViewRibbonActions Implements IRibbonActionsView.RibbonActions
+        Get
+            Return _actions
+        End Get
+    End Property
+
+    Private Sub Actions_QueryState(sender As Object, e As ViewRibbonStateEventArgs) Handles _actions.QueryState
         Dim k_leaf As SablonOperatieInfo = SelectedTemplate()
-        Return SablonRibbon.StateOf(k_key, _loaded, _busy, CanAddHere(), k_leaf IsNot Nothing,
-                                    _editing AndAlso k_leaf Is _current,
-                                    _editing OrElse _changed.Count > 0 OrElse _deleted.Count > 0)
-    End Function
+        SablonRibbon.Answer(e, _loaded, _busy, CanAddHere(), k_leaf IsNot Nothing,
+                            _editing AndAlso k_leaf Is _current,
+                            _editing OrElse _changed.Count > 0 OrElse _deleted.Count > 0)
+    End Sub
 
     ' The operation the tree has selected; Nothing on any other node.
     Private Function SelectedTemplate() As SablonOperatieInfo
@@ -39,28 +48,35 @@ Partial Public Class SablonOperatiiView
         Return k_node IsNot Nothing AndAlso _addTargets.ContainsKey(k_node)
     End Function
 
-    ' UI boundary (ribbon click, passed by the window): log and swallow.
-    Public Sub RunRibbon(k_key As String) Implements ISablonRibbonPage.RunRibbon
+    ' UI boundary (ribbon command): log and swallow.
+    Private Sub Actions_Add(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.AddClicked
         Try
-            If RibbonState(k_key) <> ViewButtonState.Enabled Then Return
-            Select Case k_key
-                Case SablonRibbon.KeyAdd
-                    If IsTypeM() Then
-                        AddUnderNode(tree.SelectedNode)
-                    Else
-                        UseRootOf(tree.SelectedNode)   ' slice 0113-07: with «Toate», the subunit of the selected node
-                        AddTemplate(String.Empty)
-                    End If
-                Case SablonRibbon.KeyModify
-                    OperationMenu_ItemClicked(SelectedTemplate(), MenuModify)
-                Case SablonRibbon.KeySave
-                    SaveFromRibbon()
-                Case SablonRibbon.KeyDiscard
-                    DiscardFromRibbon()
-            End Select
+            If IsTypeM() Then
+                AddUnderNode(tree.SelectedNode)
+            Else
+                UseRootOf(tree.SelectedNode)   ' slice 0113-07: with «Toate», the subunit of the selected node
+                AddTemplate(String.Empty)
+            End If
         Catch ex As Exception
-            GlobalErrorLog.Write("SablonOperatiiView.RunRibbon", ex)
+            GlobalErrorLog.Write("SablonOperatiiView.Actions_Add", ex)
         End Try
+    End Sub
+
+    ' UI boundary (ribbon command): log and swallow.
+    Private Sub Actions_Modify(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.ModifyClicked
+        Try
+            OperationMenu_ItemClicked(SelectedTemplate(), MenuModify)
+        Catch ex As Exception
+            GlobalErrorLog.Write("SablonOperatiiView.Actions_Modify", ex)
+        End Try
+    End Sub
+
+    Private Sub Actions_Save(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.SaveClicked
+        SaveFromRibbon()
+    End Sub
+
+    Private Sub Actions_Discard(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.DiscardClicked
+        DiscardFromRibbon()
     End Sub
 
     ' The «+» of a classification node: the new operation goes under its key; a node that stands for several chapters asks which one.

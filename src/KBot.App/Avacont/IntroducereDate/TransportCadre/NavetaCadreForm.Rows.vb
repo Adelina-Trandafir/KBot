@@ -13,41 +13,25 @@ Imports KBot.Domain
 Partial Friend Class NavetaCadreForm
 
     Private Sub RefreshGrids()
-        gridPrezenta.BeginUpdate()
+        FillPresenceGrid()
+        FillExpenseGrid()
+        EnableActions()
+    End Sub
+
+    Private Sub FillExpenseGrid()
         gridDeconturi.BeginUpdate()
         Try
-            gridPrezenta.ClearRows()
             gridDeconturi.ClearRows()
             If _data Is Nothing Then Return
-            For Each k_person In _data.Prezenta.OrderBy(Function(k_item) k_item.Nume, Alfabetic)
-                FillPresenceRow(k_person)
-            Next
             Dim k_people = _data.Prezenta.ToDictionary(Function(k_item) k_item.IdOm)
             For Each k_expense In _data.Deconturi.Where(Function(k_item) _group = "" OrElse RowGroup(k_item.[Mod]) = _group).
                 OrderBy(Function(k_item) k_people(k_item.IdOm).Nume, Alfabetic).ThenBy(Function(k_item) k_item.Ruta, Alfabetic)
                 FillExpenseRow(k_expense, k_people(k_expense.IdOm))
             Next
-            If Not _data.Inchisa Then
-                gridPrezenta.AddRow().IsDraft = True
-                gridDeconturi.AddRow().IsDraft = True
-            End If
+            If Not _data.Inchisa Then gridDeconturi.AddRow().IsDraft = True
         Finally
-            gridPrezenta.EndUpdate()
             gridDeconturi.EndUpdate()
         End Try
-        EnableActions()
-    End Sub
-
-    Private Sub FillPresenceRow(k_person As NavetaPrezenta)
-        Dim k_row = gridPrezenta.AddRow()
-        k_row.Tag = k_person
-        k_row("nume") = k_person.Nume
-        k_row("cnp") = k_person.Cnp
-        k_row("program") = k_person.ZileProgram
-        k_row("prezente") = k_person.ZilePrezente
-        k_row("concediu") = k_person.ZileConcediu
-        k_row("suspendate") = k_person.ZileSuspendate
-        k_row("absente") = k_person.ZileProgram - k_person.ZilePrezente - k_person.ZileConcediu - k_person.ZileSuspendate
     End Sub
 
     Private Sub FillExpenseRow(k_expense As NavetaDecont, k_person As NavetaPrezenta)
@@ -138,20 +122,21 @@ Partial Friend Class NavetaCadreForm
             Return
         End If
         If k_presence Then
-            OpenPresence(TryCast(k_item, NavetaPrezenta), k_readOnly)
+            Await OpenPresenceAsync(TryCast(k_item, NavetaPrezenta), k_readOnly)
         Else
-            OpenExpense(TryCast(k_item, NavetaDecont), k_readOnly)
+            Await OpenExpenseAsync(TryCast(k_item, NavetaDecont), k_readOnly)
         End If
     End Function
 
-    Private Sub OpenPresence(k_before As NavetaPrezenta, k_readOnly As Boolean)
+    Private Async Function OpenPresenceAsync(k_before As NavetaPrezenta, k_readOnly As Boolean) As Task
         If Not k_readOnly AndAlso k_before IsNot Nothing AndAlso
            _data.Deconturi.Any(Function(k_expense) k_expense.IdOm = k_before.IdOm AndAlso k_expense.Blocat) Then
             Avertizeaza(Me, $"{k_before.Nume}: pontajul nu mai poate fi modificat, există operații contabile sau ordin de plată.")
             k_readOnly = True
         End If
-        Using k_box As New NavetaPresenceForm(_api, _gate, _sid, _month, _data.Prezenta, k_before, k_readOnly)
-            If k_box.ShowDialog(Me) <> DialogResult.OK OrElse k_readOnly Then Return
+        Using k_box As New NavetaPresenceForm(_api, _gate, _sid, _month, _data.Calendar, _data.Prezenta, k_before, k_readOnly)
+            Await AvacontMain.ShowModalAsync(Me, k_box, MachetaRef.Create(KbotForm.MachetaTransportCadre))
+            If IsDisposed OrElse k_box.DialogResult <> DialogResult.OK OrElse k_readOnly Then Return
             If k_before Is Nothing Then
                 _data.Prezenta.Add(k_box.Result)
             ElseIf Not ApplyPresenceChange(k_before, k_box.Result) Then
@@ -159,7 +144,7 @@ Partial Friend Class NavetaCadreForm
             End If
         End Using
         MarkChanged()
-    End Sub
+    End Function
 
     ' False = nothing was changed (refused, or the operator said no).
     Private Function ApplyPresenceChange(k_before As NavetaPrezenta, k_after As NavetaPrezenta) As Boolean
@@ -193,7 +178,7 @@ Partial Friend Class NavetaCadreForm
         Return True
     End Function
 
-    Private Sub OpenExpense(k_before As NavetaDecont, k_readOnly As Boolean)
+    Private Async Function OpenExpenseAsync(k_before As NavetaDecont, k_readOnly As Boolean) As Task
         If _data.Prezenta.Count = 0 Then
             Avertizeaza(Me, "Completați întâi pontajul beneficiarului.")
             Return
@@ -203,7 +188,8 @@ Partial Friend Class NavetaCadreForm
             k_readOnly = True
         End If
         Using k_box As New NavetaExpenseForm(_api, _gate, _sid, _month, _data.Prezenta, _data.Deconturi, k_before, _group, k_readOnly)
-            If k_box.ShowDialog(Me) <> DialogResult.OK OrElse k_readOnly Then Return
+            Await AvacontMain.ShowModalAsync(Me, k_box, MachetaRef.Create(KbotForm.MachetaTransportCadre))
+            If IsDisposed OrElse k_box.DialogResult <> DialogResult.OK OrElse k_readOnly Then Return
             If k_before Is Nothing Then
                 _data.Deconturi.Add(k_box.Result)
             Else
@@ -215,7 +201,7 @@ Partial Friend Class NavetaCadreForm
             End If
         End Using
         MarkChanged()
-    End Sub
+    End Function
 
     Private Sub DeleteRow(k_item As Object)
         If k_item Is Nothing OrElse Not Editable() Then Return

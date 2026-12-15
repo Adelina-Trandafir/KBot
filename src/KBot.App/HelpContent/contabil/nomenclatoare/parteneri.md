@@ -9,7 +9,7 @@ keywords: parteneri, furnizori, beneficiari, poprire, plătit către, cod fiscal
 open: menu:parteneri
 ---
 <!-- slice: 0087, 0093, 0093-06, 0000-192, AV19-01, 0000-202, AV19-05, 0000-203 -->
-<!-- capture: parteneri | caption: Fereastra «Parteneri» | goto: menu:parteneri | prepare: Alegeți un partener cu cod fiscal, IBAN și adresă completate; prindeți și ribbonul, cu butoanele ferestrei în dreapta. | redo: 2026-11-28 23:00 | why: 0093-06: «Parteneri» e o fereastră peste fereastra principală, cu bara ei de titlu; butoanele ei sunt în ribbon -->
+<!-- capture: parteneri | caption: Fereastra «Parteneri» | goto: menu:parteneri | prepare: Alegeți un partener cu cod fiscal, IBAN și adresă completate; prindeți și ribbonul, cu butoanele ferestrei în dreapta. | redo: 2026-12-14 18:00 | why: RBB0-01: butoanele de adaugare / modificare / salvare / renuntare si import / export stau in ribbon in grupurile «EDITARE» si «Import / Export»; 0093-06: «Parteneri» e o fereastră peste fereastra principală, cu bara ei de titlu; butoanele ei sunt în ribbon -->
 
 Din ribbon, **Configurări › Date › Parteneri** deschide o **fereastră** peste fereastra principală, cu bara ei de titlu,
 de mărimea ferestrei «Operații contabile»; o poți maximiza. Butoanele ei sunt în **dreapta ribbonului**, care merge cât
@@ -100,7 +100,7 @@ Vederea **«Beneficiari»** ține cazul popririi: facturile unui furnizor se pot
 
 ## Sincronizarea partenerilor cu ANAF
 <!-- slice: 0093-02, 0000-147, 0093-06, 0000-192 -->
-<!-- capture: parteneri-anaf | caption: Parteneri: alegerea partenerilor pentru sincronizarea cu ANAF | goto: menu:parteneri | prepare: Apăsați «Selectează Parteneri Sincronizare Anaf» din ribbon (grupul din dreapta) și bifați câțiva parteneri; lăsați deschis meniul de la iconița din capul listei. -->
+<!-- capture: parteneri-anaf | caption: Parteneri: alegerea partenerilor pentru sincronizarea cu ANAF | goto: menu:parteneri | prepare: Apăsați «Selectează Parteneri Sincronizare Anaf» din ribbon (grupul din dreapta) și bifați câțiva parteneri; lăsați deschis meniul de la iconița din capul listei. | redo: 2026-12-14 18:00 | why: RBB0-01: butoanele de adaugare / modificare / salvare / renuntare si import / export stau in ribbon in grupurile «EDITARE» si «Import / Export» -->
 
 Cât timp fereastra «Parteneri» e deschisă, ribbonul (în dreapta, într-un al doilea grup «Parteneri») are butonul **«Selectează Parteneri Sincronizare Anaf»**.
 Cu el poți aduce de la **ANAF** denumirea și adresa mai multor parteneri deodată, fără să-i deschizi pe rând:

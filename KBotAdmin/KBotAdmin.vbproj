@@ -21,7 +21,7 @@
     <OptionCompare>Binary</OptionCompare>
     <Nullable>disable</Nullable>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.2.0.27</FileVersion>
+    <FileVersion>1.2.0.33</FileVersion>
     <ApplicationIcon>Images\KBotAdmin.ico</ApplicationIcon>
   </PropertyGroup>
 
@@ -132,6 +132,10 @@
 
   <!-- ME06-02: CommandsView is split by responsibility; every partial is plain code (no designer on a double-click, no stray .resx). -->
   <ItemGroup>
+    <Compile Update="MainForm.Dump.vb">
+      <SubType>Code</SubType>
+      <DependentUpon>MainForm.vb</DependentUpon>
+    </Compile>
     <Compile Update="MainForm.ServerWork.vb">
       <SubType>Code</SubType>
       <DependentUpon>MainForm.vb</DependentUpon>
@@ -163,6 +167,10 @@
     <Compile Update="Views\CommandsView.Render.vb">
       <SubType>Code</SubType>
       <DependentUpon>CommandsView.vb</DependentUpon>
+    </Compile>
+    <Compile Update="Views\MultiQueryView.Script.vb">
+      <SubType>Code</SubType>
+      <DependentUpon>MultiQueryView.vb</DependentUpon>
     </Compile>
     <Compile Update="Views\DbBrowserView.Tree.vb">
       <SubType>Code</SubType>

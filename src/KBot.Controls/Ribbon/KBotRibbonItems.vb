@@ -5,6 +5,20 @@ Imports System.Drawing
 Imports KBot.Common
 
 ''' <summary>
+''' Which of the default commands a ribbon button is (slice RBB0-01). The host asks the window on screen about the buttons that
+''' have one and hands it the click; a button with <see cref="None"/> is routed by its key, as always.
+''' </summary>
+Public Enum KBotRibbonAction
+    None = 0
+    Add = 1
+    Modify = 2
+    Save = 3
+    Discard = 4
+    Import = 5
+    Export = 6
+End Enum
+
+''' <summary>
 ''' One button of a <see cref="KBotRibbon"/> group: a command with a key, a caption, an icon and a
 ''' tooltip. <see cref="Large"/> buttons stand alone (icon above the caption); small ones stack
 ''' three to a column. Authored in the designer through the stock collection editors
@@ -91,6 +105,16 @@ Public NotInheritable Class KBotRibbonButton
     <Description("Large button of a group: draws a thin separator line to the right of this button (the next buttons of the group follow after it). Alone at the end of the group, the line is not drawn. Slice KE12.")>
     <DefaultValue(False)>
     Public Property SeparatorAfter As Boolean
+
+    <Category("K-BOT")>
+    <Description("Which default command the button is (slice RBB0-01): the window on screen shows it and answers its click. None = an ordinary button, routed by its key.")>
+    <DefaultValue(KBotRibbonAction.None)>
+    Public Property Action As KBotRibbonAction
+
+    <Category("K-BOT")>
+    <Description("Keyboard shortcut (slice RBB0-01): works like a click, only while the button is shown and enabled. It is written in the tooltip.")>
+    <DefaultValue(System.Windows.Forms.Keys.None)>
+    Public Property ShortcutKeys As System.Windows.Forms.Keys
 
     ''' <summary>The slot computed by the last layout pass (Empty when hidden). Derived state: never serialized.</summary>
     Friend Property Bounds As Rectangle

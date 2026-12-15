@@ -133,17 +133,13 @@ Partial Class KBotDataView
 
     Private Function HandleRowSelectorKey(p_e As KeyEventArgs) As Boolean
         If Not _showRowSelectors OrElse Not _selectable OrElse _editing Then Return False
-        If p_e.Modifiers = Keys.Control Then
-            Select Case p_e.KeyCode
-                Case Keys.C
-                    If _selectedRows.Count = 0 Then Return False
-                    CopySelectedRows()
-                Case Keys.V
-                    If Not CanPasteOnCurrentRow() Then Return False
-                    PasteSelectedRows()
-                Case Else
-                    Return False
-            End Select
+        If p_e.KeyCode = Keys.C AndAlso
+            (p_e.Modifiers = Keys.Control OrElse p_e.Modifiers = (Keys.Control Or Keys.Shift)) Then
+            If _selectedRows.Count = 0 Then Return False
+            CopySelectedRows(p_e.Shift)
+        ElseIf p_e.Modifiers = Keys.Control AndAlso p_e.KeyCode = Keys.V Then
+            If Not CanPasteOnCurrentRow() Then Return False
+            PasteSelectedRows()
         ElseIf p_e.Shift AndAlso Not p_e.Alt AndAlso _rowSelectionAnchor IsNot Nothing AndAlso
             (p_e.KeyCode = Keys.Up OrElse p_e.KeyCode = Keys.Down) Then
             Dim stepBy As Integer = If(p_e.KeyCode = Keys.Up, -1, 1)

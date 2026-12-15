@@ -264,29 +264,6 @@ Partial Public Class KbotForm
         End Try
     End Sub
 
-    ''' <summary>
-    ''' Slice 00EF-43: «Trimite in Access» (<c>ef_access_trimite</c>) and «Preia din Access» (<c>ef_access_preia</c>) of the ribbon's form group, shown only for
-    ''' a client that also runs the Access application while the received invoices window is on screen. The work and what the end tells are the window's.
-    ''' UI boundary (async Sub): logs and tells the operator.
-    ''' </summary>
-    Friend Async Sub RunPrimiteAccess(k_key As String)
-        Try
-            If _facturiCumparareForm Is Nothing OrElse _facturiCumparareForm.IsDisposed Then Return
-            Select Case k_key
-                Case "ef_access_trimite"
-                    Await _facturiCumparareForm.TrimiteInAccessAsync().ConfigureAwait(True)
-                Case "ef_access_preia"
-                    Await _facturiCumparareForm.PreiaDinAccessAsync().ConfigureAwait(True)
-                Case Else
-                    Throw New ArgumentException($"Unknown Access command '{k_key}'.", NameOf(k_key))
-            End Select
-        Catch ex As Exception
-            GlobalErrorLog.Write("MainForm.RunPrimiteAccess", ex)
-            KBotMessage.Show(Me, "Comanda Access nu a putut fi dusă la capăt. Detalii în jurnalul de erori.",
-                             "Facturi primite", MessageBoxButtons.OK, MessageBoxIcon.Error)
-        End Try
-    End Sub
-
     ' Slice 00EF-05: the ANAF token step (the certificate, the signature that authorises the unit).
     Private Sub OpenTokenAnaf()
         Dim k_api As IEFacturaApi = Nothing

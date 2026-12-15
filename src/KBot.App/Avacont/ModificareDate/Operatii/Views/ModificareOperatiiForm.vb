@@ -17,7 +17,7 @@ Imports KBot.Theming
 ''' Partials: .Ribbon (the view group), .Stergere (delete), .Lista (filling, icons, keys, sort, Excel).
 ''' </summary>
 Public Class ModificareOperatiiForm
-    Implements IViewRibbon
+    Implements IViewRibbon, IRibbonActionsView
     Implements IKeepsSidebar
 
     Friend Const Caption As String = "Modificare operații"

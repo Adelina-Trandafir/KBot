@@ -21,14 +21,11 @@ Imports KBot.Theming
 ''' <para>Slice 0093-06: a modal window of the main window (the size of «Operatii contabile»); its buttons stay in the ribbon.</para>
 ''' </summary>
 Public Class ParteneriForm
-    Implements IViewRibbon, IKeepsMinimumWidth
+    Implements IViewRibbon, IKeepsMinimumWidth, IRibbonActionsView
 
     Friend Const RibbonSterge As String = "parteneri_sterge"
-    Friend Const RibbonRenunta As String = "parteneri_renunta"
-    Friend Const RibbonAdauga As String = "parteneri_adauga"
-    Friend Const RibbonSalveaza As String = "parteneri_salveaza"
 
-    Private Shared ReadOnly ParteneriRibbonKeys As IReadOnlyList(Of String) = {RibbonSterge, RibbonRenunta, RibbonAdauga, RibbonSalveaza}
+    Private Shared ReadOnly ParteneriRibbonKeys As IReadOnlyList(Of String) = {RibbonSterge}
     Private Shared ReadOnly RomanianText As StringComparer = StringComparer.Create(CultureInfo.GetCultureInfo("ro-RO"), True)
     Private Shared ReadOnly SpareBalanceTag As New Object()
 
@@ -663,14 +660,7 @@ Public Class ParteneriForm
     Public Function RibbonButtonState(key As String) As ViewButtonState Implements IViewRibbon.RibbonButtonState
         If Not ParteneriRibbonKeys.Contains(key) Then Return ViewButtonState.Hidden
         If _busy Then Return ViewButtonState.Dimmed
-        Select Case key
-            Case RibbonAdauga
-                Return ViewButtonState.Enabled
-            Case RibbonSterge
-                Return If(_current IsNot Nothing AndAlso _current.IdPartener.HasValue, ViewButtonState.Enabled, ViewButtonState.Dimmed)
-            Case Else
-                Return If(_current IsNot Nothing AndAlso _dirty, ViewButtonState.Enabled, ViewButtonState.Dimmed)
-        End Select
+        Return If(_current IsNot Nothing AndAlso _current.IdPartener.HasValue, ViewButtonState.Enabled, ViewButtonState.Dimmed)
     End Function
 
     Public Function RibbonButtonText(key As String) As String Implements IViewRibbon.RibbonButtonText
@@ -679,16 +669,44 @@ Public Class ParteneriForm
 
     Public Sub RunRibbonButton(key As String) Implements IViewRibbon.RunRibbonButton
         If RibbonButtonState(key) <> ViewButtonState.Enabled Then Return
-        Select Case key
-            Case RibbonSterge
-                DeletePartner()
-            Case RibbonRenunta
-                DiscardChanges()
-            Case RibbonAdauga
-                AddPartner()
-            Case RibbonSalveaza
-                SavePartner()
+        DeletePartner()
+    End Sub
+
+    Private WithEvents _actions As New ViewRibbonActions()
+
+    ''' <summary>The default commands of the ribbon this window takes (slice RBB0-01).</summary>
+    Public ReadOnly Property RibbonActions As ViewRibbonActions Implements IRibbonActionsView.RibbonActions
+        Get
+            Return _actions
+        End Get
+    End Property
+
+    Private Sub Actions_QueryState(sender As Object, e As ViewRibbonStateEventArgs) Handles _actions.QueryState
+        Select Case e.Action
+            Case KBotRibbonAction.Add
+                e.Show(Not _busy, "Adăugare", "Golește câmpurile pentru un partener nou.")
+            Case KBotRibbonAction.Save
+                e.Show(Not _busy AndAlso _current IsNot Nothing AndAlso _dirty, "Salvare", "Salvează partenerul și modificările din tabele.")
+            Case KBotRibbonAction.Discard
+                e.Show(Not _busy AndAlso _current IsNot Nothing AndAlso _dirty, "Renunță", "Renunță la modificările nesalvate ale partenerului.")
         End Select
+    End Sub
+
+    Private Sub Actions_Add(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.AddClicked
+        AddPartner()
+    End Sub
+
+    Private Sub Actions_Save(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.SaveClicked
+        SavePartner()
+    End Sub
+
+    ' UI boundary (ribbon command): log and swallow.
+    Private Sub Actions_Discard(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.DiscardClicked
+        Try
+            DiscardChanges()
+        Catch ex As Exception
+            GlobalErrorLog.Write("ParteneriForm.Actions_Discard", ex)
+        End Try
     End Sub
 
     Protected Overrides Sub OnThemeChanged()

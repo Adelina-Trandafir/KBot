@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Slice AV25-01: downloads the EXCEL file («Download Excel»: the whole budget of the version, with the four quarters) of EVERY dated
-  budget version of a sector from finantare.org that is not saved yet. What a rectification changed is NOT downloaded: K-BOT computes it
-  as the difference between its budget and the one of the version before it.
+  Slice AV25-01 / AV25-06: downloads the EXCEL file of EVERY dated budget version of a sector from finantare.org that is not saved yet:
+  for the INITIAL budget «Download Excel» (the whole budget, four quarters); for a RECTIFICATION «Download influente excel» (only what the
+  rectification changed, four quarters, signed). The site shows the second button only on a rectification, so the list says which one to press
+  («buton»); K-BOT saves the file as it is, without any subtraction.
 
   Plain parameters (text of this file): {{SECTOR}} = the sector as the site writes it ("02"),
   {{KNOWN}} = the site's budget numbers already on disk, comma separated (empty on the first run: all versions come),
   {{SAVE_FOLDER}} = the folder of this run.
   Secrets (only in the executor's memory, read as [[NAME]]): FIN_EMAIL, FIN_PAROLA.
-  Returned to the caller: Versiuni = JSON array of the versions to bring ({id, denumire, data, motiv, tip}). The files are saved as
+  Returned to the caller: Versiuni = JSON array of the versions to bring ({id, denumire, data, motiv, tip, buton}). The files are saved as
   buget_<id>.xlsx, so a run that stops half way still hands over what it brought.
   «motiv» is the «Motiv» column of the table (for a rectification: the number of the document); «tip» is «Initial» or «Rectificare»,
   read from the tooltip of the version's name («Tip buget: Rectificare, Data: ...»).
@@ -36,13 +37,14 @@
 
     <!-- False until a row of the chosen sector is on screen; then the list of dated versions that are not on disk yet. -->
     <WaitForJS
-        expression="(() => { const want = parseInt('{{SECTOR}}', 10); const known = new Set('{{KNOWN}}'.split(',')); const rows = []; for (const r of document.querySelectorAll(`table[ng-table='vm.bugetTable'] tbody tr`)) { const a = r.querySelector('button[href*=bugetCheltuieli]'); if (!a) continue; const m = /bugetCheltuieli\/(\d+)\/(\d+)\/(\d+)\//.exec(a.getAttribute('href')); if (m === null || parseInt(m[3], 10) !== want) continue; rows.push({ row: r, id: m[2], date: r.querySelector(`td[data-title-text='Data'] span`) }); } if (rows.length === 0) return false; const list = rows.filter(x => x.date !== null &amp;&amp; x.date.offsetParent !== null &amp;&amp; x.date.textContent.trim() !== '' &amp;&amp; !known.has(x.id)).map(x => { const nm = x.row.querySelector(`td[data-title-text='Denumire']`); const sp = nm.querySelector('span'); const tm = /Tip buget:\s*([^,]+)/.exec(sp ? (sp.getAttribute('title') || '') : ''); const mot = x.row.querySelector(`td[data-title-text='Motiv']`); return { id: x.id, denumire: nm.textContent.trim(), data: x.date.textContent.trim(), motiv: mot ? mot.textContent.replace(/\s+/g, ' ').trim() : '', tip: tm ? tm[1].trim() : '' }; }); window.__kbotCount = list.length; return JSON.stringify(list); })()"
+        expression="(() => { const want = parseInt('{{SECTOR}}', 10); const known = new Set('{{KNOWN}}'.split(',')); const rows = []; for (const r of document.querySelectorAll(`table[ng-table='vm.bugetTable'] tbody tr`)) { const a = r.querySelector('button[href*=bugetCheltuieli]'); if (!a) continue; const m = /bugetCheltuieli\/(\d+)\/(\d+)\/(\d+)\//.exec(a.getAttribute('href')); if (m === null || parseInt(m[3], 10) !== want) continue; rows.push({ row: r, id: m[2], date: r.querySelector(`td[data-title-text='Data'] span`) }); } if (rows.length === 0) return false; const list = rows.filter(x => x.date !== null &amp;&amp; x.date.offsetParent !== null &amp;&amp; x.date.textContent.trim() !== '' &amp;&amp; !known.has(x.id)).map(x => { const nm = x.row.querySelector(`td[data-title-text='Denumire']`); const sp = nm.querySelector('span'); const tm = /Tip buget:\s*([^,]+)/.exec(sp ? (sp.getAttribute('title') || '') : ''); const mot = x.row.querySelector(`td[data-title-text='Motiv']`); const inf = Array.from(x.row.querySelectorAll('button')).some(b => /Download influente excel/i.test(b.textContent)); return { id: x.id, denumire: nm.textContent.trim(), data: x.date.textContent.trim(), motiv: mot ? mot.textContent.replace(/\s+/g, ' ').trim() : '', tip: tm ? tm[1].trim() : (inf ? 'Rectificare' : 'Initial'), buton: inf ? 'Download influente excel' : 'Download Excel' }; }); window.__kbotCount = list.length; return JSON.stringify(list); })()"
         waitMode="truthy" saveTo="Versiuni" timeout="90" pollingMs="200"
         LogValue="Aștept tabelul sectorului și citesc versiunile de buget"/>
 
-    <!-- How many versions will be brought: the application turns it into the percent of its progress bar. «0» is text, so it is truthy. -->
-    <WaitForJS expression="typeof window.__kbotCount === 'number' ? String(window.__kbotCount) : false"
-               waitMode="truthy" saveTo="Numar" timeout="10" pollingMs="200"
+    <!-- How many versions will be brought: the application turns it into the percent of its progress bar. 0 is a good answer (nothing new):
+         the «truthy» mode of the executor refuses the text "0", so the number is checked as digits. -->
+    <WaitForJS expression="typeof window.__kbotCount === 'number' ? String(window.__kbotCount) : ''"
+               compare="regex" expectedValue="^\d+$" saveTo="Numar" timeout="10" pollingMs="200"
                LogValue="Număr versiunile de adus"/>
     <Log message="Descarc [[Numar]] versiuni" level="info"/>
 
@@ -55,7 +57,8 @@
             waitMode="truthy" timeout="90" pollingMs="200"
             LogValue="Caut rândul versiunii"/>
 
-        <Click selector="tr[data-kbot-pick='1'] button:has-text('Download Excel')" timeout="15" LogValue="Apăs «Download Excel»"/>
+        <!-- «buton» is «Download Excel» (initial budget) or «Download influente excel» (rectification). -->
+        <Click selector="tr[data-kbot-pick='1'] button:has-text('[[B.buton]]')" timeout="15" LogValue="Apăs «[[B.buton]]»"/>
 
         <!-- The site asks first («Exportam si coloanele cu Credite de Angajament», a Da / Nu list); the file comes after «Salveaza». -->
         <WaitFor selector=".txt-modal" timeout="30" LogValue="Aștept fereastra «Exportăm și coloanele cu Credite de Angajament»"/>

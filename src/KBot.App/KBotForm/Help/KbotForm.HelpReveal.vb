@@ -4,9 +4,8 @@ Imports KBot.Controls
 Imports KBot.Theming
 
 ' Slice 0000-31 -- the MENIU menu as a guided tour shows it (step «reveal: menu»): opened under the
-' button, with the two rows that appear only sometimes («Jurnal activitate», «(!) Operatiuni
-' necorelate») shown, and held open (KBotPopupGuard) while the tour bubble takes the focus. The step
-' ends -> HelpRevealEnd closes it and puts the rows back.
+' button, with «(!) Operațiuni necorelate» visible while KBotPopupGuard holds the menu open for the tour.
+' HelpRevealEnd closes the menu and restores that row's visibility.
 Partial Public Class KbotForm
     Implements IKBotHelpReveal
 
@@ -25,7 +24,7 @@ Partial Public Class KbotForm
             KBotPopupGuard.Hold()
             menuNou.ShowBelow(btnMeniu)
             area = menuNou.OpenBounds
-            note = "Meniul e deschis de tur, cu rândurile care se văd doar uneori: «(!) Operațiuni necorelate» și «Jurnal activitate». Le vezi acum pe amândouă, chiar dacă în mod obișnuit lipsesc."
+            note = "În tur vezi și «(!) Operațiuni necorelate». La lucru, comanda apare când ai operațiuni necorelate de rezolvat."
             Return True
         Catch ex As Exception
             GlobalErrorLog.Write("MainForm.HelpReveal", ex)

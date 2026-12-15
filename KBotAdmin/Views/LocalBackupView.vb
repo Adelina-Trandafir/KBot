@@ -11,10 +11,12 @@ Public Class LocalBackupView
     Implements IAdminView
 
     Private Const DemoDatabase As String = "000_DEMO"
+    Private Shared ReadOnly p_romanianCulture As CultureInfo = CultureInfo.GetCultureInfo("ro-RO")
 
     Private _context As AdminContext
     Private _all As New List(Of SnapshotManifest)()          ' every copy that opens, oldest first
-    Private _shown As New List(Of SnapshotManifest)()        ' the rows of gridSnaps, newest first
+    Private p_databaseSnapshots As New List(Of SnapshotManifest)()   ' copies in the current database scope, newest first
+    Private _listRead As Boolean                                    ' the folder has been read at least once in this run (by the operator's action)
 
     Public Sub New()
         InitializeComponent()
@@ -25,13 +27,23 @@ Public Class LocalBackupView
     End Sub
 
     Public Async Function ActivatedAsync() As Task Implements IAdminView.ActivatedAsync
+        If p_treeDates.SelectedNode IsNot Nothing Then
+            p_treeDates.SelectedNode = Nothing
+            ShowSnapshots()
+        End If
+        ' Opening the page reads NOTHING from the folder (no row of the tree is chosen yet, and every copy would have to be decrypted).
+        ' The list is read when the operator presses «Deschide» / «Dosar...» or makes a copy; after that, coming back to the page refreshes it.
+        If Not _listRead Then
+            ShowEmpty("Lista copiilor nu a fost citită. Apăsați «Deschide» ca să o citiți din dosarul ales (sau «Dosar...» ca să alegeți alt dosar).")
+            Return
+        End If
         Await ReloadAsync(False)
     End Function
 
     Public Sub SelectionChanged() Implements IAdminView.SelectionChanged
         ' The database chosen in the tree filters the list of copies.
         Try
-            ShowSnapshots()
+            RefreshSnapshots()
         Catch ex As Exception
             GlobalErrorLog.Write("LocalBackupView.SelectionChanged", ex)
         End Try
@@ -104,7 +116,8 @@ Public Class LocalBackupView
                 Dim k_listing As BackupSnapshotListing = Await Task.Run(Function() k_store.ListSnapshots())
                 Dim k_bytes As Long = Await Task.Run(Function() k_store.TotalBytes())
                 _all = k_listing.Items
-                ShowSnapshots()
+                _listRead = True
+                RefreshSnapshots()
                 Dim k_text As String = "Dosar: " & k_root & "  ·  " & _all.Count.ToString(CultureInfo.InvariantCulture) & " copii  ·  " & Mb(k_bytes) & " pe disc"
                 If k_listing.Problems.Count > 0 Then k_text &= "  ·  ATENȚIE: " & k_listing.Problems.Count.ToString(CultureInfo.InvariantCulture) & " copii nu se pot deschide (rulați «Verifică»)."
                 lblState.Text = k_text
@@ -114,19 +127,80 @@ Public Class LocalBackupView
 
     Private Sub ShowEmpty(k_text As String)
         _all = New List(Of SnapshotManifest)()
-        gridSnaps.ClearRows()
-        gridTables.ClearRows()
+        RefreshSnapshots()
         lblState.Text = k_text
         _context.Say("Gata.")
     End Sub
 
+    Private Sub RefreshSnapshots()
+        p_databaseSnapshots = _all.Where(Function(p_snapshot) _context.IsAll OrElse String.Equals(p_snapshot.Db, _context.SelectedDb, StringComparison.OrdinalIgnoreCase)).
+                                   OrderByDescending(Function(p_snapshot) p_snapshot.FinishedAt).ToList()
+        BuildDateTree()
+        ShowSnapshots()
+    End Sub
+
+    ' SLICE-ME02-13: use the same local completion date as the grid.
+    Private Sub BuildDateTree()
+        Dim p_selectedKey As String = p_treeDates.SelectedNode?.Key
+        p_treeDates.Clear()
+        Dim p_folderIcon As Image = AdminIcons.Get("backup_local")
+        Dim p_root As AdvancedTreeControl.TreeItem = p_treeDates.AddItem(
+            "all", "TOATE", pLeftIconClosed:=p_folderIcon, pLeftIconOpen:=p_folderIcon, pExpanded:=True)
+        p_root.Bold = True
+
+        Dim p_days = p_databaseSnapshots.Select(Function(p_snapshot) p_snapshot.FinishedAt.Date).
+                                        Where(Function(p_date) p_date <> Date.MinValue).Distinct()
+        Dim p_months = p_days.GroupBy(Function(p_date) New Date(p_date.Year, p_date.Month, 1)).
+                              OrderByDescending(Function(p_group) p_group.Key)
+        For Each p_monthGroup As IGrouping(Of Date, Date) In p_months
+            Dim p_monthDate As Date = p_monthGroup.Key
+            Dim p_monthName As String = p_romanianCulture.TextInfo.ToTitleCase(p_romanianCulture.DateTimeFormat.GetMonthName(p_monthDate.Month))
+            Dim p_monthNode As AdvancedTreeControl.TreeItem = p_treeDates.AddItem(
+                "month|" & p_monthDate.ToString("yyyyMM", CultureInfo.InvariantCulture),
+                p_monthName & "/" & p_monthDate.ToString("yyyy", p_romanianCulture), p_root,
+                pLeftIconClosed:=p_folderIcon, pLeftIconOpen:=p_folderIcon)
+            p_monthNode.Tag = p_monthDate
+            For Each p_day As Date In p_monthGroup.OrderByDescending(Function(p_date) p_date)
+                Dim p_dayNode As AdvancedTreeControl.TreeItem = p_treeDates.AddItem(
+                    "day|" & p_day.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
+                    p_day.ToString("dd.MM.yyyy", p_romanianCulture), p_monthNode)
+                p_dayNode.Tag = p_day
+            Next
+        Next
+
+        If p_selectedKey Is Nothing Then Return
+        Dim p_selected As AdvancedTreeControl.TreeItem = If(p_root.Key = p_selectedKey, p_root,
+            p_root.Children.Concat(p_root.Children.SelectMany(Function(p_month) p_month.Children)).
+                FirstOrDefault(Function(p_node) p_node.Key = p_selectedKey))
+        If p_selected IsNot Nothing Then p_treeDates.SelectAndReveal(p_selected)
+    End Sub
+
+    Private Sub TreeDates_NodeMouseUp(p_node As AdvancedTreeControl.TreeItem, p_event As MouseEventArgs) Handles p_treeDates.NodeMouseUp
+        Try
+            If p_node Is Nothing OrElse p_node IsNot p_treeDates.SelectedNode Then Return
+            ShowSnapshots()
+        Catch ex As Exception
+            GlobalErrorLog.Write("LocalBackupView.TreeDates_NodeMouseUp", ex)
+        End Try
+    End Sub
+
     Private Sub ShowSnapshots()
-        _shown = _all.Where(Function(k_m) _context.IsAll OrElse String.Equals(k_m.Db, _context.SelectedDb, StringComparison.OrdinalIgnoreCase)).
-                      OrderByDescending(Function(k_m) k_m.FinishedAt).ToList()
+        Dim p_snapshots As IEnumerable(Of SnapshotManifest) = p_databaseSnapshots
+        Dim p_selected As AdvancedTreeControl.TreeItem = p_treeDates.SelectedNode
+        If p_selected IsNot Nothing AndAlso p_selected.Level > 0 Then
+            Dim p_firstDay As Date = DirectCast(p_selected.Tag, Date)
+            Dim p_lastDay As Date = If(p_selected.Level = 1,
+                p_firstDay.AddDays(Date.DaysInMonth(p_firstDay.Year, p_firstDay.Month) - 1), p_firstDay)
+            p_snapshots = p_snapshots.Where(Function(p_snapshot)
+                                                Dim p_day As Date = p_snapshot.FinishedAt.Date
+                                                Return p_day <> Date.MinValue AndAlso p_day >= p_firstDay AndAlso p_day <= p_lastDay
+                                            End Function)
+        End If
+
         gridSnaps.BeginUpdate()
         Try
             gridSnaps.ClearRows()
-            For Each k_item As SnapshotManifest In _shown
+            For Each k_item As SnapshotManifest In p_snapshots
                 Dim k_row As KBotDataRow = gridSnaps.AddRow()
                 k_row.Tag = k_item
                 k_row("db") = k_item.Db

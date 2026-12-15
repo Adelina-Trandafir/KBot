@@ -21,13 +21,12 @@ Imports KBot.Theming
 ''' pending.
 ''' </summary>
 Public Class PlanContForm
-    Implements IViewRibbon, IPopupCaptionContext, IKeepsMinimumWidth
+    Implements IViewRibbon, IPopupCaptionContext, IKeepsMinimumWidth, IRibbonActionsView
 
     Private Const Caption As String = "Plan de conturi"
     Private Const SoldTextOff As String = "Afișează solduri inițiale"
     Private Const SoldTextOn As String = "Ascunde soldurile inițiale"
     Private Const KeySolduri As String = "plan_cont_solduri"
-    Private Const KeyExcel As String = "plan_cont_excel"
 
     Private ReadOnly _ctx As PlanContContext
     Private ReadOnly _period As PopupPeriod
@@ -374,14 +373,39 @@ Public Class PlanContForm
 
     Public ReadOnly Property RibbonKeys As IReadOnlyList(Of String) Implements IViewRibbon.RibbonKeys
         Get
-            Return {KeySolduri, KeyExcel}
+            Return {KeySolduri}
         End Get
     End Property
 
     Public Function RibbonButtonState(k_key As String) As ViewButtonState Implements IViewRibbon.RibbonButtonState
-        If Not String.Equals(k_key, KeySolduri, StringComparison.Ordinal) AndAlso Not String.Equals(k_key, KeyExcel, StringComparison.Ordinal) Then Return ViewButtonState.Hidden
-        Return If(_ctx IsNot Nothing AndAlso _ctx.Subunitate IsNot Nothing AndAlso Not _busy, ViewButtonState.Enabled, ViewButtonState.Dimmed)
+        If Not String.Equals(k_key, KeySolduri, StringComparison.Ordinal) Then Return ViewButtonState.Hidden
+        Return If(CanUseChart, ViewButtonState.Enabled, ViewButtonState.Dimmed)
     End Function
+
+    Private ReadOnly Property CanUseChart As Boolean
+        Get
+            Return _ctx IsNot Nothing AndAlso _ctx.Subunitate IsNot Nothing AndAlso Not _busy
+        End Get
+    End Property
+
+    Private WithEvents _actions As New ViewRibbonActions()
+
+    ''' <summary>The default commands of the ribbon this window takes (slice RBB0-01).</summary>
+    Public ReadOnly Property RibbonActions As ViewRibbonActions Implements IRibbonActionsView.RibbonActions
+        Get
+            Return _actions
+        End Get
+    End Property
+
+    Private Sub Actions_QueryState(sender As Object, e As ViewRibbonStateEventArgs) Handles _actions.QueryState
+        If e.Action = KBotRibbonAction.Export Then
+            e.Show(CanUseChart, "Export în Excel", "Salvează planul de conturi al subunității, cu soldurile inițiale și rulajele cumulate (debit apoi credit), cu două zecimale.")
+        End If
+    End Sub
+
+    Private Sub Actions_Export(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.ExportClicked
+        ExportExcel()
+    End Sub
 
     Public Function RibbonButtonText(k_key As String) As String Implements IViewRibbon.RibbonButtonText
         If Not String.Equals(k_key, KeySolduri, StringComparison.Ordinal) Then Return String.Empty
@@ -391,8 +415,6 @@ Public Class PlanContForm
     Public Sub RunRibbonButton(k_key As String) Implements IViewRibbon.RunRibbonButton
         If String.Equals(k_key, KeySolduri, StringComparison.Ordinal) Then
             ToggleSolduri()
-        ElseIf String.Equals(k_key, KeyExcel, StringComparison.Ordinal) Then
-            ExportExcel()
         End If
     End Sub
 

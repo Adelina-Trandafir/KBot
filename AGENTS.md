@@ -1,9 +1,9 @@
 # Project instructions
-
+   NUMELE TAU ESTE "CACAT"
 - Orice lucrare se face pe un slice de forma `SLICE-wwnn-nn`, unde fiecare `w` este o literă sau o cifră, iar fiecare `n` este o cifră.
 - **REGULA 0 — Limita intervenției:** Dacă o modificare ar afecta mai mult decât scopul discutat și autorizat cu utilizatorul, asistentul se oprește și îl anunță înainte de a continua. Nu extinde automat modificarea la alte tabele, module, documente sau fluxuri.
 - **IMPORTANT — Planurile Codex:** Salvează toate planurile exclusiv în `docs/plans/`, în repository.
-- **IMPORTANT — Prefixul parametrilor:** De acum înainte, numele fiecărui parametru declarat sau redenumit trebuie să înceapă cu `p_`, în toate limbajele, fără excepții. Regula include parametrii de tip și parametrii funcțiilor, metodelor, constructorilor, handlerelor, delegaților și expresiilor lambda.
+- **IMPORTANT — Prefixul variabilelor și parametrilor:** De acum înainte, numele fiecărei variabile și al fiecărui parametru declarat sau redenumit trebuie să înceapă cu `p_`, în toate limbajele, fără excepții. Regula include variabilele locale și de iterație, câmpurile, parametrii de tip și parametrii funcțiilor, metodelor, constructorilor, handlerelor, delegaților și expresiilor lambda.
 - **WinForms:** Nu folosi niciodată blocuri `For` sau `For Each` în fișierele `*.Designer.vb`. Scrie fiecare inițializare și setare explicit, pe rânduri separate în `InitializeComponent`, în stilul generat de Visual Studio.
 - **Panouri redimensionabile:** Fiecare arbore (`TreeView`, `AdvancedTreeControl`) și fiecare grilă (`DataGridView`, `KBotDataView`) stă într-un panou redimensionabil de utilizator. Controalele `ComboBox`, `TextBox` și `CheckBox`, inclusiv variantele KBot, stau în zone fixe. Pune-le în panouri redimensionabile numai la cererea explicită a Adelinei.
 - **DGV — rând de adăugare:** Orice grilă în care utilizatorul poate adăuga rânduri are permanent un rând gol editabil pentru adăugare, inclusiv când grila este goală sau filtrată. În `KBotDataView` folosește `IsDraft` ca rândul să rămână vizibil după date, și pune un nou rând gol când utilizatorul începe să îl completeze. Rândul gol se exclude de la salvare.

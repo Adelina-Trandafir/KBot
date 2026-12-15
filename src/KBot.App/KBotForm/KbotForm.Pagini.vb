@@ -9,7 +9,8 @@ Partial Public Class KbotForm
 
     Friend Const MachetaIstoricVersiuni As String = "istoric.versiuni"
 
-    Private _jurnalPage As JurnalPage
+    ' Slice 0089-05 (a trial): the window «Jurnal activitate» while it is open (a modal window; it was the page JurnalPage); Nothing otherwise.
+    Private _jurnalForm As JurnalForm
     Private _istoricPage As IstoricVersiuniPage
 
     ''' <summary>True while an angajament is selected in the tree: the shell holds work the operator may not want to lose track of.</summary>
@@ -19,15 +20,26 @@ Partial Public Class KbotForm
         End Get
     End Property
 
-    ''' <summary>«Jurnal activitate»: the log viewer as a page of the main window (one at a time).</summary>
-    Private Sub DeschideJurnal()
-        If _jurnalPage Is Nothing OrElse _jurnalPage.IsDisposed Then
-            _jurnalPage = New JurnalPage(_apiClient)
-        End If
-        If Not ShowMachetaPage(_jurnalPage, MachetaRef.Create(MachetaJurnal)) Then
-            _jurnalPage.Dispose()   ' another page refused to close: stay where we are
-            _jurnalPage = Nothing
-        End If
+    ''' <summary>
+    ''' «Jurnal activitate»: the log viewer as a modal window of the main window (slice 0089-05, a trial; one at a time). The ribbon's right end
+    ''' works for it (its three buttons, «Inchide»). UI boundary (async Sub): logs and tells the operator.
+    ''' </summary>
+    Private Async Sub DeschideJurnal()
+        Try
+            If _jurnalForm IsNot Nothing AndAlso Not _jurnalForm.IsDisposed Then Return   ' already open
+            Using k_form As New JurnalForm(_apiClient)
+                _jurnalForm = k_form
+                Try
+                    Await ShowModalAsync(k_form, MachetaRef.Create(MachetaJurnal))
+                Finally
+                    _jurnalForm = Nothing
+                End Try
+            End Using
+        Catch ex As Exception
+            GlobalErrorLog.Write("KbotForm.DeschideJurnal", ex)
+            KBotMessage.Show(Me, "Jurnalul nu a putut fi deschis. Detalii în jurnalul de erori.",
+                             "Jurnal activitate", MessageBoxButtons.OK, MessageBoxIcon.Error)
+        End Try
     End Sub
 
     ''' <summary>«Istoric versiuni»: what each version changed, as a page of the main window (one at a time).</summary>

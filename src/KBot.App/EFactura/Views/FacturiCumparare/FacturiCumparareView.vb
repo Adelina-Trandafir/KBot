@@ -32,7 +32,7 @@ Imports KBot.Theming
 ''' The embedded PDF viewer is <c>FacturaPdfViewer</c>; the host passes a factory of it (as for the issued invoices).</para>
 ''' </summary>
 Public Class FacturiCumparareView
-    Implements IThemedContainer, IPutAway
+    Implements IThemedContainer, IPutAway, IRibbonActionsView
 
 
     Private _api As IEFacturaApi
@@ -113,11 +113,11 @@ Public Class FacturiCumparareView
 
     ''' <summary>
     ''' Slice 0114-22: True when the control is the VIEW of an angajament (the shell's «E-Factura» view), False when it is the window with all
-    ''' the received invoices. The view has no options button in the header of its tree and no supplier level: «Toate facturile» / month / invoice.
+    ''' the received invoices. The view hides the tree's options button and shows the supplier names only when needed.
     ''' </summary>
     <System.ComponentModel.Category("K-BOT")>
     <System.ComponentModel.DefaultValue(False)>
-    <System.ComponentModel.Description("Vederea unui angajament: fără butonul de opțiuni din antetul arborelui și fără nivelul Furnizor.")>
+    <System.ComponentModel.Description("Vederea unui angajament: fără butonul de opțiuni din antetul arborelui.")>
     Public Property AngajamentView As Boolean
         Get
             Return _angajamentView

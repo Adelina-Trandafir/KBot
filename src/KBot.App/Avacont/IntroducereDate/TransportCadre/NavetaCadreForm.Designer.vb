@@ -51,10 +51,6 @@ Partial Class NavetaCadreForm
         splitPagina = New SplitContainer()
         tree = New AdvancedTreeControl()
         navPagini = New KBotNavList()
-        tlyBare = New KBotTableLayoutPanel()
-        btnAdauga = New Button()
-        btnReincarca = New Button()
-        btnSalveaza = New Button()
         pnlGrile = New Panel()
         gridPrezenta = New KBotDataView()
         gridDeconturi = New KBotDataView()
@@ -67,7 +63,6 @@ Partial Class NavetaCadreForm
         splitPagina.Panel1.SuspendLayout()
         splitPagina.Panel2.SuspendLayout()
         splitPagina.SuspendLayout()
-        tlyBare.SuspendLayout()
         pnlGrile.SuspendLayout()
         SuspendLayout()
         '
@@ -126,7 +121,6 @@ Partial Class NavetaCadreForm
         splitPagina.Panel1.Controls.Add(tree)
         ' Reverse dock order: Fill first, then the bars from the bottom one to the top one.
         splitPagina.Panel2.Controls.Add(pnlGrile)
-        splitPagina.Panel2.Controls.Add(tlyBare)
         splitPagina.Panel2.Controls.Add(navPagini)
         splitPagina.Size = New Size(1102, 610)
         splitPagina.Panel1MinSize = 160
@@ -167,66 +161,6 @@ Partial Class NavetaCadreForm
         navPagini.Size = New Size(866, 30)
         navPagini.TabIndex = 0
         '
-        ' tlyBare
-        '
-        tlyBare.AutoFitToTheme = False
-        tlyBare.ColumnCount = 4
-        tlyBare.ColumnStyles.Add(New ColumnStyle())
-        tlyBare.ColumnStyles.Add(New ColumnStyle())
-        tlyBare.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyBare.ColumnStyles.Add(New ColumnStyle())
-        tlyBare.Controls.Add(btnAdauga, 0, 0)
-        tlyBare.Controls.Add(btnReincarca, 1, 0)
-        tlyBare.Controls.Add(btnSalveaza, 3, 0)
-        tlyBare.Dock = DockStyle.Top
-        tlyBare.Location = New Point(0, 30)
-        tlyBare.Margin = New Padding(0)
-        tlyBare.Name = "tlyBare"
-        tlyBare.Padding = New Padding(0, 5, 0, 5)
-        tlyBare.RowCount = 1
-        tlyBare.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyBare.Size = New Size(866, 30)
-        tlyBare.TabIndex = 1
-        '
-        ' btnAdauga
-        '
-        btnAdauga.AutoSize = True
-        btnAdauga.FlatStyle = FlatStyle.Flat
-        btnAdauga.Location = New Point(0, 5)
-        btnAdauga.Margin = New Padding(0, 0, 6, 0)
-        btnAdauga.Name = "btnAdauga"
-        btnAdauga.Padding = New Padding(14, 0, 14, 0)
-        btnAdauga.Size = New Size(100, 34)
-        btnAdauga.TabIndex = 0
-        btnAdauga.Text = "Adaugă"
-        btnAdauga.UseVisualStyleBackColor = True
-        '
-        ' btnReincarca
-        '
-        btnReincarca.AutoSize = True
-        btnReincarca.FlatStyle = FlatStyle.Flat
-        btnReincarca.Location = New Point(106, 5)
-        btnReincarca.Margin = New Padding(0)
-        btnReincarca.Name = "btnReincarca"
-        btnReincarca.Padding = New Padding(14, 0, 14, 0)
-        btnReincarca.Size = New Size(100, 34)
-        btnReincarca.TabIndex = 1
-        btnReincarca.Text = "Reîncarcă"
-        btnReincarca.UseVisualStyleBackColor = True
-        '
-        ' btnSalveaza
-        '
-        btnSalveaza.AutoSize = True
-        btnSalveaza.FlatStyle = FlatStyle.Flat
-        btnSalveaza.Location = New Point(766, 5)
-        btnSalveaza.Margin = New Padding(0)
-        btnSalveaza.Name = "btnSalveaza"
-        btnSalveaza.Padding = New Padding(14, 0, 14, 0)
-        btnSalveaza.Size = New Size(100, 34)
-        btnSalveaza.TabIndex = 2
-        btnSalveaza.Text = "Salvează"
-        btnSalveaza.UseVisualStyleBackColor = True
-        '
         ' pnlGrile
         '
         pnlGrile.Controls.Add(gridDeconturi)
@@ -248,6 +182,9 @@ Partial Class NavetaCadreForm
         colP2.Key = "nume"
         colP2.OptionGroup = Nothing
         colP2.Width = 230
+        colP2.ColumnType = KBotColumnType.Combo
+        colP2.ComboRequireExplicitSelection = True
+        colP2.ComboDropDownWidth = 340
         gridPrezenta.Columns.Add(colP2)
         colP3.AggregateFormatString = Nothing
         colP3.FormatString = Nothing
@@ -255,7 +192,10 @@ Partial Class NavetaCadreForm
         colP3.HeaderTextAlign = ContentAlignment.MiddleCenter
         colP3.Key = "cnp"
         colP3.OptionGroup = Nothing
-        colP3.Width = 115
+        colP3.Width = 135
+        colP3.ColumnType = KBotColumnType.Combo
+        colP3.ComboRequireExplicitSelection = True
+        colP3.ComboDropDownWidth = 340
         gridPrezenta.Columns.Add(colP3)
         colP4.AggregateFormatString = Nothing
         colP4.ValueType = KBotValueType.Number
@@ -284,6 +224,7 @@ Partial Class NavetaCadreForm
         colP6.HeaderText = "Alte absențe"
         colP6.HeaderTextAlign = ContentAlignment.MiddleCenter
         colP6.Key = "absente"
+        colP6.ReadOnly = True
         colP6.OptionGroup = Nothing
         colP6.Width = 105
         gridPrezenta.Columns.Add(colP6)
@@ -322,7 +263,9 @@ Partial Class NavetaCadreForm
         gridPrezenta.Location = New Point(0, 0)
         gridPrezenta.Margin = New Padding(0)
         gridPrezenta.Name = "gridPrezenta"
-        gridPrezenta.ReadOnlyGrid = True
+        gridPrezenta.EnterKeyMode = KBotEnterKeyMode.NextEditableCell
+        gridPrezenta.TabKeyMode = KBotTabKeyMode.NextEditableCell
+        gridPrezenta.EscapeCancelsRow = False
         gridPrezenta.RowHeight = 24
         gridPrezenta.Size = New Size(866, 550)
         gridPrezenta.TabIndex = 0
@@ -500,9 +443,7 @@ Partial Class NavetaCadreForm
         tlyMain.ResumeLayout(False)
         pnlCard.ResumeLayout(False)
         splitPagina.ResumeLayout(False)
-        tlyBare.ResumeLayout(False)
         pnlGrile.ResumeLayout(False)
-        tlyBare.PerformLayout()
         ResumeLayout(False)
     End Sub
 
@@ -512,10 +453,6 @@ Partial Class NavetaCadreForm
     Friend WithEvents splitPagina As SplitContainer
     Friend WithEvents tree As AdvancedTreeControl
     Friend WithEvents navPagini As KBotNavList
-    Friend WithEvents tlyBare As KBotTableLayoutPanel
-    Friend WithEvents btnAdauga As Button
-    Friend WithEvents btnReincarca As Button
-    Friend WithEvents btnSalveaza As Button
     Friend WithEvents pnlGrile As Panel
     Friend WithEvents gridPrezenta As KBotDataView
     Friend WithEvents gridDeconturi As KBotDataView

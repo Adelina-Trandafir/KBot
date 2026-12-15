@@ -1,16 +1,10 @@
 ﻿<#
 ================================================================================
   publish-release.ps1
-  Publishes KBot.App (+ KBot.Migrator under Migrare\ and KBot.Access.dll, for Access
-  clients) in RELEASE and produces a .zip plus an Inno Setup installer
-  (KBot_Setup_<stamp>.exe) with uninstaller.
-
-  TWO KINDS OF PACKAGE (slice 0104). The Migrator and the code that talks to Access
-  matter only to clients who also run the Access VBA application:
-    access      -> app + Migrare\ + KBot.Access.dll          KBot_Release_<stamp>.zip
-    non-access  -> app only, none of the Access components   KBot_Release_<stamp>_noaccess.zip
-  Chosen by the FIRST question of the script, asked before the signing one
-  (-Audience Access / NonAccess skips it). push-update.ps1 forwards its own answer.
+  Publishes KBot.App in RELEASE and produces a .zip plus an Inno Setup installer
+  (KBot_Setup_<stamp>.exe) with uninstaller. ONE package for every client (slice ME13-02):
+  there is no Access / non-Access kind any more. The only Access tool a package may carry
+  is AVC.Migrator (-AvcMigrator Yes).
 
   RELEASE => Program.vb does NOT enter the #If DEBUG branch:
              - starts directly in MainForm (the real shell);
@@ -26,7 +20,6 @@
   Build PC requirements: .NET 8 SDK in PATH (dotnet), Inno Setup 6 (ISCC.exe).
 
   Questions before building (each skippable by parameter):
-    -Audience  for whom is the package? (A)ccess / (N)on-access, Enter = A. Asked first.
     -Sign    sign the exes, Setup and uninstaller? (Y)es / (N)o, Enter = Y. "No" =
              no signing step runs, the SimplySign token is never asked.
     -Bump    which part of KBot.App's FileVersion to bump: (M)ajor, m(i)nor, (b)uild,
@@ -46,14 +39,11 @@
              - -ReleaseNotes Skip leaves the whole step out (nothing is requested, nothing
                is waited for, nothing is asked).
 
-  Migrators in the package (KBotAdmin, page «Scripturi»):
-    -KBotMigrator  Auto (default) / Yes / No: KBot.Migrator under Migrare\. Auto = as it
-                   always was: with the Access package, not with the NonAccess one.
+  Migrator in the package (KBotAdmin, page «Scripturi»):
     -AvcMigrator   Auto (default) / Yes / No: AVC.Migrator under AvcMigrator\. Auto = No.
-    Both are Access tools: Yes together with -Audience NonAccess is refused.
 
   The notification-area program (slice TRAY-03):
-    -Tray          Auto (default) / Yes / No: KBot.Tray.* next to the app, for both audiences.
+    -Tray          Auto (default) / Yes / No: KBot.Tray.* next to the app, for every package.
                    Auto = No. The installer offers it as a separate, unticked component; K-BOT
                    starts it only on a PC where that component was ticked (file tray.enabled).
                    Signing adds one SimplySign confirmation.
@@ -79,13 +69,6 @@ param(
     # Timestamp server. Certum's RFC3161 endpoint.
     [string] $TimestampUrl = 'http://time.certum.pl',
 
-    # For whom is the package? 'Ask' (default) puts the FIRST question on the console, before the
-    # signing one: "(A)ccess / (N)on-access", Enter = Access. 'Access' = Migrare\ + KBot.Access.dll
-    # are in the package; 'NonAccess' = none of the Access components. Without an interactive
-    # console 'Ask' behaves as 'Access' (the old behaviour).
-    [ValidateSet('Ask', 'Access', 'NonAccess')]
-    [string] $Audience = 'Ask',
-
     # Which part of KBot.App's FileVersion to bump BEFORE building. 'Ask' (default)
     # prompts on the console: "(M)ajor, m(i)nor, (b)uild, (r)evision, (N)one", Enter = N.
     # Without an interactive console 'Ask' behaves as 'None'.
@@ -105,11 +88,7 @@ param(
     [ValidateSet('Ask', 'Skip')]
     [string] $ReleaseNotes = 'Ask',
 
-    # Migrators INSIDE the package. 'Auto' = KBot.Migrator with the Access package only (the
-    # old behaviour), AVC.Migrator never. 'Yes' / 'No' decide it. Both read Access files, so
-    # 'Yes' for a NonAccess package is refused.
-    [ValidateSet('Auto', 'Yes', 'No')]
-    [string] $KBotMigrator = 'Auto',
+    # AVC.Migrator INSIDE the package: 'Auto' = No, 'Yes' / 'No' decide it.
     [ValidateSet('Auto', 'Yes', 'No')]
     [string] $AvcMigrator = 'Auto',
 
@@ -190,25 +169,6 @@ function Read-KBotBumpChoice {
         $key = ($answer -replace '\s', '').ToUpperInvariant()
         if ($map.ContainsKey($key)) { return $map[$key] }
         Write-Host "  Type M, i, b, r or N (Enter = N)." -ForegroundColor Yellow
-    }
-}
-
-# ==============================================================================
-#  AUDIENCE (slice 0104)
-# ==============================================================================
-
-function Read-KBotAudienceChoice {
-    # One question on the console; Enter = Access (what every build was until slice 0104).
-    if (-not [Environment]::UserInteractive -or [Console]::IsInputRedirected) {
-        Write-Host "Audience: no interactive console -> Access (pass -Audience NonAccess for the other package)." -ForegroundColor Yellow
-        return 'Access'
-    }
-    while ($true) {
-        $answer = Read-Host "For whom is this build? (A)ccess = with Migrator + Access code / (N)on-access = without [A]"
-        $key = ($answer -replace '[\s-]', '').ToUpperInvariant()
-        if ($key -in @('', 'A', 'ACCESS')) { return 'Access' }
-        if ($key -in @('N', 'NONACCESS')) { return 'NonAccess' }
-        Write-Host "  Type A (access) or N (non-access); Enter = A." -ForegroundColor Yellow
     }
 }
 
@@ -499,26 +459,9 @@ if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
     throw "dotnet SDK is not in PATH on this (build) PC. Install .NET 8 SDK."
 }
 
-# --- 1-. For whom (asked on the console unless -Audience says) -------------------
-#  The very first question, before signing: it decides what goes into the package. 'Access' keeps
-#  Migrare\ and KBot.Access.dll; 'NonAccess' builds the app without them and the file names say so.
-$AudienceChoice = if ($Audience -eq 'Ask') { Read-KBotAudienceChoice } else { $Audience }
-$IncludeAccess  = ($AudienceChoice -eq 'Access')
-$AudienceSuffix = if ($IncludeAccess) { '' } else { '_noaccess' }
-if ($IncludeAccess) {
-    Write-Host "Audience: ACCESS (Migrare\ + KBot.Access.dll in the package)." -ForegroundColor Cyan
-} else {
-    Write-Host "Audience: NON-ACCESS (no Migrator, no Access code in the package)." -ForegroundColor Cyan
-}
-
-# Which migrators go into the package (-KBotMigrator / -AvcMigrator). Both read Access files.
-$IncludeKBotMigrator = switch ($KBotMigrator) { 'Yes' { $true } 'No' { $false } default { $IncludeAccess } }
-$IncludeAvcMigrator  = ($AvcMigrator -eq 'Yes')
-if (-not $IncludeAccess -and ($KBotMigrator -eq 'Yes' -or $AvcMigrator -eq 'Yes')) {
-    throw "-KBotMigrator Yes / -AvcMigrator Yes need the ACCESS package (both read Access files): use -Audience Access."
-}
-Write-Host ("Migrators: KBot.Migrator {0}, AVC.Migrator {1}." -f
-    $(if ($IncludeKBotMigrator) { 'IN' } else { 'out' }), $(if ($IncludeAvcMigrator) { 'IN' } else { 'out' })) -ForegroundColor Cyan
+# AVC.Migrator in the package (-AvcMigrator Yes).
+$IncludeAvcMigrator = ($AvcMigrator -eq 'Yes')
+Write-Host ("Migrator: AVC.Migrator {0}." -f $(if ($IncludeAvcMigrator) { 'IN' } else { 'out' })) -ForegroundColor Cyan
 
 # Slice TRAY-03: the notification-area program (-Tray).
 $IncludeTray = ($Tray -eq 'Yes')
@@ -570,7 +513,7 @@ if ($ReleaseNotes -eq 'Ask') {
 
 # --- 2. Names / paths ----------------------------------------------------------
 $Stamp         = Get-Date -Format 'yyyyMMdd_HHmmss'
-$AppFolderName = "KBot_${Configuration}_$Stamp$AudienceSuffix"
+$AppFolderName = "KBot_${Configuration}_$Stamp"
 $ArtifactsDir  = Join-Path $SolutionRoot 'artifacts'
 $PublishDir    = Join-Path $ArtifactsDir $AppFolderName
 $ZipPath       = Join-Path $ArtifactsDir "$AppFolderName.zip"
@@ -587,7 +530,6 @@ Write-Host "Publish $Configuration ($Rid, framework-dependent)..." -ForegroundCo
     -r $Rid `
     --self-contained false `
     -p:PublishSingleFile=false `
-    -p:KBotAudience=$AudienceChoice `
     -o $PublishDir
 if ($LASTEXITCODE -ne 0) {
     throw "dotnet publish failed (ExitCode=$LASTEXITCODE)."
@@ -602,36 +544,9 @@ if ($harnessLeak.Count -gt 0) {
 }
 Write-Host "Guard OK: no KBot.DevHarness.* in output." -ForegroundColor Cyan
 
-# --- 4c. Migrare -- KBot.Migrator (Access -> MariaDB utility) under 'Migrare\' --
-#  ONLY in the package for Access clients (slice 0104). Separate EXE (not referenced by KBot.App), so
-#  it gets its own publish. It lives in a subfolder so its own .deps.json / .runtimeconfig.json do not
-#  mix with the app's. Same parameters: framework-dependent, no single-file.
-$MigrareDir = Join-Path $PublishDir 'Migrare'
-if ($IncludeKBotMigrator) {
-    $MigratorProj = Join-Path $SolutionRoot 'src\KBot.Migrator\KBot.Migrator.vbproj'
-    if (-not (Test-Path $MigratorProj)) { throw "Project not found: $MigratorProj" }
-    Write-Host "Publish KBot.Migrator -> Migrare\ ..." -ForegroundColor Cyan
-    & dotnet publish $MigratorProj `
-        -c $Configuration `
-        -r $Rid `
-        --self-contained false `
-        -p:PublishSingleFile=false `
-        -o $MigrareDir
-    if ($LASTEXITCODE -ne 0) {
-        throw "dotnet publish KBot.Migrator failed (ExitCode=$LASTEXITCODE)."
-    }
-    if (-not (Test-Path -LiteralPath (Join-Path $MigrareDir 'KBot.Migrator.exe'))) {
-        throw "KBot.Migrator.exe missing from $MigrareDir after publish."
-    }
-    Write-Host "Migrare OK: KBot.Migrator.exe in $MigrareDir" -ForegroundColor Cyan
-} else {
-    Write-Host "Migrare: skipped ($(if ($IncludeAccess) { '-KBotMigrator No' } else { 'non-access package' }))." -ForegroundColor Yellow
-}
-
 # --- 4c0. AvcMigrator -- AVC.Migrator (AVACONT Access file -> TZ_ tables) under 'AvcMigrator\' ----
-#  Only when asked (-AvcMigrator Yes, Access package only). Separate EXE like KBot.Migrator, in its own
-#  subfolder so its .deps.json / .runtimeconfig.json stay apart from the app's. KBot.Migrator is a LIBRARY
-#  of AVC.Migrator: its DLL stays, its own exe and config files are removed (as publish-avc-migrator.ps1 does).
+#  Only when asked (-AvcMigrator Yes). Separate EXE, in its own subfolder so its .deps.json /
+#  .runtimeconfig.json stay apart from the app's.
 $AvcDir = Join-Path $PublishDir 'AvcMigrator'
 if ($IncludeAvcMigrator) {
     $AvcProj = Join-Path $SolutionRoot 'src\AVC.Migrator\AVC.Migrator.vbproj'
@@ -649,58 +564,9 @@ if ($IncludeAvcMigrator) {
     if (-not (Test-Path -LiteralPath (Join-Path $AvcDir 'AVC.Migrator.exe'))) {
         throw "AVC.Migrator.exe missing from $AvcDir after publish."
     }
-    foreach ($f in 'KBot.Migrator.exe', 'KBot.Migrator.deps.json', 'KBot.Migrator.runtimeconfig.json') {
-        $p = Join-Path $AvcDir $f
-        if (Test-Path -LiteralPath $p) { Remove-Item -LiteralPath $p -Force }
-    }
     Write-Host "AvcMigrator OK: AVC.Migrator.exe in $AvcDir" -ForegroundColor Cyan
 } else {
     Write-Host "AvcMigrator: skipped." -ForegroundColor Yellow
-}
-
-# --- 4c1. KBot.Access -- the code that talks to the Access files (slice 0104) ----
-#  Also Access-only. KBot.App does not reference it (it finds KBot.Access.dll at run time), so it
-#  is published on its own and its files are put NEXT TO the app: KBot.Access.dll, its .deps.json
-#  and what it needs that the app does not already have (the OLE DB package). Anything the app
-#  already carries (KBot.Common.dll, KBot.Domain.dll, ...) is left exactly as the app published it.
-if ($IncludeAccess) {
-    $AccessProj = Join-Path $SolutionRoot 'src\KBot.Access\KBot.Access.vbproj'
-    if (-not (Test-Path $AccessProj)) { throw "Project not found: $AccessProj" }
-    $AccessStage = Join-Path $ArtifactsDir "_access_$Stamp"
-    if (Test-Path $AccessStage) { Remove-Item $AccessStage -Recurse -Force }
-    Write-Host "Publish KBot.Access -> next to the app ..." -ForegroundColor Cyan
-    & dotnet publish $AccessProj `
-        -c $Configuration `
-        -r $Rid `
-        --self-contained false `
-        -o $AccessStage
-    if ($LASTEXITCODE -ne 0) {
-        throw "dotnet publish KBot.Access failed (ExitCode=$LASTEXITCODE)."
-    }
-    if (-not (Test-Path -LiteralPath (Join-Path $AccessStage 'KBot.Access.dll'))) {
-        throw "KBot.Access.dll missing from $AccessStage after publish."
-    }
-    $stagePrefix = (Resolve-Path -LiteralPath $AccessStage).Path.TrimEnd('\') + '\'
-    foreach ($f in Get-ChildItem -LiteralPath $AccessStage -Recurse -File) {
-        $rel = $f.FullName.Substring($stagePrefix.Length)
-        $dest = Join-Path $PublishDir $rel
-        $ours = $rel -like 'KBot.Access.*'
-        if ($ours -or -not (Test-Path -LiteralPath $dest)) {
-            New-Item -ItemType Directory -Path (Split-Path $dest -Parent) -Force | Out-Null
-            Copy-Item -LiteralPath $f.FullName -Destination $dest -Force
-        }
-    }
-    Remove-Item $AccessStage -Recurse -Force
-    Write-Host "Access OK: KBot.Access.dll in $PublishDir" -ForegroundColor Cyan
-} else {
-    # The mirror guard of 4b: a package for clients WITHOUT Access carries nothing of it.
-    $accessLeak = @(Get-ChildItem -LiteralPath $PublishDir -Recurse -File -ErrorAction SilentlyContinue |
-                    Where-Object { $_.Name -like 'KBot.Access.*' -or $_.Name -like 'KBot.Migrator.*' -or $_.Name -eq 'System.Data.OleDb.dll' })
-    if ($accessLeak.Count -gt 0) {
-        throw ("Non-access publish contains Access components: {0}. " +
-               "Check KBotAudience in KBot.App.vbproj.") -f (($accessLeak | ForEach-Object Name) -join ', ')
-    }
-    Write-Host "Guard OK: no Access components in a non-access package." -ForegroundColor Cyan
 }
 
 # --- 4c1. KBotAdmin guard (SLICE-ME01) -------------------------------------------
@@ -757,7 +623,6 @@ if ($IncludeTray) {
         -r $Rid `
         --self-contained false `
         -p:PublishSingleFile=false `
-        -p:KBotAudience=$AudienceChoice `
         -o $TrayStage
     if ($LASTEXITCODE -ne 0) {
         throw "dotnet publish KBot.Tray failed (ExitCode=$LASTEXITCODE)."
@@ -782,7 +647,6 @@ if ($IncludeTray) {
 #  The updater relaunches itself through UAC on machines where C:\KBOT is not
 #  writable; unsigned, that prompt would be the yellow one.
 Invoke-KBotSign -SignFile (Join-Path $PublishDir 'KBot.App.exe')
-if ($IncludeKBotMigrator) { Invoke-KBotSign -SignFile (Join-Path $MigrareDir 'KBot.Migrator.exe') }
 if ($IncludeAvcMigrator) { Invoke-KBotSign -SignFile (Join-Path $AvcDir 'AVC.Migrator.exe') }
 Invoke-KBotSign -SignFile (Join-Path $PublishDir 'KBot.Updater.exe')
 if ($IncludeTray) { Invoke-KBotSign -SignFile (Join-Path $PublishDir 'KBot.Tray.exe') }
@@ -869,7 +733,7 @@ try {
 # --- 7a. Driver package: the Playwright driver as its own zip --------------------
 #  artifacts\KBot_Driver_<playwright version>.zip, ONE top folder (KBot_Driver_<v>/) with .playwright/
 #  inside, so KBot.Updater strips the folder and writes <AppDir>\.playwright\... Same for both
-#  audiences. push-update.ps1 uploads it only when the server's driver version differs.
+#  packages. push-update.ps1 uploads it only when the server's driver version differs.
 $PwDir = Join-Path $PublishDir '.playwright'
 $PwPkg = Join-Path $PwDir 'package\package.json'
 if (-not (Test-Path -LiteralPath $PwPkg)) { throw ".playwright\package\package.json missing from the publish output ($PwPkg) -- the driver package cannot be built." }
@@ -904,7 +768,7 @@ try {
 
 # --- 7b. Installer (Inno Setup) -> KBot_Setup_<stamp>.exe -----------------------
 #  tools\KBotInstaller\KBot.iss: publisher, logo, Romanian wizard text, components
-#  (app + Migrare), Start menu / desktop shortcuts, .NET Desktop Runtime 8 check,
+#  (app), Start menu / desktop shortcuts, .NET Desktop Runtime 8 check,
 #  optional Chromium download, and a registered uninstaller. When a signing cert is
 #  available, Inno signs Setup.exe and the uninstaller itself (2 confirmations).
 $IssFile = Join-Path $SolutionRoot 'tools\KBotInstaller\KBot.iss'
@@ -916,7 +780,7 @@ $AppExe = Join-Path $PublishDir 'KBot.App.exe'
 $AppVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($AppExe).FileVersion
 if ([string]::IsNullOrWhiteSpace($AppVersion)) { throw "Missing FileVersion on KBot.App.exe." }
 
-$SetupBaseName = "KBot_Setup_$Stamp$AudienceSuffix"
+$SetupBaseName = "KBot_Setup_$Stamp"
 $SetupExe      = Join-Path $ArtifactsDir "$SetupBaseName.exe"
 if (Test-Path -LiteralPath $SetupExe) { Remove-Item -LiteralPath $SetupExe -Force }
 
@@ -940,8 +804,6 @@ try {
 }
 
 $isccArgs = @(
-    "/DWithAccess=$(if ($IncludeAccess) { 1 } else { 0 })",
-    "/DWithKBotMigrator=$(if ($IncludeKBotMigrator) { 1 } else { 0 })",
     "/DWithTray=$(if ($IncludeTray) { 1 } else { 0 })",
     "/DSourceDir=$PublishDir",
     "/DAppVersion=$AppVersion",
@@ -976,7 +838,7 @@ Remove-Item $PublishDir -Recurse -Force
 # --- 9. Report -----------------------------------------------------------------
 $ZipSizeMB = [Math]::Round((Get-Item $ZipPath).Length / 1MB, 1)
 Write-Host ""
-Write-Host "DONE (RELEASE, $(if ($IncludeAccess) { 'ACCESS' } else { 'NON-ACCESS' }) package)." -ForegroundColor Green
+Write-Host "DONE (RELEASE)." -ForegroundColor Green
 Write-Host "  Behavior : starts DIRECTLY in MainForm (real shell, no DevHarness)."
 Write-Host "  Installer: $SetupExe  ($SetupSizeMB MB)"
 Write-Host "             -> wizard (Inno Setup): default C:\KBOT, registers an uninstaller."
@@ -984,20 +846,13 @@ Write-Host "             -> silent: KBot_Setup_$Stamp.exe /VERYSILENT /NORESTART
 Write-Host "  Zip (manual): $ZipPath  ($ZipSizeMB MB)  [fallback manual extraction]"
 Write-Host "  Requires : .NET Desktop Runtime 8 (win-x64) on the client PC."
 Write-Host "  Workflows: $($wfls.Count) .wfl file(s) included under 'Workflows\'."
-if ($IncludeKBotMigrator) {
-    Write-Host "  Migrare  : KBot.Migrator.exe (Access -> MariaDB) included under 'Migrare\'; KBot.Access.dll next to the app."
-} elseif ($IncludeAccess) {
-    Write-Host "  Migrare  : KBot.Migrator NOT included (-KBotMigrator No); KBot.Access.dll next to the app."
-} else {
-    Write-Host "  Migrare  : NOT included (non-access package) -- push it with: .\push-update.ps1 -Audience NonAccess"
-}
 if ($IncludeAvcMigrator) {
     Write-Host "  AvcMigr  : AVC.Migrator.exe included under 'AvcMigrator\'."
 }
 if ($IncludeTray) {
     Write-Host "  Tray     : KBot.Tray.exe included; the installer offers it as a separate tick (off by default)."
 }
-Write-Host "  Updater  : KBot.Updater.exe next to the app (slice 0067). Publish it: .\push-update.ps1 [-Audience Access|NonAccess] [-Mandatory] [-Notes '...']"
+Write-Host "  Updater  : KBot.Updater.exe next to the app (slice 0067). Publish it: .\push-update.ps1 [-Mandatory] [-Notes '...']"
 Write-Host "  Browser  : installer offers the Chromium download as a task (else '.\playwright.ps1 install chromium')."
 
 # --- 10. Signing status summary ------------------------------------------------

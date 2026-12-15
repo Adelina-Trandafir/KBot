@@ -15,6 +15,10 @@ Partial Public Class KbotForm
     ' The «Extrase de cont» window opened from the header menu (slice 0095-02); one at a time.
     Private _extraseForm As ExtraseForm
 
+    ' Slice DISP-08: what the last download leaves for the budget credit orders (done AFTER the robot task, so a question does not hold the queue):
+    ' Nothing = the download did not get that far; else the new «DB» lines it wrote (possibly none).
+    Private _liniiDbNoi As List(Of Integer)
+
     ' The tree footers carry NO download icon any more (operator, 17.10.2026): the download is the «Descarca extrase»
     ' button of the ribbon (DescarcaExtraseDinRibbon), there while the Extrase window or the shell is on screen.
 
@@ -90,8 +94,15 @@ Partial Public Class KbotForm
     Friend Async Function DescarcaExtraseAsync(owner As IWin32Window) As Task(Of Boolean)
         Try
             ' Slice 0098: through the robot queue, in the order the operator asked.
-            Return Await _robotQueue.RunWithResultAsync(Of Boolean)("extrase", "Extrase de cont",
+            _liniiDbNoi = Nothing
+            Dim k_wrote As Boolean = Await _robotQueue.RunWithResultAsync(Of Boolean)("extrase", "Extrase de cont",
                                                                Function() DescarcaExtraseAcumAsync(owner))
+            If _liniiDbNoi IsNot Nothing Then
+                Dim k_lines As List(Of Integer) = _liniiDbNoi
+                _liniiDbNoi = Nothing
+                Await LeagaDispozitiiDupaExtraseAsync(k_lines, owner)
+            End If
+            Return k_wrote
         Catch ex As RobotTaskDroppedException
             ' Duplicate or taken out of the queue: the console already said it.
             Return False
@@ -129,6 +140,7 @@ Partial Public Class KbotForm
                 ' Nothing new is not an error: no box (operator, 28.09.2026).
                 OperatorLog.Write("MainForm.DescarcaExtraseAsync", "Extrase de cont",
                                   "Nu există extrase noi de descărcat.")
+                _liniiDbNoi = New List(Of Integer)()   ' DISP-08: what is already there is still linked
                 Return False
             End If
 
@@ -191,6 +203,7 @@ Partial Public Class KbotForm
             Else
                 OperatorLog.Write("MainForm.ImportaExtraseAsync", "Extrase de cont", mesaj.ToString())
             End If
+            _liniiDbNoi = rezultat.LiniiDbNoi
             Return rezultat.Importate > 0 OrElse rezultat.Randuri > 0
         Catch ex As Exception
             GlobalErrorLog.Write("MainForm.ImportaExtraseAsync", ex)

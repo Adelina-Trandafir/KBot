@@ -877,6 +877,8 @@ Public NotInheritable Class ImportExtraseResponse
     Public Property avertismente As List(Of String)
     ' Slice EXT0-01. Absent on a server that does not have it yet.
     Public Property noi As List(Of ImportExtraseNouRow)
+    ' Slice DISP-05 (server DISP-04). Absent on a server that does not have it yet.
+    Public Property linii_db_noi As List(Of Integer)
 End Class
 
 Public NotInheritable Class ImportExtraseNouRow

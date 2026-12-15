@@ -42,7 +42,7 @@ de grupare (clasă, cont de bază, clasificație) nu se întâmplă nimic.
   (rotița), cu rândul **«Arată și conturile inactive»**; alegerea se aplică la ambele vederi.
 
 ## Conturile
-<!-- slice: AV01-04, 0123-06, AV01-06, AV10-01, ME08-01 -->
+<!-- slice: AV01-04, 0123-06, AV01-06, AV10-01, ME08-01, RBB0-01, 0000-268 -->
 
 Arborele din stânga are conturile subunității, pe **clase**, apoi pe **cont de bază**, apoi (când contul le are) pe
 **clasificație funcțională** și **economică**; frunza este contul complet. Un cont fără clasificație economică (sau fără
@@ -70,7 +70,7 @@ așa nu se mai schimbă un cont din greșeală.
 
 Butoane: **«Modificare»** deblochează câmpurile contului ales, **«Adăugare»** golește câmpurile pentru un cont nou,
 **«Salvare»** scrie contul și soldurile lui (apoi câmpurile se blochează la loc), **«Renunță»** renunță la modificări,
-**«Ștergere»** șterge contul ales. **«Exportă în Excel»** (în ribbon, în grupul din dreapta) salvează planul subunității, cu soldurile inițiale și rulajele, în
+**«Ștergere»** șterge contul ales. **«Export»** (în ribbon, grupul «Import / Export») salvează planul subunității, cu soldurile inițiale și rulajele, în
 ordinea **debit, apoi credit**, cu sumele în format cu două zecimale.
 
 Un cont care are **operații**, apare într-un **șablon** sau are **sold inițial** nu se șterge niciodată: K-BOT spune unde este

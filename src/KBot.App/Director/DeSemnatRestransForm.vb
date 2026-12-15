@@ -298,6 +298,21 @@ Public Class DeSemnatRestransForm
         IncarcaListaAsync()
     End Sub
 
+    ' Slice BRS0-02: the secretary works on the scholarship statement from here. UI boundary: logs and tells the operator.
+    Private Sub BtnStatBurse_Click(sender As Object, e As EventArgs) Handles btnStatBurse.Click
+        Try
+            Dim k_api As ApiClient = TryCast(_apiClient, ApiClient)
+            If k_api Is Nothing Then Throw New InvalidOperationException("The API client is not the HTTP client.")
+            Dim k_gate As New ReauthGate(Function(k_action) WithReauth(Of Object)(k_action))
+            Using k_window As New BurseStatForm(k_api, k_gate, _session, Nothing)
+                k_window.ShowDialog(Me)
+            End Using
+        Catch ex As Exception
+            GlobalErrorLog.Write("DeSemnatRestransForm.BtnStatBurse_Click", ex)
+            KBotMessage.Show(Me, "Statul de burse nu a putut fi deschis.", "Stat burse", MessageBoxButtons.OK, MessageBoxIcon.Error)
+        End Try
+    End Sub
+
     Private Sub BtnInchide_Click(sender As Object, e As EventArgs) Handles btnInchide.Click
         Close()
     End Sub
@@ -339,6 +354,7 @@ Public Class DeSemnatRestransForm
             lblStare.ForeColor = p.TextDimColor
             ButtonStyles.ApplyPrimary(btnReincarca, scheme)
             ButtonStyles.ApplySecondary(btnInchide, scheme)
+            ButtonStyles.ApplySecondary(btnStatBurse, scheme)
         Catch ex As Exception
             GlobalErrorLog.Write("DeSemnatRestransForm.OnThemeChanged", ex)
         End Try

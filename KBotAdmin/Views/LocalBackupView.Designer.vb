@@ -45,15 +45,24 @@ Partial Class LocalBackupView
         btnPurge = New KBotButton()
         btnDelete = New KBotButton()
         btnProfile = New KBotButton()
-        tlySplit = New KBotTableLayoutPanel()
+        p_splitDates = New SplitContainer()
+        p_treeDates = New AdvancedTreeControl()
+        p_splitDetails = New SplitContainer()
         gridSnaps = New AdminDataView()
         gridTables = New AdminDataView()
         lblState = New Label()
+        CType(p_splitDates, ComponentModel.ISupportInitialize).BeginInit()
+        p_splitDates.Panel1.SuspendLayout()
+        p_splitDates.Panel2.SuspendLayout()
+        p_splitDates.SuspendLayout()
+        CType(p_splitDetails, ComponentModel.ISupportInitialize).BeginInit()
+        p_splitDetails.Panel1.SuspendLayout()
+        p_splitDetails.Panel2.SuspendLayout()
+        p_splitDetails.SuspendLayout()
         CType(gridSnaps, ComponentModel.ISupportInitialize).BeginInit()
         CType(gridTables, ComponentModel.ISupportInitialize).BeginInit()
         tlyMain.SuspendLayout()
         tlyBar.SuspendLayout()
-        tlySplit.SuspendLayout()
         SuspendLayout()
         '
         ' tlyMain
@@ -62,7 +71,7 @@ Partial Class LocalBackupView
         tlyMain.ColumnCount = 1
         tlyMain.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlyMain.Controls.Add(tlyBar, 0, 0)
-        tlyMain.Controls.Add(tlySplit, 0, 1)
+        tlyMain.Controls.Add(p_splitDates, 0, 1)
         tlyMain.Controls.Add(lblState, 0, 2)
         tlyMain.Dock = DockStyle.Fill
         tlyMain.Location = New Point(0, 0)
@@ -231,22 +240,49 @@ Partial Class LocalBackupView
         tips.SetToolTipHeader(btnProfile, "Profilul ultimei copii")
         tips.SetToolTipText(btnProfile, "Arată cât a durat ultima copie a bazei alese (sau a fiecărei baze, dacă ați ales «toate»): fazele, apoi fiecare tabelă cu ce a făcut serverul cu ea și cât a durat. Raportul e și în Logs\backup_profile\.")
         '
-        ' tlySplit
+        ' p_splitDates
         '
-        tlySplit.AutoFitToTheme = False
-        tlySplit.ColumnCount = 2
-        tlySplit.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 64F))
-        tlySplit.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 36F))
-        tlySplit.Controls.Add(gridSnaps, 0, 0)
-        tlySplit.Controls.Add(gridTables, 1, 0)
-        tlySplit.Dock = DockStyle.Fill
-        tlySplit.Location = New Point(8, 52)
-        tlySplit.Margin = New Padding(0)
-        tlySplit.Name = "tlySplit"
-        tlySplit.RowCount = 1
-        tlySplit.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlySplit.Size = New Size(884, 460)
-        tlySplit.TabIndex = 1
+        p_splitDates.Dock = DockStyle.Fill
+        p_splitDates.FixedPanel = FixedPanel.Panel1
+        p_splitDates.Location = New Point(8, 52)
+        p_splitDates.Margin = New Padding(0)
+        p_splitDates.Name = "p_splitDates"
+        p_splitDates.Panel1.Controls.Add(p_treeDates)
+        p_splitDates.Panel1MinSize = 110
+        p_splitDates.Panel2.Controls.Add(p_splitDetails)
+        p_splitDates.Panel2MinSize = 260
+        p_splitDates.Size = New Size(884, 460)
+        p_splitDates.SplitterDistance = 158
+        p_splitDates.SplitterWidth = 6
+        p_splitDates.TabIndex = 1
+        '
+        ' p_treeDates
+        '
+        p_treeDates.ClickOnKeyNavigation = True
+        p_treeDates.Dock = DockStyle.Fill
+        p_treeDates.FooterVisible = False
+        p_treeDates.HeaderCaption = "Data copiei"
+        p_treeDates.HeaderVisible = True
+        p_treeDates.Location = New Point(0, 0)
+        p_treeDates.Margin = New Padding(0)
+        p_treeDates.Name = "p_treeDates"
+        p_treeDates.Size = New Size(158, 460)
+        p_treeDates.TabIndex = 0
+        '
+        ' p_splitDetails
+        '
+        p_splitDetails.Dock = DockStyle.Fill
+        p_splitDetails.Location = New Point(0, 0)
+        p_splitDetails.Margin = New Padding(0)
+        p_splitDetails.Name = "p_splitDetails"
+        p_splitDetails.Panel1.Controls.Add(gridSnaps)
+        p_splitDetails.Panel1MinSize = 130
+        p_splitDetails.Panel2.Controls.Add(gridTables)
+        p_splitDetails.Panel2MinSize = 120
+        p_splitDetails.Size = New Size(720, 460)
+        p_splitDetails.SplitterDistance = 457
+        p_splitDetails.SplitterWidth = 6
+        p_splitDetails.TabIndex = 0
         '
         ' gridSnaps
         '
@@ -369,10 +405,10 @@ Partial Class LocalBackupView
         gridSnaps.Dock = DockStyle.Fill
         gridSnaps.FillColumnKey = "reason"
         gridSnaps.Location = New Point(0, 0)
-        gridSnaps.Margin = New Padding(0, 0, 4, 0)
+        gridSnaps.Margin = New Padding(0)
         gridSnaps.Name = "gridSnaps"
         gridSnaps.ReadOnlyGrid = True
-        gridSnaps.Size = New Size(560, 460)
+        gridSnaps.Size = New Size(457, 460)
         gridSnaps.TabIndex = 0
         '
         ' gridTables
@@ -428,12 +464,12 @@ Partial Class LocalBackupView
         gridTables.Columns.Add(TableColumn4)
         gridTables.Dock = DockStyle.Fill
         gridTables.FillColumnKey = "table"
-        gridTables.Location = New Point(565, 0)
-        gridTables.Margin = New Padding(4, 0, 0, 0)
+        gridTables.Location = New Point(0, 0)
+        gridTables.Margin = New Padding(0)
         gridTables.Name = "gridTables"
         gridTables.ReadOnlyGrid = True
-        gridTables.Size = New Size(320, 460)
-        gridTables.TabIndex = 1
+        gridTables.Size = New Size(257, 460)
+        gridTables.TabIndex = 0
         '
         ' lblState
         '
@@ -457,9 +493,16 @@ Partial Class LocalBackupView
         Size = New Size(900, 560)
         CType(gridSnaps, ComponentModel.ISupportInitialize).EndInit()
         CType(gridTables, ComponentModel.ISupportInitialize).EndInit()
+        p_splitDetails.Panel1.ResumeLayout(False)
+        p_splitDetails.Panel2.ResumeLayout(False)
+        CType(p_splitDetails, ComponentModel.ISupportInitialize).EndInit()
+        p_splitDetails.ResumeLayout(False)
+        p_splitDates.Panel1.ResumeLayout(False)
+        p_splitDates.Panel2.ResumeLayout(False)
+        CType(p_splitDates, ComponentModel.ISupportInitialize).EndInit()
+        p_splitDates.ResumeLayout(False)
         tlyMain.ResumeLayout(False)
         tlyBar.ResumeLayout(False)
-        tlySplit.ResumeLayout(False)
         ResumeLayout(False)
     End Sub
 
@@ -476,7 +519,9 @@ Partial Class LocalBackupView
     Friend WithEvents btnPurge As KBotButton
     Friend WithEvents btnProfile As KBotButton
     Friend WithEvents btnDelete As KBotButton
-    Friend WithEvents tlySplit As KBotTableLayoutPanel
+    Friend WithEvents p_splitDates As SplitContainer
+    Friend WithEvents p_treeDates As AdvancedTreeControl
+    Friend WithEvents p_splitDetails As SplitContainer
     Friend WithEvents gridSnaps As AdminDataView
     Friend WithEvents gridTables As AdminDataView
     Friend WithEvents lblState As Label

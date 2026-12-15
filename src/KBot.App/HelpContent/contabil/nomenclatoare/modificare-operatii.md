@@ -7,13 +7,13 @@ parent: contabil.nomenclatoare
 screens: ModificareOperatiiForm
 keywords: modificare operații, modificare note, ștergere operație, ștergere document, note contabile, operații contabile, ModificareNC, MNC, sold partener, ordonanțare, recepție
 ---
-<!-- slice: AV02-05, 0000-177, DGV0-02, 0000-181, AV08-05, 0000-182, AV02-08, 0133-01, 0000-239, AV02-16, 0000-246 -->
+<!-- slice: AV02-05, 0000-177, DGV0-02, 0000-181, AV08-05, 0000-182, AV02-08, 0133-01, 0000-239, AV02-16, 0000-246, RBB0-01, 0000-268 -->
 Din ribbon, fila **Introducere date › Modificare Date › «Modificare operații»** se deschide lista tuturor operațiilor contabile
 ale anului, câte un rând pentru fiecare operație. Se deschide ca pagină a ferestrei principale și arată operațiile
-**subunității** și **anului** alese în bara de titlu; când schimbi subunitatea sau anul, lista se citește din nou. Pe **«Toate»** lista arată operațiile **tuturor subunităților** anului, fără niciun mesaj; **«Modifică operație»** și **«Șterge»** lucrează pe subunitatea fiecărei operații.
+**subunității** și **anului** alese în bara de titlu; când schimbi subunitatea sau anul, lista se citește din nou. Pe **«Toate»** lista arată operațiile **tuturor subunităților** anului, fără niciun mesaj; **«Modificare»** și **«Șterge»** lucrează pe subunitatea fiecărei operații.
 În stânga paginii rămâne la vedere [panoul lateral](topic:contabil.panou), oricum ar fi bifată setarea lui.
 
-Aici poți **vedea, căuta, exporta și șterge** operații. **«Modifică operație»** deschide operația aleasă în editor
+Aici poți **vedea, căuta, exporta și șterge** operații. **«Modificare»** deschide operația aleasă în editor
 ([Notă manuală și Modifică operație](topic:contabil.nomenclatoare.nota-manuala)); după salvare lista se citește din nou și rămâne pe ea.
 
 ## Coloanele listei
@@ -46,7 +46,7 @@ Aici poți **vedea, căuta, exporta și șterge** operații. **«Modifică opera
   doar unele au, căsuță goală = nicio factură cu recepție (sau operația nu ține de o factură).
 
 ## Căutare și ordonare
-<!-- slice: AV02-05, 0000-177, DGV0-02, 0000-181 -->
+<!-- slice: AV02-05, 0000-177, DGV0-02, 0000-181, AV02-17, 0000-256, RBB0-01, 0000-268 -->
 
 Coloanele au în antet butonul de filtru (o pâlnie), în afară de **Ch**, **Cf**, **O** și **R**, care nu se filtrează. Pâlnia apare când treci cu mouse-ul peste antetul coloanei; pe coloanele care au deja un filtru pus pâlnia rămâne mereu la vedere, ca să știi dintr-o privire ce e filtrat. Cu butonul alegi valorile sau o condiție (conține, între două date, între două sume...).
 Poți pune **filtre pe mai multe coloane deodată**; lista arată doar rândurile care trec de toate. La prima coloană
@@ -62,13 +62,14 @@ Ordonarea aleasă din antet se ține minte: data viitoare lista se deschide la f
 - **«Ordonare implicită»** – pune lista înapoi în ordinea notei, a datei și a documentului;
 - **«Curăță filtrele»** – scoate toate filtrele și ordonarea;
 - **«Reîncarcă»** – citește din nou operațiile (filtrele rămân);
-- **«Excel (listă)»** – salvează în Excel rândurile așa cum se văd (cu filtrele și ordonarea alese), cu un rând de total;
-- **«Excel (tot anul)»** – salvează toate operațiile anului, fără filtre.
+- **«Export»** – deschide un meniu mic cu două alegeri: **«Operațiile din listă (cu filtre)»** salvează în Excel rândurile așa cum se văd (cu filtrele și ordonarea alese), cu un rând de total, iar **«Toate operațiile anului»** le salvează pe toate, fără filtre;
+- **«Șterge»** – deschide un meniu mic: **«Șterge operația»** sau **«Șterge documentul»** (vezi mai jos);
+- **«Modificare»** (grupul EDITARE): deschide în editor operația aleasă.
 
 ## Ștergerea unei operații sau a unui document
-<!-- slice: AV02-05, 0000-177, AV08-04, 0000-182 -->
+<!-- slice: AV02-05, 0000-177, AV08-04, 0000-182, AV02-17, 0000-256 -->
 
-**«Șterge operația»** (sau tasta **Delete**) șterge operația aleasă; **«Șterge documentul»** șterge documentul ei, cu
+Butonul **«Șterge»** din ribbon deschide un meniu cu cele două alegeri. **«Șterge operația»** (sau tasta **Delete**) șterge operația aleasă; **«Șterge documentul»** șterge documentul ei, cu
 toate operațiile lui. Înainte să șteargă, aplicația îți arată ce se șterge și îți cere confirmarea. Dacă operația este
 o plată care a achitat facturi, confirmarea le enumeră: după ștergere ele devin neplătite. O evidențiere ștearsă
 lasă factura primită din nou necontată, ca s-o poți înregistra iar. Nota contabilă rămasă fără documente dispare.

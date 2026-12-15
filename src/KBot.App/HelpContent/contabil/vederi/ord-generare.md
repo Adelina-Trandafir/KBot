@@ -17,7 +17,7 @@ recepție are ca ultim instantaneu unul cu altă valoare decât a ei, ordonanța
 ți se oferă fereastra de asociere — vezi [Cazuri speciale](topic:contabil.asocieri.cazuri).
 
 ## O ordonanțare, pentru o zi
-<!-- slice: 0049-01, 0049-02, 0107 -->
+<!-- slice: 0049-01, 0049-02, 0107, RBB0-01, 0000-268 -->
 
 Două drumuri:
 
@@ -29,8 +29,9 @@ Două drumuri:
 <!-- capture: ord-ziua | caption: Fereastra «Ordonanțare nouă» — alegerea zilei | goto: view:ord | prepare: Clic dreapta pe arborele ordonanțărilor › «Adaugă ordonanțare…». | redo: 2026-10-17 20:00 | why: 0114-06/14: ribbonul are in dreapta grupul machetei (langa «Inchide») si grupul vederii; meniul din subsolul listei are doua randuri; E-Factura sta sub Extrase in bara vederilor; 0114-05: arborii nu mai au iconita de descarcare a extraselor (cea cu cardul din lista angajamentelor a plecat; descarcarea e butonul din ribbon) -->
 
 Alegi ziua și apeși **«Generează»**. K-BOT pregătește ordonanțarea din plățile zilei și o
-deschide în [editor](topic:contabil.ord.editor). **Nimic nu se scrie până nu apeși «Salvează
-ordonanțarea»** în editor.
+deschide în [editor](topic:contabil.ord.editor). **Nimic nu se scrie până nu apeși «Salvare»**,
+în dreapta ribbonului, cât e deschis editorul.
+<!-- slice: ORD0-02, 0000-264 -->
 
 Dacă ziua are **peste 25 de parteneri**, editorul te avertizează de la început: plățile zilei
 trebuie împărțite pe mai multe ordonanțări.

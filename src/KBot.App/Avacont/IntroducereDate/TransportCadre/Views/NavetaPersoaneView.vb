@@ -40,6 +40,7 @@ Friend Class NavetaPersoaneView
                     k_row("nume") = k_person.Nume
                     k_row("cnp") = k_person.Cnp
                     k_row("adresa") = k_person.Adresa
+                    k_row("oras") = k_person.Oras
                 Next
             Finally
                 gridPersoane.EndUpdate()

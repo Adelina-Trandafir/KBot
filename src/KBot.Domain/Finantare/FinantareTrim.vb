@@ -2,8 +2,8 @@ Option Strict On
 Imports System.Collections.Generic
 
 ''' <summary>
-''' Slice AV25-01: one line of a version as it is saved on the server (<c>ORG_BugetTrimCheltuiala</c> / <c>ORG_BugetTrimVenit</c>): the budget
-''' after the version, quarter by quarter. What a rectification changed is not saved: it is the difference between two versions.
+''' Slice AV25-01: one line of a version as it is saved on the server (<c>ORG_BugetCheltuiala</c> / <c>ORG_BugetVenit</c>), quarter by quarter:
+''' the whole budget for the initial version, only the influences (what it changed) for a rectification (slice AV25-06).
 ''' </summary>
 Public NotInheritable Class FinantareTrimLinie
     Public Property Sursa As String = String.Empty
@@ -11,7 +11,7 @@ Public NotInheritable Class FinantareTrimLinie
     Public Property Cf As String = String.Empty
     ''' <summary>«20.01.01»; empty on a revenue line.</summary>
     Public Property Ce As String = String.Empty
-    ''' <summary>The budget after the version (four quarters).</summary>
+    ''' <summary>The four quarters: the whole budget (initial) or the influences (rectification).</summary>
     Public ReadOnly Property Buget As Decimal?() = New Decimal?(3) {}
 End Class
 
@@ -36,4 +36,12 @@ Public NotInheritable Class FinantareTrimIstoric
     Public Property CuiUnitate As String = String.Empty
     ''' <summary>The site's budget numbers already saved.</summary>
     Public ReadOnly Property IdSalvate As New HashSet(Of Integer)()
+End Class
+
+''' <summary>Slice AV25-06: what «Preia» wrote into Clasificatii.</summary>
+Public NotInheritable Class FinantarePreluare
+    ''' <summary>Budget versions written (new or replaced on the same day).</summary>
+    Public Property Initiale As Integer
+    Public Property RectificariNoi As Integer
+    Public Property RectificariActualizate As Integer
 End Class

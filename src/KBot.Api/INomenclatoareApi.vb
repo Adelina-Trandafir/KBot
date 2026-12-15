@@ -59,6 +59,14 @@ Public Interface INomenclatoareApi
                                         ct As CancellationToken) As Task(Of BugetClasificatie)
 
     ''' <summary>
+    ''' Slice AV25-06: writes the chosen rows of the window «Finantare.Org - diferente» into the budget versions / rectifications of
+    ''' Clasificatii, with the source «din Finantare.Org». All rows or none (the server refuses the whole request and names the row).
+    ''' Every row must point at a classification.
+    ''' </summary>
+    Function PreiaFinantareAsync(an As Integer, randuri As IReadOnlyList(Of FinantareDiferenta),
+                                 ct As CancellationToken) As Task(Of FinantarePreluare)
+
+    ''' <summary>
     ''' FOREXE's credit against the K-BOT budget (+ rectifications) of every classification on
     ''' <paramref name="day"/> (slice 0103-04).
     ''' </summary>

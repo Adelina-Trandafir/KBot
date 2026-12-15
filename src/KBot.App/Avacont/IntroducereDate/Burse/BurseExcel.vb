@@ -36,7 +36,7 @@ Public NotInheritable Class BurseExcel
         ("nrcrt", "Nr. Crt."), ("numesiprenumecopil", "Nume si prenume copil"), ("clasa", "Clasa"), ("tipbursa", "Tip bursa"), ("contiban", "Cont IBAN"),
         ("numesiprenumetitularcont", "Nume si prenume titular cont"), ("cnptitular", "CNP Titular"), ("suma", "Suma")}
 
-    ' Clasa is not saved (plan §5): it is not needed for the import to be read.
+    ' Clasa is not saved by the «Burse» import (plan §5): it is not needed for the file to be read; the list of «Stat burse» keeps it.
     Private Shared ReadOnly Optional_ As String() = {"clasa"}
 
     Private Sub New()
@@ -73,10 +73,12 @@ Public NotInheritable Class BurseExcel
             Dim k_holder As String = k_sheet.Text(k_row, k_columns("numesiprenumetitularcont")).Trim()
             If k_child.Length = 0 AndAlso k_holder.Length = 0 Then Continue For
             Dim k_sum As String = k_sheet.Text(k_row, k_columns("suma")).Trim()
+            Dim k_classColumn As Integer
+            Dim k_class As String = If(k_columns.TryGetValue("clasa", k_classColumn), k_sheet.Text(k_row, k_classColumn).Trim(), String.Empty)
             Dim k_number As Decimal
             If Decimal.TryParse(k_sum, NumberStyles.Float, CultureInfo.InvariantCulture, k_number) Then k_total += k_number
             k_rows.Add(New BurseImportRand() With {
-                .Rand = k_row, .NrCrt = k_sheet.Text(k_row, k_columns("nrcrt")).Trim(), .Copil = k_child, .Titular = k_holder,
+                .Rand = k_row, .NrCrt = k_sheet.Text(k_row, k_columns("nrcrt")).Trim(), .Copil = k_child, .Clasa = k_class, .Titular = k_holder,
                 .Cnp = k_sheet.Text(k_row, k_columns("cnptitular")).Trim(), .Iban = k_sheet.Text(k_row, k_columns("contiban")).Trim(), .Suma = k_sum,
                 .Explicatie = k_sheet.Text(k_row, k_columns("tipbursa")).Trim()})
         Next

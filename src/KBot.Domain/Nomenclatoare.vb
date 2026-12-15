@@ -90,6 +90,33 @@ Public NotInheritable Class RectificareBugetara
     Public Property Document As String = String.Empty
     Public Property Data As Date?
     Public Property Amounts As New QuarterAmounts()
+    ''' <summary>Slice AV25-06: where the values come from, see <see cref="SursaValori"/>. Read only: the server decides it on save.</summary>
+    Public Property Sursa As Integer = SursaValori.Manual
+End Class
+
+''' <summary>
+''' Slice AV25-06: the values of a row of <c>Clasificatii_Buget</c> / <c>Clasificatii_Rectificari</c> (column <c>SursaValori</c>).
+''' </summary>
+Public NotInheritable Class SursaValori
+    Private Sub New()
+    End Sub
+
+    ''' <summary>1 - typed by hand.</summary>
+    Public Const Manual As Integer = 1
+    ''' <summary>2 - taken from finantare.org (button «Preia»).</summary>
+    Public Const DinFinantare As Integer = 2
+    ''' <summary>3 - taken from finantare.org and then changed by hand.</summary>
+    Public Const Modificat As Integer = 3
+
+    ''' <summary>The text the grids show; empty for an unknown value.</summary>
+    Public Shared Function Text(k_sursa As Integer) As String
+        Select Case k_sursa
+            Case Manual : Return "Manual"
+            Case DinFinantare : Return "Din Finantare.Org"
+            Case Modificat : Return "Modificat manual"
+            Case Else : Return String.Empty
+        End Select
+    End Function
 End Class
 
 ''' <summary>
@@ -103,6 +130,8 @@ Public NotInheritable Class BudgetVersion
     ''' <summary>«Început» (the <c>DataInceput</c> column): the day this version starts to apply.</summary>
     Public Property StartDate As Date?
     Public Property Amounts As New QuarterAmounts()
+    ''' <summary>Slice AV25-06: where the values come from, see <see cref="SursaValori"/>. Read only: the server decides it on save.</summary>
+    Public Property Sursa As Integer = SursaValori.Manual
 End Class
 
 ''' <summary>The budget versions of one classification for one year, with that year's corrections.</summary>

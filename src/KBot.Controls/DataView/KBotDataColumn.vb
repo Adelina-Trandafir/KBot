@@ -997,7 +997,10 @@ Public NotInheritable Class KBotDataColumn
         End Get
     End Property
 
-    ''' <summary>Optional runtime sort key for a cell whose text combines multiple values.</summary>
+    ''' <summary>
+    ''' Optional runtime sort key for a cell whose text does not sort by itself (several values, roman numerals). It orders the rows
+    ''' on a header sort and, since slice DGV0-18, the groups of a level on this column (unless the level has a KeyPattern or a DatePart).
+    ''' </summary>
     <Browsable(False), DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
     Public Property SortKeySelector As Func(Of KBotDataRow, Object)
 

@@ -56,7 +56,7 @@ End Class
 
 ''' <summary>An Excel file of finantare.org read whole: the unit it belongs to and its lines.</summary>
 Public NotInheritable Class FinantareExcel
-    ''' <summary>The fiscal code of the unit (column «CodFiscal»), normalized like <see cref="F1103Reader.NormalizeCui"/>; empty when the file has no line.</summary>
+    ''' <summary>The fiscal code of the unit (column «CodFiscal»), normalized like <see cref="FinantareExcelReader.NormalizeCui"/>; empty when the file has no line.</summary>
     Public Property CuiUnitate As String = String.Empty
     Public ReadOnly Property Linii As New List(Of FinantareExcelLinie)()
 End Class
@@ -73,6 +73,18 @@ Public NotInheritable Class FinantareExcelReader
 
     Private Sub New()
     End Sub
+
+    ''' <summary>
+    ''' A fiscal code made comparable (slice ORG0-02): letters and digits only, upper case, a leading «RO» before a digit
+    ''' dropped. The same rule the server applies (<c>utils/partner_accounts.normalize_cui</c>): change both or none.
+    ''' </summary>
+    Public Shared Function NormalizeCui(k_value As String) As String
+        Dim k_clean As String = New String(If(k_value, String.Empty).Where(Function(k_ch) Char.IsLetterOrDigit(k_ch)).ToArray()).ToUpperInvariant()
+        If k_clean.Length > 2 AndAlso k_clean.StartsWith("RO", StringComparison.Ordinal) AndAlso Char.IsDigit(k_clean(2)) Then
+            k_clean = k_clean.Substring(2)
+        End If
+        Return k_clean
+    End Function
 
     Public Shared Function ReadFile(k_path As String) As FinantareExcel
         If String.IsNullOrWhiteSpace(k_path) Then Throw New ArgumentException("path is empty.", NameOf(k_path))
@@ -149,7 +161,7 @@ Public NotInheritable Class FinantareExcelReader
             Dim k_cells As Dictionary(Of Integer, String) = k_rows(k_r)
             Dim k_cfText As String = Text(k_cells, k_cf)
             If k_cfText.Length = 0 Then Continue For
-            If k_result.CuiUnitate.Length = 0 Then k_result.CuiUnitate = F1103Reader.NormalizeCui(Text(k_cells, k_cui))
+            If k_result.CuiUnitate.Length = 0 Then k_result.CuiUnitate = NormalizeCui(Text(k_cells, k_cui))
             Dim k_line As New FinantareExcelLinie() With {
                 .Sursa = Text(k_cells, k_sursa), .Cf = k_cfText, .Ce = Text(k_cells, k_ce),
                 .Trim1 = Amount(k_cells, k_quarter(0), k_r), .Trim2 = Amount(k_cells, k_quarter(1), k_r),

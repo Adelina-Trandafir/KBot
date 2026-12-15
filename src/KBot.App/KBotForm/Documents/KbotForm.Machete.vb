@@ -52,11 +52,12 @@ Partial Public Class KbotForm
         k_registry.Register(New MachetaType(MachetaExtrase, "Extrase de cont", "binvoice", Function(k_ref) OpenPage(AddressOf DeschideExtrasele)))
         k_registry.Register(New MachetaType(MachetaGrupe, "Grupe de angajamente", "folder_open", Function(k_ref) OpenPage(AddressOf DeschideEditorulGrupe), Nothing, False))
         k_registry.Register(New MachetaType(MachetaSetari, "Configurare K-BOT", "settings", Function(k_ref) OpenPage(AddressOf ShowSettings), Nothing, False))   ' slice 0114-32: modal, not in the history
-        k_registry.Register(New MachetaType(MachetaJurnal, "Jurnal activitate", "folder", Function(k_ref) OpenPage(AddressOf ShowLog)))
+        k_registry.Register(New MachetaType(MachetaJurnal, "Jurnal activitate", "folder", Function(k_ref) OpenPage(AddressOf ShowLog), Nothing, False))   ' slice 0089-05: modal, not in the history
         k_registry.Register(New MachetaType(MachetaClasificatii, "Clasificații cheltuieli", "cells", Function(k_ref) OpenPage(AddressOf DeschideClasificatiile), Nothing, False))   ' slice AV10-01: modal, not in the history
         k_registry.Register(New MachetaType(MachetaParteneri, "Parteneri", "binvoice", Function(k_ref) OpenPage(AddressOf DeschidePartenerii), Nothing, False))   ' slice 0093-06: modal, not in the history
         k_registry.Register(New MachetaType(MachetaPlanCont, "Plan de conturi", "cells", Function(k_ref) OpenPage(AddressOf DeschidePlanCont), Nothing, False))   ' slice AV10-01: modal, not in the history
         k_registry.Register(New MachetaType(MachetaModificareOperatii, "Modificare operații", "cells", Function(k_ref) OpenPage(AddressOf DeschideModificareOperatii)))
+        k_registry.Register(New MachetaType(MachetaTransportCadre, "Transport cadre", "cells", Function(k_ref) OpenPage(AddressOf DeschideTransportCadre)))   ' slice SC01-13: a page
         k_registry.Register(New MachetaType(MachetaNotaManuala, "Notă manuală", "cells", AddressOf RedeschideNotaManualaAsync,
             Function(referinta) If(referinta.Arg("operatie").Length = 0, "Notă manuală", "Modifică operație") & " · " & referinta.Arg("an"), False))
         k_registry.Register(New MachetaType(MachetaEFacturaVanzare, "E-Factura Vânzare", "binvoice", Function(k_ref) OpenPage(AddressOf DeschideEFactura)))

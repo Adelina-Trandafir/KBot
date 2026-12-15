@@ -29,8 +29,9 @@ Partial Public Class FacturiCumparareView
         Get
             Return _angajamentCode
         End Get
-        Set(k_value As String)
-            _angajamentCode = If(k_value, String.Empty).Trim()
+        Set(p_value As String)
+            _angajamentCode = If(p_value, String.Empty).Trim()
+            arbore.AngajamentCode = _angajamentCode
             If _receptiiWide Then ApplyReceptiiJoker()
         End Set
     End Property

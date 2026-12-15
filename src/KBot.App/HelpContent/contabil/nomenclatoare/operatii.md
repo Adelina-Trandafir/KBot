@@ -7,17 +7,17 @@ parent: contabil.nomenclatoare
 screens: OperatiiSabloaneForm, OperatiiDiversePage, FacturiPlatiPage, SalariiPage, SalariiStatNouForm, SalariiDocumentForm, BursePage, BurseImportForm
 keywords: operații diverse, facturi, plăți, ordin de plată, OP, factură nouă, notă contabilă, introducere operații, OP9, OPuri, salarii, stat de salarii, ștat, ANG, VA, PC, PN, rețineri, plată card, numerar, arbore state, stat nou, redenumire stat, ștergere stat, document de salarii, document nou, modifică document, șterge document, burse, bursa, import Excel, beneficiari burse, elevi, titular cont
 ---
-<!-- slice: AV02-03, AV02-04, 0000-176, AV02-05, 0000-177, 0000-178, AV02-06, 0000-180, AV02-09, 0000-191, AV03-04, 0000-195, AV03-12, 0000-196, AV03-06, 0000-197, AV20-08, AV20-09, AV20-10, 0000-205, AV20-12, AV20-13, 0000-206, AV20-14, 0000-207, 0113-07, AV02-11, 0000-235, AV02-12, 0000-236, 0133-01, 0000-239, AV02-13, 0000-241 -->
+<!-- slice: AV02-03, AV02-04, 0000-176, AV02-05, 0000-177, 0000-178, AV02-06, 0000-180, AV02-09, 0000-191, AV03-04, 0000-195, AV03-12, 0000-196, AV03-06, 0000-197, AV20-08, AV20-09, AV20-10, 0000-205, AV20-12, AV20-13, 0000-206, AV20-14, 0000-207, 0113-07, AV02-11, 0000-235, AV02-12, 0000-236, 0133-01, 0000-239, AV02-13, 0000-241, RBB0-01, 0000-268 -->
 Din ribbon, fila **Introducere date › Introducere Date › Operații** se deschide fereastra **«Operații contabile»**, în care înregistrezi operațiile contabile pornind de la șabloane.
 Ca și **«Șabloane»**, se deschide peste fereastra principală și lucrează în **anul** ales în bara de titlu în clipa deschiderii.
 Partenerul se alege dintr-o listă în care poți și **scrie** ca să o restrângi. În bara de titlu a ferestrei apare lista **«Subunitate»**, **aceeași** ca în fereastra principală (fiecare alegere vine cu sursa și programul ei), dar fără «Toate»: aici lucrezi pe **o singură subunitate** odată, ca să nu vezi aceiași parteneri de mai multe ori. Fereastra se deschide pe subunitatea aleasă în fereastra principală; dacă acolo e «Toate», fereastra se deschide totuși: un avertisment îți cere să alegi o subunitate în bara de titlu, iar lista **«Subunitate»** se desface singură, ca să vezi de unde alegi (până alegi, paginile rămân goale). Când alegi altă subunitate, ea se schimbă **și în fereastra principală** (și rămâne așa după închidere), iar paginile se citesc din nou pentru ea (și te întreabă dacă salvezi ce ai lăsat necompletat).
 Dacă la deschidere nu există o subunitate pe care să lucreze, fereastra afișează **o singură dată** un avertisment cu cauza, iar paginile rămân goale: unitatea nu are nicio subunitate activă pentru anul ales (o creezi sau o activezi în [«Plan de conturi»](topic:contabil.nomenclatoare.plan-conturi)) sau lista de subunități nu a fost citită (închizi și deschizi din nou fereastra).
 Bara verticală din stânga alege pagina; dacă ai ceva necompletat și treci la altă pagină sau închizi fereastra, aplicația te întreabă dacă salvezi.
 
-**«Salvează»** și **«Renunță»** nu sunt în fereastră, ci în **ribbonul ferestrei principale, în dreapta**, în grupul **«Operații contabile»**, lângă **«Închide»** — [Ribbonul](topic:contabil.ribbon). Lucrează pentru **pagina din față**; cât nu ai ce salva sau la ce renunța, butonul stă stins. Pe **«Operații diverse»**, «Renunță» părăsește operația în lucru și golește formularul; pe **«Facturi și plăți»**, șterge ce ai completat și citește din nou datele partenerului; pe **«Salarii»**, închide statul deschis. Dacă ai completat ceva, te întreabă întâi. Pagina «Salarii» mai are în același grup **«Stat nou»**, **«Modifică denumire»** și **«Șterge stat»**.
+**«Salvare»** și **«Renunță»** nu sunt în fereastră, ci în **ribbonul ferestrei principale, în dreapta**, în grupul **EDITARE**, lângă **«Închide»** — [Ribbonul](topic:contabil.ribbon). Lucrează pentru **pagina din față**; cât nu ai ce salva sau la ce renunța, butonul stă stins. Pe **«Operații diverse»**, «Renunță» părăsește operația în lucru și golește formularul; pe **«Facturi și plăți»**, șterge ce ai completat și citește din nou datele partenerului; pe **«Salarii»**, închide statul deschis. Dacă ai completat ceva, te întreabă întâi. Pagina «Salarii» mai are în același grup **«Stat nou»**, **«Modifică denumire»** și **«Șterge stat»**.
 
 ## Operații diverse
-<!-- slice: AV02-03, AV02-06, 0000-180, AV08-04, 0000-182, 0113-07 -->
+<!-- slice: AV02-03, AV02-06, 0000-180, AV08-04, 0000-182, 0113-07, RBB0-01, 0000-268 -->
 
 Arborele din stânga grupează șabloanele de **operații diverse** ale subunității pe **jurnale**; jurnalele sunt închise la început, le deschizi cu un clic. Căutarea de deasupra arborelui găsește o operație după explicație și deschide jurnalul în care se află. Apeși pe operația dorită. În dreapta completezi:
 
@@ -27,10 +27,10 @@ Arborele din stânga grupează șabloanele de **operații diverse** ale subunit�
 - **Partener** – se cere doar când șablonul are linii cu «partenerul operației»; lista arată doar partenerii sursei alese;
 - **Suma** – se copiază pe fiecare linie a operației, iar în tabel o poți schimba linie cu linie.
 
-Tabelul arată clasificația, explicația, conturile și partenerii fiecărei linii. **«Salvează»** înregistrează liniile cu sumă (cele cu suma zero se sar): câte un document și o operație pentru fiecare linie. Conturile le ia aplicația din șablon. Un șablon din jurnalul de închidere **JI** nu se poate salva aici: «Operațiile diverse nu pot fi înregistrate în jurnalul de închidere (JI).».
+Tabelul arată clasificația, explicația, conturile și partenerii fiecărei linii. **«Salvare»** înregistrează liniile cu sumă (cele cu suma zero se sar): câte un document și o operație pentru fiecare linie. Conturile le ia aplicația din șablon. Un șablon din jurnalul de închidere **JI** nu se poate salva aici: «Operațiile diverse nu pot fi înregistrate în jurnalul de închidere (JI).».
 
 ## Facturi și plăți
-<!-- slice: AV08-07, 0000-182, AV19-01, 0000-202 -->
+<!-- slice: AV08-07, 0000-182, AV19-01, 0000-202, RBB0-01, 0000-268 -->
 
 Pagina lucrează pentru **un partener** odată. Sus alegi **clasificația** (apar cele care au șabloane de operații în subunitate) și **partenerul**; lângă ele vezi, doar de citit, **codul client** (dacă partenerul are unul; mai multe coduri ale aceluiași cod fiscal apar despărțite prin «;»), apoi **codul de angajament** și **contul bancar** pe care se face plata. Ele se completează singure; dacă partenerul are mai multe coduri de angajament pe clasificație, ori mai multe conturi și niciunul «implicit», le alegi tu din liste (alegerea unui cod aduce contul lui). Apoi:
 
@@ -38,7 +38,7 @@ Pagina lucrează pentru **un partener** odată. Sus alegi **clasificația** (apa
 - **Facturi noi / Facturi an curent / Facturi an anterior** – bara de deasupra tabelului alege ce vezi, câte un tabel pe fiecare:
   - **Facturi noi** – scrii de mână factura (**nota contabilă**, număr, dată, fel, valoare; nota este prima coloană) și cât plătești din ea acum, în **rândul gol** de la capătul tabelului; când îl completezi apare altul dedesubt, cu aceeași notă. **Nota contabilă este obligatorie la fiecare factură**: alegi una existentă sau scrii un număr nou (se deschide o notă nouă); fiecare factură se înregistrează în nota ei. Rândul gol rămas nu se salvează. Cu **✕** de la capătul rândului scoți factura nouă (încă nesalvată);
   - **Facturi an curent / an anterior** – facturile deja înregistrate care mai au rest de plată; în coloana **«De plată»** scrii cât plătești acum (nu poți depăși restul). Pentru anul anterior apar facturile pe care baza de date le conține;
-- **Documente plată** (lista din stânga, jos) – alegi **șablonul de plată** (apeși din nou pe el ca să-l scoți). Cu el, **«Salvează»** face **plata și ordinul de plată** (O.P.) pentru tot ce ai pus în «De plată». O plată = un ordin = o operație contabilă, chiar dacă plătește mai multe facturi ale aceluiași partener.
+- **Documente plată** (lista din stânga, jos) – alegi **șablonul de plată** (apeși din nou pe el ca să-l scoți). Cu el, **«Salvare»** face **plata și ordinul de plată** (O.P.) pentru tot ce ai pus în «De plată». O plată = un ordin = o operație contabilă, chiar dacă plătește mai multe facturi ale aceluiași partener.
 
 Tabelul de plată din josul paginii este **gol** până alegi un șablon în «Documente plată». După ce l-ai ales, are **un singur rând: plata pe care o faci acum**, cu (prima coloană este **Nota contabilă**):
 
@@ -50,10 +50,10 @@ Tabelul de plată din josul paginii este **gol** până alegi un șablon în «D
 
 Data facturii, numărul ei și data O.P. se înregistrează **exact cum le-ai scris**. O dată din afara anului de lucru sau dintr-o lună închisă (ori dintr-un an închis) **nu se schimbă singură**: mesajul îți spune care dată nu e bună, iar tu o corectezi. Dacă o factură nouă este într-o **lună de după cea mai nouă operație** a subunității, K-BOT te întreabă dacă vrei să continui: **Da** salvează, **Nu** oprește salvarea și tot ce ai completat rămâne.
 
-Dacă o dată nu e bună, un cont lipsește din planul de conturi sau o sumă depășește restul de plată, aplicația îți spune ce nu e bine și nu salvează nimic: tot ce se înregistrează la o apăsare de «Salvează» se înregistrează împreună sau deloc.
+Dacă o dată nu e bună, un cont lipsește din planul de conturi sau o sumă depășește restul de plată, aplicația îți spune ce nu e bine și nu salvează nimic: tot ce se înregistrează la o apăsare de «Salvare» se înregistrează împreună sau deloc.
 
 ## Salarii
-<!-- slice: AV03-04, AV03-03, 0000-195, AV03-12, 0000-196, AV03-06, 0000-197 -->
+<!-- slice: AV03-04, AV03-03, 0000-195, AV03-12, 0000-196, AV03-06, 0000-197, RBB0-01, 0000-268 -->
 
 Pagina ține **statele de salarii** ale subunității: în stânga arborele statelor, în dreapta statul deschis. Un stat se face după [șablonul de salarii](topic:contabil.nomenclatoare.sabloane). Salvarea statului **nu face singură note contabile**.
 
@@ -78,7 +78,7 @@ Un stat scris cu **roșu** are ANG diferit de PC plus PN.
 
 ### Stat nou
 
-Apasă **«Stat nou»** în ribbon. Alegi **forma** (este completată din ce ai ales în arbore), **luna** (două cifre), **anul** (patru cifre) și **explicația** (cel mult 8 litere sau cifre; lăsată goală, devine «SALARII»). Statul se deschide în dreapta și apare în arbore după ce îl salvezi.
+Apasă **«Adăugare»** în ribbon (cât sunt pe ecran operațiile unui stat, butonul pentru stat nou se numește **«Stat nou»**, iar «Adăugare» adaugă un document). Alegi **forma** (este completată din ce ai ales în arbore), **luna** (două cifre), **anul** (patru cifre) și **explicația** (cel mult 8 litere sau cifre; lăsată goală, devine «SALARII»). Statul se deschide în dreapta și apare în arbore după ce îl salvezi.
 
 **«2 zecimale»** (jos, în stânga) se bifează numai la un stat nou. Debifată, sumele se rotunjesc la leu.
 
@@ -88,7 +88,7 @@ Dacă un articol din șablon nu apare, jos în dreapta este butonul **«Articole
 
 Amândouă lucrează pe **statul deschis** în dreapta.
 
-- **«Modifică denumire»** schimbă **luna, anul și explicația**, chiar dacă statul are documente. Caseta te întreabă dacă dorești redenumirea. O explicație lăsată neschimbată rămâne cum este; ștearsă, devine «Stat lunar».
+- **«Modificare»** schimbă **luna, anul și explicația**, chiar dacă statul are documente. Caseta te întreabă dacă dorești redenumirea. O explicație lăsată neschimbată rămâne cum este; ștearsă, devine «Stat lunar».
 - **«Șterge stat»** te întreabă întâi. Un stat cu **operații contabile** nu se șterge: șterge operațiile mai întâi. Nu se șterge nici un stat care are **plăți din fișierul EDUSAL**.
 
 ### Tabelele
@@ -97,7 +97,7 @@ Sus este tabelul **ANG**, câte un rând pentru fiecare articol. Sub el este o b
 
 Se scrie **numai în coloana «Valoare»**. Conturile și partenerii vin din șablon. La parteneri se vede doar **codul** (coloanele **«P.D.»**, partenerul de debit, și **«P.C.»**, partenerul de credit). Ții mouse-ul pe un **cont** sau pe un **cod de partener** și apare **denumirea** lui. Coloana explicației ia spațiul rămas.
 
-Explicația statului se scrie la **«Stat nou»** și se schimbă cu **«Modifică denumire»**.
+Explicația statului se scrie la adăugarea statului și se schimbă cu **«Modificare»**.
 
 Taste, cât scrii în tabele: **R** deschide «Rețineri», **V** «Plată Card», **N** «Numerar» (numai dacă articolul are asemenea rânduri), iar **Tab** trece dintr-un tabel în celălalt.
 
@@ -132,7 +132,7 @@ Răspunsul **Nu** păstrează sumele vechi. Un rând cu **mai multe operații** 
 
 ### Salvarea
 
-Apasă **«Salvează»** în ribbonul ferestrei principale.
+Apasă **«Salvare»** în ribbonul ferestrei principale.
 
 - Un ANG fără nicio sumă la VA, PC sau PN pe clasificația lui **nu se păstrează în stat**.
 - Un VA, PC sau PN cu sumă cere și suma de la ANG.
@@ -179,7 +179,7 @@ Aceeași casetă, cu datele documentului. Operațiile lui vin **bifate**, cu sum
 Modificarea este **refuzată în întregime** când documentul este într-o lună închisă sau când o operație atinsă este plătită ori are ordonanțare (la o schimbare a datelor de sus sunt atinse toate). Se pot modifica documentele din anul de lucru.
 
 ## Burse
-<!-- slice: AV20-08, AV20-09, AV20-10, 0000-205, AV20-12, AV20-13, 0000-206, AV20-14, 0000-207 -->
+<!-- slice: AV20-08, AV20-09, AV20-10, 0000-205, AV20-12, AV20-13, 0000-206, AV20-14, 0000-207, RBB0-01, 0000-268 -->
 
 Pagina **«Burse»** (a patra din bara verticală) arată bursele și le **operează**: din ea faci evidențierea, plata și ordinele de plată ale burselor. Nu are bară de stare: un avertisment sau o eroare apare într-o fereastră de mesaj.
 
@@ -200,7 +200,7 @@ Cu mouse-ul pe o bancă din arbore apare în dreapta un buton; primul punct din 
    - **Evidențiere** — nota contabilă, data, numărul documentului (propus: numărul lunii) și valoarea;
    - **Plată** — numărul ordinului (provizoriu până la salvare), data, nota contabilă, documentul plătit, explicația ordinului (numai la «un singur ordin»; la celelalte moduri fiecare ordin ia explicația bursei lui), valoarea și, opțional, codul de angajament și indicatorul.
    La modul cu operații pe beneficiar tabelele au **câte un rând pe bursă**; ce scrii pe primul rând se copiază pe celelalte care au încă valoarea veche.
-5. **«Salvează»** din ribbonul ferestrei principale înregistrează **evidențierea și plata împreună** — niciodată una singură — pentru bursele **bifate și încă neoperate**. Dacă data iese din luna operațiilor existente, sau trebuie create parteneri, aplicația întreabă înainte. **«Salvează»** merge numai când e aleasă o **bancă**; pe «Toate bursele» sau pe o lună bifele nu există.
+5. **«Salvare»** din ribbonul ferestrei principale înregistrează **evidențierea și plata împreună** — niciodată una singură — pentru bursele **bifate și încă neoperate**. Dacă data iese din luna operațiilor existente, sau trebuie create parteneri, aplicația întreabă înainte. **«Salvare»** merge numai când e aleasă o **bancă**; pe «Toate bursele» sau pe o lună bifele nu există.
 
 **«Renunță»** readuce tabelele la ce propune pagina.
 
@@ -213,7 +213,7 @@ Pe o bancă deja operată bursele apar bifate. **Debifezi** cele pe care vrei s�
 Pe o plată cu mai multe ordine de plată (burse), «Șterge operație» din **«Modificare operații»** este refuzat: o scoți de aici, debifând bursele ei.
 
 ### Importul din Excel
-Butonul **«Importă Stat»** din ribbonul ferestrei principale (în dreapta, lângă «Închide») deschide un meniu cu două alegeri: **«Import din Excel»** și **«Import din OPME»**. Importul din OPME nu este încă disponibil (un mesaj o spune). **«Import din Excel»** deschide fereastra de import.
+Butonul **«Import»** din ribbonul ferestrei principale (în dreapta, lângă «Închide») deschide un meniu cu două alegeri: **«Import din Excel»** și **«Import din OPME»**. Importul din OPME nu este încă disponibil (un mesaj o spune). **«Import din Excel»** deschide fereastra de import.
 
 1. Scrii **luna** (două cifre) și **anul** (patru cifre) ale burselor din fișier.
 2. Alegi fișierul **.xlsx**. Fiecare **foaie** este o **bancă**; foile ascunse nu apar.

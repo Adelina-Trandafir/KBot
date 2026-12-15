@@ -5,35 +5,45 @@ Imports System.Text
 ''' <summary>The left tree of the page «Tabele»: the groups of tables, the families inside a group and the catalog queries.</summary>
 Partial Public Class DbBrowserView
 
-    ''' <summary>The groups the owner named: prefix of the table name -> what the group shows. Any other prefix shows as it is. The groups are ordered by the name they show.</summary>
-    Private Shared ReadOnly GroupNames As New Dictionary(Of String, String)(StringComparer.Ordinal) From {
-        {"AD_", "ADECHIT"}, {"EF_", "EFACTURA"}, {"FX_", "FOREXE"}, {"TZ_", "AVACONT"}, {"VC_", "VERCON"},
-        {"Parteneri_", "PARTENERI"}, {"Clasificatii_", "CLASIFICATII"}, {"Burse_", "BURSE"}, {"Sablon_", "SABLOANE"}, {"Salarii_", "SALARII"},
-        {"ORG_", "ORG"}, {"NavetaCadre_", "NavetaCadre"}}
-    ''' <summary>Groups made by a longer prefix; a table named like the prefix without «_» is that group's own table (a click on the group opens it, the others are under it).</summary>
-    Private Shared ReadOnly LongPrefixes As String() = {"Parteneri_", "Clasificatii_", "Burse_", "Sablon_", "Salarii_", "ORG_", "NavetaCadre_"}
-    ''' <summary>
-    ''' Slice ME01-49: the families inside a group (today only in FOREXE). The tables of a family sit one level deeper, under a row named like the family;
-    ''' the table named exactly like the family is that row's own (a click on the row opens it).
-    ''' </summary>
-    Private Shared ReadOnly Families As String() = {"FX_DDF", "FX_ORD", "FX_Extrase", "FX_Indicatori", "FX_NoteCAB", "FX_Receptii", "FX_Rezervari"}
-    ''' <summary>The family whose tables do not all put «_» after its name (FX_RezervariMotiv, FX_Rezervarii_IMG): the start of the name is enough.</summary>
-    Private Const LooseFamily As String = "FX_Rezervari"
+    ''' <summary>SLICE-ME24-01: the row chosen in the tree of tables may have changed (the ribbon shows the buttons of a table only for a table).</summary>
+    Public Event TreeSelectionChanged()
+
+    ''' <summary>The database whose tables the tree shows; empty before the first read.</summary>
+    Public ReadOnly Property LoadedDatabase As String
+        Get
+            Return _loadedDb
+        End Get
+    End Property
+
+    ''' <summary>The table or view of the row chosen in the tree (a bold row); empty for a group, a family with no table of its own, a query, or nothing chosen.</summary>
+    Public ReadOnly Property SelectedTableName As String
+        Get
+            Dim k_node As AdvancedTreeControl.TreeItem = treeTables.SelectedNode
+            If k_node Is Nothing Then Return String.Empty
+            Dim k_tag As String = Convert.ToString(k_node.Tag, CultureInfo.InvariantCulture)
+            Return If(k_tag.StartsWith(TablePrefix, StringComparison.Ordinal), k_tag.Substring(TablePrefix.Length), String.Empty)
+        End Get
+    End Property
 
     Private Sub BuildTree(k_result As DbTablesResult, k_keep As String)
         treeTables.Clear()
         _treeItems.Clear()
         treeTables.RootExpander = True   ' no single root: every group is a root that must open
         Dim k_select As AdvancedTreeControl.TreeItem = Nothing
-        If Not String.Equals(k_result.Db, CommonDb, StringComparison.OrdinalIgnoreCase) Then AddQueryGroup()   ' the queries run on the unit databases only
-        Dim k_groups As IEnumerable(Of IGrouping(Of String, DbTableSummary)) = k_result.Tables.GroupBy(Function(k_t) GroupOf(k_t.Name), StringComparer.Ordinal).
-            OrderBy(Function(k_g) If(String.Equals(k_g.Key, NoGroup, StringComparison.Ordinal), 0, 1)).ThenBy(Function(k_g) GroupCaption(k_g.Key), StringComparer.OrdinalIgnoreCase)
+        Dim k_isCommon As Boolean = String.Equals(k_result.Db, CommonDb, StringComparison.OrdinalIgnoreCase)
+        If Not k_isCommon Then AddQueryGroup()   ' the queries run on the unit databases only
+        Dim k_captionComparer As StringComparer = If(k_isCommon, StringComparer.Create(CultureInfo.GetCultureInfo("ro-RO"), True), StringComparer.OrdinalIgnoreCase)
+        Dim k_groups As IEnumerable(Of IGrouping(Of String, DbTableSummary)) = k_result.Tables.GroupBy(Function(p_table) TableGrouping.GroupOf(p_table.Name, k_isCommon), StringComparer.Ordinal).
+            OrderBy(Function(p_group) If(String.Equals(p_group.Key, NoGroup, StringComparison.Ordinal), 0, 1)).ThenBy(Function(p_group) GroupCaption(p_group.Key), k_captionComparer)
         For Each k_group As IGrouping(Of String, DbTableSummary) In k_groups
             Dim k_holdsKept As Boolean = k_group.Any(Function(k_t) String.Equals(k_t.Name, k_keep, StringComparison.Ordinal))
             ' The table named like the prefix (Parteneri for «Parteneri_») is the group's own: the group row opens it, the rest is under it.
-            Dim k_own As DbTableSummary = k_group.FirstOrDefault(Function(k_t) String.Equals(k_t.Name, k_group.Key.TrimEnd("_"c), StringComparison.OrdinalIgnoreCase) AndAlso LongPrefixes.Contains(k_group.Key))
-            Dim k_members As List(Of DbTableSummary) = k_group.Where(Function(k_t) k_own Is Nothing OrElse Not ReferenceEquals(k_t, k_own)).ToList()
-            Dim k_root As AdvancedTreeControl.TreeItem = treeTables.AddItem("g:" & k_group.Key, GroupCaption(k_group.Key) & "~~~" & k_members.Count.ToString(CultureInfo.CurrentCulture),
+            Dim k_groupTableName As String = TableGrouping.GroupTableName(k_group.Key)
+            Dim k_own As DbTableSummary = k_group.FirstOrDefault(Function(p_table) String.Equals(p_table.Name, k_groupTableName, StringComparison.OrdinalIgnoreCase))
+            Dim k_children As IEnumerable(Of DbTableSummary) = k_group.Where(Function(p_table) p_table IsNot k_own)
+            If k_isCommon Then k_children = k_children.OrderBy(Function(p_table) ShortName(p_table.Name, k_group.Key), k_captionComparer)
+            Dim k_members As List(Of DbTableSummary) = k_children.ToList()
+            Dim k_root As AdvancedTreeControl.TreeItem = treeTables.AddItem("g:" & k_group.Key, GroupCaption(k_group.Key) & "~~~" & CountCaption(k_own, k_members.Count),
                                                                           Nothing, Nothing, Nothing, Nothing, If(k_own Is Nothing, GroupTagPrefix & k_group.Key, TablePrefix & k_own.Name), k_holdsKept)
             If k_own IsNot Nothing Then MarkAsTable(k_root, k_own, k_keep, k_select)
             ' A family takes the place of its first table; its other tables are skipped here because AddFamily put them all under it.
@@ -50,6 +60,7 @@ Partial Public Class DbBrowserView
         Next
         If k_select IsNot Nothing Then treeTables.SelectAndReveal(k_select)
         If _queryMode AndAlso _lastQuery IsNot Nothing Then RevealInTree(QueryPrefix & _lastQuery.Id)
+        RaiseEvent TreeSelectionChanged()
     End Sub
 
     ''' <summary>
@@ -65,7 +76,7 @@ Partial Public Class DbBrowserView
             Return
         End If
         Dim k_holdsKept As Boolean = k_tables.Any(Function(k_t) String.Equals(k_t.Name, k_keep, StringComparison.Ordinal))
-        Dim k_row As AdvancedTreeControl.TreeItem = treeTables.AddItem("f:" & k_family, ShortName(k_family, k_groupKey) & "~~~" & k_under.Count.ToString(CultureInfo.CurrentCulture),
+        Dim k_row As AdvancedTreeControl.TreeItem = treeTables.AddItem("f:" & k_family, ShortName(k_family, k_groupKey) & "~~~" & CountCaption(k_own, k_under.Count),
                                                                       k_root, Nothing, Nothing, Nothing, If(k_own Is Nothing, GroupTagPrefix & k_family, TablePrefix & k_own.Name), k_holdsKept)
         If k_own IsNot Nothing Then MarkAsTable(k_row, k_own, k_keep, k_select)
         Dim k_start As String = k_family & "_"
@@ -78,12 +89,16 @@ Partial Public Class DbBrowserView
     ''' <summary>The row of one table or view under a group or a family.</summary>
     Private Sub AddTableRow(k_parent As AdvancedTreeControl.TreeItem, k_table As DbTableSummary, k_caption As String, k_keep As String,
                             ByRef k_select As AdvancedTreeControl.TreeItem)
-        Dim k_isView As Boolean = String.Equals(k_table.Kind, "VIEW", StringComparison.OrdinalIgnoreCase)
-        Dim k_right As String = If(k_isView, "vizualizare", "~" & k_table.RowsEst.ToString("N0", CultureInfo.CurrentCulture))
-        Dim k_row As AdvancedTreeControl.TreeItem = treeTables.AddItem("t:" & k_table.Name, k_caption & "~~~" & k_right, k_parent,
+        Dim k_row As AdvancedTreeControl.TreeItem = treeTables.AddItem("t:" & k_table.Name, k_caption & "~~~" & CountCaption(k_table), k_parent,
                                                                       Nothing, Nothing, Nothing, TablePrefix & k_table.Name)
         MarkAsTable(k_row, k_table, k_keep, k_select)
     End Sub
+
+    Private Shared Function CountCaption(p_table As DbTableSummary, Optional p_groupTableCount As Integer = 0) As String
+        If p_table Is Nothing Then Return p_groupTableCount.ToString(CultureInfo.CurrentCulture) & " tabele"
+        If String.Equals(p_table.Kind, "VIEW", StringComparison.OrdinalIgnoreCase) Then Return "vizualizare"
+        Return "~" & p_table.RowsEst.ToString("N0", CultureInfo.CurrentCulture) & " rec"
+    End Function
 
     ''' <summary>What every row that opens a table in the grid gets, whether it is a table row or a group row: bold (slice ME01-49), the tooltip, and its place in <see cref="_treeItems"/>.</summary>
     Private Sub MarkAsTable(k_row As AdvancedTreeControl.TreeItem, k_table As DbTableSummary, k_keep As String, ByRef k_select As AdvancedTreeControl.TreeItem)
@@ -92,16 +107,6 @@ Partial Public Class DbBrowserView
         _treeItems(k_table.Name) = k_row
         If String.Equals(k_table.Name, k_keep, StringComparison.Ordinal) Then k_select = k_row
     End Sub
-
-    ''' <summary>The family of a table (see <see cref="Families"/>), or an empty string when it has none.</summary>
-    Private Shared Function FamilyOf(k_name As String) As String
-        For Each k_family As String In Families
-            If String.Equals(k_name, k_family, StringComparison.OrdinalIgnoreCase) OrElse
-               k_name.StartsWith(k_family & "_", StringComparison.OrdinalIgnoreCase) OrElse
-               (k_family = LooseFamily AndAlso k_name.StartsWith(k_family, StringComparison.OrdinalIgnoreCase)) Then Return k_family
-        Next
-        Return String.Empty
-    End Function
 
     ''' <summary>
     ''' The group «_Interogari», first in the tree: one row per query FILE of the queries folder, read now (see <see cref="QueryCatalog"/>). A file that cannot be
@@ -139,27 +144,16 @@ Partial Public Class DbBrowserView
         Return If(_context Is Nothing, String.Empty, _context.Client.Settings.EffectiveQueriesFolder())
     End Function
 
-    ''' <summary>The name a table shows under its group: without the prefix the group already says (AD_Prezenta -> Prezenta). The tag, the tooltip and every call to the server keep the full name.</summary>
+    Private Shared Function FamilyOf(k_name As String) As String
+        Return TableGrouping.FamilyOf(k_name)
+    End Function
+
     Private Shared Function ShortName(k_name As String, k_groupKey As String) As String
-        Return If(Not String.Equals(k_groupKey, NoGroup, StringComparison.Ordinal) AndAlso k_name.Length > k_groupKey.Length, k_name.Substring(k_groupKey.Length), k_name)
+        Return TableGrouping.ShortName(k_name, k_groupKey)
     End Function
 
     Private Shared Function GroupCaption(k_key As String) As String
-        Dim k_name As String = Nothing
-        Return If(GroupNames.TryGetValue(k_key, k_name), k_name, k_key)
-    End Function
-
-    ''' <summary>The group of a table is its configured long prefix, its two-character prefix followed by an underscore, or «_Fara Grupare».</summary>
-    Private Shared Function GroupOf(k_name As String) As String
-        ' A table named exactly like a long prefix without the underscore belongs to that group as its own table.
-        For Each k_long As String In LongPrefixes
-            If String.Equals(k_name, k_long.TrimEnd("_"c), StringComparison.OrdinalIgnoreCase) OrElse
-               (k_name.Length > k_long.Length AndAlso k_name.StartsWith(k_long, StringComparison.OrdinalIgnoreCase)) Then Return k_long
-        Next
-        If k_name.Length > 3 AndAlso k_name(2) = "_"c AndAlso Char.IsLetterOrDigit(k_name(0)) AndAlso Char.IsLetterOrDigit(k_name(1)) Then
-            Return k_name.Substring(0, 3).ToUpperInvariant()
-        End If
-        Return NoGroup
+        Return TableGrouping.GroupCaption(k_key)
     End Function
 
     Private Shared Function DescribeTable(k_table As DbTableSummary) As String

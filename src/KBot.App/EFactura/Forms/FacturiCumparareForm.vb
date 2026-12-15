@@ -15,7 +15,7 @@ Imports KBot.Common
 ''' what is shown and what the buttons do come from the server (slice 00EF-17).
 ''' </summary>
 Public Class FacturiCumparareForm
-    Implements IPutAway
+    Implements IPutAway, IRibbonActionsView
 
     Private ReadOnly _api As IEFacturaApi
     Private ReadOnly _gate As ReauthGate
@@ -82,18 +82,6 @@ Public Class FacturiCumparareForm
         If _api Is Nothing Then Return
         facturiCumparare.OpenSyncPopup(k_anchor, k_rect)
     End Sub
-
-    ''' <summary>Slice 00EF-43: «Preia din Access» (ribbon). The work and what the end tells are the control's (<see cref="FacturiCumparareView.PreiaDinAccessAsync"/>).</summary>
-    Public Async Function PreiaDinAccessAsync() As Task
-        If _api Is Nothing Then Return
-        Await facturiCumparare.PreiaDinAccessAsync().ConfigureAwait(True)
-    End Function
-
-    ''' <summary>Slice 00EF-43: «Trimite in Access» (ribbon). The work and what the end tells are the control's (<see cref="FacturiCumparareView.TrimiteInAccessAsync"/>).</summary>
-    Public Async Function TrimiteInAccessAsync() As Task
-        If _api Is Nothing Then Return
-        Await facturiCumparare.TrimiteInAccessAsync().ConfigureAwait(True)
-    End Function
 
     ''' <summary>
     ''' The button of the reception work («Leagă» / «Creează recepția» / «Modifică recepția») stands in the ribbon's view group while the view «Recepții» is on screen:
@@ -164,6 +152,13 @@ Public Class FacturiCumparareForm
     End Sub
 
     ' ── Slice 03EF-02..05: the buttons of the view «Contari» in the ribbon (the shell asks these and hears ReceptiiActionChanged when an answer changes) ──
+
+    ''' <summary>The default commands are those of the view «Contari» (slice RBB0-01).</summary>
+    Public ReadOnly Property RibbonActions As ViewRibbonActions Implements IRibbonActionsView.RibbonActions
+        Get
+            Return facturiCumparare.RibbonActions
+        End Get
+    End Property
 
     ''' <summary>The view «Contari» is on screen: the view group of the ribbon is named after it and shows its buttons.</summary>
     Public ReadOnly Property ContareRibbonVisible As Boolean

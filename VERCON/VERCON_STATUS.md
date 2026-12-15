@@ -1,5 +1,17 @@
 # VERCON — status (registru separat, ca ADECHIT_STATUS)
 
+## SLICE-VC24-06 — Așezarea paginii Listă de alimente — 14.12.2026
+
+**IMPLEMENTAT LOCAL.** Comentariile pe rândul etichetei, bonurile asociate aliniate jos cu tabelul cu depășiri, fără fâșie goală la mese. Proba vizuală și publicarea sunt în așteptare. [Worklog VC24-06](../docs/worklog/SLICE-VC24-06-asezare-lista-alimente.md).
+
+## SLICE-VC08-27 — Căutare în arborii documentelor — 14.12.2026
+
+**IMPLEMENTAT LOCAL.** Casetă de căutare deasupra arborilor din **NIR**, **Bon Consum**, **Bon Predare** și **Bon Transfer**, după furnizor / primitor și după numele produselor. Proba în aplicație și publicarea sunt în așteptare. [Worklog VC08-27](../docs/worklog/SLICE-VC08-27-cautare-in-arborii-documentelor.md).
+
+## SLICE-VC26-02 — Rapoarte cu peste 1000 de poziții bifate — 14.12.2026
+
+**IMPLEMENTAT LOCAL.** Limita selecțiilor din rapoarte crește de la 1000 la 20000, cu mesaj clar la depășire. Proba în aplicație și publicarea sunt în așteptare. [Worklog VC26-02](../docs/worklog/SLICE-VC26-02-selectii-mari-in-rapoarte.md).
+
 ## SLICE-VC06-45 — Selectorul de cont din Produse la OI și MF — 09.12.2026
 
 **IMPLEMENTAT LOCAL.** Conturile OIF și MFF sunt excluse din selectorul „Categorie / cont” din Produse și respinse la crearea unui produs sau la schimbarea contului. Proba în aplicație și publicarea sunt în așteptare. [Worklog VC06-45](../docs/worklog/SLICE-VC06-45-produse-fara-conturi-oif-mff.md).

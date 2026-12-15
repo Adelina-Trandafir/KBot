@@ -17,6 +17,22 @@ Public Class AdminException
 End Class
 
 ''' <summary>
+''' The connection dropped while a streamed command was already running on the server, before its answer came
+''' (slice ME07-03). The server may well have gone on with the work.
+''' </summary>
+Public Class AdminLinkLostException
+    Inherits AdminException
+
+    Public Sub New(k_message As String)
+        MyBase.New(k_message)
+    End Sub
+
+    Public Sub New(k_message As String, k_inner As Exception)
+        MyBase.New(k_message, k_inner)
+    End Sub
+End Class
+
+''' <summary>
 ''' The one door to the server (slice ME01): every call runs <c>routes.admin_cli.admin_cli</c> over SSH
 ''' and reads back the single JSON object it prints. Calls are serialized (one command at a time on
 ''' the one session), which also keeps the schema sync from overlapping with a refresh.
@@ -254,10 +270,26 @@ Public NotInheritable Class AdminClient
         ServerWork.Begin()
         Try
             Dim k_command As String = CliCommand(k_verb, k_args)
-            Dim k_result As SshResult = Await StreamAsync(k_command,
-                Sub(k_line)
-                    If k_line.StartsWith("LINE" & vbTab, StringComparison.Ordinal) Then k_onLine?.Invoke(k_line.Substring(5))
-                End Sub).ConfigureAwait(True)
+            Const LinkLost As String = "Legătura cu serverul s-a rupt înainte de răspunsul final."
+            Dim k_started As Boolean = False   ' a progress line arrived, so the command is running there
+            Dim k_result As SshResult
+            Try
+                k_result = Await StreamAsync(k_command,
+                    Sub(k_line)
+                        If k_line.StartsWith("LINE" & vbTab, StringComparison.Ordinal) Then
+                            k_started = True
+                            k_onLine?.Invoke(k_line.Substring(5))
+                        End If
+                    End Sub).ConfigureAwait(True)
+            Catch ex As Exception When k_started AndAlso (TypeOf ex Is Renci.SshNet.Common.SshException OrElse
+                                                          TypeOf ex Is Net.Sockets.SocketException OrElse
+                                                          TypeOf ex Is IO.IOException OrElse TypeOf ex Is ObjectDisposedException)
+                Throw New AdminLinkLostException(LinkLost, ex)
+            End Try
+            ' A dropped channel may also end quietly: no exit status and no JSON answer.
+            If k_started AndAlso k_result.ExitStatus = -1 AndAlso AnswerLine(k_result.StdOut) = String.Empty Then
+                Throw New AdminLinkLostException(LinkLost)
+            End If
             Dim k_data As JsonElement = ParseEnvelope(k_result)
             Return JsonSerializer.Deserialize(Of T)(k_data.GetRawText(), JsonOptions)
         Catch ex As JsonException
@@ -335,6 +367,36 @@ Public NotInheritable Class AdminClient
                 End Sub).ConfigureAwait(True)
         Catch ex As Exception
             GlobalErrorLog.Write("AdminClient.UploadBytesAsync", ex)
+            k_failure = ex
+            Throw
+        Finally
+            ServerWork.Done(k_failure)
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' Brings a file of the server to this PC (own SFTP connection). It is written beside the target first and moved over it only when complete,
+    ''' so a download that fails leaves an earlier file of the same name as it was.
+    ''' </summary>
+    Public Async Function DownloadFileAsync(k_remotePath As String, k_localPath As String) As Task
+        Dim k_failure As Exception = Nothing
+        ServerWork.Begin()
+        Try
+            Await Task.Run(
+                Sub()
+                    Dim k_part As String = k_localPath & ".part"
+                    Try
+                        Using k_sftp As New SftpSession(_settings)
+                            k_sftp.Connect()
+                            k_sftp.DownloadFile(k_remotePath, k_part)
+                        End Using
+                        IO.File.Move(k_part, k_localPath, True)
+                    Finally
+                        If IO.File.Exists(k_part) Then IO.File.Delete(k_part)
+                    End Try
+                End Sub).ConfigureAwait(True)
+        Catch ex As Exception
+            GlobalErrorLog.Write("AdminClient.DownloadFileAsync", ex)
             k_failure = ex
             Throw
         Finally
@@ -446,14 +508,20 @@ Public NotInheritable Class AdminClient
 
     ' ------------------------------------------------------------------
 
-    Private Shared Function ParseEnvelope(k_result As SshResult) As JsonElement
+    ''' <summary>The JSON answer in what a command printed, or an empty string.</summary>
+    Private Shared Function AnswerLine(k_stdOut As String) As String
         ' The JSON is the last line that starts with "{": anything the interpreter printed before it
         ' (a warning) must not break the read.
         Dim k_json As String = String.Empty
-        For Each k_line As String In k_result.StdOut.Split({ControlChars.Lf}, StringSplitOptions.RemoveEmptyEntries)
+        For Each k_line As String In k_stdOut.Split({ControlChars.Lf}, StringSplitOptions.RemoveEmptyEntries)
             Dim k_trim As String = k_line.Trim()
             If k_trim.StartsWith("{", StringComparison.Ordinal) Then k_json = k_trim
         Next
+        Return k_json
+    End Function
+
+    Private Shared Function ParseEnvelope(k_result As SshResult) As JsonElement
+        Dim k_json As String = AnswerLine(k_result.StdOut)
         If k_json = String.Empty Then
             Dim k_err As String = k_result.StdErr.Trim()
             If k_err.Length > 600 Then k_err = k_err.Substring(k_err.Length - 600)

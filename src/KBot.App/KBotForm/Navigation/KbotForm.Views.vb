@@ -184,15 +184,16 @@ Partial Public Class KbotForm
                 ' Slice 0114-27: plus the ribbon button «Repară programul» (the DDF holds a program that is not the one of its
                 ' indicators' SS).
                 Case "ddf" : Return New DdfView(_apiClient, Function(op) WithReauth(Of DdfInfo)(op), _session,
-                                                AddressOf ExecutaComandaDdf, AddressOf ReparaProgramDdf)
+                                                AddressOf ExecutaComandaDdf, AddressOf ReparaProgramDdf) With {
+                                                .SortTreeDatesDescending = True}
                 Case "ord" : Return New OrdView(_apiClient, Function(op) WithReauth(Of OrdInfo)(op), _session,
-                                                AddressOf ExecutaComandaOrd)
+                                                AddressOf ExecutaComandaOrd) With {.SortTreeDatesDescending = True}
                 ' Slice 0088: the CAB correction notes whose correction row went to this angajament.
                 ' «Încarcă în CAB» goes through the same step as the note window; «Validează
                 ' documentul» (page «Recipisă», slice 0088-04) opens the shell's receipt window.
                 Case "notecab" : Return New NoteCabView(_apiClient, Function(op) WithReauth(Of List(Of CabCorrectionNote))(op),
                                                         AddressOf UploadCabNoteAsync, AddressOf OpenReceiptWindow, _session,
-                                                        AddressOf DeleteCabNotesAsync)
+                                                        AddressOf DeleteCabNotesAsync) With {.SortTreeDatesDescending = True}
                 ' The live FOREXE page, docked into the shell (slice 0074). Only the
                 ' coordinator: the view docks, opens angajamente and follows the page
                 ' through it, and the shell keeps the reference for page-to-tree selection.

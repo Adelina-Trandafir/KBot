@@ -168,11 +168,13 @@ Partial Public Class EFacturaTree
     Private Sub AddSupplierNode(k_supGroup As IGrouping(Of String, EFacturaPrimita), k_key As String,
                                 k_parent As AdvancedTreeControl.TreeItem, k_expanded As Boolean, k_underMonth As Boolean,
                                 k_icon As Image, k_palette As ThemePalette)
+        Dim k_showSupplierName As Boolean = k_underMonth OrElse Not (_angajamentView AndAlso _singleAssociatedSupplier)
+        Dim k_caption As String = If(k_showSupplierName, SupplierName(k_supGroup), "Total facturi")
         Dim k_supSum As Decimal = k_supGroup.Sum(Function(k_x) k_x.Total)
         Dim k_supplier As AdvancedTreeControl.TreeItem = tree.AddItem(
-            k_key, $"{SupplierName(k_supGroup)}~~~{k_supSum.ToString("N2", _ro)}", k_parent,
-            pLeftIconClosed:=k_icon, pLeftIconOpen:=k_icon, pExpanded:=k_expanded)
-        k_supplier.Tooltip = SupplierTooltip(k_supGroup)
+            k_key, $"{k_caption}~~~{k_supSum.ToString("N2", _ro)}", k_parent,
+            pLeftIconClosed:=k_icon, pLeftIconOpen:=k_icon, pExpanded:=k_expanded OrElse Not k_showSupplierName)
+        If k_showSupplierName Then k_supplier.Tooltip = SupplierTooltip(k_supGroup)
         If Not k_underMonth Then k_supplier.Bold = True
         Dim k_invoices As IEnumerable(Of EFacturaPrimita)
         If Not k_underMonth AndAlso _ascending Then

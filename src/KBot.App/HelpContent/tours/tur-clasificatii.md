@@ -23,9 +23,9 @@ part: header.search
 Caută o clasificație. Esc golește căutarea și închide banda.
 
 ## Ribbon › Adaugă clasificații
-<!-- slice: 0087, 0000-23, 0126-07 -->
-anchor: ribbon.clasificatii_adauga
-Butonul «Adaugă» din grupul «Clasificații» deschide fereastra în care alegi sursa, clasificațiile funcționale și pe cele economice.
+<!-- slice: 0087, 0000-23, 0126-07, RBB0-01, 0000-268 -->
+anchor: ribbon.std_adaugare
+Butonul «Adăugare» din grupul «EDITARE» deschide fereastra în care alegi sursa, clasificațiile funcționale și pe cele economice.
 
 ## Bugetul
 <!-- slice: 0087, 0000-20, 0102, 0000-40, 0107-02, 0107 -->
@@ -59,6 +59,6 @@ target: ClasificatiiBugetView.gridTotal
 Ultimul buget (cel cu data de început cea mai nouă) plus toate rectificările, pe trimestre. La un nod mai sus de alineat adună toate clasificațiile de sub el.
 
 ## Salvează
-<!-- slice: 0087, 0000-20, 0102, 0000-40, 0126-03 -->
-anchor: ribbon.clasificatii_salveaza
+<!-- slice: 0087, 0000-20, 0102, 0000-40, 0126-03, RBB0-01, 0000-268 -->
+anchor: ribbon.std_salvare
 Scrie versiunile de buget și rectificările. Dacă treci pe alt nod sau închizi fereastra cu modificări nesalvate, K-BOT te întreabă ce faci cu ele.

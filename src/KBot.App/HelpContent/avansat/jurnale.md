@@ -4,7 +4,7 @@ title: Când ceva nu merge: jurnalele
 part: avansat
 order: 50
 parent: avansat
-screens: SetariAplicatieView.cboVerbose, SetariAplicatieView.chkLogViewer
+screens: SetariAplicatieView.cboVerbose
 keywords: jurnal, log, erori, diagnostic, harness_errors, adobe_preview, mesaje_operator, consola detaliata
 open: menu:jurnal
 ---

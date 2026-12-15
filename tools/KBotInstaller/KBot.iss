@@ -2,15 +2,11 @@
 ;  KBot.iss -- K-BOT installer (Inno Setup 6.5+)
 ;
 ;  Compiled by publish-release.ps1 AFTER the staging folder is complete
-;  (app + Migrare\ + Workflows\ + Logs\ + manifest.xml). The script passes:
+;  (app + Workflows\ + Logs\ + manifest.xml). The script passes:
 ;    /DSourceDir=<staging publish dir>          required
 ;    /DAppVersion=<KBot.App FileVersion>        required (x.x.x.x)
 ;    /DOutputDir=<artifacts dir>                required
 ;    /DOutputBaseFilename=KBot_Setup_<stamp>    required
-;    /DWithAccess=1|0                           optional, default 1 (slice 0104): 1 = the package carries
-;                                               Migrare\ (the Access -> MariaDB utility), 0 = a package for
-;                                               clients WITHOUT the Access application: no Migrare\ files,
-;                                               no component, no shortcut, no mention in the wizard text
 ;    /DNewsInc=<file>                           optional: "what is new" page (last 3 versions),
 ;                                               written by ReleaseNotes.ps1 -Action Installer
 ;    /DSIGN=1 /Skbotsign="<signtool cmd> $f"    optional: signs Setup + uninstaller
@@ -43,14 +39,6 @@
   #error OutputBaseFilename is required: /DOutputBaseFilename=<name without .exe>
 #endif
 
-#ifndef WithAccess
-  #define WithAccess 1
-#endif
-; /DWithKBotMigrator=1|0: Migrare (KBot.Migrator) is in the package. Default = WithAccess (the old rule); KBotAdmin can leave it
-; out of an Access package. AvcMigrator (when present) needs no switch: it travels with the app component.
-#ifndef WithKBotMigrator
-  #define WithKBotMigrator WithAccess
-#endif
 ; /DWithTray=1|0 (slice TRAY-03), default 0: KBot.Tray.* is in the package and the wizard offers it as a component of its
 ; own, unticked by default. The ticked PC gets the marker file {app}\tray.enabled: K-BOT starts the tray only where that
 ; file is (the in-app updates carry the tray files to every PC).
@@ -65,7 +53,6 @@
 #define MyDefaultDir     "C:\KBOT"
 #define MyPublisher      "AVATAR SOFT SRL"
 #define MyAppExe         "KBot.App.exe"
-#define MyMigratorExe    "KBot.Migrator.exe"
 #define MyTrayExe        "KBot.Tray.exe"
 #define TrayMarker       "tray.enabled"
 #if Int(WithTray) != 0
@@ -149,11 +136,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 #endif
 
 [Messages]
-#if Int(WithKBotMigrator) != 0
-WelcomeLabel2=Acest program va instala {#MyAppName} {#AppVersion} pe calculatorul dumneavoastră.%n%n{#MyAppName} conține:%n  •  aplicația {#MyAppName} (angajamente, rezervări, recepții, plăți) împreună cu robotul FOREXE;%n  •  utilitarul de migrare a datelor din Access în MariaDB.%n%nSe recomandă închiderea celorlalte aplicații înainte de a continua.
-#else
 WelcomeLabel2=Acest program va instala {#MyAppName} {#AppVersion} pe calculatorul dumneavoastră.%n%n{#MyAppName} conține:%n  •  aplicația {#MyAppName} (angajamente, rezervări, recepții, plăți) împreună cu robotul FOREXE.%n%nSe recomandă închiderea celorlalte aplicații înainte de a continua.
-#endif
 FinishedLabel=Instalarea {#MyAppName} s-a încheiat. Aplicația poate fi pornită din meniul Start sau de pe desktop.%n%nPentru dezinstalare folosiți «Programe și caracteristici» din Windows.
 
 [Types]
@@ -162,9 +145,6 @@ Name: "custom"; Description: "Instalare personalizată"; Flags: iscustom
 
 [Components]
 Name: "app";     Description: "Aplicația {#MyAppName} și robotul FOREXE (obligatoriu)"; Types: full custom; Flags: fixed
-#if Int(WithKBotMigrator) != 0
-Name: "migrare"; Description: "Utilitarul de migrare Access → MariaDB";               Types: full
-#endif
 #if Int(WithTray) != 0
 ; In no type on purpose: unticked until somebody ticks it.
 Name: "tray";    Description: "Iconița de lângă ceas cu documentele de semnat (pentru director)"
@@ -181,17 +161,13 @@ Name: "playwright";  Description: "Descarcă browserul Chromium folosit de robot
 Name: "{app}\Logs"
 
 [Files]
-; Everything from the staging folder except Migrare\ (own component below) and
-; Logs\ (only a placeholder in staging; the folder comes from [Dirs]). Nothing that
+; Everything from the staging folder except Logs\ (only a placeholder in staging; the folder comes from [Dirs]). Nothing that
 ; is already in {app} and not in the package is ever deleted: the data folders
 ; (Asociere\, WorkflowResults\, Extrase\, ...) and kbot_paths.json survive an
 ; upgrade, as they do an automatic update.
-Source: "{#SourceDir}\*";         DestDir: "{app}";         Excludes: "\Migrare\*,\Logs\*{#TrayExcludes}"; Flags: ignoreversion recursesubdirs; Components: app
+Source: "{#SourceDir}\*";         DestDir: "{app}";         Excludes: "\Logs\*{#TrayExcludes}"; Flags: ignoreversion recursesubdirs; Components: app
 #if Int(WithTray) != 0
 Source: "{#SourceDir}\KBot.Tray.*"; DestDir: "{app}";                                       Flags: ignoreversion; Components: tray
-#endif
-#if Int(WithKBotMigrator) != 0
-Source: "{#SourceDir}\Migrare\*"; DestDir: "{app}\Migrare";                                 Flags: ignoreversion recursesubdirs; Components: migrare
 #endif
 #ifdef HAVE_RUNTIME
 Source: "{#RuntimeSetup}"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: not DotNetDesktop8Present
@@ -199,9 +175,6 @@ Source: "{#RuntimeSetup}"; DestDir: "{tmp}"; Flags: deleteafterinstall; Check: n
 
 [Icons]
 Name: "{group}\{#MyAppName}";                          Filename: "{app}\{#MyAppExe}";                 WorkingDir: "{app}";         Components: app
-#if Int(WithKBotMigrator) != 0
-Name: "{group}\{#MyAppName} Migrare (Access → MariaDB)"; Filename: "{app}\Migrare\{#MyMigratorExe}"; WorkingDir: "{app}\Migrare"; Components: migrare
-#endif
 Name: "{group}\Dezinstalare {#MyAppName}";             Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}";                    Filename: "{app}\{#MyAppExe}";                 WorkingDir: "{app}";         Tasks: desktopicon
 

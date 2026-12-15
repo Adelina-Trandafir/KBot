@@ -30,16 +30,11 @@ Partial Class NavetaTariffForm
         cmbSosire = New KBotComboBox()
         lblProdus = New KBotLabel()
         cmbProdus = New KBotComboBox()
-        btnCiteste = New Button()
         lblTarif = New KBotLabel()
         txtTarif = New KBotTextBox()
-        tlySubsol = New KBotTableLayoutPanel()
-        btnRenunta = New Button()
-        btnConfirma = New Button()
         tlyMain.SuspendLayout()
         pnlCard.SuspendLayout()
         tlyCampuri.SuspendLayout()
-        tlySubsol.SuspendLayout()
         SuspendLayout()
         '
         ' tlyMain
@@ -48,15 +43,13 @@ Partial Class NavetaTariffForm
         tlyMain.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlyMain.Controls.Add(capBar, 0, 0)
         tlyMain.Controls.Add(pnlCard, 0, 1)
-        tlyMain.Controls.Add(tlySubsol, 0, 2)
         tlyMain.Dock = DockStyle.Fill
         tlyMain.Location = New Point(1, 1)
         tlyMain.Margin = New Padding(0)
         tlyMain.Name = "tlyMain"
-        tlyMain.RowCount = 3
+        tlyMain.RowCount = 2
         tlyMain.RowStyles.Add(New RowStyle())
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 52F))
         tlyMain.Size = New Size(698, 320)
         tlyMain.TabIndex = 0
         '
@@ -104,15 +97,13 @@ Partial Class NavetaTariffForm
         tlyCampuri.Controls.Add(cmbSosire, 1, 2)
         tlyCampuri.Controls.Add(lblProdus, 0, 3)
         tlyCampuri.Controls.Add(cmbProdus, 1, 3)
-        tlyCampuri.Controls.Add(btnCiteste, 1, 4)
-        tlyCampuri.Controls.Add(lblTarif, 0, 5)
-        tlyCampuri.Controls.Add(txtTarif, 1, 5)
+        tlyCampuri.Controls.Add(lblTarif, 0, 4)
+        tlyCampuri.Controls.Add(txtTarif, 1, 4)
         tlyCampuri.Dock = DockStyle.Fill
         tlyCampuri.Location = New Point(12, 8)
         tlyCampuri.Margin = New Padding(0)
         tlyCampuri.Name = "tlyCampuri"
-        tlyCampuri.RowCount = 7
-        tlyCampuri.RowStyles.Add(New RowStyle(SizeType.Absolute, 34F))
+        tlyCampuri.RowCount = 6
         tlyCampuri.RowStyles.Add(New RowStyle(SizeType.Absolute, 34F))
         tlyCampuri.RowStyles.Add(New RowStyle(SizeType.Absolute, 34F))
         tlyCampuri.RowStyles.Add(New RowStyle(SizeType.Absolute, 34F))
@@ -136,7 +127,9 @@ Partial Class NavetaTariffForm
         ' cmbTraseu
         '
         cmbTraseu.Dock = DockStyle.Fill
-        cmbTraseu.Editable = False
+        cmbTraseu.Editable = True
+        cmbTraseu.FindAsYouType = True
+        cmbTraseu.LimitToList = True
         cmbTraseu.Location = New Point(220, 3)
         cmbTraseu.Margin = New Padding(0, 3, 0, 3)
         cmbTraseu.Name = "cmbTraseu"
@@ -157,7 +150,9 @@ Partial Class NavetaTariffForm
         ' cmbPlecare
         '
         cmbPlecare.Dock = DockStyle.Fill
-        cmbPlecare.Editable = False
+        cmbPlecare.Editable = True
+        cmbPlecare.FindAsYouType = True
+        cmbPlecare.LimitToList = True
         cmbPlecare.Location = New Point(220, 37)
         cmbPlecare.Margin = New Padding(0, 3, 0, 3)
         cmbPlecare.Name = "cmbPlecare"
@@ -178,7 +173,9 @@ Partial Class NavetaTariffForm
         ' cmbSosire
         '
         cmbSosire.Dock = DockStyle.Fill
-        cmbSosire.Editable = False
+        cmbSosire.Editable = True
+        cmbSosire.FindAsYouType = True
+        cmbSosire.LimitToList = True
         cmbSosire.Location = New Point(220, 71)
         cmbSosire.Margin = New Padding(0, 3, 0, 3)
         cmbSosire.Name = "cmbSosire"
@@ -206,18 +203,6 @@ Partial Class NavetaTariffForm
         cmbProdus.Size = New Size(454, 28)
         cmbProdus.TabIndex = 7
         '
-        ' btnCiteste
-        '
-        btnCiteste.Dock = DockStyle.Fill
-        btnCiteste.FlatStyle = FlatStyle.Flat
-        btnCiteste.UseVisualStyleBackColor = True
-        btnCiteste.Location = New Point(220, 139)
-        btnCiteste.Margin = New Padding(0, 3, 0, 3)
-        btnCiteste.Name = "btnCiteste"
-        btnCiteste.Size = New Size(454, 28)
-        btnCiteste.TabIndex = 8
-        btnCiteste.Text = "Citește tariful"
-        '
         ' lblTarif
         '
         lblTarif.Dock = DockStyle.Fill
@@ -235,68 +220,22 @@ Partial Class NavetaTariffForm
         txtTarif.Location = New Point(220, 173)
         txtTarif.Margin = New Padding(0, 3, 0, 3)
         txtTarif.Name = "txtTarif"
+        txtTarif.TextPadding = New Padding(8, 0, 8, 0)
         txtTarif.Size = New Size(454, 28)
         txtTarif.TabIndex = 10
         txtTarif.ReadOnly = True
-        '
-        ' tlySubsol
-        '
-        tlySubsol.AutoFitToTheme = False
-        tlySubsol.ColumnCount = 3
-        tlySubsol.ColumnStyles.Add(New ColumnStyle())
-        tlySubsol.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlySubsol.ColumnStyles.Add(New ColumnStyle())
-        tlySubsol.Controls.Add(btnRenunta, 0, 0)
-        tlySubsol.Controls.Add(btnConfirma, 2, 0)
-        tlySubsol.Dock = DockStyle.Fill
-        tlySubsol.Location = New Point(0, 268)
-        tlySubsol.Margin = New Padding(0)
-        tlySubsol.Name = "tlySubsol"
-        tlySubsol.Padding = New Padding(12, 6, 12, 6)
-        tlySubsol.RowCount = 1
-        tlySubsol.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlySubsol.Size = New Size(698, 52)
-        tlySubsol.TabIndex = 2
-        '
-        ' btnRenunta
-        '
-        btnRenunta.AutoSize = True
-        btnRenunta.DialogResult = DialogResult.Cancel
-        btnRenunta.FlatStyle = FlatStyle.Flat
-        btnRenunta.Location = New Point(12, 6)
-        btnRenunta.Margin = New Padding(0)
-        btnRenunta.Name = "btnRenunta"
-        btnRenunta.Padding = New Padding(18, 3, 18, 3)
-        btnRenunta.Size = New Size(150, 40)
-        btnRenunta.TabIndex = 0
-        btnRenunta.Text = "Renunță"
-        btnRenunta.UseVisualStyleBackColor = True
-        '
-        ' btnConfirma
-        '
-        btnConfirma.AutoSize = True
-        btnConfirma.FlatStyle = FlatStyle.Flat
-        btnConfirma.Location = New Point(530, 6)
-        btnConfirma.Margin = New Padding(0)
-        btnConfirma.Name = "btnConfirma"
-        btnConfirma.Padding = New Padding(18, 3, 18, 3)
-        btnConfirma.Size = New Size(150, 40)
-        btnConfirma.TabIndex = 1
-        btnConfirma.Text = "Folosește tariful"
-        btnConfirma.UseVisualStyleBackColor = True
         '
         ' NavetaTariffForm
         '
         AutoFitToTheme = False
         AutoScaleDimensions = New SizeF(96F, 96F)
         AutoScaleMode = AutoScaleMode.Dpi
-        CancelButton = btnRenunta
-        ClientSize = New Size(700, 322)
+        ClientSize = New Size(700, 270)
         Controls.Add(tlyMain)
         FormBorderStyle = FormBorderStyle.None
         MaximizeBox = False
         MinimizeBox = False
-        MinimumSize = New Size(520, 320)
+        MinimumSize = New Size(520, 268)
         Name = "NavetaTariffForm"
         Padding = New Padding(1)
         ShowInTaskbar = False
@@ -305,8 +244,6 @@ Partial Class NavetaTariffForm
         tlyMain.ResumeLayout(False)
         pnlCard.ResumeLayout(False)
         tlyCampuri.ResumeLayout(False)
-        tlySubsol.ResumeLayout(False)
-        tlySubsol.PerformLayout()
         ResumeLayout(False)
     End Sub
 
@@ -322,10 +259,6 @@ Partial Class NavetaTariffForm
     Friend WithEvents cmbSosire As KBotComboBox
     Friend WithEvents lblProdus As KBotLabel
     Friend WithEvents cmbProdus As KBotComboBox
-    Friend WithEvents btnCiteste As Button
     Friend WithEvents lblTarif As KBotLabel
     Friend WithEvents txtTarif As KBotTextBox
-    Friend WithEvents tlySubsol As KBotTableLayoutPanel
-    Friend WithEvents btnRenunta As Button
-    Friend WithEvents btnConfirma As Button
 End Class

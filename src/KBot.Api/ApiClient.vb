@@ -265,6 +265,9 @@ Public Class ApiClient
                             rezultat.Noi.Add(New ExtrasImportat() With {.Pozitie = n.pozitie, .IdExf = n.idexf})
                         Next
                     End If
+                    If payload.linii_db_noi IsNot Nothing Then
+                        rezultat.LiniiDbNoi.AddRange(payload.linii_db_noi)
+                    End If
                     Return rezultat
                 End Using
             End Using

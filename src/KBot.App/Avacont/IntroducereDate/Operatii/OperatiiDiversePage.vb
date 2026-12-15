@@ -17,7 +17,7 @@ Imports KBot.Theming
 ''' template on the server: the page sends only the ids of the lines and their amounts.
 ''' </summary>
 Public Class OperatiiDiversePage
-    Implements IThemedControl, ISablonRibbonPage
+    Implements IThemedControl, IOperatiiRibbonPage
 
     Private Shared ReadOnly _felDocumente As String() = {"Notă contabilă", "Factură", "Stat de plată", "Extras de cont", "Ordin de plată", "Altele"}
 

@@ -59,6 +59,8 @@ Partial Public Class ApiClient
         Public Property trim2 As Double?
         Public Property trim3 As Double?
         Public Property trim4 As Double?
+        ''' <summary>Slice AV25-06: read only; a request never fills it (the server decides the source).</summary>
+        Public Property sursa As Integer?
     End Class
 
     Private NotInheritable Class BudgetVersionWire
@@ -68,6 +70,7 @@ Partial Public Class ApiClient
         Public Property trim2 As Double?
         Public Property trim3 As Double?
         Public Property trim4 As Double?
+        Public Property sursa As Integer?
     End Class
 
     Private NotInheritable Class BudgetResponse
@@ -846,6 +849,7 @@ Partial Public Class ApiClient
             result.Budgets.Add(New BudgetVersion() With {
                 .Id = b.id,
                 .StartDate = If(hasStart, start, CType(Nothing, Date?)),
+                .Sursa = If(b.sursa, SursaValori.Manual),
                 .Amounts = New QuarterAmounts() With {
                     .Trim1 = ToDecimal(b.trim1), .Trim2 = ToDecimal(b.trim2),
                     .Trim3 = ToDecimal(b.trim3), .Trim4 = ToDecimal(b.trim4)}})
@@ -858,6 +862,7 @@ Partial Public Class ApiClient
                 .Id = c.id,
                 .Document = If(c.document, String.Empty),
                 .Data = If(hasDay, day, CType(Nothing, Date?)),
+                .Sursa = If(c.sursa, SursaValori.Manual),
                 .Amounts = New QuarterAmounts() With {
                     .Trim1 = ToDecimal(c.trim1), .Trim2 = ToDecimal(c.trim2),
                     .Trim3 = ToDecimal(c.trim3), .Trim4 = ToDecimal(c.trim4)}})

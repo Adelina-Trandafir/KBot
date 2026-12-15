@@ -52,6 +52,8 @@ Partial Class ClasificatiiBugetView
         Dim KBotDataColumn30 As KBotDataColumn = New KBotDataColumn()
         Dim KBotDataColumn31 As KBotDataColumn = New KBotDataColumn()
         Dim KBotDataColumn32 As KBotDataColumn = New KBotDataColumn()
+        Dim KBotDataColumn33 As KBotDataColumn = New KBotDataColumn()
+        Dim KBotDataColumn34 As KBotDataColumn = New KBotDataColumn()
         tips =New KBotToolTip(components)
         gridBuget = New KBotDataView()
         gridRectificari = New KBotDataView()
@@ -152,6 +154,15 @@ Partial Class ClasificatiiBugetView
         KBotDataColumn19.TextAlign = ContentAlignment.MiddleRight
         KBotDataColumn19.ValueType = KBotValueType.Number
         KBotDataColumn19.Width = 110
+        KBotDataColumn33.AggregateFormatString = Nothing
+        KBotDataColumn33.FormatString = Nothing
+        KBotDataColumn33.HeaderText = "Sursa valori"
+        KBotDataColumn33.HeaderTextAlign = ContentAlignment.MiddleCenter
+        KBotDataColumn33.Key = "sursa"
+        KBotDataColumn33.OptionGroup = Nothing
+        KBotDataColumn33.ReadOnly = True
+        KBotDataColumn33.TextAlign = ContentAlignment.MiddleCenter
+        KBotDataColumn33.Width = 170
         KBotDataColumn5.AggregateFormatString = Nothing
         KBotDataColumn5.ColumnType = KBotColumnType.Button
         KBotDataColumn5.ButtonKind = KBotButtonKind.Delete
@@ -178,6 +189,7 @@ Partial Class ClasificatiiBugetView
         gridBuget.Columns.Add(KBotDataColumn3)
         gridBuget.Columns.Add(KBotDataColumn4)
         gridBuget.Columns.Add(KBotDataColumn19)
+        gridBuget.Columns.Add(KBotDataColumn33)
         gridBuget.Columns.Add(KBotDataColumn5)
         gridBuget.Columns.Add(KBotDataColumn16)
         gridBuget.Dock = DockStyle.Fill
@@ -287,6 +299,15 @@ Partial Class ClasificatiiBugetView
         KBotDataColumn12.TextAlign = ContentAlignment.MiddleRight
         KBotDataColumn12.ValueType = KBotValueType.Number
         KBotDataColumn12.Width = 110
+        KBotDataColumn34.AggregateFormatString = Nothing
+        KBotDataColumn34.FormatString = Nothing
+        KBotDataColumn34.HeaderText = "Sursa valori"
+        KBotDataColumn34.HeaderTextAlign = ContentAlignment.MiddleCenter
+        KBotDataColumn34.Key = "sursa"
+        KBotDataColumn34.OptionGroup = Nothing
+        KBotDataColumn34.ReadOnly = True
+        KBotDataColumn34.TextAlign = ContentAlignment.MiddleCenter
+        KBotDataColumn34.Width = 170
         KBotDataColumn13.AggregateFormatString = Nothing
         KBotDataColumn13.ColumnType = KBotColumnType.Button
         KBotDataColumn13.ButtonKind = KBotButtonKind.Delete
@@ -314,6 +335,7 @@ Partial Class ClasificatiiBugetView
         gridRectificari.Columns.Add(KBotDataColumn10)
         gridRectificari.Columns.Add(KBotDataColumn11)
         gridRectificari.Columns.Add(KBotDataColumn12)
+        gridRectificari.Columns.Add(KBotDataColumn34)
         gridRectificari.Columns.Add(KBotDataColumn13)
         gridRectificari.Columns.Add(KBotDataColumn14)
         gridRectificari.Dock = DockStyle.Fill

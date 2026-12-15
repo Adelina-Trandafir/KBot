@@ -29,9 +29,6 @@ Public NotInheritable Class ForcedPasswordChangeForm
     Private _policy As PasswordPolicyInfo
     Private _codeSent As Boolean
 
-    ''' <summary>False when the legacy (Access) server could not take the new password too.</summary>
-    Public Property LegacyUpdated As Boolean
-
     Public Sub New(k_authApi As IAuthApi, k_restrictedToken As String, k_currentPassword As String)
         ArgumentNullException.ThrowIfNull(k_authApi)
         If String.IsNullOrEmpty(k_restrictedToken) Then Throw New ArgumentException("Token lipsa.", NameOf(k_restrictedToken))
@@ -137,9 +134,8 @@ Public NotInheritable Class ForcedPasswordChangeForm
             ntfEroare.Clear()
             SetBusy(True)
             Try
-                Dim k_result As PasswordChangeResult = Await _authApi.ChangePasswordAsync(
+                Await _authApi.ChangePasswordAsync(
                     _token, _currentPassword, k_code, k_new, CancellationToken.None)
-                LegacyUpdated = k_result.LegacyUpdated
                 DialogResult = DialogResult.OK
                 Close()
             Catch ex As ApiException

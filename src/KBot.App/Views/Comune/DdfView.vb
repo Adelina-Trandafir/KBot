@@ -373,6 +373,8 @@ Public Class DdfView
         Return String.Equals(key, PAGE_PDF, StringComparison.Ordinal) AndAlso IsListNode()
     End Function
 
+    Friend Property SortTreeDatesDescending As Boolean
+
     ' ── Contextul shell-ului ─────────────────────────────────────────────────
     ''' <summary>
     ''' Selecția din arbore s-a schimbat. Fără angajament (nod de capitol / deselectare) sau
@@ -622,8 +624,10 @@ Public Class DdfView
             _noduriRevizie.Clear()
             Dim palette As ThemePalette = TryGetPalette()
 
-            Dim monthGroups = revizii.GroupBy(Function(r) MonthKeyOf(r.DataRev)).
-                                      OrderBy(Function(g) g.Key)
+            Dim groupedByMonth = revizii.GroupBy(Function(p_revizie) MonthKeyOf(p_revizie.DataRev))
+            Dim monthGroups = If(SortTreeDatesDescending,
+                                 groupedByMonth.OrderByDescending(Function(p_grup) p_grup.Key),
+                                 groupedByMonth.OrderBy(Function(p_grup) p_grup.Key))
 
             ' Slice 0097: root «Toate reviziile», like «Tot istoricul» (0095). Clicking it shows
             ' every line, exactly what the view shows on load.
@@ -660,8 +664,12 @@ Public Class DdfView
                     monthItem.NodeForeColor = palette.ErrorColor
                 End If
 
-                ' Frunze de revizie, în ordinea serverului (DataRev, NumarRev).
-                For Each r As RevizieRow In monthRevs
+                Dim leaves As IEnumerable(Of RevizieRow) = monthRevs
+                If SortTreeDatesDescending Then
+                    leaves = leaves.OrderByDescending(Function(p_revizie) p_revizie.DataRev).
+                                    ThenBy(Function(p_revizie) p_revizie.NumarRev)
+                End If
+                For Each r As RevizieRow In leaves
                     Dim leafIcon As Image = IconFor(StareOf(r), palette)
                     ' Slice 0081-01: the send state on the RIGHT (the left arrow is the sign
                     ' of the total -- see StareOf).

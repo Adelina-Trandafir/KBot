@@ -1,6 +1,6 @@
 # PLAN - Dispozitii bugetare (AVACONT, etapa 5 din PLAN_AVACONT.md)
 
-Plan fara progres. Nimic nu se scrie in cod pana nu sunt aprobate diferentele din §4.
+Plan fara progres. Diferentele din §4 sunt aprobate de Adelina (14.12.2026).
 
 ## 1. Cum lucra Access
 
@@ -86,7 +86,7 @@ Numele coloanelor raman cele din Access. `utf8mb3_general_ci`. **N** = coloana c
 Fara chei unice in plus: serverul refuza, cum facea formularul, numarul repetat (pe subunitate si an) si acelasi titlu de doua
 ori in aceeasi dispozitie.
 
-## 4. Diferente fata de Access (de aprobat)
+## 4. Diferente fata de Access (aprobate 14.12.2026)
 
 | # | Access | K-BOT propus | De ce |
 |---|---|---|---|
@@ -103,21 +103,30 @@ ori in aceeasi dispozitie.
 | 11 | salvarea sterge titlurile si le rescrie | modificare pe loc, ID-urile raman | regula contabila; altfel se pierde legatura cu extrasul |
 | 12 | butonul «Curata disp.» (sterge dispozitiile din alt an) | nu se face | era pentru fisierul copiat de la un an la altul |
 | 13 | explicatia implicita «... BUNURI SI SERVICII» cu diacritice, din denumirea scurta | denumirea din `AVACONT_COMUN.DefaTitlu` (fara diacritice, fara denumire scurta) | nomenclatorul comun |
+| 14 | la inchiderea desfasurarii, explicatia titlului este rescrisa de fiecare data | se completeaza numai daca e goala sau e inca textul implicit | ce scrie operatorul nu se schimba tacut |
+| 15 | clasificatiile se aleg dupa capitol + titlu (fisierul = unitatea) | dupa subunitate + sector-sursa + capitol + titlu | o singura baza |
+| 16 | capitolul se pune singur din CCB | la fel cand sursa are un singur capitol; cand are mai multe, il alege operatorul | o sursa poate avea mai multe capitole |
+| 17 | numarul folosit o data este refuzat in tot fisierul | refuzat in aceeasi subunitate si acelasi an | o singura baza, mai multi ani |
 
 ## 5. Legarea de extrase
 
 Legatura salvata: `TZ_Disp_Titlu.IDFXE` -> `FX_Extrase.IDFXE`. Un titlu apare o singura data intr-o dispozitie (acelasi titlu
 din nou inseamna alta dispozitie), deci o linie de extras = un titlu; nu trebuie tabel de legatura.
 
-Linia se recunoaste dupa: `NrDoc` = `DB<numar>`; unitatea extrasului (`FX_Extrase_H.IdUnitate`) = unitatea subunitatii;
-sector-sursa si titlu din cont. In baza ramane numai cheia.
+Linia se recunoaste dupa: `NrDoc` = `DB<numar>`; anul; sector-sursa unitatii extrasului (`FX_Extrase_H.IdUnitate`) = CCB
+al dispozitiei; titlul din cont (caracterele 10-11). In baza ramane numai cheia. (DISP-04: importul pune pe extras unitatea
+sursei, deci nu deosebeste doua subunitati de pe aceeasi sursa; cand doua dispozitii raspund, nu se leaga nimic.)
+Suma liniei se ia numai cand o singura parte (debit / credit) are o valoare pozitiva.
 
 Verificarea, dupa **numar / data**:
 - dispozitia cu numarul si data liniei exista: se leaga automat, fara mesaj;
 - nu exista: mesaj (`KBotMessage`) care ofera prelucrarea ei direct in macheta de adaugare, cu numarul, data, CCB, titlurile
   si totalurile completate; operatorul scrie doar clasificatiile;
 - exista, dar titlul liniei lipseste din ea sau suma difera: nu se leaga; mesaj care numeste titlul si cele doua sume;
-- numarul exista cu alta data: vezi §9 punctul 1.
+- numarul exista cu alta data: se intreaba operatorul, cu ambele date in mesaj; la «Da» se leaga, iar data dispozitiei
+  nu se schimba.
+
+Dispozitiile se pot scrie si de mana (DISP-07, Adelina 14.12.2026); se leaga cand vine extrasul.
 
 Cand se verifica:
 - dupa fiecare descarcare de extrase din K-BOT, si cand nu vine nimic nou: se leaga tot ce se poate (si dispozitiile aduse la
@@ -145,8 +154,8 @@ Importul de extrase doar adauga linii, deci legatura nu se pierde la un import n
 ## 7. Migrare si KBotAdmin
 
 - Pas nou in `AVC.Migrator`, dupa subunitati si clasificatii: un rand Access = un rand in tinta.
-  Un rand a carui clasificatie nu se gaseste opreste pasul si este numit. Pasul nu leaga extrase: legarea se face din K-BOT,
-  pe un singur drum (§5), si pentru cele aduse si pentru cele noi.
+  Un rand a carui clasificatie nu se gaseste opreste pasul si este numit. Dupa scriere, pasul leaga dispozitiile migrate de extrasele
+  deja descarcate, cu regulile din §5 (DISP-09, Adelina 14.12.2026); liniile cu alta data nu se leaga, le intreaba K-BOT.
 - KBotAdmin, pagina «Tabele»: familia `TZ_Disp` in `DbBrowserView.Tree.vb` (AVACONT > Disp > Capitol, Titlu, Articol).
 - «Golire date contabile» le goleste deja (prefixul `TZ_`).
 
@@ -161,8 +170,7 @@ Importul de extrase doar adauga linii, deci legatura nu se pierde la un import n
 
 ## 9. De hotarat
 
-1. Numarul exista, dar cu alta data decat in extras (DB 102: 09.01.2026 in Access, 13.01.2026 in extras): se leaga fara mesaj,
-   se intreaba operatorul, sau se corecteaza intai data dispozitiei?
+1. Hotarat (14.12.2026): numar gasit, dar cu alta data decat in extras -> se intreaba operatorul (§5).
 2. Cum apare in extras o retragere de credite: nu se stie inca (in demo nu exista niciuna). Pana se vede una, nu se trateaza.
 
 ## 10. Pasi
@@ -175,4 +183,4 @@ Importul de extrase doar adauga linii, deci legatura nu se pierde la un import n
 6. Legarea de extrase si adaugarea din extras.
 7. Ajutorul.
 
-Numerotare: `AVnn-nn` pentru K-BOT, server si SQL; `ME01-nn` pentru `AVC.Migrator` si KBotAdmin.
+Numerotare: `DISP-nn` pentru toti pasii (Adelina, 14.12.2026).

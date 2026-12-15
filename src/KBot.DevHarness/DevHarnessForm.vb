@@ -93,7 +93,7 @@ Public NotInheritable Class DevHarnessForm
         Dim catIndex As Integer = 0
         For Each grp In _visibleTests.GroupBy(Function(t) t.Category).OrderBy(Function(g) g.Key)
             Dim catNode As AdvancedTreeControl.TreeItem =
-                treeTests.AddItem("cat::" & catIndex.ToString(), grp.Key, Nothing, pExpanded:=True)
+                treeTests.AddItem("cat::" & catIndex.ToString(), grp.Key, Nothing, pExpanded:=False)
             catNode.HasCheckBox = True
             catNode.Bold = True
 
@@ -170,6 +170,16 @@ Public NotInheritable Class DevHarnessForm
             Await RunTestsAsync(New List(Of IHarnessTest) From {t})
         Catch ex As Exception
             HandleUiError("btnRunSelected_Click", ex)
+        End Try
+    End Sub
+
+    ' Double-click on a test leaf runs that test (a category only expands/collapses).
+    Private Async Sub treeTests_NodeDoubleClicked(k_node As AdvancedTreeControl.TreeItem, e As MouseEventArgs) Handles treeTests.NodeDoubleClicked
+        Try
+            If k_node Is Nothing OrElse Not TypeOf k_node.Tag Is IHarnessTest Then Return
+            Await RunTestsAsync(New List(Of IHarnessTest) From {DirectCast(k_node.Tag, IHarnessTest)})
+        Catch ex As Exception
+            HandleUiError("treeTests_NodeDoubleClicked", ex)
         End Try
     End Sub
 

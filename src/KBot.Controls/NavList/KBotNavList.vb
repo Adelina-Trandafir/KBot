@@ -180,6 +180,12 @@ Public NotInheritable Class KBotNavList
     ''' <summary>Ridicat când bara se strânge sau se desfășoară (0025-05).</summary>
     Public Event CollapseStateChanged(state As KBotNavCollapseState)
 
+    ''' <summary>
+    ''' SLICE-ME23-06: ridicat când cursorul trece de pe un element pe altul (sau iese din bară: <c>key</c> = Nothing). <c>itemBounds</c> = dreptunghiul elementului în coordonate de client
+    ''' (gol când nu e niciunul). Gazda își arată singură eticheta (KBotToolTip.ShowAt / HideNow): bara nu are etichete proprii pe elemente.
+    ''' </summary>
+    Public Event HoverItemChanged(key As String, itemBounds As Rectangle)
+
     Public Sub New()
         SetStyle(ControlStyles.UserPaint Or ControlStyles.AllPaintingInWmPaint Or
                  ControlStyles.OptimizedDoubleBuffer Or ControlStyles.ResizeRedraw Or
@@ -2112,9 +2118,11 @@ Public NotInheritable Class KBotNavList
             Dim idx As Integer = If(onCollapse, -1, IndexAt(e.Location))
             If idx >= 0 AndAlso Not _items(idx).Enabled Then idx = -1   ' fără hover pe disabled
             If idx <> _hoverIndex OrElse onCollapse <> _collapseHover Then
+                Dim hoverChanged As Boolean = idx <> _hoverIndex
                 _hoverIndex = idx
                 _collapseHover = onCollapse
                 Invalidate()
+                If hoverChanged Then RaiseHoverItemChanged()
             End If
             ' Eticheta plutitoare are propria țintă: ea iese ȘI pe butoanele dezactivate, și numai
             ' pe bara strânsă (vezi FlyoutTargetAt).
@@ -2128,9 +2136,20 @@ Public NotInheritable Class KBotNavList
         MyBase.OnMouseLeave(e)
         CancelFlyout()
         If _hoverIndex <> -1 OrElse _collapseHover Then
+            Dim hoverChanged As Boolean = _hoverIndex <> -1
             _hoverIndex = -1
             _collapseHover = False
             Invalidate()
+            If hoverChanged Then RaiseHoverItemChanged()
+        End If
+    End Sub
+
+    ''' <summary>SLICE-ME23-06: tells the host which element the cursor is on now (see <see cref="HoverItemChanged"/>).</summary>
+    Private Sub RaiseHoverItemChanged()
+        If _hoverIndex >= 0 AndAlso _hoverIndex < _items.Count Then
+            RaiseEvent HoverItemChanged(_items(_hoverIndex).Key, _items(_hoverIndex).Bounds)
+        Else
+            RaiseEvent HoverItemChanged(Nothing, Rectangle.Empty)
         End If
     End Sub
 

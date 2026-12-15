@@ -27,7 +27,6 @@ Partial Class SetariAplicatieView
         tips = New KBotToolTip(components)
         pnlFinantare = New Panel()
         cboVerbose = New KBotComboBox()
-        chkLogViewer = New CheckBox()
         chkRibbonCompact = New CheckBox()
         chkSidebarInSpate = New CheckBox()
         chkHistoryCaption = New CheckBox()
@@ -107,20 +106,6 @@ Partial Class SetariAplicatieView
         cboVerbose.TabIndex = 7
         tips.SetToolTipHeader(cboVerbose, "Cât scrie consola FOREXE")
         tips.SetToolTipText(cboVerbose, "«Implicit» = pornit pe Debug, oprit pe Release (felia 0071)." & vbLf & "Pornit arată pașii, așteptările, andocarea și stivele; oprit arată doar <Log> și erorile." & vbLf & "Fișierul-jurnal primește oricum tot.")
-        '
-        ' chkLogViewer
-        '
-        chkLogViewer.AutoSize = True
-        tlyComutatoare.SetColumnSpan(chkLogViewer, 2)
-        chkLogViewer.Location = New Point(4, 47)
-        chkLogViewer.Margin = New Padding(4, 0, 4, 10)
-        chkLogViewer.Name = "chkLogViewer"
-        chkLogViewer.Size = New Size(498, 26)
-        chkLogViewer.TabIndex = 4
-        chkLogViewer.Text = "Rândul «Jurnal activitate» în meniul MENIU al ferestrei principale"
-        tips.SetToolTipHeader(chkLogViewer, "Vizualizatorul de jurnale")
-        tips.SetToolTipText(chkLogViewer, "Debifat, rândul dispare din meniul MENIU." & vbLf & "Jurnalele se scriu în continuare pe disc.")
-        chkLogViewer.UseVisualStyleBackColor = True
         '
         ' chkShowBrowser
         '
@@ -605,19 +590,17 @@ Partial Class SetariAplicatieView
         tlyComutatoare.Controls.Add(chkStartMaximized, 0, 1)
         tlyComutatoare.Controls.Add(chkTutorialInitial, 0, 2)
         tlyComutatoare.Controls.Add(chkAvertismentAdobe, 0, 3)
-        tlyComutatoare.Controls.Add(chkLogViewer, 0, 4)
-        tlyComutatoare.Controls.Add(chkRibbonCompact, 0, 5)
-        tlyComutatoare.Controls.Add(chkSidebarInSpate, 0, 6)
-        tlyComutatoare.Controls.Add(chkHistoryCaption, 0, 7)
-        tlyComutatoare.Controls.Add(chkHistoryRibbon, 0, 8)
-        tlyComutatoare.Controls.Add(lblGrupAvansat, 0, 9)
-        tlyComutatoare.Controls.Add(chkAvansate, 0, 10)
+        tlyComutatoare.Controls.Add(chkRibbonCompact, 0, 4)
+        tlyComutatoare.Controls.Add(chkSidebarInSpate, 0, 5)
+        tlyComutatoare.Controls.Add(chkHistoryCaption, 0, 6)
+        tlyComutatoare.Controls.Add(chkHistoryRibbon, 0, 7)
+        tlyComutatoare.Controls.Add(lblGrupAvansat, 0, 8)
+        tlyComutatoare.Controls.Add(chkAvansate, 0, 9)
         tlyComutatoare.Dock = DockStyle.Top
         tlyComutatoare.Location = New Point(28, 58)
         tlyComutatoare.Margin = New Padding(4, 0, 4, 24)
         tlyComutatoare.Name = "tlyComutatoare"
-        tlyComutatoare.RowCount = 12
-        tlyComutatoare.RowStyles.Add(New RowStyle())
+        tlyComutatoare.RowCount = 11
         tlyComutatoare.RowStyles.Add(New RowStyle())
         tlyComutatoare.RowStyles.Add(New RowStyle())
         tlyComutatoare.RowStyles.Add(New RowStyle())
@@ -1049,7 +1032,6 @@ Partial Class SetariAplicatieView
     Friend WithEvents tlyComutatoare As KBotTableLayoutPanel
     Friend WithEvents lblVerbose As Label
     Friend WithEvents cboVerbose As KBotComboBox
-    Friend WithEvents chkLogViewer As CheckBox
     Friend WithEvents chkRibbonCompact As CheckBox
     Friend WithEvents chkSidebarInSpate As CheckBox
     Friend WithEvents chkHistoryCaption As CheckBox

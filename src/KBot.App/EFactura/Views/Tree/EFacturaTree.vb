@@ -64,6 +64,7 @@ Public Class EFacturaTree
     Private _archived As New Dictionary(Of Integer, EFacturaArhivaRand)()
     ' Slice 0114-22 -- the view of an angajament (see AngajamentView) and the filter icon the designer gave the header.
     Private _angajamentView As Boolean
+    Private _singleAssociatedSupplier As Boolean
     Private _filterIcon As Image
     ' The invoices this session brought from ANAF: only those are known to be new.
     Private ReadOnly _newIds As New HashSet(Of Integer)()
@@ -174,7 +175,7 @@ Public Class EFacturaTree
         End Get
     End Property
 
-    ''' <summary>Slice 0114-22: the view of an angajament: no options button in the header and no supplier level.</summary>
+    ''' <summary>Slice 0114-22: the view of an angajament has no options button in the tree header.</summary>
     <System.ComponentModel.Browsable(False)>
     <System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)>
     Friend Property AngajamentView As Boolean
@@ -189,6 +190,10 @@ Public Class EFacturaTree
             tree.HeaderRightIcon = If(k_value, Nothing, _filterIcon)
         End Set
     End Property
+
+    <System.ComponentModel.Browsable(False)>
+    <System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)>
+    Friend Property AngajamentCode As String
 
     ''' <summary>The tick boxes of the view beside the tree. A change builds the tree again.</summary>
     <System.ComponentModel.Browsable(False)>
@@ -248,6 +253,7 @@ Public Class EFacturaTree
         Try
             If _api Is Nothing Then Return
             _idDdf = k_idDdf
+            Dim k_angajamentCode As String = AngajamentCode
             RaiseEvent LoadStarted()
             Dim k_mySeq As Integer = Interlocked.Increment(_loadSeq)
             Dim k_year As Integer? = If(Not k_idDdf.HasValue AndAlso _year > 0, CType(_year, Integer?), Nothing)
@@ -260,10 +266,16 @@ Public Class EFacturaTree
                     k_linkedIds(k_p.IdPrimita) = k_p.Legatura
                 Next
             End If
+            Dim k_singleAssociatedSupplier As Boolean = False
+            If _angajamentView AndAlso k_idDdf.HasValue Then
+                If IsDisposed OrElse k_mySeq <> _loadSeq Then Return
+                k_singleAssociatedSupplier = Await HasSingleAssociatedSupplierAsync(k_angajamentCode, k_idDdf.Value, k_list).ConfigureAwait(True)
+            End If
             Dim k_archive As Dictionary(Of Integer, EFacturaArhivaRand) = Await ReadArchiveAsync().ConfigureAwait(True)
             If Not _angajamentView Then Await _sendings.ReadAsync(_api, _gate, _cts.Token).ConfigureAwait(True)
             If IsDisposed OrElse k_mySeq <> _loadSeq Then Return
             _items = k_list
+            _singleAssociatedSupplier = k_singleAssociatedSupplier
             _archived = k_archive
             _listLoaded = True
             _linked = k_linkedIds
@@ -280,6 +292,32 @@ Public Class EFacturaTree
             ' UI boundary (called from handlers): log and tell the operator.
             GlobalErrorLog.Write("EFacturaTree.LoadAsync", ex)
             RaiseEvent Notice("Facturile primite nu au putut fi citite. Detalii în jurnalul de erori.", NoticeKind.Error)
+        End Try
+    End Function
+
+    ' Slice 03EF-17: decide from the DDF's partners and all its invoices, before the tree applies filters.
+    Private Async Function HasSingleAssociatedSupplierAsync(p_code As String, p_idDdf As Integer, p_invoices As List(Of EFacturaPrimita)) As Task(Of Boolean)
+        Dim k_partnersApi As IDdfParteneriApi = TryCast(_api, IDdfParteneriApi)
+        If k_partnersApi Is Nothing OrElse String.IsNullOrWhiteSpace(p_code) OrElse p_invoices.Count = 0 Then Return False
+
+        Dim k_invoice As EFacturaPrimita = p_invoices(0)
+        Dim k_supplierKey As String = SupplierKey(k_invoice)
+        If p_invoices.Any(Function(p_invoice) SupplierKey(p_invoice) <> k_supplierKey) Then Return False
+
+        Dim k_cui As String = If(String.IsNullOrWhiteSpace(k_invoice.CuiNormalizat), k_invoice.Cui, k_invoice.CuiNormalizat)
+        Dim k_partnerKey As String = DdfPartenerAsociat.Cheie(k_cui)
+        If k_partnerKey.Length = 0 Then Return False
+
+        Try
+            Dim k_partners As DdfParteneriAsociati = Await _gate.RunAsync(
+                Function() k_partnersApi.GetDdfParteneriAsociatiAsync(p_code, _cts.Token)).ConfigureAwait(True)
+            Return k_partners IsNot Nothing AndAlso k_partners.Iddf = p_idDdf AndAlso k_partners.Parteneri.Count = 1 AndAlso
+                String.Equals(DdfPartenerAsociat.Cheie(k_partners.Parteneri(0).CodFiscal), k_partnerKey, StringComparison.Ordinal)
+        Catch ex As OperationCanceledException
+            Throw
+        Catch ex As Exception
+            GlobalErrorLog.Write("EFacturaTree.HasSingleAssociatedSupplierAsync", ex)
+            Return False
         End Try
     End Function
 
@@ -309,6 +347,8 @@ Public Class EFacturaTree
     Friend Sub ClearAll()
         _loadSeq += 1
         _idDdf = Nothing
+        AngajamentCode = Nothing
+        _singleAssociatedSupplier = False
         _items = New List(Of EFacturaPrimita)()
         _linked = New Dictionary(Of Integer, String)()
         tree.Clear()

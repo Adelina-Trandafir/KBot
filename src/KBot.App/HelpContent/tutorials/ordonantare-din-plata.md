@@ -142,9 +142,9 @@ Apasă «Adaugă» și alege de pe disc una sau mai multe imagini. Se încarcă 
 
 ## Salvează ordonanțarea
 
-<!-- slice: 000T -->
+<!-- slice: 000T, ORD0-02, 0000-264, RBB0-01, 0000-268 -->
 
-target: OrdEditForm.btnSalveaza
-wait: click
-guard: yes
-Apasă «Salvează ordonanțarea». Pașii opționali de mai sus se pot sări cu «Sari peste». K-BOT verifică întâi tot și spune dintr-o dată ce lipsește; dacă totul e în regulă, te întreabă «Salvez datele?» și scrie ordonanțarea dintr-o singură mișcare.
+anchor: ribbon.std_salvare
+wait: signal:ribbon:std_salvare
+dim: ring
+Apasă «Salvare», în dreapta panglicii. Pașii opționali de mai sus se pot sări cu «Sari peste». K-BOT verifică întâi tot și spune dintr-o dată ce lipsește; dacă totul e în regulă, te întreabă «Salvez datele?» și scrie ordonanțarea dintr-o singură mișcare.

@@ -16,10 +16,11 @@ Imports KBot.Theming
 ''' <list type="number">
 ''' <item>The Excel files already on disk are taken as they are; the robot brings only the versions that are not there (the first time: all of
 ''' them), like the page «Finantare.Org» of Settings does with the XML.</item>
-''' <item>Every version is read from its whole-budget Excel (the four quarters of each line) and saved on the server; what a rectification
-''' changed is worked out as the difference between its budget and the one of the version before it.</item>
+''' <item>Every version is read from its Excel (the four quarters of each line) and saved on the server: the whole budget for the initial
+''' version, only the influences («Download influente excel») for a rectification (slice AV25-06).</item>
 ''' <item>They are compared with the classifications K-BOT holds for the year (<see cref="FinantareComparator"/>).</item>
-''' <item>Only when something differs, the window of differences opens. Nothing is written into the classifications.</item>
+''' <item>Only when something differs, the window of differences opens. Nothing is written into the classifications until the operator
+''' presses «Preia» in it (slice AV25-06).</item>
 ''' </list>
 ''' </summary>
 Public NotInheritable Class FinantareClasificatiiFlow
@@ -61,8 +62,9 @@ Public NotInheritable Class FinantareClasificatiiFlow
             End If
 
             Dim k_problems As New List(Of String)()
-            Dim k_versions As List(Of FinantareVersiune) = FinantareExcelRobot.LocalVersions(k_istoric.CuiUnitate, Not k_skipUnitCheck)
-            Dim k_known As New HashSet(Of Integer)(k_versions.Select(Function(k_v) k_v.IdFinantare))
+            ' Slice AV25-04: what is new is decided by ORG_Buget on the server (IdSalvate), never by files on disk; the files are deleted after use.
+            Dim k_versions As New List(Of FinantareVersiune)()
+            Dim k_known As New HashSet(Of Integer)(k_istoric.IdSalvate)
 
             ' What the robot says, turned into text and percent: «Descarc N versiuni» gives the total, every «Versiunea ...» line the one it is on.
             Dim k_total As Integer = 0
@@ -83,20 +85,34 @@ Public NotInheritable Class FinantareClasificatiiFlow
                     End If
                 End Sub
 
-            ' A robot that fails must not hide what is on disk already.
-            Try
-                k_say("Finantare.Org: pornesc robotul", 3)
-                Dim k_run As FinantareDescarcare = Await FinantareExcelRobot.DownloadAsync(
-                    k_finantare, k_known, k_istoric.CuiUnitate, CancellationToken.None, k_robotSays, k_report?.Logger, Not k_skipUnitCheck).ConfigureAwait(True)
-                If k_run.Eroare.Length > 0 Then k_problems.Add(k_run.Eroare)
-                For Each k_version As FinantareVersiune In k_run.Versiuni
-                    If k_known.Add(k_version.IdFinantare) Then k_versions.Add(k_version)
-                Next
-            Catch ex As Exception
-                GlobalErrorLog.Write("FinantareClasificatiiFlow.RunAsync.Robot", ex)
-                k_report?.Logger?.LogError("Finantare.Org: robotul s-a oprit: " & ex.Message)
-                k_problems.Add(ex.Message)
-            End Try
+            Dim k_reused As Boolean = False
+#If DEBUG Then
+            ' Slice AV25-05 (Debug only): the files of the last run stay on disk; the operator may use them instead of the robot.
+            Dim k_kept As FinantareDescarcare = AskReuseKept(k_owner, k_caption)
+            If k_kept IsNot Nothing Then
+                k_versions.AddRange(k_kept.Versiuni)
+                k_reused = True
+                k_report?.Logger?.LogOperator("Finantare.Org: se folosesc fișierele de pe disc, fără o descărcare nouă.", LogLevel.Info)
+            Else
+                FinantareExcelRobot.DeleteFiles()   ' a new download replaces the kept one
+            End If
+#End If
+
+            If Not k_reused Then
+                ' A robot that fails stops here: the problem is shown, nothing else is read.
+                Try
+                    k_say("Finantare.Org: pornesc robotul", 3)
+                    Dim k_run As FinantareDescarcare = Await FinantareExcelRobot.DownloadAsync(
+                        k_finantare, k_known, k_istoric.CuiUnitate, CancellationToken.None, k_robotSays, k_report?.Logger,
+                        Not k_skipUnitCheck).ConfigureAwait(True)
+                    If k_run.Eroare.Length > 0 Then k_problems.Add(k_run.Eroare)
+                    k_versions.AddRange(k_run.Versiuni)
+                Catch ex As Exception
+                    GlobalErrorLog.Write("FinantareClasificatiiFlow.RunAsync.Robot", ex)
+                    k_report?.Logger?.LogError("Finantare.Org: robotul s-a oprit: " & ex.Message)
+                    k_problems.Add(ex.Message)
+                End Try
+            End If
 
             k_say("Finantare.Org: citesc fișierele", 72)
             Dim k_read As New List(Of FinantareVersiuneCitita)()
@@ -124,6 +140,15 @@ Public NotInheritable Class FinantareClasificatiiFlow
                 End Try
             Next
 
+#If Not DEBUG Then
+            ' The files were only a stop on the way: what the comparison needs is in memory (and, for the version before a new one, on the server).
+            Try
+                FinantareExcelRobot.DeleteFiles()
+            Catch ex As Exception
+                k_problems.Add("Fișierele descărcate nu s-au putut șterge: " & ex.Message)
+            End Try
+#End If
+
             Dim k_comparison As FinantareComparatie = Nothing
             k_say("Finantare.Org: compar cu clasificațiile", 96)
             If k_read.Count > 0 Then
@@ -131,7 +156,7 @@ Public NotInheritable Class FinantareClasificatiiFlow
                     Function() k_api.GetClasificatiiAsync(CancellationToken.None)).ConfigureAwait(True)
                 Dim k_budgets As IReadOnlyDictionary(Of Integer, BugetClasificatie) = Await k_gate.RunAsync(
                     Function() k_api.GetAllBudgetsAsync(k_an, CancellationToken.None)).ConfigureAwait(True)
-                k_comparison = FinantareComparator.Compare(k_catalog, k_budgets, k_read, k_an, FinantareBugetRobot.Sector)
+                k_comparison = FinantareComparator.Compare(k_catalog, k_budgets, k_read, k_an, FinantareExcelRobot.Sector)
                 k_problems.AddRange(k_comparison.Probleme)
             End If
 
@@ -141,7 +166,7 @@ Public NotInheritable Class FinantareClasificatiiFlow
                 KBotMessage.Show(Owner(k_owner), String.Join(vbLf & vbLf, k_problems), k_caption, MessageBoxButtons.OK, MessageBoxIcon.Warning)
             End If
             If k_comparison IsNot Nothing AndAlso k_comparison.Randuri.Count > 0 Then
-                FinantareDiferenteForm.ShowRows(Owner(k_owner), k_comparison.Randuri, k_an)
+                Await FinantareDiferenteForm.ShowRowsAsync(Owner(k_owner), k_comparison.Randuri, k_an, k_api, k_gate).ConfigureAwait(True)
             End If
         Catch ex As ApiException
             GlobalErrorLog.Write("FinantareClasificatiiFlow.RunAsync", ex)
@@ -157,6 +182,29 @@ Public NotInheritable Class FinantareClasificatiiFlow
         End Try
     End Function
 
+#If DEBUG Then
+    ' Debug only (slice AV25-05): the files of the last run are still on disk. Yes = use them, No = the robot downloads again. Nothing = none kept.
+    Private Shared Function AskReuseKept(k_owner As IWin32Window, k_caption As String) As FinantareDescarcare
+        Try
+            Dim k_moment As Date
+            Dim k_kept As FinantareDescarcare = FinantareExcelRobot.TryLoadKept(k_moment)
+            If k_kept Is Nothing Then Return Nothing
+            Dim k_answer As DialogResult = KBotMessage.Show(
+                Owner(k_owner),
+                $"Fișierele de pe finantare.org au fost deja descărcate la {k_moment:HH:mm:ss} ({k_moment:dd.MM.yyyy}), " &
+                $"cu {k_kept.Versiuni.Count} versiuni, și sunt încă pe disc." & vbLf & vbLf &
+                "Da = folosesc fișierele de pe disc (imediat)." & vbLf &
+                "Nu = descarc din nou de pe finantare.org (durează, dar aduce orice s-a schimbat între timp).",
+                k_caption & " — descărcare", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1)
+            Return If(k_answer = DialogResult.Yes, k_kept, Nothing)
+        Catch ex As Exception
+            ' UI boundary: if the question fails, download again; never reuse silently.
+            GlobalErrorLog.Write("FinantareClasificatiiFlow.AskReuseKept", ex)
+            Return Nothing
+        End Try
+    End Function
+#End If
+
     ' The window that asked may have been closed while the robot worked (it takes minutes): a message or the window of differences then goes over
     ' the active window, not over a disposed one (that is what made ShowDialog throw).
     Private Shared Function Owner(k_owner As IWin32Window) As IWin32Window
@@ -165,7 +213,7 @@ Public NotInheritable Class FinantareClasificatiiFlow
         Return Form.ActiveForm
     End Function
 
-    ' The whole-budget file of the version (what a rectification changed is worked out from two of them, in FinantareComparator).
+    ' The file of the version: the whole budget (initial) or the influences (rectification).
     Private Shared Function ReadVersion(k_version As FinantareVersiune) As FinantareVersiuneCitita
         Dim k_result As New FinantareVersiuneCitita() With {.Versiune = k_version}
         k_result.Buget = FinantareExcelReader.ReadFile(k_version.Fisier)

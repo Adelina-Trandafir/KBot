@@ -40,6 +40,7 @@ Partial Class DeSemnatRestransForm
         lblDocument = New Label()
         tlySubsol = New KBotTableLayoutPanel()
         btnReincarca = New Button()
+        btnStatBurse = New Button()
         lblStare = New Label()
         btnInchide = New Button()
         tlyMain.SuspendLayout()
@@ -218,13 +219,15 @@ Partial Class DeSemnatRestransForm
         ' tlySubsol
         '
         tlySubsol.AutoFitToTheme = False
-        tlySubsol.ColumnCount = 3
+        tlySubsol.ColumnCount = 4
+        tlySubsol.ColumnStyles.Add(New ColumnStyle())
         tlySubsol.ColumnStyles.Add(New ColumnStyle())
         tlySubsol.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlySubsol.ColumnStyles.Add(New ColumnStyle())
         tlySubsol.Controls.Add(btnReincarca, 0, 0)
-        tlySubsol.Controls.Add(lblStare, 1, 0)
-        tlySubsol.Controls.Add(btnInchide, 2, 0)
+        tlySubsol.Controls.Add(btnStatBurse, 1, 0)
+        tlySubsol.Controls.Add(lblStare, 2, 0)
+        tlySubsol.Controls.Add(btnInchide, 3, 0)
         tlySubsol.Dock = DockStyle.Fill
         tlySubsol.Location = New Point(0, 766)
         tlySubsol.Margin = New Padding(0)
@@ -249,6 +252,21 @@ Partial Class DeSemnatRestransForm
         tips.SetToolTipHeader(btnReincarca, "Reîncarcă lista")
         tips.SetToolTipText(btnReincarca, "Citește din nou documentele care vă sunt adresate." & vbLf & "Un document semnat dispare din listă.")
         btnReincarca.UseVisualStyleBackColor = True
+        '
+        ' btnStatBurse
+        '
+        btnStatBurse.AutoSize = True
+        btnStatBurse.FlatStyle = FlatStyle.Flat
+        btnStatBurse.Location = New Point(166, 6)
+        btnStatBurse.Margin = New Padding(8, 0, 0, 0)
+        btnStatBurse.Name = "btnStatBurse"
+        btnStatBurse.Padding = New Padding(8, 3, 8, 3)
+        btnStatBurse.Size = New Size(130, 40)
+        btnStatBurse.TabIndex = 3
+        btnStatBurse.Text = "Stat burse"
+        tips.SetToolTipHeader(btnStatBurse, "Stat burse")
+        tips.SetToolTipText(btnStatBurse, "Lista de elevi, absențele și statul lunar de burse.")
+        btnStatBurse.UseVisualStyleBackColor = True
         '
         ' lblStare
         '
@@ -308,6 +326,7 @@ Partial Class DeSemnatRestransForm
     Friend WithEvents lblDocument As Label
     Friend WithEvents tlySubsol As KBotTableLayoutPanel
     Friend WithEvents btnReincarca As Button
+    Friend WithEvents btnStatBurse As Button
     Friend WithEvents lblStare As Label
     Friend WithEvents btnInchide As Button
 End Class

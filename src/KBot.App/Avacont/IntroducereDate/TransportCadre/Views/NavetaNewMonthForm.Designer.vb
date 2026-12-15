@@ -1,6 +1,6 @@
 ﻿Imports KBot.Controls
 
-' Slice SC01-07. All controls are declared HERE (docs/kbot-forms-ui-convention.md). Coordinates are written at 96 dpi.
+' Slices SC01-07, SC01-11. All controls are declared HERE (docs/kbot-forms-ui-convention.md). Coordinates are written at 96 dpi.
 <Global.Microsoft.VisualBasic.CompilerServices.DesignerGenerated()>
 Partial Class NavetaNewMonthForm
     Inherits Global.KBot.Theming.KBotModalForm
@@ -23,7 +23,7 @@ Partial Class NavetaNewMonthForm
         pnlCard = New Panel()
         tlyCampuri = New KBotTableLayoutPanel()
         lblLuna = New KBotLabel()
-        txtLuna = New KBotTextBox()
+        cmbLuna = New KBotComboBox()
         tlySubsol = New KBotTableLayoutPanel()
         btnRenunta = New Button()
         btnConfirma = New Button()
@@ -48,7 +48,7 @@ Partial Class NavetaNewMonthForm
         tlyMain.RowStyles.Add(New RowStyle())
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 52F))
-        tlyMain.Size = New Size(418, 150)
+        tlyMain.Size = New Size(208, 150)
         tlyMain.TabIndex = 0
         '
         ' capBar
@@ -63,10 +63,10 @@ Partial Class NavetaNewMonthForm
         capBar.ShowMaximize = False
         capBar.ShowMinimize = False
         capBar.ShowTextScaleSlider = False
-        capBar.Size = New Size(418, 44)
+        capBar.Size = New Size(208, 44)
         capBar.TabIndex = 0
         capBar.TabStop = False
-        capBar.Text = "K-BOT — Adaugă lună"
+        capBar.Text = "Adaugă lună"
         '
         ' pnlCard
         '
@@ -76,7 +76,7 @@ Partial Class NavetaNewMonthForm
         pnlCard.Margin = New Padding(0)
         pnlCard.Name = "pnlCard"
         pnlCard.Padding = New Padding(12, 8, 12, 6)
-        pnlCard.Size = New Size(418, 54)
+        pnlCard.Size = New Size(208, 54)
         pnlCard.TabIndex = 1
         pnlCard.Tag = "Card"
         '
@@ -85,10 +85,10 @@ Partial Class NavetaNewMonthForm
         tlyCampuri.AutoFitToTheme = False
         tlyCampuri.AutoScroll = True
         tlyCampuri.ColumnCount = 2
-        tlyCampuri.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 220F))
+        tlyCampuri.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 80F))
         tlyCampuri.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlyCampuri.Controls.Add(lblLuna, 0, 0)
-        tlyCampuri.Controls.Add(txtLuna, 1, 0)
+        tlyCampuri.Controls.Add(cmbLuna, 1, 0)
         tlyCampuri.Dock = DockStyle.Fill
         tlyCampuri.Location = New Point(12, 8)
         tlyCampuri.Margin = New Padding(0)
@@ -96,7 +96,7 @@ Partial Class NavetaNewMonthForm
         tlyCampuri.RowCount = 2
         tlyCampuri.RowStyles.Add(New RowStyle(SizeType.Absolute, 34F))
         tlyCampuri.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyCampuri.Size = New Size(394, 40)
+        tlyCampuri.Size = New Size(184, 40)
         tlyCampuri.TabIndex = 0
         '
         ' lblLuna
@@ -105,20 +105,20 @@ Partial Class NavetaNewMonthForm
         lblLuna.Location = New Point(0, 0)
         lblLuna.Margin = New Padding(0)
         lblLuna.Name = "lblLuna"
-        lblLuna.Size = New Size(220, 34)
+        lblLuna.Size = New Size(80, 34)
         lblLuna.TabIndex = 0
-        lblLuna.Text = "Luna (1–12)"
+        lblLuna.Text = "Luna"
         lblLuna.TextAlign = ContentAlignment.MiddleLeft
         '
-        ' txtLuna
+        ' cmbLuna
         '
-        txtLuna.Dock = DockStyle.Fill
-        txtLuna.Location = New Point(220, 3)
-        txtLuna.Margin = New Padding(0, 3, 0, 3)
-        txtLuna.Name = "txtLuna"
-        txtLuna.Size = New Size(174, 28)
-        txtLuna.TabIndex = 1
-        txtLuna.MaxLength = 2
+        cmbLuna.Dock = DockStyle.Fill
+        cmbLuna.Editable = False
+        cmbLuna.Location = New Point(80, 3)
+        cmbLuna.Margin = New Padding(0, 3, 0, 3)
+        cmbLuna.Name = "cmbLuna"
+        cmbLuna.Size = New Size(104, 28)
+        cmbLuna.TabIndex = 1
         '
         ' tlySubsol
         '
@@ -136,34 +136,40 @@ Partial Class NavetaNewMonthForm
         tlySubsol.Padding = New Padding(12, 6, 12, 6)
         tlySubsol.RowCount = 1
         tlySubsol.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlySubsol.Size = New Size(418, 52)
+        tlySubsol.Size = New Size(208, 52)
         tlySubsol.TabIndex = 2
         '
-        ' btnRenunta
+        ' btnRenunta (the icon of «Renunță» in the ribbon)
         '
         btnRenunta.AutoSize = True
         btnRenunta.DialogResult = DialogResult.Cancel
         btnRenunta.FlatStyle = FlatStyle.Flat
+        btnRenunta.Image = My.Resources.Resources.Everaldo_Crystal_Clear_Action_cancel_128_resized
+        btnRenunta.ImageAlign = ContentAlignment.MiddleLeft
         btnRenunta.Location = New Point(12, 6)
         btnRenunta.Margin = New Padding(0)
         btnRenunta.Name = "btnRenunta"
-        btnRenunta.Padding = New Padding(18, 3, 18, 3)
-        btnRenunta.Size = New Size(150, 40)
+        btnRenunta.Padding = New Padding(10, 3, 10, 3)
+        btnRenunta.Size = New Size(120, 40)
         btnRenunta.TabIndex = 0
         btnRenunta.Text = "Renunță"
+        btnRenunta.TextImageRelation = TextImageRelation.ImageBeforeText
         btnRenunta.UseVisualStyleBackColor = True
         '
-        ' btnConfirma
+        ' btnConfirma (the icon of «Salvare» in the ribbon)
         '
         btnConfirma.AutoSize = True
         btnConfirma.FlatStyle = FlatStyle.Flat
-        btnConfirma.Location = New Point(256, 6)
+        btnConfirma.Image = My.Resources.Resources.save_32
+        btnConfirma.ImageAlign = ContentAlignment.MiddleLeft
+        btnConfirma.Location = New Point(176, 6)
         btnConfirma.Margin = New Padding(0)
         btnConfirma.Name = "btnConfirma"
-        btnConfirma.Padding = New Padding(18, 3, 18, 3)
-        btnConfirma.Size = New Size(150, 40)
+        btnConfirma.Padding = New Padding(10, 3, 10, 3)
+        btnConfirma.Size = New Size(120, 40)
         btnConfirma.TabIndex = 1
-        btnConfirma.Text = "Adaugă"
+        btnConfirma.Text = "Salvează"
+        btnConfirma.TextImageRelation = TextImageRelation.ImageBeforeText
         btnConfirma.UseVisualStyleBackColor = True
         '
         ' NavetaNewMonthForm
@@ -173,12 +179,12 @@ Partial Class NavetaNewMonthForm
         AutoScaleMode = AutoScaleMode.Dpi
         AcceptButton = btnConfirma
         CancelButton = btnRenunta
-        ClientSize = New Size(420, 152)
+        ClientSize = New Size(320, 152)
         Controls.Add(tlyMain)
         FormBorderStyle = FormBorderStyle.None
         MaximizeBox = False
         MinimizeBox = False
-        MinimumSize = New Size(420, 152)
+        MinimumSize = New Size(320, 152)
         Name = "NavetaNewMonthForm"
         Padding = New Padding(1)
         ShowInTaskbar = False
@@ -197,7 +203,7 @@ Partial Class NavetaNewMonthForm
     Friend WithEvents pnlCard As Panel
     Friend WithEvents tlyCampuri As KBotTableLayoutPanel
     Friend WithEvents lblLuna As KBotLabel
-    Friend WithEvents txtLuna As KBotTextBox
+    Friend WithEvents cmbLuna As KBotComboBox
     Friend WithEvents tlySubsol As KBotTableLayoutPanel
     Friend WithEvents btnRenunta As Button
     Friend WithEvents btnConfirma As Button

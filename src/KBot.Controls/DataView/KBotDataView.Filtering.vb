@@ -160,6 +160,9 @@ Partial Class KBotDataView
         ' calculează O DATĂ pe rând vizibil, nu la fiecare comparație — n log n expresii regulate
         ' pe o grilă de jurnal ar fi exact prețul pe care sortarea nu are voie să-l plătească.
         Dim cheiTaiate As String()() = New String(Math.Max(0, nrNiveluri - 1))() {}
+        ' Slice DGV0-18: a column with a SortKeySelector orders its groups by that key (classes by level, not IX before V). The groups
+        ' still break on the displayed text, kept in cheiTaiate to hold equal keys with different texts apart.
+        Dim cheiAlese As Object()() = New Object(Math.Max(0, nrNiveluri - 1))() {}
         For d As Integer = 0 To nrNiveluri - 1
             Dim nivel As KBotGroupLevel = _activeLevels(d)
             Dim gc As KBotDataColumn = _columnIndex(nivel.ColumnKey)
@@ -172,6 +175,15 @@ Partial Class KBotDataView
                     chei(mi) = GroupSortText(_rows(mi), nivel)
                 Next
                 cheiTaiate(d) = chei
+            ElseIf gc.SortKeySelector IsNot Nothing Then
+                Dim k_texts(Math.Max(0, _rows.Count - 1)) As String
+                Dim k_keys(Math.Max(0, _rows.Count - 1)) As Object
+                For Each mi As Integer In _view
+                    k_texts(mi) = GroupKeyText(_rows(mi), nivel)
+                    k_keys(mi) = gc.SortKeySelector(_rows(mi))
+                Next
+                cheiTaiate(d) = k_texts
+                cheiAlese(d) = k_keys
             End If
         Next
 
@@ -203,7 +215,10 @@ Partial Class KBotDataView
         _view.Sort(Function(a As Integer, b As Integer) As Integer
                        For d As Integer = 0 To nrNiveluri - 1
                            Dim semnGrup As Integer
-                           If cheiTaiate(d) IsNot Nothing Then
+                           If cheiAlese(d) IsNot Nothing Then
+                               semnGrup = CompareSortValues(cheiAlese(d)(a), cheiAlese(d)(b), tipuriGrup(d), explicitKey:=True)
+                               If semnGrup = 0 Then semnGrup = CompareSortValues(cheiTaiate(d)(a), cheiTaiate(d)(b), KBotValueType.Text)
+                           ElseIf cheiTaiate(d) IsNot Nothing Then
                                semnGrup = CompareSortValues(cheiTaiate(d)(a), cheiTaiate(d)(b), tipuriGrup(d))
                            Else
                                semnGrup = CompareSortValues(

@@ -124,30 +124,21 @@ Friend Module Program
                 ' the exe) checks exactly like Release, so a test copy cannot silently fall behind.
                 ' A Debug run from the developer's own bin\Debug has no marker and never checks: it
                 ' would overwrite itself. Same flow as Release below.
-                Dim k_updatePending As Boolean = False
                 If AppUpdateService.IsPublishedDebug Then
                     Dim k_updates As AppUpdateService = provider.GetRequiredService(Of AppUpdateService)()
-                    ResolveClientKindAtStartup(k_updates)
                     If k_updates.RunStartupCheck() Then Return
-                    k_updatePending = Not ClientProfile.AccessKnown
                 End If
-                RunLauncher(provider, k_updatePending)
+                RunLauncher(provider)
 #Else
                 ' Release, BEFORE the login gate: the update check (slice 0067). True = the updater
                 ' was started (or a mandatory update was refused) and the process exits now, so
                 ' the files can be replaced. An unreachable server never blocks startup: it is
                 ' logged and login follows. Debug never checks: a dev build with a lower
                 ' FileVersion would overwrite itself.
-                '
-                ' Slice 0104: the check asks for the package of the client's own kind (with / without
-                ' the Access components), so the server is asked FIRST what kind the remembered e-mail
-                ' is. No remembered e-mail, or no answer: the check waits and the login window runs it
-                ' as soon as the operator has typed an e-mail the server answers for.
                 Dim updates As AppUpdateService = provider.GetRequiredService(Of AppUpdateService)()
-                ResolveClientKindAtStartup(updates)
                 If updates.RunStartupCheck() Then Return
                 ' Then the only way in is the login gate before the shell.
-                RunShellWithLogin(provider, updateCheckPending:=Not ClientProfile.AccessKnown)
+                RunShellWithLogin(provider)
 #End If
             End Using
 
@@ -157,10 +148,6 @@ Friend Module Program
             ShowFatal(ex)
         Finally
             SingleInstance.Release()
-            ' Slice 0104-02: the Office Access driver crashes while the process unloads it, so a process that used it
-            ' ends here, now, instead of by returning (see FastExit). Last statement of the application: everything
-            ' above has been closed. Must stay inside Finally -- the Return statements above skip anything after it.
-            FastExit.TerminateIfOfficeDriverLoaded()
         End Try
     End Sub
 
@@ -173,7 +160,7 @@ Friend Module Program
     ''' O cheie necunoscută ARUNCĂ: dacă cineva adaugă o pornire în <c>StartupLauncherForm.PORNIRI</c>
     ''' și uită dispecerul, trebuie să afle imediat, nu să vadă un proces care iese tăcut.
     ''' </summary>
-    Private Sub RunLauncher(provider As ServiceProvider, k_updatePending As Boolean)
+    Private Sub RunLauncher(provider As ServiceProvider)
         Dim alegere As String
         Using launcher As New StartupLauncherForm()
             AppScreen.SetReference(launcher)   ' the first window: every dialog after it lands on its screen (slice 0062)
@@ -183,12 +170,12 @@ Friend Module Program
 
         Select Case alegere
             Case StartupLauncherForm.KEY_APLICATIE
-                RunShellWithLogin(provider, k_updatePending)
+                RunShellWithLogin(provider)
             Case StartupLauncherForm.KEY_APLICATIE_SIMULAT
                 ' Slice 0125: the same application, but FOREXE is answered by SimulatedForexeRunner. The switch is read
                 ' when the runner is first resolved, which happens inside the shell, after this line.
                 SimulatedForexeSwitch.Active = True
-                RunShellWithLogin(provider, k_updatePending)
+                RunShellWithLogin(provider)
             Case StartupLauncherForm.KEY_BANC
                 RunHarness(provider)
             Case StartupLauncherForm.KEY_JURNALE
@@ -198,12 +185,6 @@ Friend Module Program
                 Dim jurnale As LogViewerForm = provider.GetRequiredService(Of LogViewerForm)()
                 AppScreen.SetReference(jurnale)
                 Application.Run(jurnale)
-            Case StartupLauncherForm.KEY_ACCESS
-                ' Slice 0104-02: the Access probe window alone -- no login, no shell, no services beyond the settings.
-                Using probe As New Global.KBot.DevHarness.AccessProbeForm()
-                    AppScreen.SetReference(probe)
-                    Application.Run(probe)
-                End Using
             Case Else
                 Throw New ArgumentException("Pornire necunoscută în launcher: «" & If(alegere, "<nimic>") & "».")
         End Select
@@ -278,37 +259,20 @@ Friend Module Program
         End Try
     End Sub
 
-    ' Slice 0104: asks the server what kind of client the e-mail of the last login is, before the update
-    ' check. Nothing remembered (first start, or the memory is switched off) = nothing to ask. A server
-    ' that does not answer is logged by the service and leaves the kind unknown.
-    Private Sub ResolveClientKindAtStartup(updates As AppUpdateService)
-        Try
-            If Not AppSettings.Current.RememberLastLogin Then Return
-            Dim email As String = LastLoginStore.Load().Username
-            If String.IsNullOrWhiteSpace(email) Then Return
-            Using cts As New CancellationTokenSource(TimeSpan.FromSeconds(10))
-                Task.Run(Function() updates.ResolveAccessAsync(email, cts.Token)).GetAwaiter().GetResult()
-            End Using
-        Catch ex As Exception
-            GlobalErrorLog.Write("Program.ResolveClientKindAtStartup", ex)
-        End Try
-    End Sub
-
-    Private Sub RunShellWithLogin(provider As ServiceProvider, Optional updateCheckPending As Boolean = False)
+    Private Sub RunShellWithLogin(provider As ServiceProvider)
         Try
             ' Slice 0000-01: help is on from the login window onwards (F1 and «?»).
             HelpService.Install(provider.GetRequiredService(Of HelpService)())
 
             Using login As LoginForm = provider.GetRequiredService(Of LoginForm)()
                 AppScreen.SetReference(login)
-                login.UpdateCheckPending = updateCheckPending
                 ' Slice TRAY-01: started by the tray for a document of a unit? Sign in on that unit.
                 Dim k_trayRequest As TrayRequest = TrayRequest.Peek(TrayRequestHub.MaxAge)
                 If k_trayRequest IsNot Nothing AndAlso Not String.IsNullOrWhiteSpace(k_trayRequest.Dc) Then
                     login.PreferredDc = k_trayRequest.Dc
                 End If
                 If login.ShowDialog() <> DialogResult.OK Then
-                    Return   ' anulat (sau actualizarea a pornit: login.ExitForUpdate) -> ieșim fără a lansa shell-ul
+                    Return   ' anulat (sau actualizarea a pornit) -> ieșim fără a lansa shell-ul
                 End If
                 login.Dispose()   ' nu mai avem nevoie de login, eliberăm resursele
             End Using
@@ -493,9 +457,6 @@ Friend Module Program
         ' that holds the conversation with the operator. Startup calls it on Release only; the
         ' «Caută actualizări» buttons call it from anywhere.
         services.AddSingleton(Of IUpdateApi, UpdateApi)()
-        ' Slice 0104: what kind of client the e-mail is (with / without Access) -- asked before the
-        ' update check, which then asks for the package of that kind. Public, like the update calls.
-        services.AddSingleton(Of IAccessTypeApi, AccessTypeApi)()
         services.AddSingleton(Of AppUpdateService)()
 
         ' Stocare temporară (SQLite in-memory).

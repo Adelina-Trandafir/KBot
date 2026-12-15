@@ -17,7 +17,7 @@ Imports KBot.Theming
 ''' re-autentificare a shell-ului (401 -> re-login -> reia o dată).
 ''' </summary>
 Public Class RezervariView
-    Implements IAngajamentView, IThemedControl, IViewRibbon
+    Implements IAngajamentView, IThemedControl, IViewRibbon, IRibbonActionsView
 
     ' Cheile coloanelor grilei — o singură definiție, folosită la creare și la umplere,
     ' ca un typo să nu ajungă o coloană goală în producție.
@@ -191,9 +191,8 @@ Public Class RezervariView
                 If String.IsNullOrWhiteSpace(_requestedCod) Then Return ViewButtonState.Hidden
                 Return If(_rows IsNot Nothing AndAlso _rows.Count > 0, ViewButtonState.Enabled, ViewButtonState.Dimmed)
             Case KEY_ADAUGA
-                Return If(_actiuneMeniu IsNot Nothing AndAlso _info IsNot Nothing AndAlso Not _areFrunzaCuPlus AndAlso
-                          _optiune <> RezervariMenuOption.None AndAlso Not String.IsNullOrWhiteSpace(_info.CodAngajament),
-                          ViewButtonState.Enabled, ViewButtonState.Hidden)
+                ' Slice RBB0-01: «Adauga rezervare» is the default «Adaugare»; the other options keep this button and its name.
+                Return If(HasDocumentOption AndAlso _optiune <> RezervariMenuOption.AdaugaRezervare, ViewButtonState.Enabled, ViewButtonState.Hidden)
             Case Else
                 Throw New ArgumentException($"Buton de ribbon necunoscut pentru Rezervări: '{k_key}'.", NameOf(k_key))
         End Select
@@ -206,6 +205,37 @@ Public Class RezervariView
         End If
         Return String.Empty
     End Function
+
+    Private ReadOnly Property HasDocumentOption As Boolean
+        Get
+            Return _actiuneMeniu IsNot Nothing AndAlso _info IsNot Nothing AndAlso Not _areFrunzaCuPlus AndAlso
+                   _optiune <> RezervariMenuOption.None AndAlso Not String.IsNullOrWhiteSpace(_info.CodAngajament)
+        End Get
+    End Property
+
+    Private WithEvents _actions As New ViewRibbonActions()
+
+    ''' <summary>The default commands of the ribbon this view takes (slice RBB0-01).</summary>
+    Public ReadOnly Property RibbonActions As ViewRibbonActions Implements IRibbonActionsView.RibbonActions
+        Get
+            Return _actions
+        End Get
+    End Property
+
+    Private Sub Actions_QueryState(sender As Object, e As ViewRibbonStateEventArgs) Handles _actions.QueryState
+        If e.Action = KBotRibbonAction.Add AndAlso HasDocumentOption AndAlso _optiune = RezervariMenuOption.AdaugaRezervare Then
+            e.Show(True, "Adaugă rezervare", "Adaugă o rezervare pe acest angajament (document de fundamentare).")
+        End If
+    End Sub
+
+    ' UI boundary (ribbon command): log and swallow.
+    Private Sub Actions_Add(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.AddClicked
+        Try
+            OpenAddMenu(e)
+        Catch ex As Exception
+            GlobalErrorLog.Write("RezervariView.Actions_Add", ex)
+        End Try
+    End Sub
 
     ''' <summary>A press on one of the buttons. UI boundary: logs and swallows.</summary>
     Public Sub RunRibbonButton(k_key As String) Implements IViewRibbon.RunRibbonButton
@@ -229,7 +259,7 @@ Public Class RezervariView
     ''' Slice 0081-02: «Adauga» opens a menu with the valid option only (operator, 25.09.2026: one button, a menu -- the pattern of
     ''' the main form's options menu). It opens at the mouse, which is on the ribbon button that was pressed.
     ''' </summary>
-    Private Sub OpenAddMenu()
+    Private Sub OpenAddMenu(Optional k_at As ViewRibbonActionEventArgs = Nothing)
         If _actiuneMeniu Is Nothing OrElse _info Is Nothing Then Return
         Dim info As AngajamentTreeInfo = _info
         ' «Adauga rezervare» opens two entries (an empty revision / the existing indicators);
@@ -250,7 +280,7 @@ Public Class RezervariView
                     GlobalErrorLog.Write("RezervariView.MeniuAdauga", ex)
                 End Try
             End Sub
-        meniu.ShowAtCursor(Me)
+        If k_at Is Nothing Then meniu.ShowAtCursor(Me) Else meniu.ShowBelow(k_at.Anchor, k_at.AnchorRect)
     End Sub
 
     Public ReadOnly Property ViewKey As String Implements IAngajamentView.ViewKey
@@ -469,9 +499,9 @@ Public Class RezervariView
             rootItem.Tag = rows
             rootItem.Bold = True
 
-            ' Luni în ordine cronologică.
             Dim months = rows.GroupBy(Function(r) New With {Key .Y = treeDay(r).Year, Key .M = treeDay(r).Month}).
-                              OrderBy(Function(gp) gp.Key.Y).ThenBy(Function(gp) gp.Key.M)
+                              OrderByDescending(Function(p_grup) p_grup.Key.Y).
+                              ThenByDescending(Function(p_grup) p_grup.Key.M)
 
             For Each monthGroup In months
                 Dim monthRows As List(Of RezervareRow) = monthGroup.ToList()
@@ -495,10 +525,10 @@ Public Class RezervariView
                                  pExpanded:=areFrunzaCuPlus)
                 root.Tag = monthRows
                 root.Bold = True
-                ' Frunze pe (dată, tip), ordonate pe dată apoi pe rangul tipului
-                ' (Inițială < Mărire < Micșorare, ca strData din Access).
+                ' Pentru aceeași dată se păstrează rangul tipului: Inițială, Mărire, Micșorare.
                 Dim leaves = monthRows.GroupBy(Function(r) New With {Key .D = treeDay(r), Key .T = r.Tip}).
-                                       OrderBy(Function(gp) gp.Key.D).ThenBy(Function(gp) CInt(gp.Key.T))
+                                       OrderByDescending(Function(p_grup) p_grup.Key.D).
+                                       ThenBy(Function(p_grup) CInt(p_grup.Key.T))
 
                 For Each leafGroup In leaves
                     Dim leafRows As List(Of RezervareRow) = leafGroup.ToList()

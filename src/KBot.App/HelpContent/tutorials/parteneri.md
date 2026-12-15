@@ -38,9 +38,9 @@ why: Alegerea stabilește ce rânduri vezi în listă.
 Din <b>iconița din dreapta antetului</b> alege o opțiune din <b>Furnizori</b>, <b>Parteneri</b> sau <b>Persoane fizice</b>. Lista arată doar rezultatele opțiunii alese. <b>Toți</b> afișează rândurile vizibile din grupă, iar <b>Ascunși</b> afișează rândurile ascunse. Apoi apasă «Înainte» (săgeata verde cu bară, jos în dreapta, ⇥).
 
 ## Adăugare
-<!-- slice: 000T-10, 000T-14 -->
-anchor: ribbon.parteneri_adauga
-wait: signal:ribbon:parteneri_adauga
+<!-- slice: 000T-10, 000T-14, RBB0-01, 0000-268 -->
+anchor: ribbon.std_adaugare
+wait: signal:ribbon:std_adaugare
 dim: ring
 Pentru un partener nou apasă <b>«Adăugare»</b>, în dreapta panglicii. Câmpurile se golesc, iar la «Cod partener» se propune următorul cod numeric liber.
 
@@ -98,9 +98,9 @@ why: Un partener se ascunde doar când nu mai trebuie să apară în liste.
 Bifa <b>«Partener ascuns»</b> scoate partenerul din liste. E singura cale de a scăpa de un partener deja folosit pe documente, fiindcă acela nu se poate șterge. Apoi apasă «Înainte» (săgeata verde cu bară, jos în dreapta, ⇥).
 
 ## Salvare
-<!-- slice: 000T-10, 000T-14 -->
-anchor: ribbon.parteneri_salveaza
-wait: signal:ribbon:parteneri_salveaza
+<!-- slice: 000T-10, 000T-14, RBB0-01, 0000-268 -->
+anchor: ribbon.std_salvare
+wait: signal:ribbon:std_salvare
 dim: ring
 Apasă <b>«Salvare»</b>, în dreapta panglicii. Se scriu în baza de date partenerul, conturile lui, codurile de angajament și soldurile.<BR>
 <mark>Dacă lipsește ceva, un mesaj îți spune ce; completează și apasă din nou «Salvare». «Renunță» anulează modificările nesalvate ale partenerului.</mark>
@@ -115,7 +115,7 @@ Pentru <b>editare</b>, alege un partener din listă: datele lui apar în dreapta
 
 ## Modifică și salvează
 <!-- slice: 000T-10, 000T-14 -->
-anchor: ribbon.parteneri_salveaza
+anchor: ribbon.std_salvare
 dim: ring
 Schimbă câmpurile dorite (codul fiscal se caută din nou la ANAF când îl modifici) și apasă <b>«Salvare»</b> numai dacă vrei să păstrezi modificările. Fereastra se închide cu <b>«Închide»</b> din panglică.<BR>
 <mark>«Ștergere» șterge partenerul ales, dar un partener folosit pe documente nu se poate șterge, doar ascunde.</mark>

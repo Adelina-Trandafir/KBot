@@ -297,9 +297,8 @@ Public Class PlatiView
             rootItem.Tag = rows
             rootItem.Bold = True
 
-            ' Foldere de lună, cronologic.
             Dim monthGroups = rows.GroupBy(Function(r) MonthKeyOf(TreeDateOf(r))).
-                                   OrderBy(Function(g) g.Key)
+                                   OrderByDescending(Function(p_grup) p_grup.Key)
 
             For Each mg In monthGroups
                 Dim monthRows As List(Of PlataRow) = mg.ToList()
@@ -314,9 +313,9 @@ Public Class PlatiView
                                  pRightIcon:=monthPlus, pExpanded:=monthContainsPlus)
                 monthItem.Tag = monthRows
                 monthItem.Bold = True
-                ' Frunze = ZIUA (toate plățile ei într-un singur nod), cronologic.
+                ' O frunză conține toate plățile din ziua respectivă.
                 Dim dayGroups = monthRows.GroupBy(Function(r) DayKeyOf(TreeDateOf(r))).
-                                          OrderBy(Function(g) g.Key)
+                                          OrderByDescending(Function(p_grup) p_grup.Key)
                 For Each dg In dayGroups
                     Dim dayRows As List(Of PlataRow) = dg.ToList()
                     Dim daySum As Double = dayRows.Sum(Function(r) r.Suma)

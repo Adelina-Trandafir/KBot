@@ -10,6 +10,12 @@ Public NotInheritable Class AdminContext
     ''' <summary>The text the tree shows for the first root, and the value «all databases» takes in the UI.</summary>
     Public Const AllDatabasesCaption As String = "<TOATE BAZELE>"
 
+    ''' <summary>The common schema: what «&lt;TOATE BAZELE&gt;» stands for when one database is needed (page «Tabele»; page «Interogări pe baze» with nothing ticked).</summary>
+    Public Const CommonDatabase As String = "AVACONT_COMUN"
+
+    ''' <summary>The reference schema every unit database is compared against.</summary>
+    Public Const SourceDatabase As String = "AVACONT_SURSA"
+
     Private ReadOnly _client As AdminClient
     Private _selectedDb As String = String.Empty
     Private _databases As IReadOnlyList(Of DatabaseInfo) = New List(Of DatabaseInfo)()
@@ -44,6 +50,9 @@ Public NotInheritable Class AdminContext
 
     ''' <summary>The account (e-mail) chosen in the accounts tree; empty when none.</summary>
     Public Property SelectedAccount As String = String.Empty
+
+    ''' <summary>SLICE-ME23-01: the databases ticked in the main tree while the page «Interogări pe baze» is open; empty = none ticked (or the tick boxes are off).</summary>
+    Public Property CheckedDatabases As IReadOnlyList(Of String) = New List(Of String)()
 
     ''' <summary>The local backup store once the operator has opened it in this run (slice ME02); Nothing until then.</summary>
     Public Property LocalStore As BackupStore

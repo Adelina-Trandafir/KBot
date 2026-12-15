@@ -25,20 +25,18 @@ Public Class UpdateProgressForm
     Private ReadOnly _api As IUpdateApi
     Private ReadOnly _info As UpdateInfo
     Private ReadOnly _destination As String
-    Private ReadOnly _access As Boolean
     Private ReadOnly _driverMode As Boolean
     Private ReadOnly _cts As New CancellationTokenSource()
     Private _running As Boolean
     Private _finished As Boolean
 
-    ''' <summary>Slice 0104: <paramref name="access"/> = the kind of package (with / without the Access components) the version was read for.</summary>
-    Public Sub New(api As IUpdateApi, info As UpdateInfo, destinationPath As String, access As Boolean)
-        Me.New(api, info, destinationPath, access, False)
+    Public Sub New(api As IUpdateApi, info As UpdateInfo, destinationPath As String)
+        Me.New(api, info, destinationPath, False)
     End Sub
 
     ''' <summary>The same window for the Playwright driver package (a separate download, only when its version changed).</summary>
     Public Sub New(api As IUpdateApi, k_driver As DriverInfo, destinationPath As String)
-        Me.New(api, ToInfo(k_driver), destinationPath, False, True)
+        Me.New(api, ToInfo(k_driver), destinationPath, True)
     End Sub
 
     Private Shared Function ToInfo(k_driver As DriverInfo) As UpdateInfo
@@ -46,14 +44,13 @@ Public Class UpdateProgressForm
         Return New UpdateInfo With {.Version = k_driver.Version, .File = k_driver.File, .Size = k_driver.Size, .Sha256 = k_driver.Sha256}
     End Function
 
-    Private Sub New(api As IUpdateApi, info As UpdateInfo, destinationPath As String, access As Boolean, k_driverMode As Boolean)
+    Private Sub New(api As IUpdateApi, info As UpdateInfo, destinationPath As String, k_driverMode As Boolean)
         If api Is Nothing Then Throw New ArgumentNullException(NameOf(api))
         If info Is Nothing Then Throw New ArgumentNullException(NameOf(info))
         If String.IsNullOrWhiteSpace(destinationPath) Then Throw New ArgumentException("Calea de destinație lipsește.", NameOf(destinationPath))
         _api = api
         _info = info
         _destination = destinationPath
-        _access = access
         _driverMode = k_driverMode
         InitializeComponent()
         Try
@@ -86,7 +83,7 @@ Public Class UpdateProgressForm
             If _driverMode Then
                 Await _api.DownloadDriverAsync(_destination, _info.Sha256, progress, _cts.Token)
             Else
-                Await _api.DownloadAsync(_destination, _info.Sha256, _access, progress, _cts.Token)
+                Await _api.DownloadAsync(_destination, _info.Sha256, progress, _cts.Token)
             End If
             Finish(DialogResult.OK)
         Catch ex As OperationCanceledException

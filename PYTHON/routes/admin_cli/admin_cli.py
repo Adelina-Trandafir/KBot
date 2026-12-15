@@ -47,6 +47,7 @@ Commands (all read-only unless marked WRITE):
     source-queries                     the queries that ran on AVACONT_SURSA, with the objects each touches and the units that hold it
     source-check --name N              the objects of query N against the real structure of AVACONT_SURSA
     source-dump                        the structure of AVACONT_SURSA as dump text (SHOW CREATE TABLE of every table)
+    schema-dump --db D [--table T] [--data]    mariadb-dump of one database (also AVACONT_COMUN / AVACONT_SURSA) or table into a temporary file (admin_schema_dump.py, ME24-01)
     db-tables --db D                   the tables and views of one unit database (admin_dbview.py)
     db-table --db D --table T [--no-keys]    one table: columns, keys, indexes, references and the first page of rows (--no-keys: the client has the keys from db-keys)
     db-keys --db D                     the catalog of foreign keys of one database (those it has and those that point into it), kept by the client
@@ -54,6 +55,9 @@ Commands (all read-only unless marked WRITE):
     db-cell --db D --table T --column C (--key-json J | --offset O)    the whole content of one cell (text or blob)
     db-distinct --db D --table T --column C [--where-json J] [--like S]    the values a column holds (pick list of the linked-table jump)
     query-run --db D --sql-b64 B [--params-b64 P] [--limit N]    run one read-only query text of the KBotAdmin catalog «_Interogari» (admin_query.py)
+    query-run-many --dbs D1,D2 --statements-b64 B [--limit N]    the same checks for a JSON array of texts on several databases, in ONE call (admin_query.py, ME23-01)
+    query-check --db D --statements-b64 B    does each text parse and resolve on D? PREPARE only, nothing runs (admin_query.py, ME23-03)
+    query-exec-many --dbs D1,D2 (--statements-b64 B | --statements-file P) [--limit N]    WRITE  any statements (not USE / DROP DATABASE) on several databases, AVACONT_COMUN included, in ONE call; not in the server journal, KBotAdmin logs it locally (admin_exec.py, ME23-05 / ME23-08)
     backups [--db D]                   the dump files and schema plans (of one database when D is given), with the reason of each dump
     backup-text --path P               the text of one dump / plan file (first 2 MB)
     backup --db D|ALL --reason T       WRITE  dump one database, or every unit database but 000_DEMO, to backup/ (admin_backup.py)
@@ -105,7 +109,7 @@ JOURNAL_ACTOR_DEFAULT = "scavatarsoft@gmail.com"
 
 from routes.admin_cli.admin_common import (
     AdminError, KNOWN_ROLES, _actor, _check_name, _exec, _iso, _journal,
-    _q, _quiet_logger, _resolve_db, _rows, _unit_dbs,
+    _q, _quiet_logger, _resolve_db, _rows, _unit_dbs, link_lost_note, write_out,
 )
 from routes.schema_sync.schema_common import TIMING as SYNC_TIMING        # SLICE-ME02-09/10
 from routes.admin_cli.admin_rights import (
@@ -1179,19 +1183,21 @@ def _parser():
     admin_demo.register(sub)
     from routes.admin_cli import admin_source
     admin_source.register(sub)
+    from routes.admin_cli import admin_schema_dump
+    admin_schema_dump.register(sub)
     from routes.admin_cli import admin_dbview
     admin_dbview.register(sub)
     from routes.admin_cli import admin_query
     admin_query.register(sub)
+    from routes.admin_cli import admin_exec
+    admin_exec.register(sub)
     journal_triggers.register(sub, _block)
     journal_page.register(sub)
     return parser
 
 
 def _emit(payload):
-    sys.stdout.buffer.write(json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8"))
-    sys.stdout.buffer.write(b"\n")
-    sys.stdout.buffer.flush()
+    write_out(json.dumps(payload, ensure_ascii=False, default=str).encode("utf-8") + b"\n")
 
 
 def _emit_timing(t_main):
@@ -1225,7 +1231,7 @@ def _run(argv=None):
     op = admin_ops.begin(args, COMMANDS)     # SLICE-JRN1-02: a command that writes gets its JRN_Operations row
     try:
         _emit({"ok": True, "data": args.fn(args)})
-        admin_ops.end(op, 0, None)
+        admin_ops.end(op, 0, link_lost_note())
         return 0
     except AdminError as err:
         _emit({"ok": False, "error": str(err)})

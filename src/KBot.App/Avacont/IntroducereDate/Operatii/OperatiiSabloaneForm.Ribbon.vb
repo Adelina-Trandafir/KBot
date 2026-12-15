@@ -5,7 +5,7 @@ Imports KBot.Common
 ' Slice AV02-09: the window's buttons in the ribbon of the main window (it is modal; slice 0113-02 keeps the right end of the ribbon usable).
 ' They belong to the page in front, which says how each one looks and does the work.
 Partial Public Class OperatiiSabloaneForm
-    Implements IViewRibbon
+    Implements IViewRibbon, IRibbonActionsView
 
     Public Event RibbonStateChanged As EventHandler Implements IViewRibbon.RibbonStateChanged
 
@@ -18,6 +18,13 @@ Partial Public Class OperatiiSabloaneForm
     Public ReadOnly Property RibbonKeys As IReadOnlyList(Of String) Implements IViewRibbon.RibbonKeys
         Get
             Return OperatiiRibbon.Keys
+        End Get
+    End Property
+
+    Public ReadOnly Property RibbonActions As ViewRibbonActions Implements IRibbonActionsView.RibbonActions
+        Get
+            If _session Is Nothing Then Return Nothing   ' designer only
+            Return ActivePage.RibbonActions
         End Get
     End Property
 

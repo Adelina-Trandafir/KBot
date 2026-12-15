@@ -1,6 +1,6 @@
 ﻿Imports KBot.Controls
 
-' Slice SC01-06. All controls are declared HERE (docs/kbot-forms-ui-convention.md). Coordinates are written at 96 dpi.
+' Slices SC01-06 / SC01-12. All controls are declared HERE (docs/kbot-forms-ui-convention.md). Coordinates are written at 96 dpi.
 <Global.Microsoft.VisualBasic.CompilerServices.DesignerGenerated()>
 Partial Class NavetaPersonForm
     Inherits Global.KBot.Theming.KBotModalForm
@@ -28,13 +28,11 @@ Partial Class NavetaPersonForm
         txtNume = New KBotTextBox()
         lblAdresa = New KBotLabel()
         txtAdresa = New KBotTextBox()
-        tlySubsol = New KBotTableLayoutPanel()
-        btnRenunta = New Button()
-        btnConfirma = New Button()
+        lblOras = New KBotLabel()
+        txtOras = New KBotTextBox()
         tlyMain.SuspendLayout()
         pnlCard.SuspendLayout()
         tlyCampuri.SuspendLayout()
-        tlySubsol.SuspendLayout()
         SuspendLayout()
         '
         ' tlyMain
@@ -43,15 +41,13 @@ Partial Class NavetaPersonForm
         tlyMain.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlyMain.Controls.Add(capBar, 0, 0)
         tlyMain.Controls.Add(pnlCard, 0, 1)
-        tlyMain.Controls.Add(tlySubsol, 0, 2)
         tlyMain.Dock = DockStyle.Fill
         tlyMain.Location = New Point(1, 1)
         tlyMain.Margin = New Padding(0)
         tlyMain.Name = "tlyMain"
-        tlyMain.RowCount = 3
+        tlyMain.RowCount = 2
         tlyMain.RowStyles.Add(New RowStyle())
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 52F))
         tlyMain.Size = New Size(598, 218)
         tlyMain.TabIndex = 0
         '
@@ -89,7 +85,7 @@ Partial Class NavetaPersonForm
         tlyCampuri.AutoFitToTheme = False
         tlyCampuri.AutoScroll = True
         tlyCampuri.ColumnCount = 2
-        tlyCampuri.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 220F))
+        tlyCampuri.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 125F))
         tlyCampuri.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlyCampuri.Controls.Add(lblCnp, 0, 0)
         tlyCampuri.Controls.Add(txtCnp, 1, 0)
@@ -97,11 +93,14 @@ Partial Class NavetaPersonForm
         tlyCampuri.Controls.Add(txtNume, 1, 1)
         tlyCampuri.Controls.Add(lblAdresa, 0, 2)
         tlyCampuri.Controls.Add(txtAdresa, 1, 2)
+        tlyCampuri.Controls.Add(lblOras, 0, 3)
+        tlyCampuri.Controls.Add(txtOras, 1, 3)
         tlyCampuri.Dock = DockStyle.Fill
         tlyCampuri.Location = New Point(12, 8)
         tlyCampuri.Margin = New Padding(0)
         tlyCampuri.Name = "tlyCampuri"
-        tlyCampuri.RowCount = 4
+        tlyCampuri.RowCount = 5
+        tlyCampuri.RowStyles.Add(New RowStyle(SizeType.Absolute, 34F))
         tlyCampuri.RowStyles.Add(New RowStyle(SizeType.Absolute, 34F))
         tlyCampuri.RowStyles.Add(New RowStyle(SizeType.Absolute, 34F))
         tlyCampuri.RowStyles.Add(New RowStyle(SizeType.Absolute, 34F))
@@ -124,8 +123,10 @@ Partial Class NavetaPersonForm
         '
         txtCnp.Dock = DockStyle.Fill
         txtCnp.Location = New Point(220, 3)
-        txtCnp.Margin = New Padding(0, 3, 0, 3)
+        txtCnp.Margin = New Padding(0, 2, 0, 2)
         txtCnp.Name = "txtCnp"
+        txtCnp.Multiline = False
+        txtCnp.TextPadding = New Padding(8, 0, 8, 0)
         txtCnp.Size = New Size(354, 28)
         txtCnp.TabIndex = 1
         txtCnp.MaxLength = 13
@@ -145,8 +146,10 @@ Partial Class NavetaPersonForm
         '
         txtNume.Dock = DockStyle.Fill
         txtNume.Location = New Point(220, 37)
-        txtNume.Margin = New Padding(0, 3, 0, 3)
+        txtNume.Margin = New Padding(0, 2, 0, 2)
         txtNume.Name = "txtNume"
+        txtNume.Multiline = False
+        txtNume.TextPadding = New Padding(8, 0, 8, 0)
         txtNume.Size = New Size(354, 28)
         txtNume.TabIndex = 3
         txtNume.MaxLength = 255
@@ -166,70 +169,48 @@ Partial Class NavetaPersonForm
         '
         txtAdresa.Dock = DockStyle.Fill
         txtAdresa.Location = New Point(220, 71)
-        txtAdresa.Margin = New Padding(0, 3, 0, 3)
+        txtAdresa.Margin = New Padding(0, 2, 0, 2)
         txtAdresa.Name = "txtAdresa"
+        txtAdresa.Multiline = False
+        txtAdresa.TextPadding = New Padding(8, 0, 8, 0)
         txtAdresa.Size = New Size(354, 28)
         txtAdresa.TabIndex = 5
         txtAdresa.MaxLength = 255
         '
-        ' tlySubsol
+        ' lblOras
         '
-        tlySubsol.AutoFitToTheme = False
-        tlySubsol.ColumnCount = 3
-        tlySubsol.ColumnStyles.Add(New ColumnStyle())
-        tlySubsol.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlySubsol.ColumnStyles.Add(New ColumnStyle())
-        tlySubsol.Controls.Add(btnRenunta, 0, 0)
-        tlySubsol.Controls.Add(btnConfirma, 2, 0)
-        tlySubsol.Dock = DockStyle.Fill
-        tlySubsol.Location = New Point(0, 166)
-        tlySubsol.Margin = New Padding(0)
-        tlySubsol.Name = "tlySubsol"
-        tlySubsol.Padding = New Padding(12, 6, 12, 6)
-        tlySubsol.RowCount = 1
-        tlySubsol.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlySubsol.Size = New Size(598, 52)
-        tlySubsol.TabIndex = 2
+        lblOras.Dock = DockStyle.Fill
+        lblOras.Location = New Point(0, 102)
+        lblOras.Margin = New Padding(0)
+        lblOras.Name = "lblOras"
+        lblOras.Size = New Size(125, 34)
+        lblOras.TabIndex = 6
+        lblOras.Text = "Oraș (din buletin)"
+        lblOras.TextAlign = ContentAlignment.MiddleLeft
         '
-        ' btnRenunta
+        ' txtOras
         '
-        btnRenunta.AutoSize = True
-        btnRenunta.DialogResult = DialogResult.Cancel
-        btnRenunta.FlatStyle = FlatStyle.Flat
-        btnRenunta.Location = New Point(12, 6)
-        btnRenunta.Margin = New Padding(0)
-        btnRenunta.Name = "btnRenunta"
-        btnRenunta.Padding = New Padding(18, 3, 18, 3)
-        btnRenunta.Size = New Size(150, 40)
-        btnRenunta.TabIndex = 0
-        btnRenunta.Text = "Renunță"
-        btnRenunta.UseVisualStyleBackColor = True
-        '
-        ' btnConfirma
-        '
-        btnConfirma.AutoSize = True
-        btnConfirma.FlatStyle = FlatStyle.Flat
-        btnConfirma.Location = New Point(430, 6)
-        btnConfirma.Margin = New Padding(0)
-        btnConfirma.Name = "btnConfirma"
-        btnConfirma.Padding = New Padding(18, 3, 18, 3)
-        btnConfirma.Size = New Size(150, 40)
-        btnConfirma.TabIndex = 1
-        btnConfirma.Text = "Salvează"
-        btnConfirma.UseVisualStyleBackColor = True
+        txtOras.Dock = DockStyle.Fill
+        txtOras.Location = New Point(125, 105)
+        txtOras.Margin = New Padding(0, 2, 0, 2)
+        txtOras.Name = "txtOras"
+        txtOras.Multiline = False
+        txtOras.TextPadding = New Padding(8, 0, 8, 0)
+        txtOras.Size = New Size(449, 28)
+        txtOras.TabIndex = 7
+        txtOras.MaxLength = 100
         '
         ' NavetaPersonForm
         '
         AutoFitToTheme = False
         AutoScaleDimensions = New SizeF(96F, 96F)
         AutoScaleMode = AutoScaleMode.Dpi
-        CancelButton = btnRenunta
-        ClientSize = New Size(600, 220)
+        ClientSize = New Size(300, 202)
         Controls.Add(tlyMain)
         FormBorderStyle = FormBorderStyle.None
         MaximizeBox = False
         MinimizeBox = False
-        MinimumSize = New Size(520, 220)
+        MinimumSize = New Size(300, 202)
         Name = "NavetaPersonForm"
         Padding = New Padding(1)
         ShowInTaskbar = False
@@ -238,8 +219,6 @@ Partial Class NavetaPersonForm
         tlyMain.ResumeLayout(False)
         pnlCard.ResumeLayout(False)
         tlyCampuri.ResumeLayout(False)
-        tlySubsol.ResumeLayout(False)
-        tlySubsol.PerformLayout()
         ResumeLayout(False)
     End Sub
 
@@ -253,7 +232,6 @@ Partial Class NavetaPersonForm
     Friend WithEvents txtNume As KBotTextBox
     Friend WithEvents lblAdresa As KBotLabel
     Friend WithEvents txtAdresa As KBotTextBox
-    Friend WithEvents tlySubsol As KBotTableLayoutPanel
-    Friend WithEvents btnRenunta As Button
-    Friend WithEvents btnConfirma As Button
+    Friend WithEvents lblOras As KBotLabel
+    Friend WithEvents txtOras As KBotTextBox
 End Class

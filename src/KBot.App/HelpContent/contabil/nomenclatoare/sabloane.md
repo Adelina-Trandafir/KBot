@@ -7,7 +7,7 @@ parent: contabil.nomenclatoare
 screens: SabloaneForm, SablonOperatiiView, SablonSalariiView
 keywords: șabloane salarii, articole salarii, rețineri, viramente, plăți cu numerar, șabloane, sabloane, operații contabile automate, operații diverse, operații implicite, configurare operații, șablon operație
 ---
-<!-- slice: AV01-14, AV01-15, AV01-16, AV01-17, AV01-18, AV04-01, 0000-185, AV01-20, 0000-189, 0113-07 -->
+<!-- slice: AV01-14, AV01-15, AV01-16, AV01-17, AV01-18, AV04-01, 0000-185, AV01-20, 0000-189, 0113-07, RBB0-01, 0000-268 -->
 Din ribbon, fila **Date › Șabloane** se deschide fereastra **«Șabloane»**, cu operațiile contabile pe care aplicația le face automat:
 pentru fiecare operație spui care sunt conturile de la **debit** și de la **credit** și cine este partenerul. Fereastra se deschide
 peste cea principală și trebuie închisă ca să lucrezi mai departe în aplicație. Bara verticală din stânga alege felul șabloanelor:
@@ -18,7 +18,7 @@ peste cea principală și trebuie închisă ca să lucrezi mai departe în aplic
 
 Pe **bara de titlu** a ferestrei este lista **«Subunitate»** (cu **«Toate»**); sursa/sectorul nu mai are listă proprie, ci este cea a subunității alese. Lista pornește de la alegerea din fereastra principală și schimbă **numai această fereastră**; și la fereastra mărită alegerea se face tot în bara aplicației. Alegând o subunitate, paginile arată șabloanele ei, iar un șablon nou se salvează în ea; șabloanele unei subunități nu se văd în alta.
 
-Pe **«Toate»**, **«Operații cu clasificație»**, **«Operații diverse»** și **«Salarii»** se arată la fel: **subunitatea este rădăcina arborelui**, iar sub ea sunt șabloanele ei (la «Operații cu clasificație», arborele clasificațiilor sursei ei). **«+»** de pe subunitate (sau «Adaugă» din ribbon, cu un nod ales) adaugă un șablon în acea subunitate. Un jurnal nu ține de o sursă: la **«Cod jurnal»** apar toate jurnalele unității.
+Pe **«Toate»**, **«Operații cu clasificație»**, **«Operații diverse»** și **«Salarii»** se arată la fel: **subunitatea este rădăcina arborelui**, iar sub ea sunt șabloanele ei (la «Operații cu clasificație», arborele clasificațiilor sursei ei). **«+»** de pe subunitate (sau «Adăugare» din ribbon, cu un nod ales) adaugă un șablon în acea subunitate. Un jurnal nu ține de o sursă: la **«Cod jurnal»** apar toate jurnalele unității.
 
 În toate cele trei liste arborele din stânga ocupă **40%** din lățime, iar în dreapta partea de lucru este **blocată** până apeși
 **«Modifică»** pe o operație (sau adaugi una nouă).
@@ -26,22 +26,22 @@ Pe **«Toate»**, **«Operații cu clasificație»**, **«Operații diverse»** 
 Butoanele ferestrei sunt în **ribbonul** ferestrei principale, în dreapta, în grupul **«Șabloane»**, lângă **«Închide»**.
 Apare fiecare doar când are ce face:
 
-- **«Adaugă»** – când în arbore este ales un nod sub care se poate adăuga: la «Operații cu clasificație» un nod care are
+- **«Adăugare»** – când în arbore este ales un nod sub care se poate adăuga: la «Operații cu clasificație» un nod care are
   **«+»**, la «Salarii» un capitol; la «Operații diverse», cât nu este aleasă o operație;
-- **«Modifică»** – când în arbore este aleasă o operație (la salarii, un articol); stă stins cât ea este deja deschisă pentru scris;
-- **«Salvează»** și, lângă el, **«Renunță»** – cât este ceva deschis pentru scris sau ai modificări nesalvate.
+- **«Modificare»** – când în arbore este aleasă o operație (la salarii, un articol); stă stins cât ea este deja deschisă pentru scris;
+- **«Salvare»** și, lângă el, **«Renunță»** – cât este ceva deschis pentru scris sau ai modificări nesalvate.
 
 Butoanele care apar în arbore la trecerea mouse-ului fac același lucru ca înainte.
 
 ## Operații cu clasificație
-<!-- slice: AV01-14, AV01-16, AV01-17, 0010-08, 0113-07 -->
+<!-- slice: AV01-14, AV01-16, AV01-17, 0010-08, 0113-07, RBB0-01, 0000-268 -->
 În stânga este arborele: **Titlu › Articol › Alineat**, cu denumirile din nomenclatorul de clasificații. Sub clasificații sunt operațiile ei:
 cele de **evidențiere** cu albastru, cele de **plată** cu verde. Nodurile care au operații sub ele sunt scrise **îngroșat**.
 
 - Pe ultimul nivel dinaintea operațiilor (alineatul sau, când alineatul este «00», articolul) apare la trecerea mouse-ului un **«+»** în dreapta:
   face o operație nouă, cu câte o linie pentru fiecare **formă** (subcapitol) a clasificației.
 - Pe fiecare operație apare la trecerea mouse-ului un buton cu meniul **«Modifică»** / **«Șterge»**. **«Șterge»** întreabă înainte; operația
-  dispare din listă, iar ștergerea se face definitiv la **«Salvează»**.
+  dispare din listă, iar ștergerea se face definitiv la **«Salvare»**.
 - Butonul din dreapta antetului arborelui deschide opțiunile listei: **«Arată doar clasificațiile cu operații»** (implicit nebifat).
 
 În dreapta se completează operația aleasă:
@@ -84,12 +84,12 @@ ordine alfabetică, cu același buton **«Modifică»** / **«Șterge»** la tre
 Ultimul rând al tabelului este **gol**: cum scrii în el, devine o linie și apare altul gol dedesubt. **✕** de la capătul unei linii o scoate (o operație are cel puțin una). **Esc** renunță la ce scrii în căsuța curentă; un **al doilea Esc**, imediat după primul, scoate tot rândul (rândul gol de la sfârșit rămâne).
 
 ## Rânduri din care s-au făcut operații
-<!-- slice: AV04-01, 0000-185 -->
+<!-- slice: AV04-01, 0000-185, RBB0-01, 0000-268 -->
 Este valabil pentru **«Operații cu clasificație»** și pentru **«Operații diverse»**. Un rând din care s-au înregistrat deja operații **nu se mai poate șterge**:
 
 - **✕** de la capătul lui (sau al doilea **Esc**) arată un mesaj care numește rândul, iar rândul rămâne;
 - **«Șterge»** pe operația care are un asemenea rând arată un mesaj, iar operația rămâne;
-- la **«Salvează»**, rândul trebuie să aibă în continuare și contul debit, și contul credit.
+- la **«Salvare»**, rândul trebuie să aibă în continuare și contul debit, și contul credit.
 
 Rândul **se poate modifica**, inclusiv conturile. Operațiile înregistrate deja rămân cu debitul și creditul lor; cele înregistrate de acum
 înainte le folosesc pe cele noi.
@@ -141,8 +141,8 @@ când nu se poate ști care este; în ambele cazuri rândul de stare spune de ce
 Un articol **nu se salvează fără cel puțin un virament**; un articol nou vine cu un rând de virament gol, pe care îl completezi. Mesajul de la salvare spune ce lipsește.
 
 ## Salvare
-<!-- slice: AV01-14, AV01-16, AV01-19, AV01-20, 0000-189, ME10-01, 0000-156 -->
-- **«Salvează»** din ribbon scrie toate modificările de pe lista de pe ecran (operațiile sau articolele schimbate, adăugate și șterse).
+<!-- slice: AV01-14, AV01-16, AV01-19, AV01-20, 0000-189, ME10-01, 0000-156, RBB0-01, 0000-268 -->
+- **«Salvare»** din ribbon scrie toate modificările de pe lista de pe ecran (operațiile sau articolele schimbate, adăugate și șterse).
 - **«Renunță»** anulează tot ce nu este salvat pe lista de pe ecran, după o întrebare, și citește lista din nou. Dacă n-ai
   schimbat nimic, doar blochează la loc partea de lucru.
 - Dacă încerci să închizi fereastra (și cu **«Închide»** din ribbon) sau să treci la altă listă cu modificări nesalvate, aplicația întreabă dacă le salvează.

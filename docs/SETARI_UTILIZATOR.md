@@ -199,7 +199,8 @@ Din 19.09.2026 setările de mai sus, plus cele noi, se schimbă din **fereastra 
 | **Pagina FOREXE** | regulile CSS pe care K-BOT le scrie în pagina FOREXE (vezi §7): lista în stânga, rândul ales se editează în dreapta («Ce face», «Selector», «Pagina», «Stil»); «Regulă nouă…» deschide arborele paginii deschise; «Implicite» pune la loc regulile K-BOT; **«Salvează și aplică»** — singurul buton care scrie | `app_settings.json` |
 | **Temă** | schema (cele 23 de culori + stil), scalarea (cursorul de mărime se lipește la 100 / 110 / 125 %) și comutatorul «Font din temă» — meniul butonului de temă a rămas doar cu cursorul și schemele | `…\AVACONT\Themes\*.json`, `theme.json` |
 | **Autentificare** | ce ține minte fereastra de login (+ «Uită datele memorate»); adresa serverului (doar citire) | `app_settings.json`, `last_login.json` |
-| **Jurnal** | vizualizatorul de jurnale (fostul `LogViewerForm`), ca pagină: cele mai noi intrări sus, mesajul întreg în panoul de jos; «Arată jurnal» din meniul shell-ului deschide fereastra pe pagina asta | `Logs*.log`, `/api/logs/*` |
+
+**Jurnal activitate** se deschide pentru toți utilizatorii din **Configurări › Configurare**. Intrările recente sunt sus, iar mesajul selectat apare în panoul de jos.
 
 ### 6.1 `app_settings.json` — comutatoarele operatorului
 
@@ -212,7 +213,6 @@ Din 19.09.2026 setările de mai sus, plus cele noi, se schimbă din **fereastra 
 | cheie | implicit | ce face |
 |---|---|---|
 | `VerboseLogging` | *(lipsă)* = după build: pornit pe Debug, oprit pe Release | consola FOREXE arată tot (pași, așteptări, andocare, stive), nu doar `<Log>` și erorile |
-| `LogViewerEnabled` | `true` | rândul «Arată jurnal» în meniul de opțiuni; debifat, butonul de opțiuni deschide direct fereastra «Setări» (meniul ar fi avut un singur rând) |
 | `ShowBrowserButton` | `true` | butonul «Arată browserul» în banda FOREXE |
 | `ForexeHideBrowserChrome` | `true` | în vizualizator, bara browserului rămâne în afara panoului (se aplică lucrării următoare) |
 | `ForexeDevToolsAllowed` | `false` | pagina FOREXE lasă F12, Ctrl+Shift+I/J/C, Ctrl+U și clicul dreapta să ajungă la Chromium; debifat, meniul K-BOT din pagină le înghite |

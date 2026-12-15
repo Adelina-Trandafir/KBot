@@ -34,31 +34,56 @@ Partial Public Class BursePage
     Public Sub FlushTyped() Implements ISablonRibbonPage.FlushTyped
     End Sub
 
-    Public Function RibbonState(k_key As String) As ViewButtonState Implements ISablonRibbonPage.RibbonState
-        Select Case k_key
-            Case OperatiiRibbon.KeyImportBurse
-                If Not _bound Then Return ViewButtonState.Hidden
-                Return If(_loaded AndAlso Not _busy, ViewButtonState.Enabled, ViewButtonState.Dimmed)
-            Case OperatiiRibbon.KeySave
-                If Not _bound Then Return ViewButtonState.Hidden
-                Return If(CanSave(), ViewButtonState.Enabled, ViewButtonState.Dimmed)
-            Case OperatiiRibbon.KeyDiscard
-                If Not _bound Then Return ViewButtonState.Hidden
-                Return If(_dirty AndAlso CanSave(), ViewButtonState.Enabled, ViewButtonState.Dimmed)
-            Case OperatiiRibbon.KeyEliminaBurse
-                If Not _bound Then Return ViewButtonState.Hidden
-                Return If(CanEliminate(), ViewButtonState.Enabled, ViewButtonState.Dimmed)
-            Case Else
-                Return OperatiiRibbon.StateOf(k_key, False, False)
+    Private WithEvents _actions As New ViewRibbonActions()
+
+    ''' <summary>The default commands of the ribbon this page takes (slice RBB0-01).</summary>
+    Public ReadOnly Property RibbonActions As ViewRibbonActions Implements IRibbonActionsView.RibbonActions
+        Get
+            Return _actions
+        End Get
+    End Property
+
+    Private Sub Actions_QueryState(sender As Object, e As ViewRibbonStateEventArgs) Handles _actions.QueryState
+        If Not _bound Then Return
+        Select Case e.Action
+            Case KBotRibbonAction.Import
+                e.Show(_loaded AndAlso Not _busy, "Importă Stat",
+                       "Alegeți cum se importă statul de burse: din Excel (câte o foaie pe bancă; dacă un singur rând are CNP, IBAN sau sumă greșită, nu se importă nimic) sau din OPME.")
+            Case KBotRibbonAction.Save
+                OperatiiRibbon.Answer(e, CanSave(), False)
+            Case KBotRibbonAction.Discard
+                OperatiiRibbon.Answer(e, False, _dirty AndAlso CanSave())
         End Select
+    End Sub
+
+    Private Sub Actions_Import(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.ImportClicked
+        ShowImportMenu(e)
+    End Sub
+
+    Private Sub Actions_Save(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.SaveClicked
+        SaveFromRibbon()
+    End Sub
+
+    Private Sub Actions_Discard(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.DiscardClicked
+        Try
+            DiscardEdits()
+        Catch ex As Exception
+            GlobalErrorLog.Write("BursePage.Actions_Discard", ex)
+        End Try
+    End Sub
+
+    Public Function RibbonState(k_key As String) As ViewButtonState Implements IOperatiiRibbonPage.RibbonState
+        If Not String.Equals(k_key, OperatiiRibbon.KeyEliminaBurse, StringComparison.Ordinal) Then Return OperatiiRibbon.StateOf(k_key)
+        If Not _bound Then Return ViewButtonState.Hidden
+        Return If(CanEliminate(), ViewButtonState.Enabled, ViewButtonState.Dimmed)
     End Function
 
     Private Const ImportExcelKey As String = "excel"
     Private Const ImportOpmeKey As String = "opme"
 
-    ' Slice AV20-14: «Importa Stat» opens a small menu under the cursor (the ribbon click): import from Excel or from OPME.
-    ' UI boundary (called from RunRibbon): log and swallow.
-    Private Sub ShowImportMenu()
+    ' Slice AV20-14: «Importa Stat» opens a small menu under the button: import from Excel or from OPME.
+    ' UI boundary (ribbon command): log and swallow.
+    Private Sub ShowImportMenu(k_at As ViewRibbonActionEventArgs)
         Try
             If CustomPopup.ClosedJustNow Then Return
             Dim k_rows As New List(Of CustomPopupItem) From {
@@ -67,7 +92,7 @@ Partial Public Class BursePage
             ' NOT in a «Using»: shown modeless, the popup disposes itself when it closes.
             Dim k_menu As New CustomPopup(k_rows)
             AddHandler k_menu.ItemClicked, Sub(k_sender As Object, k_args As CustomPopupItemEventArgs) ImportMenu_ItemClicked(k_args.Item.Key)
-            k_menu.ShowAtCursor(Me)
+            k_menu.ShowBelow(k_at.Anchor, k_at.AnchorRect)
         Catch ex As Exception
             GlobalErrorLog.Write("BursePage.ShowImportMenu", ex)
         End Try
@@ -89,16 +114,10 @@ Partial Public Class BursePage
     End Sub
 
     ' UI boundary (ribbon click, passed by the window): log and swallow.
-    Public Sub RunRibbon(k_key As String) Implements ISablonRibbonPage.RunRibbon
+    Public Sub RunRibbon(k_key As String) Implements IOperatiiRibbonPage.RunRibbon
         Try
             If RibbonState(k_key) <> ViewButtonState.Enabled Then Return
             Select Case k_key
-                Case OperatiiRibbon.KeyImportBurse
-                    ShowImportMenu()
-                Case OperatiiRibbon.KeySave
-                    SaveFromRibbon()
-                Case OperatiiRibbon.KeyDiscard
-                    DiscardEdits()
                 Case OperatiiRibbon.KeyEliminaBurse
                     EliminateFromRibbon()
             End Select

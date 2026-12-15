@@ -31,13 +31,30 @@ se văd datele:
 În modul «operații + detalii», coloanele **Data bancă**, **Plătitor** și **CUI** se pot filtra și
 grupa din meniul capului de coloană.
 
+## Vizualizare și Documente
+<!-- slice: EXT0-02, EXT0-03, 0000-251, 0000-252 -->
+
+În vederea **Extrase** și în macheta **«Extrase de cont»** (aceeași vedere în ambele locuri), deasupra primului tabel, sunt două file:
+
+- **«Vizualizare»** — tabelele de până acum;
+- **«Documente»** — PDF-ul original, semnat, al extrasului ales, pe toată zona, de sus până jos (tabelele se ascund), în același
+  control Adobe din K-BOT ca la DDF și la ordonanțări. Se deschide extrasul rândului selectat în «Vizualizare»; dacă alegi în
+  arbore o lună sau «Toate extrasele», e primul extras din listă. Ca să vezi alt extras, treci întâi pe «Vizualizare» și alege-l.
+
+PDF-ul se aduce de pe server. Dacă extrasul nu e pe server (extrasele mai vechi, descărcate înainte să urce PDF-urile),
+se deschide fișierul de pe acest calculator, dacă îl are; altfel apare un mesaj. Nimic nu se generează și nu se semnează aici.
+Când treci pe altă vedere sau pe o altă pagină (sau pui macheta deoparte), fila revine la «Vizualizare» și PDF-ul se închide.
+
 ## Descărcarea extraselor
-<!-- slice: 0057, 0080-03, 0114-05, 0000-89, 0114-08, 0114-09, 0114-07, 0000-90 -->
+<!-- slice: 0057, 0080-03, 0114-05, 0000-89, 0114-08, 0114-09, 0114-07, 0000-90, DISP-08, 0000-267 -->
 
 Extrasele noi se aduc din FOREXE cu butonul **«Descarcă extrase»** din ribbon, în **grupul din dreapta, lângă «Închide»**
 (se conectează întâi, dacă nu ești conectat). Butonul e în grupul **macheta** de pe ecran: la **lista angajamentelor** (cu toate
 vederile ei) și la **macheta «Extrase de cont»**; pe celelalte pagini nu se vede. Arborii nu mai au iconiță de descărcare,
 iar macheta «Extrase de cont» nu mai are butonul ei de jos. După descărcare, extrasele deschise se reîncarcă.
+
+Dacă baza ta are dispoziții bugetare, după descărcare K-BOT le leagă de liniile de extras și te întreabă despre cele noi care nu se
+potrivesc sau nu sunt încă scrise — [Dispoziții bugetare](topic:contabil.nomenclatoare.dispozitii-bugetare).
 
 ## Deschiderea și tipărirea extrasului
 <!-- slice: EXT0-01, 0000-228 -->

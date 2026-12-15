@@ -22,6 +22,7 @@ Partial Class NavetaPersoaneView
         Dim colO1 As KBotDataColumn = New KBotDataColumn()
         Dim colO2 As KBotDataColumn = New KBotDataColumn()
         Dim colO3 As KBotDataColumn = New KBotDataColumn()
+        Dim colO4 As KBotDataColumn = New KBotDataColumn()
         gridPersoane = New KBotDataView()
         CType(gridPersoane, ComponentModel.ISupportInitialize).BeginInit()
         SuspendLayout()
@@ -53,6 +54,14 @@ Partial Class NavetaPersoaneView
         colO3.OptionGroup = Nothing
         colO3.Width = 420
         gridPersoane.Columns.Add(colO3)
+        colO4.AggregateFormatString = Nothing
+        colO4.FormatString = Nothing
+        colO4.HeaderText = "Oraș (din buletin)"
+        colO4.HeaderTextAlign = ContentAlignment.MiddleCenter
+        colO4.Key = "oras"
+        colO4.OptionGroup = Nothing
+        colO4.Width = 180
+        gridPersoane.Columns.Add(colO4)
         gridPersoane.Dock = DockStyle.Fill
         gridPersoane.Location = New Point(0, 0)
         gridPersoane.Margin = New Padding(0)

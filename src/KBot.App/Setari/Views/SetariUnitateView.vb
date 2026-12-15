@@ -21,10 +21,9 @@ Imports KBot.Theming
 ''' <para><b>Semnare DDF.</b> The page <see cref="SetariSemnareDdfView"/>, as it was, now a tab of this one.</para>
 ''' </summary>
 Public Class SetariUnitateView
-    Implements ISetariView, IThemedContainer, ISetariRibbon
+    Implements ISetariView, IThemedContainer, ISetariRibbon, IRibbonActionsView
 
     Friend Const KeyAnaf As String = "setari_unitate_anaf"
-    Friend Const KeySave As String = "setari_unitate_salveaza"
 
     ' Tab keys of navPagini (authored in the designer).
     Private Const PAGE_DATE As String = "date"
@@ -227,7 +226,7 @@ Public Class SetariUnitateView
 
     Public ReadOnly Property RibbonKeys As IReadOnlyList(Of String) Implements ISetariRibbon.RibbonKeys
         Get
-            Return New String() {KeyAnaf, KeySave}
+            Return New String() {KeyAnaf}
         End Get
     End Property
 
@@ -240,12 +239,38 @@ Public Class SetariUnitateView
         Select Case k_key
             Case KeyAnaf
                 Return If(k_working, ViewButtonState.Dimmed, ViewButtonState.Enabled)
-            Case KeySave
-                Return If(Not k_working AndAlso (_date.IsDirty OrElse _conturi.IsDirty), ViewButtonState.Enabled, ViewButtonState.Dimmed)
             Case Else
                 Throw New ArgumentException($"Unknown ribbon key '{k_key}'.", NameOf(k_key))
         End Select
     End Function
+
+    Private WithEvents _actions As New ViewRibbonActions()
+
+    ''' <summary>The default commands of the ribbon this page takes (slice RBB0-01).</summary>
+    Public ReadOnly Property RibbonActions As ViewRibbonActions Implements IRibbonActionsView.RibbonActions
+        Get
+            Return _actions
+        End Get
+    End Property
+
+    Private Sub Actions_QueryState(sender As Object, e As ViewRibbonStateEventArgs) Handles _actions.QueryState
+        If e.Action <> KBotRibbonAction.Save Then Return
+        If Not pnlDate.Visible OrElse _date Is Nothing OrElse _conturi Is Nothing OrElse _date.IsDisposed OrElse _conturi.IsDisposed Then Return
+        e.Show(Not (_date.IsWorking OrElse _conturi.IsWorking) AndAlso (_date.IsDirty OrElse _conturi.IsDirty),
+               "Salvează", "Scrie pe server datele unității și conturile ei, cele care au fost schimbate.")
+    End Sub
+
+    ' UI boundary (ribbon command): the forms tell the operator what went wrong; nothing is thrown.
+    Private Async Sub Actions_Save(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.SaveClicked
+        Try
+            If _date Is Nothing OrElse _conturi Is Nothing OrElse _date.IsDisposed OrElse _conturi.IsDisposed Then Return
+            ' The data first; if that did not go through (a field is wrong), the accounts wait: the operator fixes it and presses again.
+            If _date.IsDirty Then Await _date.SaveAsync().ConfigureAwait(True)
+            If Not IsDisposed AndAlso Not _date.IsDirty AndAlso _conturi.IsDirty Then Await _conturi.SaveAsync().ConfigureAwait(True)
+        Catch ex As Exception
+            GlobalErrorLog.Write("SetariUnitateView.Actions_Save", ex)
+        End Try
+    End Sub
 
     ' UI boundary (ribbon click): the forms tell the operator what went wrong; nothing is thrown.
     Public Async Sub RunRibbonButton(k_key As String) Implements ISetariRibbon.RunRibbonButton
@@ -254,10 +279,6 @@ Public Class SetariUnitateView
             Select Case k_key
                 Case KeyAnaf
                     Await _date.TakeFromAnafAsync(False).ConfigureAwait(True)
-                Case KeySave
-                    ' The data first; if that did not go through (a field is wrong), the accounts wait: the operator fixes it and presses again.
-                    If _date.IsDirty Then Await _date.SaveAsync().ConfigureAwait(True)
-                    If Not IsDisposed AndAlso Not _date.IsDirty AndAlso _conturi.IsDirty Then Await _conturi.SaveAsync().ConfigureAwait(True)
                 Case Else
                     Throw New ArgumentException($"Unknown ribbon key '{k_key}'.", NameOf(k_key))
             End Select

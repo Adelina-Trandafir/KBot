@@ -1,10 +1,14 @@
 Option Strict On
 Imports System.ComponentModel
 Imports System.Globalization
+Imports System.IO
+Imports System.Text
 Imports System.Text.Json
 
 Partial Class KBotDataView
     Private Const RowClipboardPrefix As String = "KBotDataView.Rows/1" & vbLf
+    Private Const RowClipboardWithHeadersFormat As String = "KBotDataView.RowsWithHeaders/1"
+    Private Shared ReadOnly ClipboardFieldSpecialChars As Char() = {ControlChars.Tab, ControlChars.Lf, ControlChars.Cr, """"c}
     Private _pastingRows As Boolean
     Private _rowsForPasteValidation As List(Of KBotDataRow)
     Private _allowRowAdd As Boolean
@@ -125,11 +129,20 @@ Partial Class KBotDataView
 
     ''' <summary>Copiază în clipboard datele rândurilor selectate, cu cheile și tipurile coloanelor.</summary>
     Public Function CopySelectedRows() As Boolean
+        Return CopySelectedRows(False)
+    End Function
+
+    Private Function CopySelectedRows(p_includeHeaders As Boolean) As Boolean
         If Not _showRowSelectors OrElse Not _selectable Then Return False
         Try
             Dim source As New List(Of Dictionary(Of String, RowClipboardCell))
             Dim columns As KBotDataColumn() = _columns.Where(AddressOf IsClipboardColumn).ToArray()
             If columns.Length = 0 Then Return False
+            Dim textWithHeaders As StringBuilder = Nothing
+            If p_includeHeaders Then
+                textWithHeaders = New StringBuilder()
+                textWithHeaders.AppendJoin(vbTab, columns.Select(Function(p_col) QuoteClipboardField(RowClipboardCaption(p_col))))
+            End If
             For Each row As KBotDataRow In SelectedRows
                 If row.IsDraft Then Continue For
                 Dim cells As New Dictionary(Of String, RowClipboardCell)(StringComparer.Ordinal)
@@ -137,9 +150,23 @@ Partial Class KBotDataView
                     cells.Add(col.Key, EncodeClipboardCell(col, row))
                 Next
                 source.Add(cells)
+                If textWithHeaders IsNot Nothing Then
+                    textWithHeaders.Append(vbCrLf).AppendJoin(vbTab, columns.Select(
+                        Function(p_col) QuoteClipboardField(DefaultCellText(row(p_col.Key), p_col))))
+                End If
             Next
             If source.Count = 0 Then Return False
-            Clipboard.SetText(RowClipboardPrefix & JsonSerializer.Serialize(source), TextDataFormat.UnicodeText)
+            Dim payload As String = JsonSerializer.Serialize(source)
+            If textWithHeaders Is Nothing Then
+                Clipboard.SetText(RowClipboardPrefix & payload, TextDataFormat.UnicodeText)
+            Else
+                Dim clipboardData As New DataObject()
+                clipboardData.SetText(textWithHeaders.ToString(), TextDataFormat.UnicodeText)
+                ' A line terminator delimits the JSON if clipboard memory includes trailing padding.
+                Dim payloadStream As New MemoryStream(Encoding.UTF8.GetBytes(payload & vbLf), writable:=False)
+                clipboardData.SetData(RowClipboardWithHeadersFormat, False, payloadStream)
+                Clipboard.SetDataObject(clipboardData, True)
+            End If
             Return True
         Catch ex As Exception
             GlobalErrorLog.Write("KBotDataView.CopySelectedRows", ex)
@@ -148,9 +175,33 @@ Partial Class KBotDataView
         End Try
     End Function
 
+    Private Shared Function QuoteClipboardField(p_text As String) As String
+        If String.IsNullOrEmpty(p_text) Then Return String.Empty
+        If p_text.IndexOfAny(ClipboardFieldSpecialChars) < 0 Then Return p_text
+        Const quote As String = """"
+        Return quote & p_text.Replace(quote, quote & quote) & quote
+    End Function
+
+    Private Shared Function GetRowClipboardPayload() As String
+        Dim clipboardData As IDataObject = Clipboard.GetDataObject()
+        If clipboardData Is Nothing Then Return Nothing
+        Dim payloadStream = TryCast(clipboardData.GetData(RowClipboardWithHeadersFormat, False), MemoryStream)
+        If payloadStream IsNot Nothing Then
+            payloadStream.Position = 0
+            Using reader As New StreamReader(payloadStream, leaveOpen:=True)
+                Return reader.ReadLine()
+            End Using
+        End If
+        Dim clipboardText = TryCast(clipboardData.GetData(DataFormats.UnicodeText, False), String)
+        If clipboardText IsNot Nothing AndAlso clipboardText.StartsWith(RowClipboardPrefix, StringComparison.Ordinal) Then
+            Return clipboardText.Substring(RowClipboardPrefix.Length)
+        End If
+        Return Nothing
+    End Function
+
     Private Shared Function HasRowClipboardData() As Boolean
         Try
-            Return Clipboard.GetText(TextDataFormat.UnicodeText).StartsWith(RowClipboardPrefix, StringComparison.Ordinal)
+            Return GetRowClipboardPayload() IsNot Nothing
         Catch ex As Runtime.InteropServices.ExternalException
             Return False
         End Try
@@ -167,10 +218,9 @@ Partial Class KBotDataView
         If Not CanPasteOnCurrentRow() Then Return 0
         _pastingRows = True
         Try
-            Dim clipboardText As String = Clipboard.GetText(TextDataFormat.UnicodeText)
-            If Not clipboardText.StartsWith(RowClipboardPrefix, StringComparison.Ordinal) Then Return 0
-            Dim source = JsonSerializer.Deserialize(Of List(Of Dictionary(Of String, RowClipboardCell)))(
-                clipboardText.Substring(RowClipboardPrefix.Length))
+            Dim payload As String = GetRowClipboardPayload()
+            If payload Is Nothing Then Return 0
+            Dim source = JsonSerializer.Deserialize(Of List(Of Dictionary(Of String, RowClipboardCell)))(payload)
             If source Is Nothing OrElse source.Count = 0 Then Return 0
             Dim draft As KBotDataRow = CurrentRow
             Dim accepted As New List(Of PendingRowPaste)
@@ -336,9 +386,12 @@ Partial Class KBotDataView
         Return value
     End Function
 
+    Private Shared Function RowClipboardCaption(p_col As KBotDataColumn) As String
+        Return If(String.IsNullOrWhiteSpace(p_col.HeaderText), p_col.Key, p_col.HeaderText)
+    End Function
+
     Private Shared Function ClipboardColumnError(p_col As KBotDataColumn, p_message As String) As String
-        Dim caption As String = If(String.IsNullOrWhiteSpace(p_col.HeaderText), p_col.Key, p_col.HeaderText)
-        Return $"Coloana «{caption}». {p_message}"
+        Return $"Coloana «{RowClipboardCaption(p_col)}». {p_message}"
     End Function
 
     Private Sub ApplyPastedRows(p_draft As KBotDataRow, p_accepted As List(Of PendingRowPaste))

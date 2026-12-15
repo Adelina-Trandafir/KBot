@@ -36,6 +36,21 @@ Friend Class NavetaTarifeView
         _wanted = k_month
     End Sub
 
+    ''' <summary>
+    ''' Slice SC01-09: the progress of the download in the footer of the tree (as for the Finantare.Org robot in the classifications).
+    ''' Empty / Nothing = the footer is empty again. UI thread only.
+    ''' </summary>
+    Public Sub ShowProgress(k_text As String)
+        tree.FooterCaption = If(k_text, String.Empty)
+    End Sub
+
+    ''' <summary>Slice SC01-09: asks the server again (new publications) and selects <paramref name="k_month"/> when it has tariffs.</summary>
+    Public Async Function ReloadAsync(k_month As Date) As Task
+        _wanted = k_month
+        _loaded = False
+        Await LoadOnceAsync().ConfigureAwait(True)
+    End Function
+
     ' A failed call leaves the view unloaded, so the next visit asks again. The host shows the error.
     Public Async Function LoadOnceAsync() As Task
         If _loaded OrElse _busy Then Return
@@ -107,6 +122,7 @@ Friend Class NavetaTarifeView
                 ThenBy(Function(k_item) k_item.Grupa).ThenBy(Function(k_item) k_item.Cod, Alfabetic)
                 Dim k_row = gridRute.AddRow()
                 k_row.Tag = k_route
+                k_row("plecare") = TownOf(k_route.Denumire)
                 k_row("denumire") = k_route.Denumire
                 k_row("cod") = k_route.Cod
                 k_row("grupa") = k_route.Grupa
@@ -139,11 +155,14 @@ Friend Class NavetaTarifeView
         Try
             ' A product the route does not sell has no column.
             For Each k_column In gridTarife.Columns
-                If k_column.Key = "plecare" OrElse k_column.Key = "sosire" Then Continue For
+                If k_column.Key = "plecare_oras" OrElse k_column.Key = "plecare_zona" OrElse
+                   k_column.Key = "plecare" OrElse k_column.Key = "sosire" Then Continue For
                 k_column.Visible = If(k_tariffs.Produse.Contains(k_column.Key), KBotColumnVisibility.Visible, KBotColumnVisibility.Hidden)
             Next
             For Each k_segment In k_tariffs.Segmente
                 Dim k_row = gridTarife.AddRow()
+                k_row("plecare_oras") = TownOf(k_segment.Plecare)
+                k_row("plecare_zona") = AreaOf(k_segment.Plecare)
                 k_row("plecare") = k_segment.Plecare
                 k_row("sosire") = k_segment.Sosire
                 For k_index As Integer = 0 To k_tariffs.Produse.Count - 1
@@ -156,6 +175,20 @@ Friend Class NavetaTarifeView
             gridTarife.EndUpdate()
         End Try
     End Sub
+
+    ' Slice SC01-10: «Campina - Autogara» = town «Campina», area «Autogara». The first hyphen cuts, with or without spaces around it.
+    Private Shared Function TownOf(k_text As String) As String
+        Dim k_value = If(k_text, String.Empty)
+        Dim k_cut = k_value.IndexOf("-"c)
+        Return If(k_cut < 0, k_value, k_value.Substring(0, k_cut)).Trim()
+    End Function
+
+    ' Slice SC01-10: what follows the town; empty when the name has no hyphen.
+    Private Shared Function AreaOf(k_text As String) As String
+        Dim k_value = If(k_text, String.Empty)
+        Dim k_cut = k_value.IndexOf("-"c)
+        Return If(k_cut < 0, String.Empty, k_value.Substring(k_cut + 1).Trim())
+    End Function
 
     ' UI boundary.
     Private Async Sub Tree_NodeMouseUp(k_node As AdvancedTreeControl.TreeItem, e As MouseEventArgs)

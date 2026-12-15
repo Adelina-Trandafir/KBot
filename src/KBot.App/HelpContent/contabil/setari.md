@@ -8,11 +8,11 @@ screens: SetariForm, SetariInfoView, SetariAplicatieView, SetariUnitateView, Set
 keywords: token, certificat, inrolare token, intra cu token, setari, configurare, configurare k-bot, tema, marime text, parola, informatii, autentificare, sesiune expirata, reafiseaza fereastra, tine minte parola, uita datele memorate, certificat memorat, uita certificatul, schimbare unitate, fereastra marita, tot ecranul, full screen, maximizat, la pornire, tur initial, nu mai arata turul, tutorial initial, tutorialul de inceput, nu mai arata tutorialul, mini-meniu, meniul din pagina
 open: setari:aplicatie
 ---
-<!-- slice: 0072, 0072-01, 0100-02, 0113, 0114, 0118, 0124-08, ORG0-01, 0114-31, 0114-32, 0114-33, 0000-232 -->
+<!-- slice: 0072, 0072-01, 0100-02, 0113, 0114, 0118, 0124-08, ORG0-01, 0114-31, 0114-32, 0114-33, 0000-232, RBB0-01, 0000-268 -->
 Setările se deschid din ribbon, **Configurări › Configurare › «Configurare K-BOT»**, într-o **fereastră de sine
 stătătoare** (de aceeași lățime cu «Operații contabile»), peste fereastra principală. Cât e deschisă, din ribbon merge
 doar capătul din dreapta: **«Închide»** o închide (tot așa o închid Esc sau butonul ei), iar pagina din fața ta poate avea acolo
-butoane proprii — la **Unitate**, **«Preia de la ANAF»** și **«Salvează»** ([Ribbonul](topic:contabil.ribbon)).
+butoane proprii — la **Unitate**, **«Preia de la ANAF»** și **«Salvare»** ([Ribbonul](topic:contabil.ribbon)).
 Jurnalele și istoria versiunilor nu mai sunt pagini aici: au machetele lor, **«Jurnal activitate»** și **«Istoric
 versiuni»**, în același grup al ribbonului — [Jurnal activitate](topic:contabil.jurnal),
 [Actualizarea K-BOT](topic:contabil.actualizare).
@@ -31,10 +31,10 @@ Lista din stânga are paginile de mai jos; unele au **file** sus (o bară orizon
 | **Extrase** | coloanele grilelor de extrase — vezi [Extrase de cont](topic:contabil.vederi.extrase) |
 
 Setările se salvează pe măsură ce le schimbi. **Excepția este pagina Unitate**: acolo scrii datele și conturile, apoi apeși
-**«Salvează»** din ribbon.
+**«Salvare»** din ribbon.
 
 ## Pagina «Unitate»
-<!-- slice: 0114-31, 0114-32 -->
+<!-- slice: 0114-31, 0114-32, RBB0-01, 0000-268 -->
 
 Pagina are două file.
 
@@ -44,7 +44,7 @@ grupul din dreapta, cât timp fila e pe ecran:
 
 - **«Preia de la ANAF»** — aduce denumirea, județul, orașul și adresa după codul fiscal al unității și le scrie imediat (te întreabă
   înainte, pentru că ce ai scris în aceste câmpuri se înlocuiește);
-- **«Salvează»** — scrie ce ai schimbat: datele unității, conturile, sau amândouă. E stins cât nu ai schimbat nimic.
+- **«Salvare»** — scrie ce ai schimbat: datele unității, conturile, sau amândouă. E stins cât nu ai schimbat nimic.
 
 Tabelul de conturi are în subsol un **«+»** care adaugă un rând; IBAN-ul se scrie direct în tabel (maximum 34 de caractere), iar
 banca se deduce din cod la salvare. Un cont **se poate modifica, dar nu se șterge** și nu se poate lăsa gol; un rând nou pe care
@@ -69,11 +69,11 @@ debifate: selectorul cu miniaturi comută între machetele deschise, în ordinea
 ## Pagina «Aplicație»: cum e grupată fila «Generale»
 <!-- slice: 0100, 0100-02, 0114, 0114-24, 0000-100, 0115-02, 0000-106, 04EF-01, 0000-175, AV02-08, 0114-33, 0000-232 -->
 
-Comutatoarele filei **Generale** sunt grupate după rostul lor; ce face fiecare nu s-a schimbat:
+Fila **Generale** grupează comutatoarele după funcție.
 
 | Grupul | Ce conține |
 |--------|-----------|
-| **Fereastra principală** | pornirea mărită, tutorialul de început, avertismentul despre Adobe, comutatorul **«Panglica din fereastra principală e compactă»** (iconițe și text mai mici în ribbon, pentru ecrane mici; se aplică imediat — [Ribbonul](topic:contabil.ribbon)), comutatorul **«Meniul lateral stă în spatele machetelor»** (bifat, implicit, panoul lateral se vede doar cât nu e nicio machetă pe ecran, iar o machetă deschisă ocupă toată lățimea; debifat, panoul se vede tot timpul; excepție: lângă **«Modificare operații»** panoul rămâne mereu la vedere; se aplică imediat — [Panoul lateral](topic:contabil.panou)) și comutatorul **«Rândul «Jurnal activitate» în meniul MENIU al ferestrei principale»** — acum el arată sau ascunde butonul **«Jurnal activitate»** din ribbon (Configurări › Configurare) |
+| **Fereastra principală** | pornirea mărită, tutorialul de început, avertismentul despre Adobe, comutatorul **«Panglica din fereastra principală e compactă»** (iconițe și text mai mici în ribbon, pentru ecrane mici; se aplică imediat — [Ribbonul](topic:contabil.ribbon)), comutatorul **«Meniul lateral stă în spatele machetelor»** (bifat, implicit, panoul lateral se vede doar cât nu e nicio machetă pe ecran, iar o machetă deschisă ocupă toată lățimea; debifat, panoul se vede tot timpul; excepție: lângă **«Modificare operații»** panoul rămâne mereu la vedere; se aplică imediat — [Panoul lateral](topic:contabil.panou)) |
 | **Avansat** | «Activează opțiuni avansate» și, sub ea, modul de capturi |
 
 Descărcările pe mai multe taburi au pagina lor, **Descărcări multiple** —
@@ -238,31 +238,16 @@ Rolul ales se aplică documentelor **noi**, generate de acum înainte. Un compar
 cu un mesaj care îl numește. Vezi [Cine semnează A](topic:contabil.ddf.semnare).
 
 ## Pagina «Aplicație», fila «Finantare.Org»
-<!-- slice: ORG0-01, ORG0-02, 0114-32 -->
+<!-- slice: ORG0-01, ORG0-02, 0114-32, AV25-06, 0000-256 -->
 
-Fila **Finantare.Org** vine după **AVACONT**, în bara de sus a paginii **Aplicație**. Aici ții **contul unității pe finantare.org**, descarci **bugetele** de acolo și vezi istoricul versiunilor.
+Fila **Finantare.Org** vine după **AVACONT**, în bara de sus a paginii **Aplicație**. Aici ții **contul unității pe finantare.org**: e-mailul și parola cu care robotul intră pe site.
 
 **Contul.** Scrie e-mailul și parola contului, apoi **«Salvează»**. Parola se păstrează criptat pe server, doar pentru această
 unitate, și **nu se mai afișează**: câmpul rămâne gol după salvare. Dacă schimbi doar e-mailul, lasă parola goală și rămâne cea
 salvată.
 
-**Descarcă bugetele.** Butonul salvează întâi versiunile deja descărcate pe acest calculator și încă nepăstrate, apoi pornește
-robotul, care intră pe finantare.org cu contul salvat și descarcă **versiunile de buget cu dată** care lipsesc: prima dată le
-aduce pe toate, apoi numai pe cele noi. «Rectificare in lucru», care
-nu are dată, nu se ia. Fiecare versiune cuprinde **toate sursele** unității, așa că sursa aleasă în bara de sus nu contează.
-Butonul cere întâi contul salvat. Browserul robotului nu se vede pe ecran.
-
-Se păstrează **numai bugetul unității în care ești**: codul fiscal din fișier trebuie să fie al unității. Dacă pe finantare.org
-este contul altei unități, robotul se oprește la prima versiune, iar un mesaj arată cele două coduri fiscale.
-
-Fiecare linie de buget se leagă de clasificația ei din nomenclator (**Clasificații**, respectiv clasificațiile de venituri).
-Dacă o linie nu are clasificația, sau are mai multe care se potrivesc, **versiunea respectivă nu se salvează deloc**, iar un
-mesaj numește liniile. Pune la punct nomenclatorul și apasă din nou butonul: versiunile rămase se salvează din fișierele deja
-descărcate, fără o nouă descărcare.
-
-Istoricul apare dedesubt ca un **arbore**: versiunea (data și denumirea de pe site, cea mai nouă prima), sursa și programul, apoi
-**Cheltuieli** (pe cod funcțional și cod economic) și **Venituri**. Suma din dreapta este creditul bugetar pe primul an;
-cheltuielile și veniturile nu se adună între ele. Trecând cu mouse-ul peste o linie vezi și ceilalți ani și angajamentele.
+Robotul nu se mai pornește de aici. Bugetele de pe finantare.org se aduc din fereastra **Clasificații**, cu butonul **«Finantare.Org»**
+din ribbon; vezi [Bugetul de pe Finantare.Org](topic:contabil.nomenclatoare.clasificatii).
 
 ## Tema și mărimea textului
 <!-- slice: 0028-09, 0036, 0036-01 -->

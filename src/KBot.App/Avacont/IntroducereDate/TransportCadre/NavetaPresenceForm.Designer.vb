@@ -26,7 +26,6 @@ Partial Class NavetaPresenceForm
         cmbPersoana = New KBotComboBox()
         lblCautare = New KBotLabel()
         txtCautare = New KBotTextBox()
-        btnCauta = New Button()
         lblProgram = New KBotLabel()
         txtProgram = New KBotTextBox()
         lblPrezente = New KBotLabel()
@@ -35,13 +34,9 @@ Partial Class NavetaPresenceForm
         txtConcediu = New KBotTextBox()
         lblSuspendare = New KBotLabel()
         txtSuspendare = New KBotTextBox()
-        tlySubsol = New KBotTableLayoutPanel()
-        btnRenunta = New Button()
-        btnConfirma = New Button()
         tlyMain.SuspendLayout()
         pnlCard.SuspendLayout()
         tlyCampuri.SuspendLayout()
-        tlySubsol.SuspendLayout()
         SuspendLayout()
         '
         ' tlyMain
@@ -50,15 +45,13 @@ Partial Class NavetaPresenceForm
         tlyMain.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlyMain.Controls.Add(capBar, 0, 0)
         tlyMain.Controls.Add(pnlCard, 0, 1)
-        tlyMain.Controls.Add(tlySubsol, 0, 2)
         tlyMain.Dock = DockStyle.Fill
         tlyMain.Location = New Point(1, 1)
         tlyMain.Margin = New Padding(0)
         tlyMain.Name = "tlyMain"
-        tlyMain.RowCount = 3
+        tlyMain.RowCount = 2
         tlyMain.RowStyles.Add(New RowStyle())
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 52F))
         tlyMain.Size = New Size(638, 354)
         tlyMain.TabIndex = 0
         '
@@ -102,21 +95,19 @@ Partial Class NavetaPresenceForm
         tlyCampuri.Controls.Add(cmbPersoana, 1, 0)
         tlyCampuri.Controls.Add(lblCautare, 0, 1)
         tlyCampuri.Controls.Add(txtCautare, 1, 1)
-        tlyCampuri.Controls.Add(btnCauta, 1, 2)
-        tlyCampuri.Controls.Add(lblProgram, 0, 3)
-        tlyCampuri.Controls.Add(txtProgram, 1, 3)
-        tlyCampuri.Controls.Add(lblPrezente, 0, 4)
-        tlyCampuri.Controls.Add(txtPrezente, 1, 4)
-        tlyCampuri.Controls.Add(lblConcediu, 0, 5)
-        tlyCampuri.Controls.Add(txtConcediu, 1, 5)
-        tlyCampuri.Controls.Add(lblSuspendare, 0, 6)
-        tlyCampuri.Controls.Add(txtSuspendare, 1, 6)
+        tlyCampuri.Controls.Add(lblProgram, 0, 2)
+        tlyCampuri.Controls.Add(txtProgram, 1, 2)
+        tlyCampuri.Controls.Add(lblPrezente, 0, 3)
+        tlyCampuri.Controls.Add(txtPrezente, 1, 3)
+        tlyCampuri.Controls.Add(lblConcediu, 0, 4)
+        tlyCampuri.Controls.Add(txtConcediu, 1, 4)
+        tlyCampuri.Controls.Add(lblSuspendare, 0, 5)
+        tlyCampuri.Controls.Add(txtSuspendare, 1, 5)
         tlyCampuri.Dock = DockStyle.Fill
         tlyCampuri.Location = New Point(12, 8)
         tlyCampuri.Margin = New Padding(0)
         tlyCampuri.Name = "tlyCampuri"
-        tlyCampuri.RowCount = 8
-        tlyCampuri.RowStyles.Add(New RowStyle(SizeType.Absolute, 34F))
+        tlyCampuri.RowCount = 7
         tlyCampuri.RowStyles.Add(New RowStyle(SizeType.Absolute, 34F))
         tlyCampuri.RowStyles.Add(New RowStyle(SizeType.Absolute, 34F))
         tlyCampuri.RowStyles.Add(New RowStyle(SizeType.Absolute, 34F))
@@ -165,21 +156,10 @@ Partial Class NavetaPresenceForm
         txtCautare.Location = New Point(220, 37)
         txtCautare.Margin = New Padding(0, 3, 0, 3)
         txtCautare.Name = "txtCautare"
+        txtCautare.TextPadding = New Padding(8, 0, 8, 0)
         txtCautare.Size = New Size(394, 28)
         txtCautare.TabIndex = 3
         txtCautare.MaxLength = 120
-        '
-        ' btnCauta
-        '
-        btnCauta.Dock = DockStyle.Fill
-        btnCauta.FlatStyle = FlatStyle.Flat
-        btnCauta.UseVisualStyleBackColor = True
-        btnCauta.Location = New Point(220, 71)
-        btnCauta.Margin = New Padding(0, 3, 0, 3)
-        btnCauta.Name = "btnCauta"
-        btnCauta.Size = New Size(394, 28)
-        btnCauta.TabIndex = 4
-        btnCauta.Text = "Caută în Persoane"
         '
         ' lblProgram
         '
@@ -198,6 +178,7 @@ Partial Class NavetaPresenceForm
         txtProgram.Location = New Point(220, 105)
         txtProgram.Margin = New Padding(0, 3, 0, 3)
         txtProgram.Name = "txtProgram"
+        txtProgram.TextPadding = New Padding(8, 0, 8, 0)
         txtProgram.Size = New Size(394, 28)
         txtProgram.TabIndex = 6
         txtProgram.MaxLength = 2
@@ -219,6 +200,7 @@ Partial Class NavetaPresenceForm
         txtPrezente.Location = New Point(220, 139)
         txtPrezente.Margin = New Padding(0, 3, 0, 3)
         txtPrezente.Name = "txtPrezente"
+        txtPrezente.TextPadding = New Padding(8, 0, 8, 0)
         txtPrezente.Size = New Size(394, 28)
         txtPrezente.TabIndex = 8
         txtPrezente.MaxLength = 2
@@ -240,6 +222,7 @@ Partial Class NavetaPresenceForm
         txtConcediu.Location = New Point(220, 173)
         txtConcediu.Margin = New Padding(0, 3, 0, 3)
         txtConcediu.Name = "txtConcediu"
+        txtConcediu.TextPadding = New Padding(8, 0, 8, 0)
         txtConcediu.Size = New Size(394, 28)
         txtConcediu.TabIndex = 10
         txtConcediu.MaxLength = 2
@@ -261,68 +244,22 @@ Partial Class NavetaPresenceForm
         txtSuspendare.Location = New Point(220, 207)
         txtSuspendare.Margin = New Padding(0, 3, 0, 3)
         txtSuspendare.Name = "txtSuspendare"
+        txtSuspendare.TextPadding = New Padding(8, 0, 8, 0)
         txtSuspendare.Size = New Size(394, 28)
         txtSuspendare.TabIndex = 12
         txtSuspendare.MaxLength = 2
-        '
-        ' tlySubsol
-        '
-        tlySubsol.AutoFitToTheme = False
-        tlySubsol.ColumnCount = 3
-        tlySubsol.ColumnStyles.Add(New ColumnStyle())
-        tlySubsol.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlySubsol.ColumnStyles.Add(New ColumnStyle())
-        tlySubsol.Controls.Add(btnRenunta, 0, 0)
-        tlySubsol.Controls.Add(btnConfirma, 2, 0)
-        tlySubsol.Dock = DockStyle.Fill
-        tlySubsol.Location = New Point(0, 302)
-        tlySubsol.Margin = New Padding(0)
-        tlySubsol.Name = "tlySubsol"
-        tlySubsol.Padding = New Padding(12, 6, 12, 6)
-        tlySubsol.RowCount = 1
-        tlySubsol.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlySubsol.Size = New Size(638, 52)
-        tlySubsol.TabIndex = 2
-        '
-        ' btnRenunta
-        '
-        btnRenunta.AutoSize = True
-        btnRenunta.DialogResult = DialogResult.Cancel
-        btnRenunta.FlatStyle = FlatStyle.Flat
-        btnRenunta.Location = New Point(12, 6)
-        btnRenunta.Margin = New Padding(0)
-        btnRenunta.Name = "btnRenunta"
-        btnRenunta.Padding = New Padding(18, 3, 18, 3)
-        btnRenunta.Size = New Size(150, 40)
-        btnRenunta.TabIndex = 0
-        btnRenunta.Text = "Renunță"
-        btnRenunta.UseVisualStyleBackColor = True
-        '
-        ' btnConfirma
-        '
-        btnConfirma.AutoSize = True
-        btnConfirma.FlatStyle = FlatStyle.Flat
-        btnConfirma.Location = New Point(470, 6)
-        btnConfirma.Margin = New Padding(0)
-        btnConfirma.Name = "btnConfirma"
-        btnConfirma.Padding = New Padding(18, 3, 18, 3)
-        btnConfirma.Size = New Size(150, 40)
-        btnConfirma.TabIndex = 1
-        btnConfirma.Text = "Aplică"
-        btnConfirma.UseVisualStyleBackColor = True
         '
         ' NavetaPresenceForm
         '
         AutoFitToTheme = False
         AutoScaleDimensions = New SizeF(96F, 96F)
         AutoScaleMode = AutoScaleMode.Dpi
-        CancelButton = btnRenunta
-        ClientSize = New Size(640, 356)
+        ClientSize = New Size(640, 304)
         Controls.Add(tlyMain)
         FormBorderStyle = FormBorderStyle.None
         MaximizeBox = False
         MinimizeBox = False
-        MinimumSize = New Size(520, 320)
+        MinimumSize = New Size(520, 268)
         Name = "NavetaPresenceForm"
         Padding = New Padding(1)
         ShowInTaskbar = False
@@ -331,8 +268,6 @@ Partial Class NavetaPresenceForm
         tlyMain.ResumeLayout(False)
         pnlCard.ResumeLayout(False)
         tlyCampuri.ResumeLayout(False)
-        tlySubsol.ResumeLayout(False)
-        tlySubsol.PerformLayout()
         ResumeLayout(False)
     End Sub
 
@@ -344,7 +279,6 @@ Partial Class NavetaPresenceForm
     Friend WithEvents cmbPersoana As KBotComboBox
     Friend WithEvents lblCautare As KBotLabel
     Friend WithEvents txtCautare As KBotTextBox
-    Friend WithEvents btnCauta As Button
     Friend WithEvents lblProgram As KBotLabel
     Friend WithEvents txtProgram As KBotTextBox
     Friend WithEvents lblPrezente As KBotLabel
@@ -353,7 +287,4 @@ Partial Class NavetaPresenceForm
     Friend WithEvents txtConcediu As KBotTextBox
     Friend WithEvents lblSuspendare As KBotLabel
     Friend WithEvents txtSuspendare As KBotTextBox
-    Friend WithEvents tlySubsol As KBotTableLayoutPanel
-    Friend WithEvents btnRenunta As Button
-    Friend WithEvents btnConfirma As Button
 End Class

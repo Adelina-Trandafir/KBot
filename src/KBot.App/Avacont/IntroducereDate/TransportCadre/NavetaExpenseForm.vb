@@ -1,12 +1,19 @@
 Option Strict On
 Imports System.Collections.Generic
 Imports System.Linq
+Imports System.Threading.Tasks
 Imports KBot.Api
 Imports KBot.Common
+Imports KBot.Controls
 Imports KBot.Domain
 
-''' <summary>One settlement document of a person (slices SC01-02 / SC01-06).</summary>
+''' <summary>One settlement document of a person (slices SC01-02 / SC01-06). Slice SC01-13: no buttons in the window («Alege tarif» is its own
+''' ribbon button, «Salvare» applies the settlement, «Renunță» leaves); with a catalog tariff the justifying document is written by the tariff
+''' itself; the own car takes the locality of the person and the cheapest route to the other one.</summary>
 Friend Class NavetaExpenseForm
+    Implements IViewRibbon, IRibbonActionsView
+
+    Friend Const KeyCatalog As String = "naveta_alege_tarif"
 
     Private ReadOnly _api As ApiClient
     Private ReadOnly _gate As ReauthGate
@@ -18,6 +25,8 @@ Friend Class NavetaExpenseForm
     Private _selection As NavetaSelectieTarif
     Private _quote As NavetaTarif
     Private _baseFromCatalog As Boolean
+    Private ReadOnly _ribbon As NavetaDialogRibbon
+    Private ReadOnly _readOnly As Boolean
 
     Public Property Result As NavetaDecont
 
@@ -31,6 +40,9 @@ Friend Class NavetaExpenseForm
         _month = k_month
         _existing = k_existing
         _others = k_expenses.Where(Function(k_item) k_item IsNot k_existing).ToList()
+        _readOnly = k_readOnly
+        _ribbon = New NavetaDialogRibbon(Me, "Aplică decontul", "Păstrează decontul scris în fereastră; se salvează odată cu luna.",
+                                         AddressOf Confirm, Function() True)
 
         cmbPersoana.CaptionSelector = AddressOf PersoanaCaption
         cmbPersoana.Items.AddRange(k_people.OrderBy(Function(k_item) k_item.Nume, Alfabetic))
@@ -68,7 +80,10 @@ Friend Class NavetaExpenseForm
         NavetaChoice.Select(cmbSursa, If(_selection Is Nothing, "manual", "catalog"))
         RefreshOptions()
         _ready = True
-        If k_readOnly Then DoarCitire(tlyCampuri, btnConfirma, btnRenunta)
+        If k_readOnly Then
+            DoarCitire(tlyCampuri)
+            _ribbon.ReadOnlyFiche = True
+        End If
     End Sub
 
     Private Function UsesCatalog() As Boolean
@@ -125,9 +140,19 @@ Friend Class NavetaExpenseForm
         txtReferinta.Enabled = k_mode = "tren-alternativ" OrElse (k_mode = "auto" AndAlso Not k_catalog)
         txtDocReferinta.Enabled = k_mode = "auto" OrElse k_mode = "tren-alternativ"
         chkAuto.Enabled = k_mode = "auto"
-        btnCatalog.Enabled = k_catalog
         txtTarif.Text = If(k_catalog AndAlso _quote IsNot Nothing, $"{Money(_quote.Bani)} lei · {_quote.Pdf}, pag. {_quote.Pagina}", "")
+        ' Slice SC01-13: with a catalog tariff the document is what the catalog says; it is not typed.
+        txtDocument.ReadOnly = k_catalog
+        If k_catalog AndAlso Not _readOnly Then txtDocument.Text = If(_selection IsNot Nothing AndAlso _quote IsNot Nothing, CatalogDocument(), "")
+        RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)
     End Sub
+
+    ' Slice SC01-13: the justifying document of a catalog tariff, from the nomenclature of CJ Prahova (200 characters at most).
+    Private Function CatalogDocument() As String
+        Dim k_text = $"Tarife CJ Prahova {_month.ToString("MMMM yyyy", Ro)}, traseu {_selection.Cod} {_selection.Denumire}, " &
+                     $"{_quote.StatiePlecare} – {_quote.StatieSosire}, {_quote.Pdf}, pag. {_quote.Pagina}"
+        Return If(k_text.Length > txtDocument.MaxLength, k_text.Substring(0, txtDocument.MaxLength), k_text)
+    End Function
 
     ' UI boundary (the lists that change which fields apply).
     Private Sub Optiune_Changed(sender As Object, e As EventArgs) Handles cmbTip.SelectedIndexChanged, cmbSursa.SelectedIndexChanged
@@ -150,11 +175,15 @@ Friend Class NavetaExpenseForm
         End Try
     End Sub
 
-    ' UI boundary.
-    Private Sub BtnCatalog_Click(sender As Object, e As EventArgs) Handles btnCatalog.Click
+    ' The catalog window of tariffs; the own car passes the city of the person (slice SC01-13). Called from the async ribbon handler.
+    Private Async Function ChooseTariffAsync() As Task
+        If _readOnly OrElse Not UsesCatalog() Then Return
         Try
-            Using k_box As New NavetaTariffForm(_api, _gate, _sid, _month, NavetaChoice.Selected(cmbTip) = "bilet")
-                If k_box.ShowDialog(Me) <> DialogResult.OK Then Return
+            Dim k_mode = NavetaChoice.Selected(cmbTip)
+            Dim k_city = If(TryCast(cmbPersoana.SelectedItem, NavetaPrezenta)?.Oras, "")
+            Using k_box As New NavetaTariffForm(_api, _gate, _sid, _month, k_mode = "bilet", k_mode = "auto", k_city)
+                Await AvacontMain.ShowModalAsync(Me, k_box, MachetaRef.Create(KbotForm.MachetaTransportCadre))
+                If IsDisposed OrElse k_box.DialogResult <> DialogResult.OK Then Return
                 Dim k_previous = If(_quote Is Nothing, "", $"{_quote.StatiePlecare} – {_quote.StatieSosire}")
                 _selection = k_box.Selection
                 _quote = k_box.Quote
@@ -163,12 +192,12 @@ Friend Class NavetaExpenseForm
                 RefreshOptions()
             End Using
         Catch ex As Exception
-            ArataEroarea(Me, ex, "NavetaExpenseForm.Catalog")
+            If Not IsDisposed Then ArataEroarea(Me, ex, "NavetaExpenseForm.Catalog")
         End Try
-    End Sub
+    End Function
 
-    ' UI boundary. The server checks the same rules again when the month is saved.
-    Private Sub BtnConfirma_Click(sender As Object, e As EventArgs) Handles btnConfirma.Click
+    ' UI boundary (ribbon «Salvare»). The server checks the same rules again when the month is saved.
+    Private Sub Confirm()
         Try
             Dim k_expense = ReadExpense()
             Result = k_expense
@@ -230,4 +259,47 @@ Friend Class NavetaExpenseForm
         End If
         Return k_expense
     End Function
+
+    ' ── Ribbon (slice SC01-13) ──────────────────────────────────────────────────
+
+    Public Event RibbonStateChanged As EventHandler Implements IViewRibbon.RibbonStateChanged
+
+    Public ReadOnly Property RibbonCaption As String Implements IViewRibbon.RibbonCaption
+        Get
+            Return Titlu
+        End Get
+    End Property
+
+    Public ReadOnly Property RibbonKeys As IReadOnlyList(Of String) Implements IViewRibbon.RibbonKeys
+        Get
+            Return {KeyCatalog}
+        End Get
+    End Property
+
+    Public Function RibbonButtonState(k_key As String) As ViewButtonState Implements IViewRibbon.RibbonButtonState
+        If k_key <> KeyCatalog OrElse _readOnly Then Return ViewButtonState.Hidden
+        Return If(UsesCatalog(), ViewButtonState.Enabled, ViewButtonState.Dimmed)
+    End Function
+
+    Public Function RibbonButtonText(k_key As String) As String Implements IViewRibbon.RibbonButtonText
+        Return String.Empty
+    End Function
+
+    ' UI boundary (ribbon click).
+    Public Async Sub RunRibbonButton(k_key As String) Implements IViewRibbon.RunRibbonButton
+        Try
+            Select Case k_key
+                Case KeyCatalog : Await ChooseTariffAsync()
+                Case Else : Throw New ArgumentException($"Unknown ribbon key: {k_key}.", NameOf(k_key))
+            End Select
+        Catch ex As Exception
+            If Not IsDisposed Then ArataEroarea(Me, ex, "NavetaExpenseForm.RunRibbonButton")
+        End Try
+    End Sub
+
+    Public ReadOnly Property RibbonActions As ViewRibbonActions Implements IRibbonActionsView.RibbonActions
+        Get
+            Return _ribbon.Actions
+        End Get
+    End Property
 End Class

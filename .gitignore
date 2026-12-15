@@ -538,6 +538,8 @@ PYTHON/data/*.mmdb
 
 # KBotAdmin local publish (owner only, never delivered; see publish-admin.ps1)
 /_Admin
+/_Admin.new
+/_Admin.old
 /VERCON/VERCON_ACCESS
 /jurnale_alti_utilizatori
 /VERCON/CAPTURI_RAPOARTE/Magazie-Alimente

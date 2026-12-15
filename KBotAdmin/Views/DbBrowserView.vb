@@ -30,7 +30,7 @@ Public Class DbBrowserView
     Private Const ValCol As String = "v"
     Private Const TablePrefix As String = "t|"
     Private Const GroupTagPrefix As String = "g|"
-    Private Const NoGroup As String = "_Fara Grupare"
+    Private Const NoGroup As String = TableGrouping.NoGroup
     ''' <summary>The schema shown when the root of the left tree is chosen.</summary>
     Private Const CommonDb As String = "AVACONT_COMUN"
     ''' <summary>The tree group of the catalog queries (<see cref="QueryCatalog"/>), always the first one; its rows carry <see cref="QueryPrefix"/> + the id of the query as tag.</summary>
@@ -397,11 +397,13 @@ Public Class DbBrowserView
 
     Private Sub TreeTables_NodeMouseUp(k_node As AdvancedTreeControl.TreeItem, e As MouseEventArgs) Handles treeTables.NodeMouseUp
         ' A query opens a window: only a left click does it (a table opens on any button, as before).
+        RaiseEvent TreeSelectionChanged()
         If IsQueryNode(k_node) AndAlso e.Button <> MouseButtons.Left Then Return
         OpenFromNode(k_node)
     End Sub
 
     Private Sub TreeTables_KeyUp(k_sender As Object, e As KeyEventArgs) Handles treeTables.KeyUp
+        RaiseEvent TreeSelectionChanged()
         ' Walking down the tree with the arrows must not open a window on every query it passes: a query opens on Enter only.
         If IsQueryNode(treeTables.SelectedNode) AndAlso e.KeyCode <> Keys.Enter Then Return
         OpenFromNode(treeTables.SelectedNode)
@@ -664,7 +666,9 @@ Public Class DbBrowserView
 
     Private Sub RevealInTree(k_table As String)
         Dim k_item As AdvancedTreeControl.TreeItem = Nothing
-        If _treeItems.TryGetValue(k_table, k_item) Then treeTables.SelectAndReveal(k_item)
+        If Not _treeItems.TryGetValue(k_table, k_item) Then Return
+        treeTables.SelectAndReveal(k_item)
+        RaiseEvent TreeSelectionChanged()
     End Sub
 
     ' ------------------------------------------------------------------
@@ -1966,6 +1970,7 @@ Public Class DbBrowserView
     Private Sub ClearAll(k_hint As String)
         _loadedDb = String.Empty
         treeTables.Clear()
+        RaiseEvent TreeSelectionChanged()
         ClearGrids()
         ShowHint(k_hint)
     End Sub

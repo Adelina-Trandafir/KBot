@@ -115,6 +115,18 @@ Public NotInheritable Class SftpSession
         End Try
     End Sub
 
+    ''' <summary>Downloads one remote file over <paramref name="k_localPath"/> (the schema / data dump, ME24-01).</summary>
+    Public Sub DownloadFile(k_remotePath As String, k_localPath As String)
+        Try
+            Using k_stream As FileStream = File.Create(k_localPath)
+                _client.DownloadFile(k_remotePath, k_stream)
+            End Using
+        Catch ex As Exception
+            GlobalErrorLog.Write("SftpSession.DownloadFile", ex)
+            Throw
+        End Try
+    End Sub
+
     ''' <summary>Deletes one remote file when it exists.</summary>
     Public Sub DeleteRemote(k_remotePath As String)
         Try

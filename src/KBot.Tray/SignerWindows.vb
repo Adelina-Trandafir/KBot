@@ -136,6 +136,6 @@ Friend NotInheritable Class SignerWindows
     ' The sign-in window the signing windows open when the session expired or a document of another unit asks for it: the same window as
     ' K-BOT's, but without the K-BOT update service (Nothing) -- it only signs in, on the tray's session.
     Private Function NewSignIn() As LoginForm
-        Return New LoginForm(_checker.Auth, _checker.Session, Nothing)
+        Return New LoginForm(_checker.Auth, _checker.Session)
     End Function
 End Class

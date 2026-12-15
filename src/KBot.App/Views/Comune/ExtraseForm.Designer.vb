@@ -1,7 +1,7 @@
 Imports KBot.Controls
 
 ' The «Extrase de cont» window (slice 0080-03): every bank statement of the database, opened
-' modal from the left icon of the main tree's footer. The body is ExtrasePanel in «Toate» mode
+' modal from the left icon of the main tree's footer. The body is ExtraseView in «Toate» mode (slice EXT0-03: the same view the shell hosts)
 ' (headers with or without an angajament, operations with CodContract, only CodContract, or
 ' neither); the footer carries the real download button.
 '
@@ -32,8 +32,7 @@ Partial Class ExtraseForm
         tlyMain = New KBotTableLayoutPanel()
         capBar = New KBotCaptionBar()
         pnlCard = New Panel()
-        panel = New ExtrasePanel()
-        lblEmpty = New Label()
+        panel = New ExtraseView()
         tlySubsol = New KBotTableLayoutPanel()
         lblStare = New Label()
         btnInchide = New Button()
@@ -79,7 +78,6 @@ Partial Class ExtraseForm
         ' pnlCard
         ' 
         pnlCard.Controls.Add(panel)
-        pnlCard.Controls.Add(lblEmpty)
         pnlCard.Dock = DockStyle.Fill
         pnlCard.Location = New Point(0, 66)
         pnlCard.Margin = New Padding(0)
@@ -97,21 +95,8 @@ Partial Class ExtraseForm
         panel.Margin = New Padding(0)
         panel.Mode = ExtrasePanelMode.Toate
         panel.Name = "panel"
-        panel.ShowDownloadIcon = False
         panel.Size = New Size(1772, 914)
         panel.TabIndex = 0
-        ' 
-        ' lblEmpty
-        ' 
-        lblEmpty.Dock = DockStyle.Fill
-        lblEmpty.Font = New Font("Segoe UI", 10F)
-        lblEmpty.Location = New Point(12, 9)
-        lblEmpty.Margin = New Padding(0)
-        lblEmpty.Name = "lblEmpty"
-        lblEmpty.Size = New Size(1772, 914)
-        lblEmpty.TabIndex = 1
-        lblEmpty.Text = "Se încarcă extrasele…"
-        lblEmpty.TextAlign = ContentAlignment.MiddleCenter
         ' 
         ' tlySubsol
         ' 
@@ -183,8 +168,7 @@ Partial Class ExtraseForm
     Friend WithEvents tlyMain As KBotTableLayoutPanel
     Friend WithEvents capBar As KBotCaptionBar
     Friend WithEvents pnlCard As Panel
-    Friend WithEvents panel As ExtrasePanel
-    Friend WithEvents lblEmpty As Label
+    Friend WithEvents panel As ExtraseView
     Friend WithEvents tlySubsol As KBotTableLayoutPanel
     Friend WithEvents btnInchide As Button
     Friend WithEvents lblStare As Label

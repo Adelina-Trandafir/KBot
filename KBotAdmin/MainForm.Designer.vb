@@ -31,6 +31,7 @@ Partial Class MainForm
         Dim rbSincronizare As KBotRibbonButton = New KBotRibbonButton()
         Dim rbDemo As KBotRibbonButton = New KBotRibbonButton()
         Dim rbTabele As KBotRibbonButton = New KBotRibbonButton()
+        Dim rbMulti As KBotRibbonButton = New KBotRibbonButton()
         Dim rbDrepturi As KBotRibbonButton = New KBotRibbonButton()
         Dim rbRightsAd As KBotRibbonButton = New KBotRibbonButton()
         Dim rbRightsVr As KBotRibbonButton = New KBotRibbonButton()
@@ -71,6 +72,14 @@ Partial Class MainForm
         Dim rgVercon As KBotRibbonGroup = New KBotRibbonGroup()
         Dim rgScripturi As KBotRibbonGroup = New KBotRibbonGroup()
         Dim fldNavLog As KBotRibbonField = New KBotRibbonField()
+        Dim rbDumpTableSchema As KBotRibbonButton = New KBotRibbonButton()
+        Dim rbDumpTableData As KBotRibbonButton = New KBotRibbonButton()
+        Dim rbDumpDbSchema As KBotRibbonButton = New KBotRibbonButton()
+        Dim rbDumpDbData As KBotRibbonButton = New KBotRibbonButton()
+        Dim rbDumpSourceSchema As KBotRibbonButton = New KBotRibbonButton()
+        Dim rgDumpSource As KBotRibbonGroup = New KBotRibbonGroup()
+        Dim rgDumpDb As KBotRibbonGroup = New KBotRibbonGroup()
+        Dim rbPublishAdmin As KBotRibbonButton = New KBotRibbonButton()
         Dim rtBaze As KBotRibbonTab = New KBotRibbonTab()
         Dim rtDrepturi As KBotRibbonTab = New KBotRibbonTab()
         Dim rtMonitorizare As KBotRibbonTab = New KBotRibbonTab()
@@ -122,6 +131,7 @@ Partial Class MainForm
         viewSchemaGraph = New SchemaGraphView()
         viewSchemaHistory = New SchemaHistoryView()
         viewDbBrowser = New DbBrowserView()
+        viewMulti = New MultiQueryView()
         CType(navMode, ComponentModel.ISupportInitialize).BeginInit()
         pnlRoot.SuspendLayout()
         pnlStatus.SuspendLayout()
@@ -176,6 +186,12 @@ Partial Class MainForm
         rbTabele.ToolTipHeader = "Tabele"
         rbTabele.ToolTipText = "Deschide, doar pentru citire, tabelele bazei alese: rândurile, informațiile despre tabel și despre coloana aleasă, cu cheile primare și străine."
         rgRasfoire.Buttons.Add(rbTabele)
+        rbMulti.Image = AdminIcons.Get("database")
+        rbMulti.Key = "interogari-baze"
+        rbMulti.Text = "Interogări pe baze"
+        rbMulti.ToolTipHeader = "Interogări pe baze"
+        rbMulti.ToolTipText = "Rulează una sau mai multe interogări pe bazele bifate în arbore («TOATE BAZELE» bifat = toate). Fără bife: pe baza aleasă, iar cu «TOATE BAZELE» ales, pe AVACONT_COMUN." & vbLf & "Rezultatul fiecăreia e grupat pe bază cu «TOATE» ales."
+        rgRasfoire.Buttons.Add(rbMulti)
         rgRasfoire.Text = "Răsfoire"
         rbComenzi.Image = AdminIcons.Get("database")
         rbComenzi.Key = "comenzi"
@@ -408,6 +424,55 @@ Partial Class MainForm
         fldNavLog.Visible = False
         fldNavLog.Width = 150
         ribbon.RightGroup.Fields.Add(fldNavLog)
+        rbDumpTableSchema.Image = AdminIcons.Get("backup_server")
+        rbDumpTableSchema.Key = "dump_table_schema"
+        rbDumpTableSchema.Large = False
+        rbDumpTableSchema.Text = "Salvează schema"
+        rbDumpTableSchema.ToolTipHeader = "Salvează schema tabelului"
+        rbDumpTableSchema.ToolTipText = "Salvează într-un fișier .sql structura tabelului ales în arborele paginii «Tabele», fără rânduri."
+        rbDumpTableSchema.Visible = False
+        rbDumpTableData.Image = AdminIcons.Get("backup_local")
+        rbDumpTableData.Key = "dump_table_data"
+        rbDumpTableData.Large = False
+        rbDumpTableData.Text = "Salvează schema + date"
+        rbDumpTableData.ToolTipHeader = "Salvează tabelul cu date"
+        rbDumpTableData.ToolTipText = "Salvează într-un fișier .sql structura și rândurile tabelului ales în arborele paginii «Tabele»."
+        rbDumpTableData.Visible = False
+        ribbon.RightGroup.Buttons.Add(rbDumpTableSchema)
+        ribbon.RightGroup.Buttons.Add(rbDumpTableData)
+        rbDumpSourceSchema.Image = AdminIcons.Get("backup_server")
+        rbDumpSourceSchema.Key = "dump_source_schema"
+        rbDumpSourceSchema.Text = "Salvează schema"
+        rbDumpSourceSchema.ToolTipHeader = "Salvează schema AVACONT_SURSA"
+        rbDumpSourceSchema.ToolTipText = "Salvează într-un fișier .sql structura bazei AVACONT_SURSA, oricare ar fi baza sau tabelul alese."
+        rbDumpSourceSchema.Visible = False
+        rgDumpSource.Buttons.Add(rbDumpSourceSchema)
+        rgDumpSource.Text = "Avacont_Sursa"
+        rbDumpDbSchema.Image = AdminIcons.Get("backup_server")
+        rbDumpDbSchema.Key = "dump_db_schema"
+        rbDumpDbSchema.Large = False
+        rbDumpDbSchema.Text = "Salvează schema"
+        rbDumpDbSchema.ToolTipHeader = "Salvează schema bazei"
+        rbDumpDbSchema.ToolTipText = "Salvează într-un fișier .sql structura bazei alese în arborele din stânga (cu «TOATE BAZELE»: AVACONT_COMUN), fără rânduri."
+        rbDumpDbSchema.Visible = False
+        rbDumpDbData.Image = AdminIcons.Get("backup_local")
+        rbDumpDbData.Key = "dump_db_data"
+        rbDumpDbData.Large = False
+        rbDumpDbData.Text = "Salvează schema + date"
+        rbDumpDbData.ToolTipHeader = "Salvează baza cu date"
+        rbDumpDbData.ToolTipText = "Salvează într-un fișier .sql structura și rândurile bazei alese în arborele din stânga (cu «TOATE BAZELE»: AVACONT_COMUN)."
+        rbDumpDbData.Visible = False
+        rgDumpDb.Buttons.Add(rbDumpDbSchema)
+        rgDumpDb.Buttons.Add(rbDumpDbData)
+        rgDumpDb.Text = "Baza de date"
+        ribbon.ExtraRightGroups.Add(rgDumpSource)
+        ribbon.ExtraRightGroups.Add(rgDumpDb)
+        rbPublishAdmin.Image = AdminIcons.Get("publish")
+        rbPublishAdmin.Key = "publish_admin"
+        rbPublishAdmin.Text = "Publică Admin"
+        rbPublishAdmin.ToolTipHeader = "Publică KBotAdmin"
+        rbPublishAdmin.ToolTipText = "Pornește publish-admin.ps1 cu bifele memorate pentru el în pagina «Scripturi». După confirmare, KBotAdmin se închide, scriptul publică în _Admin și programul pornește singur din nou."
+        ribbon.PinnedButtons.Add(rbPublishAdmin)
         ribbon.Margin = New Padding(0)
         ribbon.Name = "ribbon"
         ribbon.SelectedTabIndex = 0
@@ -579,6 +644,14 @@ Partial Class MainForm
         pnlViews.Controls.Add(viewSchemaGraph)
         pnlViews.Controls.Add(viewSchemaHistory)
         pnlViews.Controls.Add(viewDbBrowser)
+        pnlViews.Controls.Add(viewMulti)
+        viewMulti.Dock = DockStyle.Fill
+        viewMulti.Location = New Point(0, 0)
+        viewMulti.Margin = New Padding(0)
+        viewMulti.Name = "viewMulti"
+        viewMulti.Size = New Size(962, 512)
+        viewMulti.TabIndex = 43
+        viewMulti.Visible = False
         viewDbBrowser.Dock = DockStyle.Fill
         viewDbBrowser.Visible = False
         viewSchemaHistory.Dock = DockStyle.Fill
@@ -855,4 +928,5 @@ Partial Class MainForm
     Friend WithEvents viewSchemaGraph As SchemaGraphView
     Friend WithEvents viewSchemaHistory As SchemaHistoryView
     Friend WithEvents viewDbBrowser As DbBrowserView
+    Friend WithEvents viewMulti As MultiQueryView
 End Class

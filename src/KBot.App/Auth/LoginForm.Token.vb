@@ -27,18 +27,13 @@ Partial Public Class LoginForm
             If k_chosen Is Nothing Then Return
 
             SetBusy(True)
-            tmrAccess.Stop()
             Dim k_signIn As CertificateSignIn = Await _certificateApi.SignInAsync(k_chosen, CancellationToken.None)
             If k_signIn.Units.Count = 0 Then
                 ShowError("Nu aveți nicio unitate accesibilă.")
                 Return
             End If
 
-            ' The account is shown in its box; its kind (slice 0104) is asked as for a typed e-mail.
             txtUser.Text = k_signIn.Email
-            tmrAccess.Stop()
-            Await ResolveKindAsync(k_signIn.Email)
-            If ExitForUpdate Then Return
 
             _certificate = k_chosen
             _username = k_signIn.Email

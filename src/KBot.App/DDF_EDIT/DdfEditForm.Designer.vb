@@ -77,8 +77,6 @@ Partial Class DdfEditForm
         txtNumarRev = New KBotTextField()
         dtpDataRev = New KBotDatePicker()
         txtDescScurta = New KBotTextField()
-        btnRenunta = New Button()
-        btnSalveaza = New Button()
         tmrLock = New Timer(components)
         tlyMain = New KBotTableLayoutPanel()
         capBar = New KBotCaptionBar()
@@ -99,11 +97,9 @@ Partial Class DdfEditForm
         ntfMesaj = New KBotNotice()
         navSub = New KBotNavList()
         pnlPages = New Panel()
-        tlySubsol = New KBotTableLayoutPanel()
         tlyMain.SuspendLayout()
         tlyAntet.SuspendLayout()
         CType(navSub, ComponentModel.ISupportInitialize).BeginInit()
-        tlySubsol.SuspendLayout()
         SuspendLayout()
         ' 
         ' txtCual
@@ -286,34 +282,6 @@ Partial Class DdfEditForm
         tips.SetToolTipHeader(txtDescScurta, "Descrierea scurtă")
         tips.SetToolTipText(txtDescScurta, "Când o schimbi, descrierea lungă primește același text." & vbLf & "O poți rescrie apoi pe pagina «Descriere».")
         ' 
-        ' btnRenunta
-        ' 
-        btnRenunta.Dock = DockStyle.Fill
-        btnRenunta.Location = New Point(10, 3)
-        btnRenunta.Margin = New Padding(10, 3, 0, 3)
-        btnRenunta.Name = "btnRenunta"
-        btnRenunta.Padding = New Padding(14, 7, 14, 7)
-        btnRenunta.Size = New Size(219, 52)
-        btnRenunta.TabIndex = 0
-        btnRenunta.Text = "Renunță"
-        tips.SetToolTipHeader(btnRenunta, "Renunță")
-        tips.SetToolTipText(btnRenunta, "Închide fără să salveze nimic." & vbLf & "Numerele rezervate se eliberează.")
-        btnRenunta.UseVisualStyleBackColor = True
-        ' 
-        ' btnSalveaza
-        ' 
-        btnSalveaza.Dock = DockStyle.Fill
-        btnSalveaza.Location = New Point(1088, 3)
-        btnSalveaza.Margin = New Padding(0, 3, 10, 3)
-        btnSalveaza.Name = "btnSalveaza"
-        btnSalveaza.Padding = New Padding(14, 7, 14, 7)
-        btnSalveaza.Size = New Size(276, 52)
-        btnSalveaza.TabIndex = 1
-        btnSalveaza.Text = "Salvează documentul"
-        tips.SetToolTipHeader(btnSalveaza, "Salvează")
-        tips.SetToolTipText(btnSalveaza, "Trimite tot documentul într-o singură tranzacție." & vbLf & "Fișierele atașate se încarcă imediat după, când rândurile lor au chei.")
-        btnSalveaza.UseVisualStyleBackColor = True
-        ' 
         ' tmrLock
         ' 
         tmrLock.Interval = 300000
@@ -328,19 +296,17 @@ Partial Class DdfEditForm
         tlyMain.Controls.Add(ntfMesaj, 0, 3)
         tlyMain.Controls.Add(navSub, 0, 4)
         tlyMain.Controls.Add(pnlPages, 0, 5)
-        tlyMain.Controls.Add(tlySubsol, 0, 6)
         tlyMain.Dock = DockStyle.Fill
         tlyMain.Location = New Point(1, 2)
         tlyMain.Margin = New Padding(0)
         tlyMain.Name = "tlyMain"
-        tlyMain.RowCount = 7
+        tlyMain.RowCount = 6
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 57F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 7F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 177F))
         tlyMain.RowStyles.Add(New RowStyle())
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 38F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyMain.RowStyles.Add(New RowStyle())
         tlyMain.Size = New Size(1374, 747)
         tlyMain.TabIndex = 0
         ' 
@@ -634,23 +600,6 @@ Partial Class DdfEditForm
         pnlPages.Size = New Size(1374, 390)
         pnlPages.TabIndex = 5
         ' 
-        ' tlySubsol
-        ' 
-        tlySubsol.ColumnCount = 3
-        tlySubsol.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 229F))
-        tlySubsol.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlySubsol.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 286F))
-        tlySubsol.Controls.Add(btnRenunta, 0, 0)
-        tlySubsol.Controls.Add(btnSalveaza, 2, 0)
-        tlySubsol.Dock = DockStyle.Fill
-        tlySubsol.Location = New Point(0, 689)
-        tlySubsol.Margin = New Padding(0)
-        tlySubsol.Name = "tlySubsol"
-        tlySubsol.RowCount = 1
-        tlySubsol.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlySubsol.Size = New Size(1374, 58)
-        tlySubsol.TabIndex = 6
-        ' 
         ' DdfEditForm
         ' 
         AutoScaleDimensions = New SizeF(144F, 144F)
@@ -670,7 +619,6 @@ Partial Class DdfEditForm
         tlyAntet.ResumeLayout(False)
         tlyAntet.PerformLayout()
         CType(navSub, ComponentModel.ISupportInitialize).EndInit()
-        tlySubsol.ResumeLayout(False)
         ResumeLayout(False)
     End Sub
 
@@ -707,7 +655,4 @@ Partial Class DdfEditForm
     Friend WithEvents ntfMesaj As Global.KBot.Controls.KBotNotice
     Friend WithEvents navSub As Global.KBot.Controls.KBotNavList
     Friend WithEvents pnlPages As Panel
-    Friend WithEvents tlySubsol As Global.KBot.Controls.KBotTableLayoutPanel
-    Friend WithEvents btnRenunta As Button
-    Friend WithEvents btnSalveaza As Button
 End Class

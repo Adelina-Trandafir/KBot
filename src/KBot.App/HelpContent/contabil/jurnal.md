@@ -8,26 +8,25 @@ screens: JurnalPage, SetariJurnalView, LogViewerForm, LogClearDialog
 keywords: jurnal, jurnale, log, jurnal activitate, erori, mesaje, ce mi-a spus k-bot, goleste jurnale, sterge jurnale, exporta jurnal, copiaza, detaliu, separator
 open: menu:jurnal
 ---
-<!-- slice: 0118 -->
+<!-- slice: 0118, 0089-03, 0089-04, 0089-05, 0000-253 -->
 **Jurnal activitate** arată ce a scris K-BOT în jurnalele lui: erorile, mesajele pe care ți le-a arătat și ce a
-făcut. Se deschide din ribbon, **Configurări › Configurare › «Jurnal activitate»**, ca pagină a ferestrei principale
-(înainte era o pagină din Setări). Butonul se vede doar cât e pornit, în **Setări › Aplicație**, comutatorul lui —
-[Setări și aspect](topic:contabil.setari).
+făcut. Se deschide din ribbon, **Configurări › Configurare › «Jurnal activitate»**, ca **fereastră** deasupra ferestrei principale (cu bara ei de titlu, buton de maximizare și margini de tras)
+și este disponibil tuturor utilizatorilor.
 
-<!-- capture: jurnal-activitate | caption: Macheta «Jurnal activitate», cu ziua de azi desfăcută și detaliul sub separator | goto: menu:jurnal | prepare: Alegeți jurnalul de erori, lăsați zilele strânse și selectați un rând din ziua de azi, ca mesajul lui să apară dedesubt. -->
+<!-- capture: jurnal-activitate | caption: Macheta «Jurnal activitate», cu ziua de azi desfăcută și detaliul sub separator | goto: menu:jurnal | prepare: Alegeți jurnalul de erori, lăsați zilele strânse și selectați un rând din ziua de azi, ca mesajul lui să apară dedesubt. | redo: 2026-12-14 18:00 | why: RBB0-01: butoanele de adaugare / modificare / salvare / renuntare si import / export stau in ribbon in grupurile «EDITARE» si «Import / Export»; 0089-04: butoanele din subsol s-au mutat in ribbon -->
 
 ## Ce vezi
-<!-- slice: 0118, 0072-01, 0089-02 -->
+<!-- slice: 0118, 0072-01, 0089-02, 0089-04, 0000-253, RBB0-01, 0000-268 -->
 
 - Lista **fișierelor de jurnal**: alegi pe care îl citești.
 - Sus: **Caută:** (textul se caută pe măsură ce scrii), intervalul **De la:** / **Până la:**, nivelurile afișate
   (eroare, avertisment, informație) și **«Reîmprospătează»**, care recitește fișierul.
-- Tabelul cu intrările, **cele mai noi sus**, grupate pe zile. În stânga fiecărui rând e **banda de selectare**: un clic pe ea marchează rândul, tragerea sau **Shift** marchează un interval, **Ctrl** adaugă sau scoate rânduri. Rândurile marcate le copiezi cu **Ctrl+C** sau cu **«Copiază»**. Când zilele sunt strânse, **ziua de azi rămâne
+- Tabelul cu intrările, **cele mai noi sus**, grupate pe zile. În stânga fiecărui rând e **banda de selectare**: un clic pe ea marchează rândul, tragerea sau **Shift** marchează un interval, **Ctrl** adaugă sau scoate rânduri. **Ctrl+C** copiază rândurile marcate sau, fără rânduri marcate, rândul ales: în clipboard ajung coloanele pe care le vezi **și mesajul întreg** al rândului (cel din panoul de dedesubt, cu urma de stivă). **Ctrl+Shift+C** copiază exact același text, cu numele coloanelor deasupra (se lipește bine în Excel). Când zilele sunt strânse, **ziua de azi rămâne
   desfăcută**: e cea pe care o citești de obicei.
 - Sub tabel, **mesajul întreg** al rândului ales. Între tabel și mesaj e un **separator**: îl tragi cu mouse-ul în
   sus sau în jos ca să dai mai mult loc tabelului sau mesajului.
-- Jos: **«Deschide dosarul»** (dosarul cu jurnale, în Explorer), **«Golește jurnale…»** (mai jos), **«Copiază»** (rândurile marcate pe banda din stânga; fără ele, rândul
-  ales sau, fără alegere, rândurile afișate) și **«Exportă»** (rândurile zilelor desfăcute, într-un fișier).
+- În **ribbon**, în grupul din dreapta, cât timp fereastra e deschisă (**«Închide»**, tot din ribbon, o închide): **«Deschide dosarul»** (dosarul cu jurnale, în Explorer),
+  **«Golește jurnale…»** ([mai jos](#golirea-jurnalelor)) și **«Export»** ([mai jos](#exportul-jurnalului)).
 
 Jurnalele serverului se văd aici doar cu [opțiunile avansate](topic:avansat) pornite —
 [Când ceva nu merge: jurnalele](topic:avansat.jurnale).
@@ -37,6 +36,20 @@ Jurnalele serverului se văd aici doar cu [opțiunile avansate](topic:avansat) p
 
 Orice mesaj pe care ți-l arată K-BOT se scrie și în jurnalul de mesaje, așa că îl poți regăsi după ce ai apăsat OK:
 **Configurări › Configurare › «Jurnal activitate»**.
+
+## Exportul jurnalului
+<!-- slice: 0089-04, 0000-253, RBB0-01, 0000-268 -->
+
+**«Export»**, din ribbon, deschide un meniu sub buton:
+
+- **Tot jurnalul** — toate zilele jurnalului afișat (fișierul ales sau toate fișierele), oricum ai strâns sau desfăcut zilele.
+- **Ziua selectată** — doar ziua rândului ales în tabel. Fără un rând ales, K-BOT te roagă să alegi unul.
+- Sub separator, trei bife care se **adună**: **Erorile** și **Avertismentele** (bifate la început) și **Restul mesajelor**
+  (nebifat la început: informații, depanare, urmărire). Bifele se schimbă fără ca meniul să se închidă, iar alegerea rămâne
+  pentru următoarea deschidere. Fără nicio bifă nu se exportă nimic.
+
+După **Tot jurnalul** sau **Ziua selectată** alegi unde se salvează fișierul text. Mesajele ies în aceeași ordine ca în tabel,
+cele mai noi primele, exact cum au fost scrise în fișier.
 
 ## Golirea jurnalelor
 <!-- slice: 0031-04, 0000-07, 0118 -->

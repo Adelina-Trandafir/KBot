@@ -22,9 +22,7 @@ Public NotInheritable Class UpdateApi
 
     Private Const LATEST_PATH As String = "/api/update/latest"
     Private Const DOWNLOAD_PATH As String = "/api/update/download"
-    ' Slice 0104: the package kind rides the query string (access=1 with the Access components, 0 without).
     Private Const DRIVER_PATH As String = "/api/update/driver"
-    Private Const ACCESS_QUERY As String = "?access="
     Private Const COPY_BUFFER As Integer = 81920
 
     Private ReadOnly _http As HttpClient
@@ -43,15 +41,6 @@ Public NotInheritable Class UpdateApi
     Public Function GetLatestAsync(ct As CancellationToken) As Task(Of UpdateInfo) _
         Implements IUpdateApi.GetLatestAsync
         Return GetLatestCoreAsync(LATEST_PATH, ct)
-    End Function
-
-    Public Function GetLatestAsync(access As Boolean, ct As CancellationToken) As Task(Of UpdateInfo) _
-        Implements IUpdateApi.GetLatestAsync
-        Return GetLatestCoreAsync(LATEST_PATH & ACCESS_QUERY & AccessFlag(access), ct)
-    End Function
-
-    Private Shared Function AccessFlag(access As Boolean) As String
-        Return If(access, "1", "0")
     End Function
 
     Private Async Function GetLatestCoreAsync(route As String, ct As CancellationToken) As Task(Of UpdateInfo)
@@ -87,12 +76,6 @@ Public NotInheritable Class UpdateApi
                                   progress As IProgress(Of Long), ct As CancellationToken) As Task _
         Implements IUpdateApi.DownloadAsync
         Return DownloadCoreAsync(DOWNLOAD_PATH, destinationPath, expectedSha256, progress, ct)
-    End Function
-
-    Public Function DownloadAsync(destinationPath As String, expectedSha256 As String, access As Boolean,
-                                  progress As IProgress(Of Long), ct As CancellationToken) As Task _
-        Implements IUpdateApi.DownloadAsync
-        Return DownloadCoreAsync(DOWNLOAD_PATH & ACCESS_QUERY & AccessFlag(access), destinationPath, expectedSha256, progress, ct)
     End Function
 
     Public Function DownloadDriverAsync(destinationPath As String, expectedSha256 As String,

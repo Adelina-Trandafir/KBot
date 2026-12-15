@@ -240,7 +240,7 @@ Partial Class BursePage
         colTitular.OptionGroup = Nothing
         colTitular.ReadOnly = True
         colTitular.ShowColumnFilter = True
-        colTitular.Width = 200
+        colTitular.Width = 100
         colCopil.AggregateFormatString = Nothing
         colCopil.FormatString = Nothing
         colCopil.HeaderText = "Nume copil"
@@ -249,7 +249,7 @@ Partial Class BursePage
         colCopil.OptionGroup = Nothing
         colCopil.ReadOnly = True
         colCopil.ShowColumnFilter = True
-        colCopil.WidthPercent = 14D
+        colCopil.WidthPercent = 22.4D
         colCnp.AggregateFormatString = Nothing
         colCnp.FormatString = Nothing
         colCnp.HeaderText = "CNP"
@@ -260,7 +260,7 @@ Partial Class BursePage
         colCnp.ReadOnly = True
         colCnp.ShowColumnFilter = True
         colCnp.TextAlign = ContentAlignment.MiddleCenter
-        colCnp.WidthPercent = 10D
+        colCnp.WidthPercent = 11.5D
         colIban.AggregateFormatString = Nothing
         colIban.FormatString = Nothing
         colIban.HeaderText = "IBAN"
@@ -270,7 +270,7 @@ Partial Class BursePage
         colIban.OptionGroup = Nothing
         colIban.ReadOnly = True
         colIban.ShowColumnFilter = True
-        colIban.WidthPercent = 14D
+        colIban.WidthPercent = 20.6D
         colExplicatie.AggregateFormatString = Nothing
         colExplicatie.FormatString = Nothing
         colExplicatie.HeaderText = "Explicație"
@@ -280,7 +280,7 @@ Partial Class BursePage
         colExplicatie.OptionGroup = Nothing
         colExplicatie.ReadOnly = True
         colExplicatie.ShowColumnFilter = True
-        colExplicatie.WidthPercent = 10D
+        colExplicatie.WidthPercent = 17.6D
         colSuma.Aggregate = KBotAggregate.Sum
         colSuma.AggregateFormatString = Nothing
         colSuma.DecimalPlaces = 2
@@ -295,7 +295,7 @@ Partial Class BursePage
         colSuma.ShowColumnFilter = True
         colSuma.TextAlign = ContentAlignment.MiddleRight
         colSuma.ValueType = KBotValueType.Number
-        colSuma.WidthPercent = 9D
+        colSuma.WidthPercent = 10.6D
         colNrOp.AggregateFormatString = Nothing
         colNrOp.FormatString = Nothing
         colNrOp.HeaderText = "Nr. OP"
@@ -307,7 +307,7 @@ Partial Class BursePage
         colNrOp.ReadOnly = True
         colNrOp.ShowColumnFilter = True
         colNrOp.TextAlign = ContentAlignment.MiddleCenter
-        colNrOp.WidthPercent = 6D
+        colNrOp.WidthPercent = 5.2D
         gridBeneficiari.Columns.Add(colNrOp)
         gridBeneficiari.Columns.Add(colLuna)
         gridBeneficiari.Columns.Add(colBanca)

@@ -12,7 +12,7 @@ open: view:ord
 Editorul **«Ordonanțare de plată»** se deschide, ca fereastră a lui, cu bara lui de titlu, mai mică decât spațiul de
 lucru, la o ordonanțare nouă și la «Modifică ordonanțarea». Cât e deschis nu poți lucra în fereastra principală.
 
-<!-- capture: ord-editor | caption: Editorul de ordonanțare, pagina «Beneficiari» | goto: view:ord | prepare: Clic dreapta pe o ordonanțare din arbore › «Modifică ordonanțarea». | redo: 2026-10-17 20:00 | why: 0114-06/14: ribbonul are in dreapta grupul machetei (langa «Inchide») si grupul vederii; meniul din subsolul listei are doua randuri; E-Factura sta sub Extrase in bara vederilor; 0114-05: arborii nu mai au iconita de descarcare a extraselor (cea cu cardul din lista angajamentelor a plecat; descarcarea e butonul din ribbon); 0113-01: editorul e din nou o fereastră cu bara lui de titlu și cu «Renunță», mai mică decât spațiul de lucru, nu o pagină a ferestrei principale -->
+<!-- capture: ord-editor | caption: Editorul de ordonanțare, pagina «Beneficiari» | goto: view:ord | prepare: Clic dreapta pe o ordonanțare din arbore › «Modifică ordonanțarea». | redo: 2026-12-14 18:00 | why: RBB0-01: butoanele de adaugare / modificare / salvare / renuntare si import / export stau in ribbon in grupurile «EDITARE» si «Import / Export»; ORD0-02: editorul nu mai are butoane jos, «Salvează» stă în dreapta ribbonului; 0114-06/14: ribbonul are in dreapta grupul machetei (langa «Inchide») si grupul vederii; meniul din subsolul listei are doua randuri; E-Factura sta sub Extrase in bara vederilor; 0114-05: arborii nu mai au iconita de descarcare a extraselor (cea cu cardul din lista angajamentelor a plecat; descarcarea e butonul din ribbon); 0113-01: editorul e din nou o fereastră cu bara lui de titlu și cu «Renunță», mai mică decât spațiul de lucru, nu o pagină a ferestrei principale -->
 
 **Sus** e antetul: codul angajamentului, obiectul DDF, **numărul** (la o ordonanțare nouă: «se
 alocă la salvare»), **data** și totalul. Data e cea care se scrie în document; plățile acoperite
@@ -62,9 +62,12 @@ Imaginile atașate ordonanțării:
 Imaginile se încarcă pe server **după** salvarea ordonanțării.
 
 ## Salvarea
-<!-- slice: 0049, 0049-02, 0113, 0113-01 -->
+<!-- slice: 0049, 0049-02, 0113, 0113-01, ORD0-02, 0000-264, RBB0-01, 0000-268 -->
 
-**«Salvează ordonanțarea»** verifică întâi tot și, dacă lipsește ceva, spune **toate** problemele
+Editorul nu are butoane în partea de jos. Cât e deschis, **«Salvare»** stă în **dreapta ribbonului** ferestrei
+principale, în grupul «Ordonanțare», lângă **«Închide»**.
+
+**«Salvare»** verifică întâi tot și, dacă lipsește ceva, spune **toate** problemele
 deodată: data, compartimentul, CUAL, denumirea / codul fiscal / contul unui beneficiar,
 clasificația sau unitatea unui rând de plată, legătura cu documentul de fundamentare, rândul text.
 Cu totul în regulă, K-BOT întreabă «Salvez datele?» și scrie ordonanțarea **dintr-o dată**: ori se
@@ -73,4 +76,4 @@ salvează toată, ori nimic.
 Dacă o imagine nu se poate încărca după salvare, ordonanțarea **rămâne salvată** și K-BOT spune ce
 imagine lipsește; o adaugi din nou cu «Modifică ordonanțarea».
 
-**«Renunță»** închide editorul fără să salveze nimic.
+**«Închide»** (sau X-ul din bara de titlu a editorului) închide editorul fără să salveze nimic.

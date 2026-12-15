@@ -267,6 +267,10 @@ function Test-SliceId([string]$id, [string]$where) {
     elseif ($id -match '^CAB0(-\d{2})?$') {
         $ok = ($statusIndex -match '(?m)^\|\s*CAB0[\s|/-]') -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
     }
+    # Slice RBB (the custom ribbon, family RBBn-mm): a row in the index and a worklog.
+    elseif ($id -match '^RBB\d+(-\d{2})?$') {
+        $ok = ($statusIndex -match '(?m)^\|\s*RBB\d*[\s|/-]') -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
+    }
     # Slice EXT0 (bank statements, family EXT0-nn): a row in the index and a worklog.
     elseif ($id -match '^EXT0(-\d{2})?$') {
         $ok = ($statusIndex -match '(?m)^\|\s*EXT0[\s|/-]') -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
@@ -287,8 +291,20 @@ function Test-SliceId([string]$id, [string]$where) {
     elseif ($id -match '^(ME\d{2})(-\d{2})?$') {
         $ok = ($statusIndex -match "(?m)^\|\s*$($Matches[1])[\s|/-]") -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
     }
+    # Slice BRS (scholarships, family BRSn-nn): a row in the index and a worklog.
+    elseif ($id -match '^(BRS\d)(-\d{2})?$') {
+        $ok = ($statusIndex -match "(?m)^\|\s*$($Matches[1])[\s|/-]") -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
+    }
+    # Slice ORD (ordonantari, family ORDn-nn): a row in the index and a worklog.
+    elseif ($id -match '^(ORD\d)(-\d{2})?$') {
+        $ok = ($statusIndex -match "(?m)^\|\s*$($Matches[1])[\s|/-]") -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
+    }
+    # Slice DISP (budget credit orders, family DISP-nn): a row in the index and a worklog.
+    elseif ($id -match '^DISP(-\d{2})?$') {
+        $ok = ($statusIndex -match '(?m)^\|\s*DISP[\s|/-]') -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
+    }
     elseif ($id -match '^(\d{4})(-\d{2})?$') {
-        $ok = ($statusIndex -match "(?m)^\|\s*$($Matches[1])[\s|/-]") -or
+        $ok =($statusIndex -match "(?m)^\|\s*$($Matches[1])[\s|/-]") -or
               [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
     }
     if ($ok) { $script:knownSlice[$id] = $true } else { Add-Err "${where}: slice '$id' is not in KBOT_STATUS.md (nor has a worklog)" }

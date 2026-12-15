@@ -22,7 +22,7 @@ Imports KBot.Theming
 ''' The angajament code and the indicator are shown, never typed (they change only in the association of the angajamente with the partners).
 ''' </summary>
 Partial Public Class OpuriPage
-    Implements IThemedControl
+    Implements IThemedControl, IRibbonActionsView
 
     Private Enum PageMode
         View
@@ -380,29 +380,71 @@ Partial Public Class OpuriPage
 
     ' ── Ribbon ──────────────────────────────────────────────────────────────────
 
-    Public Function RibbonState(k_key As String) As ViewButtonState
-        Dim k_view As Boolean = _bound AndAlso Not _busy AndAlso _mode = PageMode.View
+    Private WithEvents _actions As New ViewRibbonActions()
+
+    ''' <summary>The default commands of the ribbon this page takes (slice RBB0-01).</summary>
+    Public ReadOnly Property RibbonActions As ViewRibbonActions Implements IRibbonActionsView.RibbonActions
+        Get
+            Return _actions
+        End Get
+    End Property
+
+    ''' <summary>A default command is about to run: the window takes its PDF away first.</summary>
+    Public Event ActionPressed As EventHandler
+
+    Private ReadOnly Property CanView As Boolean
+        Get
+            Return _bound AndAlso Not _busy AndAlso _mode = PageMode.View
+        End Get
+    End Property
+
+    Private Sub Actions_QueryState(sender As Object, e As ViewRibbonStateEventArgs) Handles _actions.QueryState
         Dim k_edit As Boolean = _bound AndAlso Not _busy AndAlso _mode <> PageMode.View
         ' Slice AV02-16: a new order belongs to ONE subunit, so on «Toate» the button stays dimmed (no message).
-        Return OpuriRibbon.StateOf(k_key, k_view AndAlso _idSubunitate.HasValue, k_edit, k_edit, k_view AndAlso _details IsNot Nothing)
+        OpuriRibbon.Answer(e, CanView AndAlso _idSubunitate.HasValue, k_edit, k_edit)
+    End Sub
+
+    ' UI boundary (ribbon command): log and swallow.
+    Private Async Sub Actions_Add(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.AddClicked
+        Try
+            RaiseEvent ActionPressed(Me, EventArgs.Empty)
+            Await StartAddAsync().ConfigureAwait(True)
+        Catch ex As Exception
+            GlobalErrorLog.Write("OpuriPage.Actions_Add", ex)
+        End Try
+    End Sub
+
+    ' UI boundary (ribbon command): log and swallow.
+    Private Async Sub Actions_Save(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.SaveClicked
+        Try
+            RaiseEvent ActionPressed(Me, EventArgs.Empty)
+            FlushTyped()
+            Await SaveAsync().ConfigureAwait(True)
+        Catch ex As Exception
+            GlobalErrorLog.Write("OpuriPage.Actions_Save", ex)
+        End Try
+    End Sub
+
+    ' UI boundary (ribbon command): log and swallow.
+    Private Async Sub Actions_Discard(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.DiscardClicked
+        Try
+            RaiseEvent ActionPressed(Me, EventArgs.Empty)
+            FlushTyped()
+            Await DiscardAsync(True).ConfigureAwait(True)
+        Catch ex As Exception
+            GlobalErrorLog.Write("OpuriPage.Actions_Discard", ex)
+        End Try
+    End Sub
+
+    Public Function RibbonState(k_key As String) As ViewButtonState
+        Return OpuriRibbon.StateOf(k_key, CanView AndAlso _details IsNot Nothing)
     End Function
 
     ' UI boundary (ribbon click, passed by the window): the page logs and tells the operator; nothing is thrown.
     Public Async Sub RunRibbon(k_key As String)
         Try
             If RibbonState(k_key) <> ViewButtonState.Enabled Then Return
-            Select Case k_key
-                Case OpuriRibbon.KeyAdd
-                    Await StartAddAsync().ConfigureAwait(True)
-                Case OpuriRibbon.KeySave
-                    FlushTyped()
-                    Await SaveAsync().ConfigureAwait(True)
-                Case OpuriRibbon.KeyDiscard
-                    FlushTyped()
-                    Await DiscardAsync(True).ConfigureAwait(True)
-                Case OpuriRibbon.KeyPrint
-                    Await PrintAsync().ConfigureAwait(True)
-            End Select
+            If String.Equals(k_key, OpuriRibbon.KeyPrint, StringComparison.Ordinal) Then Await PrintAsync().ConfigureAwait(True)
         Catch ex As Exception
             GlobalErrorLog.Write("OpuriPage.RunRibbon", ex)
         End Try

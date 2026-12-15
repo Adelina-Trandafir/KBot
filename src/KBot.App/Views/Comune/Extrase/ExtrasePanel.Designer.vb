@@ -73,7 +73,11 @@ Partial Class ExtrasePanel
         Dim KBotDataColumn44 As KBotDataColumn = New KBotDataColumn()
         Dim KBotDataColumn45 As KBotDataColumn = New KBotDataColumn()
         Dim KBotDataColumn46 As KBotDataColumn = New KBotDataColumn()
+        Dim KBotNavItem1 As KBotNavItem = New KBotNavItem()
+        Dim KBotNavItem2 As KBotNavItem = New KBotNavItem()
         tips = New KBotToolTip(components)
+        navSub = New KBotNavList()
+        previewPdf = New ReaderHostPreview()
         gridAntete = New KBotDataView()
         gridZi = New KBotDataView()
         gridOperatiuni = New KBotDataView()
@@ -111,6 +115,7 @@ Partial Class ExtrasePanel
         capExplicatii = New Label()
         valExplicatii = New Label()
         lblDetailMessage = New Label()
+        CType(navSub, ComponentModel.ISupportInitialize).BeginInit()
         CType(gridAntete, ComponentModel.ISupportInitialize).BeginInit()
         CType(gridZi, ComponentModel.ISupportInitialize).BeginInit()
         CType(gridOperatiuni, ComponentModel.ISupportInitialize).BeginInit()
@@ -865,6 +870,8 @@ Partial Class ExtrasePanel
         ' split.Panel2
         ' 
         split.Panel2.Controls.Add(innerSplit)
+        split.Panel2.Controls.Add(previewPdf)
+        split.Panel2.Controls.Add(navSub)
         split.Size = New Size(986, 568)
         split.SplitterDistance = 280
         split.SplitterWidth = 9
@@ -929,9 +936,46 @@ Partial Class ExtrasePanel
         innerSplit.SplitterDistance = 285
         innerSplit.SplitterWidth = 9
         innerSplit.TabIndex = 0
-        ' 
+        '
+        ' navSub -- «Vizualizare» (the grids) / «Documente» (the PDF of the selected statement), slice EXT0-02.
+        ' Hidden until the host asks for it (ShowDocumentNav): the «Extrase de cont» window has no tabs.
+        '
+        navSub.Dock = DockStyle.Top
+        navSub.IconSize = 16
+        navSub.ItemCornerRadius = 2
+        navSub.ItemPadding = New Padding(3)
+        KBotNavItem1.AutoSize = True
+        KBotNavItem1.Image = My.Resources.Resources.vertical
+        KBotNavItem1.Key = "vizualizare"
+        KBotNavItem1.Text = "Vizualizare"
+        KBotNavItem2.AutoSize = True
+        KBotNavItem2.Image = My.Resources.Resources.Fatcow_Farm_Fresh_Pdf_exports_24
+        KBotNavItem2.Key = "documente"
+        KBotNavItem2.Text = "Documente"
+        navSub.Items.Add(KBotNavItem1)
+        navSub.Items.Add(KBotNavItem2)
+        navSub.Location = New Point(0, 0)
+        navSub.Name = "navSub"
+        navSub.Orientation = KBotNavOrientation.Horizontal
+        navSub.SelectedKey = Nothing
+        navSub.Size = New Size(697, 40)
+        navSub.TabIndex = 1
+        navSub.Visible = False
+        '
+        ' previewPdf -- the original PDF of the selected statement (slice EXT0-02), over the whole area under
+        ' the tabs (grids included) while «Documente» is chosen. Mounted lazily, from code: see ExtrasePanel.Document.vb.
+        '
+        previewPdf.BorderStyle = BorderStyle.FixedSingle
+        previewPdf.Dock = DockStyle.Fill
+        previewPdf.Location = New Point(0, 0)
+        previewPdf.Margin = New Padding(0)
+        previewPdf.Name = "previewPdf"
+        previewPdf.Size = New Size(697, 568)
+        previewPdf.TabIndex = 2
+        previewPdf.Visible = False
+        '
         ' detailPane
-        ' 
+        '
         detailPane.Controls.Add(detailTable)
         detailPane.Controls.Add(lblDetailMessage)
         detailPane.Dock = DockStyle.Fill
@@ -1286,6 +1330,7 @@ Partial Class ExtrasePanel
         Margin = New Padding(4, 5, 4, 5)
         Name = "ExtrasePanel"
         Size = New Size(986, 568)
+        CType(navSub, ComponentModel.ISupportInitialize).EndInit()
         CType(gridAntete, ComponentModel.ISupportInitialize).EndInit()
         CType(gridZi, ComponentModel.ISupportInitialize).EndInit()
         CType(gridOperatiuni, ComponentModel.ISupportInitialize).EndInit()
@@ -1307,6 +1352,8 @@ Partial Class ExtrasePanel
     Friend WithEvents split As SplitContainer
     Friend WithEvents tree As Global.KBot.Controls.AdvancedTreeControl
     Friend WithEvents innerSplit As SplitContainer
+    Friend WithEvents navSub As Global.KBot.Controls.KBotNavList
+    Friend WithEvents previewPdf As ReaderHostPreview
     Friend WithEvents gridAntete As Global.KBot.Controls.KBotDataView
     Friend WithEvents gridZi As Global.KBot.Controls.KBotDataView
     Friend WithEvents gridOperatiuni As Global.KBot.Controls.KBotDataView

@@ -5,19 +5,18 @@
   Pushes the NEWEST zip in artifacts\ as the update, WITHOUT building anything.
   The update version is the current <FileVersion> of src\KBot.App\KBot.App.vbproj.
 
-  Same server layout and the same latest.json as push-update.ps1 (both kinds of
-  package, only this kind's block is rewritten, package first and latest.json
-  last, one sftp session, one password prompt).
+  Same server layout and the same latest.json as push-update.ps1 (ONE package for
+  every client, package first and latest.json last, one sftp session, one
+  password prompt).
 
   Differences from push-update.ps1:
     - no build, no signing question, no version bump;
-    - the kind of package (access / non-access) comes from the zip's name
-      (*_noaccess.zip = non-access) and is checked against its content;
+    - the package is checked against its content (nothing of the retired Access code may be in it);
     - a version the server already has is not an error: you are asked whether
       to overwrite it (-Force answers Yes).
 
   Parameters
-    -Mandatory      raise `minimum` of this kind to the pushed version.
+    -Mandatory      raise `minimum` to the pushed version.
     -Notes "<text>" your own text for the update box (else NOUTATI.md is used).
     -Force          overwrite without asking when the server has this version or newer.
     -SettingsPath   alternative push_settings.json.
@@ -95,10 +94,10 @@ function Get-ProjectVersion {
     return [version]$m.Groups[1].Value
 }
 
-# Checks the zip is a usable package of the given kind and reads the KBot.App
+# Checks the zip is a usable package and reads the KBot.App
 # FileVersion from inside it (reported, compared with the project's).
 function Get-PackageInfo {
-    param([string]$ZipPath, [bool]$IncludeAccess)
+    param([string]$ZipPath)
     if (-not ('System.IO.Compression.ZipFile' -as [type])) {
         Add-Type -AssemblyName 'System.IO.Compression.FileSystem'
     }
@@ -115,16 +114,9 @@ function Get-PackageInfo {
         $upd = $entries | Where-Object { $_.FullName -match '(^|/)KBot\.Updater\.exe$' } | Select-Object -First 1
         if (-not $upd) { throw "KBot.Updater.exe not found inside $ZipPath." }
 
-        $migrator  = @($entries | Where-Object { $_.FullName -match '(^|/)Migrare/KBot\.Migrator\.exe$' })
-        $accessDll = @($entries | Where-Object { $_.FullName -match '(^|/)KBot\.Access\.dll$' })
-        if ($IncludeAccess) {
-            if ($migrator.Count -eq 0 -or $accessDll.Count -eq 0) {
-                throw "$ZipPath is not an ACCESS package (Migrare\KBot.Migrator.exe and KBot.Access.dll expected)."
-            }
-        } else {
-            if ($migrator.Count -gt 0 -or $accessDll.Count -gt 0) {
-                throw "$ZipPath carries Access components -- it cannot go out as the NON-ACCESS package."
-            }
+        $accessInside = @($entries | Where-Object { $_.FullName -match '(^|/)(KBot\.Access\.[^/]*|Migrare/[^/]*)$' })
+        if ($accessInside.Count -gt 0) {
+            throw ("Package contains retired Access components ({0}); rebuild it with the current publish-release.ps1." -f $accessInside[0].FullName)
         }
 
         $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("kbot_app_" + [guid]::NewGuid().ToString('N') + '.exe')
@@ -141,10 +133,10 @@ function Get-PackageInfo {
     }
 }
 
-# GET /api/update/latest?access=1|0. Returns $null when nothing is published for that kind (404).
+# GET /api/update/latest. Returns $null when nothing is published (404).
 function Get-ServerLatest {
-    param([string]$BaseUrl, [bool]$Access)
-    $url = $BaseUrl.TrimEnd('/') + '/api/update/latest?access=' + $(if ($Access) { '1' } else { '0' })
+    param([string]$BaseUrl)
+    $url = $BaseUrl.TrimEnd('/') + '/api/update/latest'
     try {
         return Invoke-RestMethod -Uri $url -Method Get -TimeoutSec 30
     } catch {
@@ -171,18 +163,16 @@ $sftp      = Resolve-Sftp
 $RemoteDir = "$($settings.RemoteRoot)/updates"
 Write-Step "Target: $($settings.User)@$($settings.Host):$($settings.Port)  $RemoteDir"
 
-# --- 2. The newest zip, whatever its kind --------------------------------------
+# --- 2. The newest zip ---------------------------------------------------------
 $zips = @(Get-ChildItem -LiteralPath $ArtifactsDir -Filter 'KBot_Release_*.zip' -File -ErrorAction SilentlyContinue |
+          Where-Object { $_.BaseName -notlike '*_noaccess' } |
           Sort-Object LastWriteTime -Descending)
 if ($zips.Count -eq 0) { throw "No KBot_Release_*.zip in $ArtifactsDir." }
 $zip            = $zips[0]
-$IncludeAccess  = -not ($zip.BaseName -like '*_noaccess')
-$KindName       = if ($IncludeAccess) { 'access' } else { 'non-access' }
-$ZipSuffix      = if ($IncludeAccess) { '' } else { '_noaccess' }
-Write-Step "Package: $($zip.FullName) ($([Math]::Round($zip.Length / 1MB, 1)) MB, $($zip.LastWriteTime), $($KindName.ToUpper()))"
+Write-Step "Package: $($zip.FullName) ($([Math]::Round($zip.Length / 1MB, 1)) MB, $($zip.LastWriteTime))"
 
 # --- 3. Version: the project's, checked against the package --------------------
-$info         = Get-PackageInfo -ZipPath $zip.FullName -IncludeAccess $IncludeAccess
+$info         = Get-PackageInfo -ZipPath $zip.FullName
 $localVersion = Get-ProjectVersion -Root $SolutionRoot
 $sha          = (Get-FileHash -LiteralPath $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
 Write-Step "Update version (project FileVersion): $localVersion"
@@ -196,28 +186,23 @@ if ($info.Version -ne $localVersion) {
 }
 
 # --- 4. What the server has: a prompt, not an error ----------------------------
-$server      = Get-ServerLatest -BaseUrl $ApiBaseUrl -Access $IncludeAccess
-$otherServer = Get-ServerLatest -BaseUrl $ApiBaseUrl -Access (-not $IncludeAccess)
+$server      = Get-ServerLatest -BaseUrl $ApiBaseUrl
 $serverMinimum = [version]'0.0.0.0'
 if ($server) {
     $serverVersion = [version]$server.version
     $serverMinimum = [version]$server.minimum
-    Write-Step "Server has ($KindName): version $serverVersion, minimum $serverMinimum"
+    Write-Step "Server has: version $serverVersion, minimum $serverMinimum"
     if ($localVersion -le $serverVersion) {
         $what = if ($localVersion -eq $serverVersion) { "already has $serverVersion" } else { "has $serverVersion, NEWER than $localVersion" }
-        Write-Warning "[update] The server $what for the $KindName package."
+        Write-Warning "[update] The server $what."
         if (-not $Force -and -not (Read-YesNo "Overwrite it with $($localVersion)?")) {
             Write-Host "[update] Nothing pushed." -ForegroundColor Yellow
             return
         }
     }
 } else {
-    Write-Step "Server has no published $KindName update yet (404)."
+    Write-Step "Server has no published update yet (404)."
 }
-if ($otherServer) {
-    Write-Step "The other kind stays as it is: version $($otherServer.version), minimum $($otherServer.minimum)."
-}
-
 # --- 4b. Notes for the update box ----------------------------------------------
 $notesTool = Join-Path $SolutionRoot 'tools\ReleaseNotes\ReleaseNotes.ps1'
 if (-not (Test-Path -LiteralPath $notesTool)) { throw "ReleaseNotes.ps1 not found at $notesTool." }
@@ -240,7 +225,7 @@ if ($Mandatory) { $minimum = $localVersion }
 if ($minimum -gt $localVersion) { $minimum = $localVersion }
 
 # --- 5. latest.json ------------------------------------------------------------
-$remoteFile = "KBot_$($localVersion)$ZipSuffix.zip"
+$remoteFile = "KBot_$($localVersion).zip"
 $block = [ordered]@{
     version       = $localVersion.ToString()
     minimum       = $minimum.ToString()
@@ -250,25 +235,11 @@ $block = [ordered]@{
     published_utc = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
     notes         = $Notes
 }
-$otherBlock = $null
-if ($otherServer) {
-    $otherBlock = [ordered]@{
-        version       = [string]$otherServer.version
-        minimum       = [string]$otherServer.minimum
-        file          = [string]$otherServer.file
-        size          = [long]$otherServer.size
-        sha256        = [string]$otherServer.sha256
-        published_utc = [string]$otherServer.published_utc
-        notes         = [string]$otherServer.notes
-    }
-}
+# Slice ME13-02: the flat shape (the block IS the file); the driver block the server already carries is kept.
 $latest = [ordered]@{}
-if ($IncludeAccess) {
-    $latest['access'] = $block
-    if ($otherBlock) { $latest['non_access'] = $otherBlock }
-} else {
-    if ($otherBlock) { $latest['access'] = $otherBlock }
-    $latest['non_access'] = $block
+foreach ($k in $block.Keys) { $latest[$k] = $block[$k] }
+if ($server -and $server.PSObject.Properties.Name -contains 'driver' -and $server.driver) {
+    $latest['driver'] = [ordered]@{ version = [string]$server.driver.version; file = [string]$server.driver.file; size = [long]$server.driver.size; sha256 = [string]$server.driver.sha256 }
 }
 $stage = Join-Path ([System.IO.Path]::GetTempPath()) ("kbot_push_" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
@@ -297,21 +268,14 @@ Write-Step "Uploading over sftp (type the password at the OpenSSH prompt) ..."
 if ($LASTEXITCODE -ne 0) { throw "sftp failed (ExitCode=$LASTEXITCODE). Nothing may be assumed about the server state -- check $RemoteDir." }
 
 # --- 7. Verify through the API, the way clients will see it --------------------
-$after = Get-ServerLatest -BaseUrl $ApiBaseUrl -Access $IncludeAccess
-if (-not $after) { throw "Upload finished but GET /api/update/latest?access=$(if ($IncludeAccess) { 1 } else { 0 }) still returns 404. Is UPDATE_DIR on the server $RemoteDir ?" }
+$after = Get-ServerLatest -BaseUrl $ApiBaseUrl
+if (-not $after) { throw "Upload finished but GET /api/update/latest still returns 404. Is UPDATE_DIR on the server $RemoteDir ?" }
 if ([version]$after.version -ne $localVersion) {
     throw "Upload finished but the server reports version $($after.version), expected $localVersion."
 }
 if ($after.sha256 -ne $sha) { throw "Server sha256 differs from the local package." }
-if ($otherServer) {
-    $otherAfter = Get-ServerLatest -BaseUrl $ApiBaseUrl -Access (-not $IncludeAccess)
-    if (-not $otherAfter -or $otherAfter.sha256 -ne $otherServer.sha256) {
-        throw "The OTHER kind of package changed or vanished during the upload. Check latest.json in $RemoteDir."
-    }
-}
-
 Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ""
-Write-Ok "PUBLISHED ($($KindName.ToUpper()))  version $localVersion   minimum $minimum   ($remoteFile, $([Math]::Round($zip.Length / 1MB, 1)) MB)"
-Write-Host "  Clients read: $($ApiBaseUrl.TrimEnd('/'))/api/update/latest?access=$(if ($IncludeAccess) { 1 } else { 0 })"
+Write-Ok "PUBLISHED  version $localVersion   minimum $minimum   ($remoteFile, $([Math]::Round($zip.Length / 1MB, 1)) MB)"
+Write-Host "  Clients read: $($ApiBaseUrl.TrimEnd('/'))/api/update/latest"

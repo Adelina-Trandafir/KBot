@@ -24,7 +24,7 @@ Imports KBot.Theming
 ''' on the status band. «Inchide» just closes. The page «Unitate» is the exception: it saves with the ribbon button.</para>
 ''' </summary>
 Public Class SetariForm
-    Implements IViewRibbon
+    Implements IViewRibbon, IRibbonActionsView
 
     Private ReadOnly _session As SessionContext
     Private ReadOnly _authApi As IAuthApi
@@ -307,7 +307,7 @@ Public Class SetariForm
     Public Event RibbonStateChanged As EventHandler Implements IViewRibbon.RibbonStateChanged
 
     ' Every button a page of this window can have (the buttons themselves are made in the designer of AvacontMain).
-    Private Shared ReadOnly AllRibbonKeys As IReadOnlyList(Of String) = New String() {SetariUnitateView.KeyAnaf, SetariUnitateView.KeySave}
+    Private Shared ReadOnly AllRibbonKeys As IReadOnlyList(Of String) = New String() {SetariUnitateView.KeyAnaf}
 
     Public ReadOnly Property RibbonCaption As String Implements IViewRibbon.RibbonCaption
         Get
@@ -319,6 +319,13 @@ Public Class SetariForm
     Public ReadOnly Property RibbonKeys As IReadOnlyList(Of String) Implements IViewRibbon.RibbonKeys
         Get
             Return AllRibbonKeys
+        End Get
+    End Property
+
+    ''' <summary>The default commands are those of the page on screen (slice RBB0-01).</summary>
+    Public ReadOnly Property RibbonActions As ViewRibbonActions Implements IRibbonActionsView.RibbonActions
+        Get
+            Return TryCast(_activeView, IRibbonActionsView)?.RibbonActions
         End Get
     End Property
 

@@ -205,7 +205,9 @@ Public Class TriggersView
 
     ''' <summary>Runs <c>triggers-apply</c> with the server's progress in the log as it arrives, then reloads the state.</summary>
     Private Async Function RunAsync(k_mode As String, k_db As String, k_title As String) As Task
+        Const ServerGoesOn As String = "Serverul continuă singur cu restul bazelor. După ce revine netul, apăsați «Reîncarcă»."
         Dim k_result As TriggerApplyResult = Nothing
+        Dim k_lost As Boolean = False
         _running = True
         SetButtons(False)
         Try
@@ -213,12 +215,24 @@ Public Class TriggersView
             Await UiRun.Guard("TriggersView.RunAsync", _context,
                 Async Function()
                     _context.Say("Se lucrează: " & k_title & "...")
-                    k_result = Await _context.Client.CallStreamAsync(Of TriggerApplyResult)("triggers-apply", AddressOf ReadLine, "--db", k_db, "--mode", k_mode)
+                    Try
+                        k_result = Await _context.Client.CallStreamAsync(Of TriggerApplyResult)("triggers-apply", AddressOf ReadLine, "--db", k_db, "--mode", k_mode)
+                    Catch ex As AdminLinkLostException
+                        k_lost = True
+                        Throw New AdminException(ex.Message & vbLf & ServerGoesOn, ex)
+                    End Try
                 End Function)
         Finally
             _running = False
             SetButtons(True)
         End Try
+        If k_lost Then
+            ' No reload here: without a link it would only raise a second message.
+            lblState.Text = "Legătura cu serverul s-a rupt. " & ServerGoesOn
+            _log.Add(KBotLogLevel.Warn, lblState.Text)
+            _context.Say(lblState.Text)
+            Return
+        End If
         If k_result Is Nothing Then
             lblState.Text = "Oprit: serverul nu a terminat. Citiți jurnalul de mai sus."
             _log.Add(KBotLogLevel.Error, lblState.Text)

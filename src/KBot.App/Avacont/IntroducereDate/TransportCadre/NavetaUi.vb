@@ -1,5 +1,7 @@
 Option Strict On
+Imports System.Collections.Generic
 Imports System.Globalization
+Imports System.Text
 Imports KBot.Api
 Imports KBot.Common
 Imports KBot.Controls
@@ -61,14 +63,33 @@ Friend Module NavetaUi
         KBotMessage.Show(k_owner, k_text, Titlu, MessageBoxButtons.OK, MessageBoxIcon.Error)
     End Sub
 
-    ''' <summary>The same fiche, only for reading: the fields are locked and the confirm button is gone.</summary>
-    Friend Sub DoarCitire(k_fields As Control, k_confirm As Button, k_cancel As Button)
+    ''' <summary>The same fiche, only for reading: the fields are locked (the ribbon then shows no «Salvare» / «Renunță», only «Închide»).</summary>
+    Friend Sub DoarCitire(k_fields As Control)
         For Each k_control As Control In k_fields.Controls
             If Not TypeOf k_control Is Label Then k_control.Enabled = False
         Next
-        k_confirm.Visible = False
-        k_cancel.Text = "Închide"
     End Sub
+
+    ''' <summary>Slice SC01-13: the text without diacritics and in lower case, for comparing a city with a station.</summary>
+    Friend Function Plain(k_text As String) As String
+        If String.IsNullOrEmpty(k_text) Then Return ""
+        Dim k_built As New StringBuilder()
+        For Each k_char As Char In k_text.Normalize(NormalizationForm.FormD)
+            If CharUnicodeInfo.GetUnicodeCategory(k_char) <> UnicodeCategory.NonSpacingMark Then k_built.Append(k_char)
+        Next
+        Return k_built.ToString().Normalize(NormalizationForm.FormC).Trim().ToLower(Ro)
+    End Function
+
+    ''' <summary>Slice SC01-13: the tariff products of a subscription, the ones the own-car choice offers (the codes of the server catalog).</summary>
+    Friend Function AutoProducts() As List(Of NavetaProdus)
+        Return New List(Of NavetaProdus) From {
+            New NavetaProdus With {.Cod = "lunar-L-V", .Denumire = "Abonament lunar L–V"},
+            New NavetaProdus With {.Cod = "lunar-L-S", .Denumire = "Abonament lunar L–S"},
+            New NavetaProdus With {.Cod = "lunar-L-D", .Denumire = "Abonament lunar L–D"},
+            New NavetaProdus With {.Cod = "saptamanal-L-V", .Denumire = "Abonament săptămânal L–V"},
+            New NavetaProdus With {.Cod = "saptamanal-L-S", .Denumire = "Abonament săptămânal L–S"},
+            New NavetaProdus With {.Cod = "saptamanal-L-D", .Denumire = "Abonament săptămânal L–D"}}
+    End Function
 
     Friend Function ReadInt(k_field As KBotTextBox, k_label As String, k_min As Integer, k_max As Integer) As Integer
         Dim k_number As Integer
@@ -123,3 +144,52 @@ Friend Module NavetaUi
         End Select
     End Function
 End Module
+
+''' <summary>
+''' Slice SC01-13: the ribbon side of the dialogs of «Transport cadre». The dialogs have no buttons of their own: «Salvare»
+''' (Ctrl+S) is the ribbon's own Save with the words of the dialog, «Renunță» (Ctrl+Q) closes it unanswered. A dialog opened only
+''' for reading shows neither (the ribbon's «Închide» is enough).
+''' </summary>
+Friend NotInheritable Class NavetaDialogRibbon
+    Private ReadOnly _form As Form
+    Private ReadOnly _saveHeader As String
+    Private ReadOnly _saveText As String
+    Private ReadOnly _onSave As Action
+    Private ReadOnly _canSave As Func(Of Boolean)
+
+    Public ReadOnly Actions As New ViewRibbonActions()
+
+    ''' <summary>True for a fiche opened only for reading.</summary>
+    Public Property ReadOnlyFiche As Boolean
+
+    Public Sub New(k_form As Form, k_saveHeader As String, k_saveText As String, k_onSave As Action, k_canSave As Func(Of Boolean))
+        _form = k_form
+        _saveHeader = k_saveHeader
+        _saveText = k_saveText
+        _onSave = k_onSave
+        _canSave = k_canSave
+        AddHandler Actions.QueryState, AddressOf Actions_QueryState
+        AddHandler Actions.SaveClicked, AddressOf Actions_Save
+        AddHandler Actions.DiscardClicked, AddressOf Actions_Discard
+    End Sub
+
+    Private Sub Actions_QueryState(sender As Object, e As ViewRibbonStateEventArgs)
+        If ReadOnlyFiche Then Return
+        Select Case e.Action
+            Case KBotRibbonAction.Save
+                e.Show(_canSave(), _saveHeader, _saveText)
+            Case KBotRibbonAction.Discard
+                e.Show(True, "Renunță", "Închide fereastra fără să păstrezi ce ai scris.")
+        End Select
+    End Sub
+
+    ' UI boundary (ribbon command): the dialog shows its own refusals and errors.
+    Private Sub Actions_Save(sender As Object, e As ViewRibbonActionEventArgs)
+        _onSave()
+    End Sub
+
+    ' UI boundary (ribbon command).
+    Private Sub Actions_Discard(sender As Object, e As ViewRibbonActionEventArgs)
+        _form.DialogResult = DialogResult.Cancel
+    End Sub
+End Class

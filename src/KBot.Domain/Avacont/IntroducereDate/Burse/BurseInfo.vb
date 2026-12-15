@@ -65,6 +65,8 @@ Public NotInheritable Class BurseImportRand
     Public Property Rand As Integer
     Public Property NrCrt As String = String.Empty
     Public Property Copil As String = String.Empty
+    ''' <summary>The class column; only the list of «Stat burse» uses it (slice BRS0-02), it is not sent by the «Burse» import.</summary>
+    Public Property Clasa As String = String.Empty
     Public Property Titular As String = String.Empty
     Public Property Cnp As String = String.Empty
     Public Property Iban As String = String.Empty

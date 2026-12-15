@@ -95,6 +95,7 @@ Public Class ExtrasePanel
         Next
         ApplyMode()
         ApplyDisplayColumns()
+        InitDocumentNav()
     End Sub
 
     ''' <summary>Angajament (the view) or Toate (the window). Chooses the layouts and the detail rows.</summary>
@@ -236,6 +237,7 @@ Public Class ExtrasePanel
             _current = Nothing
             _antetById.Clear()
             _opsByAntet.Clear()
+            ReleaseDocument()   ' slice EXT0-02: no statement left to show
             tree.Clear()
             gridAntete.ClearRows()
             gridZi.ClearRows()
@@ -301,7 +303,13 @@ Public Class ExtrasePanel
         rootItem.Bold = True
 
         Dim multiYear As Boolean = antetePeZi.Keys.Select(Function(d) d.Year).Distinct().Count() > 1
-        For Each luna In antetePeZi.Keys.GroupBy(Function(d) New With {Key .Y = d.Year, Key .M = d.Month})
+        Dim luni = antetePeZi.Keys.GroupBy(Function(p_zi) New With {Key .Y = p_zi.Year, Key .M = p_zi.Month})
+        Dim descrescator As Boolean = _mode = ExtrasePanelMode.Angajament
+        If descrescator Then
+            luni = luni.OrderByDescending(Function(p_grup) p_grup.Key.Y).
+                        ThenByDescending(Function(p_grup) p_grup.Key.M)
+        End If
+        For Each luna In luni
             Dim zile As List(Of Date) = luna.OrderBy(Function(d) d).ToList()
             Dim monthData As New NodeData()
             monthData.Antete = OrderedAntete(zile.SelectMany(Function(d) antetePeZi(d)).Distinct())
@@ -318,7 +326,9 @@ Public Class ExtrasePanel
             monthItem.Tag = monthData
             monthItem.Bold = True
 
-            For Each d As Date In zile
+            Dim zileArbore As IEnumerable(Of Date) = zile
+            If descrescator Then zileArbore = zileArbore.Reverse()
+            For Each d As Date In zileArbore
                 Dim ops As List(Of ExtrasOperatiune) = Nothing
                 If Not opsPeZi.TryGetValue(d, ops) Then ops = New List(Of ExtrasOperatiune)()
                 Dim dayData As New NodeData() With {.IsDay = True, .Operatiuni = ops}
@@ -377,6 +387,7 @@ Public Class ExtrasePanel
             If gridAntete.RowCount > 0 Then gridAntete.CurrentRowIndex = 0
             FillOperatiuniOfSelectedAntet()
         End If
+        ApplyLowerPane()   ' slice EXT0-02: under «Documente» the lower pane is the PDF
     End Sub
 
     Private Sub FillAntete(rows As List(Of ExtrasAntet))
@@ -449,6 +460,7 @@ Public Class ExtrasePanel
     Private Sub GridAntete_SelectionChanged(sender As Object, e As EventArgs) Handles gridAntete.SelectionChanged
         Try
             FillOperatiuniOfSelectedAntet()
+            RefreshDocument()
         Catch ex As Exception
             GlobalErrorLog.Write("ExtrasePanel.GridAntete_SelectionChanged", ex)
         End Try
@@ -457,6 +469,7 @@ Public Class ExtrasePanel
     Private Sub GridZi_SelectionChanged(sender As Object, e As EventArgs) Handles gridZi.SelectionChanged
         Try
             UpdateDetail(CurrentOperatiune())
+            RefreshDocument()
         Catch ex As Exception
             GlobalErrorLog.Write("ExtrasePanel.GridZi_SelectionChanged", ex)
         End Try
@@ -668,6 +681,8 @@ Public Class ExtrasePanel
             gridAntete.ApplyTheme(scheme)
             gridZi.ApplyTheme(scheme)
             gridOperatiuni.ApplyTheme(scheme)
+            navSub.ApplyTheme(scheme)
+            previewPdf.ApplyTheme(scheme)
             For Each c As Control In detailTable.Controls
                 Dim lbl As Label = TryCast(c, Label)
                 If lbl Is Nothing Then Continue For

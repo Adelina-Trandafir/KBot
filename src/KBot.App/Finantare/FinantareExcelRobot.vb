@@ -11,68 +11,96 @@ Imports KBot.Common
 Imports KBot.Domain
 Imports KBot.Forexe
 
+''' <summary>What one run of the Finantare.Org robot brought back (slices ORG0-02 / AV25-01).</summary>
+Public NotInheritable Class FinantareDescarcare
+    ''' <summary>The versions whose file is on disk, in the order of the site's table.</summary>
+    Public ReadOnly Property Versiuni As New List(Of FinantareVersiune)()
+    ''' <summary>Why the run did not bring everything; empty when it did.</summary>
+    Public Property Eroare As String = String.Empty
+End Class
+
 ''' <summary>
-''' Slice AV25-01: runs the Finantare.Org robot that brings the EXCEL file (<c>finantare - Buget Excel.wfl</c>, «Download Excel»): the whole
-''' budget of every dated version, with its four quarters. What a rectification changed is computed from two versions, not downloaded. Same account, same
-''' sector (<see cref="FinantareBugetRobot.Sector"/>), same own browser as <see cref="FinantareBugetRobot"/>, which stays as it is: the
-''' history of the page «Finantare.Org» in Settings still uses the XML.
+''' Slices AV25-01 / AV25-06: runs the Finantare.Org robot that brings the EXCEL file of every dated version (<c>finantare - Buget Excel.wfl</c>):
+''' «Download Excel» (the whole budget, four quarters) for the initial budget and «Download influente excel» (only what the rectification
+''' changed, four quarters) for a rectification. The run has its own browser and runner (the FOREXE session is never touched) and always works on
+''' <see cref="Sector"/>. Since slice AV25-06 this is the only Finantare.Org robot: the old XML robot was removed.
 '''
-''' The files are kept on disk, one subfolder per run, with <c>versiuni.json</c> (the list as the site showed it, with the «Motiv»):
-''' what is on disk is not asked from the site again (<see cref="LocalVersions"/>), so the first run brings everything and the next
-''' ones only the new versions. Only the unit's own budget is taken: the first file whose fiscal code is another one stops the run.
+''' Which versions are new is decided by the server's table <c>ORG_Buget</c> (<c>k_known</c>), never by what is on disk: the first run brings
+''' everything, the next ones only the versions the server does not hold. The files of a run stay in one subfolder only until the flow has
+''' read and saved them (<see cref="DeleteFiles"/>). Only the unit's own budget is taken: the first file whose fiscal code is another one stops the run.
 ''' </summary>
 Public NotInheritable Class FinantareExcelRobot
+
+    ''' <summary>The folder under the exports folder where the downloaded files are kept.</summary>
+    Public Const RootFolderName As String = "Finantare.Org"
+
+    ''' <summary>The sector the robot chooses on the site (the «02» of «02A»): the file carries every source of financing of the unit.</summary>
+    Public Const Sector As String = "02"
 
     ''' <summary>The subfolder of the Finantare.Org exports folder where these runs are kept.</summary>
     Public Const FolderName As String = "Excel"
 
     ' The executor variable of the workflow: JSON array of {id, denumire, data, motiv, tip}.
     Private Const VersionsVariable As String = "Versiuni"
-    Private Const ListFileName As String = "versiuni.json"
 
     Private Sub New()
     End Sub
 
     Private Shared Function RootFolder() As String
-        Return Path.Combine(KBotPaths.FolderExporturi, FinantareBugetRobot.FolderName, FolderName)
+        Return Path.Combine(KBotPaths.FolderExporturi, RootFolderName, FolderName)
     End Function
 
     ''' <summary>
-    ''' (<paramref name="k_checkUnit"/> False = no fiscal code check, for the demo database.)
-    ''' The versions earlier runs left on disk with their budget file and whose file carries the unit's fiscal code; when a version is in several runs, the newest one. A list or a file that cannot be read is logged and left
-    ''' out (the robot then brings that version again).
+    ''' Slice AV25-04: deletes the files of every run (the subfolders of the Excel folder): they are only a stop on the way to the server.
+    ''' Called by the flow when it has read and saved what the robot brought, and after a run that failed.
     ''' </summary>
-    Public Shared Function LocalVersions(k_unitCui As String, Optional k_checkUnit As Boolean = True) As List(Of FinantareVersiune)
+    Public Shared Sub DeleteFiles()
         Try
-            If k_checkUnit AndAlso String.IsNullOrWhiteSpace(k_unitCui) Then Throw New ArgumentException("The unit's fiscal code is empty.", NameOf(k_unitCui))
-            Dim k_found As New SortedDictionary(Of Integer, FinantareVersiune)()
             Dim k_root As String = RootFolder()
-            If Not Directory.Exists(k_root) Then Return New List(Of FinantareVersiune)()
-            ' The folder names are the run's date and time: the newest first.
-            For Each k_folder As String In Directory.GetDirectories(k_root).OrderByDescending(Function(k_d) k_d, StringComparer.Ordinal)
-                Dim k_listPath As String = Path.Combine(k_folder, ListFileName)
-                If Not File.Exists(k_listPath) Then Continue For
-                Try
-                    For Each k_version As FinantareVersiune In ReadList(File.ReadAllText(k_listPath), k_folder)
-                        If k_found.ContainsKey(k_version.IdFinantare) OrElse Not HasAllFiles(k_version) Then Continue For
-                        Try
-                            If Not k_checkUnit OrElse FinantareExcelReader.ReadFile(k_version.Fisier).CuiUnitate = k_unitCui Then
-                                k_found.Add(k_version.IdFinantare, k_version)
-                            End If
-                        Catch ex As Exception
-                            GlobalErrorLog.Write("FinantareExcelRobot.LocalVersions.File", ex)
-                        End Try
-                    Next
-                Catch ex As Exception
-                    GlobalErrorLog.Write("FinantareExcelRobot.LocalVersions.List", ex)
-                End Try
+            If Not Directory.Exists(k_root) Then Return
+            For Each k_folder As String In Directory.GetDirectories(k_root)
+                Directory.Delete(k_folder, True)
             Next
-            Return k_found.Values.ToList()
         Catch ex As Exception
-            GlobalErrorLog.Write("FinantareExcelRobot.LocalVersions", ex)
+            GlobalErrorLog.Write("FinantareExcelRobot.DeleteFiles", ex)
+            Throw
+        End Try
+    End Sub
+
+#If DEBUG Then
+    ' Debug only (slice AV25-05): a run is kept on disk with its list of versions, so the next run can offer to use it instead of the robot.
+    Private Const KeptListFile As String = "versiuni.json"
+
+    ''' <summary>
+    ''' Debug only: the newest kept run whose every version has its file, or Nothing. <paramref name="k_moment"/> is when it was downloaded
+    ''' (the name of its folder).
+    ''' </summary>
+    Public Shared Function TryLoadKept(ByRef k_moment As Date) As FinantareDescarcare
+        Try
+            Dim k_root As String = RootFolder()
+            If Not Directory.Exists(k_root) Then Return Nothing
+            Dim k_folders As String() = Directory.GetDirectories(k_root)
+            Array.Sort(k_folders, StringComparer.Ordinal)
+            For k_i As Integer = k_folders.Length - 1 To 0 Step -1
+                Dim k_listPath As String = Path.Combine(k_folders(k_i), KeptListFile)
+                If Not File.Exists(k_listPath) Then Continue For
+                Dim k_versions As List(Of FinantareVersiune) = ReadList(File.ReadAllText(k_listPath), k_folders(k_i))
+                If k_versions.Count = 0 OrElse Not k_versions.All(AddressOf HasAllFiles) Then Continue For
+                If Not Date.TryParseExact(Path.GetFileName(k_folders(k_i)), "yyyyMMdd_HHmmss", CultureInfo.InvariantCulture,
+                                          DateTimeStyles.None, k_moment) Then
+                    k_moment = Directory.GetCreationTime(k_folders(k_i))
+                End If
+                Dim k_out As New FinantareDescarcare()
+                k_out.Versiuni.AddRange(k_versions)
+                Return k_out
+            Next
+            Return Nothing
+        Catch ex As Exception
+            GlobalErrorLog.Write("FinantareExcelRobot.TryLoadKept", ex)
             Throw
         End Try
     End Function
+#End If
 
     ''' <summary>
     ''' Logs in, chooses the sector and downloads the Excel files of every dated version whose number is not in <paramref name="k_known"/>.
@@ -123,7 +151,7 @@ Public NotInheritable Class FinantareExcelRobot
                     Dim k_job As New JobRequest() With {
                         .WorkflowName = "FINANTARE.ORG - Buget Excel",
                         .WflPath = k_wfl}
-                    k_job.Parameters("SECTOR") = FinantareBugetRobot.Sector
+                    k_job.Parameters("SECTOR") = Sector
                     k_job.Parameters("KNOWN") = String.Join(",", k_known)
                     k_job.Parameters("SAVE_FOLDER") = k_folder
                     k_job.Secrets("FIN_EMAIL") = k_access.Email
@@ -199,8 +227,12 @@ Public NotInheritable Class FinantareExcelRobot
                                                    "Robotul s-a încheiat fără lista versiunilor de buget."))
         End If
 
-        File.WriteAllText(Path.Combine(k_folder, ListFileName), k_list)
         If k_otherUnit IsNot Nothing Then Throw New InvalidOperationException(k_otherUnit)
+
+#If DEBUG Then
+        ' Debug only (slice AV25-05): the list stays next to the files, so the run can be offered again.
+        File.WriteAllText(Path.Combine(k_folder, KeptListFile), k_list)
+#End If
 
         Dim k_missing As New List(Of String)()
         For Each k_version As FinantareVersiune In ReadList(k_list, k_folder)

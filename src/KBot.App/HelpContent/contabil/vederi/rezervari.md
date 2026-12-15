@@ -22,14 +22,14 @@ Rezervările de credite ale angajamentului, pe luni și zile.
   documentul pentru ea — vezi [Documentul de fundamentare](topic:contabil.ddf).
 
 ## Butoanele din ribbon
-<!-- slice: 0060, 0061-02, 0081-02, 0092-01, 0000-68, 0113, 0113-01, 0114-15, 0000-91 -->
+<!-- slice: 0060, 0061-02, 0081-02, 0092-01, 0000-68, 0113, 0113-01, 0114-15, 0000-91, RBB0-01, 0000-268 -->
 
 Arborele nu mai are iconițe în cap sau în subsol (a rămas doar «+» de pe rezervări). Cât timp vederea «Rezervări» e pe ecran, ribbonul are, în dreapta, grupul **«Rezervări»** (lângă grupul «Lista angajamentelor»), cu butoanele:
 
 | Buton | Ce face |
 |-------|---------|
 | **Grafice** | **Graficul rezervărilor**: evoluția rezervărilor și totalurile pe luni, într-o fereastră a lui, mai mică decât spațiul de lucru; «Închide» te întoarce la «Rezervări». E stins cât angajamentul nu are rezervări |
-| **Adaugă rezervare** (își schimbă numele) | **acțiunile documentului de fundamentare** pe acest angajament (Adaugă rezervare / Definitivează / Derulează / Generează PDF final) — vezi [Adaugă rezervare, Definitivează, Derulează](topic:contabil.ddf.rezervare); apare doar când în arbore nu mai e nicio rezervare cu «+» (de adus din FOREXE în K-BOT) și are ce să facă |
+| **Adăugare** (la o rezervare nouă) sau butonul cu numele pasului următor | **acțiunile documentului de fundamentare** pe acest angajament (Adaugă rezervare / Definitivează / Derulează / Generează PDF final) — vezi [Adaugă rezervare, Definitivează, Derulează](topic:contabil.ddf.rezervare); apare doar când în arbore nu mai e nicio rezervare cu «+» (de adus din FOREXE în K-BOT) și are ce să facă |
 | **Repară...** | **Repară rezervările** angajamentului, din istoric, fără nicio descărcare din FOREXE; apare doar când angajamentul are rezervări greșite sau rezervări legate greșit de o revizie — vezi mai jos |
 
 ## Rezervări greșite și repararea lor

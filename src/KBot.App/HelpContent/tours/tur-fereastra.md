@@ -16,7 +16,7 @@ target: KbotForm.btnMeniu
 reveal: menu
 De aici adaugi un angajament («Adăugare angajamente...»: în K-BOT sau direct în pagina FOREXE), deschizi extrasele de cont, fereastra «E-Factura» (facturile electronice emise și tokenul ANAF), nomenclatoarele și «Configurare K-BOT», fereastra de setări. Meniul se deschide cu un clic pe buton; în tur îl vezi deschis.
 
-Două rânduri apar doar uneori. «(!) Operațiuni necorelate» se vede doar când ai operațiuni necorelate de rezolvat; atunci și butonul poartă semnul (!). «Jurnal activitate» (jurnalele K-BOT) se vede doar cât e bifat în Setări › Aplicație «Rândul «Jurnal activitate» în meniul MENIU...».
+«Jurnal activitate» îți deschide jurnalele K-BOT. Când ai operațiuni necorelate de rezolvat, apare «(!) Operațiuni necorelate», iar butonul de meniu poartă și el semnul (!).
 
 ## Lista angajamentelor
 <!-- slice: 0009, 0777, 0034, 0080-03 -->

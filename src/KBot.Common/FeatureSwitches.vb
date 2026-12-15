@@ -10,20 +10,6 @@ Option Strict On
 Public Module FeatureSwitches
 
     ''' <summary>
-    ''' Are operatorul acces la vizualizatorul de jurnale (rândul «Jurnal activitate» din
-    ''' meniul antetului shell-ului)?
-    '''
-    ''' <para>Când e False, rândul e ascuns la fiecare deschidere a meniului. Vezi
-    ''' <c>KbotForm.MenuNou_Opening</c>.</para>
-    ''' </summary>
-    Public ReadOnly Property VizualizatorJurnaleActiv As Boolean
-        Get
-            ' Slice 0072: the operator's own switch (settings window, «Aplicație»); default True.
-            Return AppSettings.Current.LogViewerEnabled
-        End Get
-    End Property
-
-    ''' <summary>
     ''' Does the reception picker open with EVERY reception already ticked?
     '''
     ''' <para><b>Today: always True</b> — asked for that way by the operator (10.09.2026). The

@@ -86,9 +86,6 @@
     <None Update="Workflows\adlop - Angajament Nou.wfl">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
-    <None Update="Workflows\finantare - Buget.wfl">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </None>
     <None Update="Workflows\finantare - Buget Excel.wfl">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

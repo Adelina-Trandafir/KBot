@@ -48,15 +48,33 @@ Imports KBot.Domain
 ''' choices do not exist; with it, a failure is written into <c>noticeGol</c> and the page keeps
 ''' working. A dead API is not allowed to take the page down with it.</para>
 '''
+''' <para><b>The actions are in the ribbon (slice 0089-04).</b> «Deschide dosarul», «Goleste jurnale» and «Exporta» are
+''' buttons of the right group of the main window's ribbon (<see cref="KeyDosar"/> / <see cref="KeyGoleste"/>)
+''' and the default «Export» (slice RBB0-01); the hosting page (<c>JurnalPage</c>) hands the first two to <see cref="RunRibbon"/>. «Exporta» opens a popup
+''' under the button: the whole journal or the selected day, filtered by the three cumulative choices (errors, warnings, the
+''' rest). There is no «Copiaza» button any more: Ctrl+C in the grid copies the row (see <see cref="CopiazaRanduri"/>).</para>
+'''
 ''' <para><b>What it does NOT do:</b> no live tailing (no <c>FileSystemWatcher</c>), nothing is
 ''' written to the server (the routes are read-only), and nothing is deleted outside the one
-''' explicit path in <see cref="btnGoleste_Click"/>, which asks twice.</para>
+''' explicit path in <see cref="GolesteJurnale"/>, which asks twice.</para>
 ''' </summary>
 Public Class SetariJurnalView
-    Implements ISetariView, IThemedContainer
+    Implements ISetariView, IThemedContainer, IRibbonActionsView
 
     Public Event StatusChanged(text As String) Implements ISetariView.StatusChanged
     Public Event BusyChanged(busy As Boolean) Implements ISetariView.BusyChanged
+
+    ' -- Ribbon buttons (slice 0089-04): the keys written in the designer of AvacontMain ---------
+    Friend Const KeyDosar As String = "jurnal_dosar"
+    Friend Const KeyGoleste As String = "jurnal_goleste"
+    Friend Shared ReadOnly AllRibbonKeys As String() = {KeyDosar, KeyGoleste}
+
+    ' Rows of the «Exporta» popup.
+    Private Const MENU_TOT As String = "exp_tot"
+    Private Const MENU_ZI As String = "exp_zi"
+    Private Const MENU_ERORI As String = "exp_err"
+    Private Const MENU_AVERT As String = "exp_wrn"
+    Private Const MENU_REST As String = "exp_rest"
 
     ' -- Navigation keys --------------------------------------------------------
     Private Const KEY_TOATE As String = "toate"
@@ -121,6 +139,10 @@ Public Class SetariJurnalView
     Private _cts As CancellationTokenSource
     ' The first activation loads the list; later ones only refresh what is on screen.
     Private _pornit As Boolean
+    ' The three cumulative choices of the «Exporta» popup (slice 0089-04): errors and warnings on, the rest off at start.
+    Private _exportErori As Boolean = True
+    Private _exportAvertismente As Boolean = True
+    Private _exportRest As Boolean = False
 
     Public Sub New()
         InitializeComponent()
@@ -153,7 +175,7 @@ Public Class SetariJurnalView
     Public Sub Activated() Implements ISetariView.Activated
         Try
             AplicaCulorileJetoanelor()
-            PotrivesteTipuriCuClientul()
+            'PotrivesteTipuriCuClientul()
             ArataCombinatiileDeTip(_api IsNot Nothing AndAlso AppSettings.Current.AdvancedOptions)
             If Not _pornit Then
                 _pornit = True
@@ -173,15 +195,7 @@ Public Class SetariJurnalView
         Try
             If scheme Is Nothing Then Return
 
-            ButtonStyles.ApplyTrans(btnDeschideDosar, ThemeManager.Current)
-            ButtonStyles.ApplyTrans(btnCopiaza, ThemeManager.Current)
-            ButtonStyles.ApplyTrans(btnExporta, ThemeManager.Current)
-            ButtonStyles.ApplyTrans(btnGoleste, ThemeManager.Current)
             ButtonStyles.ApplyTrans(btnReimprospateaza, ThemeManager.Current)
-            btnDeschideDosar.Padding = Padding.Empty
-            btnGoleste.Padding = Padding.Empty
-            btnCopiaza.Padding = Padding.Empty
-            btnExporta.Padding = Padding.Empty
 
             Dim p As ThemePalette = scheme.Palette
 
@@ -345,7 +359,7 @@ Public Class SetariJurnalView
         _cts = New CancellationTokenSource()
         Dim ct As CancellationToken = _cts.Token
         Dim cerut As String = _selectie
-        Dim tip As Integer = TipCurent()
+        Dim tip As Integer = 0 'TipCurent()
         Dim sesiuni As Integer = SesiuniCerute()
 
         SeteazaOcupat(True)
@@ -366,7 +380,7 @@ Public Class SetariJurnalView
 
             If ct.IsCancellationRequested OrElse
                Not String.Equals(cerut, _selectie, StringComparison.Ordinal) OrElse
-               tip <> TipCurent() OrElse sesiuni <> SesiuniCerute() Then Return
+               tip <> 0 OrElse sesiuni <> SesiuniCerute() Then Return
 
             _incarcate = OrdoneazaCeleMaiNoiPrimele(rezultat.Entries)
             _octetiCititi = rezultat.Bytes
@@ -482,7 +496,7 @@ Public Class SetariJurnalView
         Finally
             _suprimaEvenimente = False
         End Try
-        PotrivesteTipuriCuClientul()
+        'PotrivesteTipuriCuClientul()
     End Sub
 
     ''' <summary>
@@ -498,22 +512,22 @@ Public Class SetariJurnalView
     ''' scaling, never in the constructor). The switch lives on another page, so it can only have
     ''' changed while this one was away -- activation is where it is read.</para>
     ''' </summary>
-    Private Sub PotrivesteTipuriCuClientul()
-        Dim serverPermis As Boolean = _api IsNot Nothing AndAlso AppSettings.Current.AdvancedOptions
-        Dim dorite As Integer = If(serverPermis, TIPURI.Length, 1)
-        If CmbTipJurnal.Items.Count = dorite AndAlso CmbTipJurnal.SelectedIndex >= 0 Then Return
-        _suprimaEvenimente = True
-        Try
-            CmbTipJurnal.Items.Clear()
-            For i As Integer = 0 To dorite - 1
-                CmbTipJurnal.Items.Add(TIPURI(i).Text)
-            Next
-            CmbTipJurnal.SelectedIndex = 0
-            AplicaTipul()
-        Finally
-            _suprimaEvenimente = False
-        End Try
-    End Sub
+    'Private Sub PotrivesteTipuriCuClientul()
+    '    Dim serverPermis As Boolean = _api IsNot Nothing AndAlso AppSettings.Current.AdvancedOptions
+    '    Dim dorite As Integer = If(serverPermis, TIPURI.Length, 1)
+    '    If CmbTipJurnal.Items.Count = dorite AndAlso CmbTipJurnal.SelectedIndex >= 0 Then Return
+    '    _suprimaEvenimente = True
+    '    Try
+    '        CmbTipJurnal.Items.Clear()
+    '        For i As Integer = 0 To dorite - 1
+    '            CmbTipJurnal.Items.Add(TIPURI(i).Text)
+    '        Next
+    '        CmbTipJurnal.SelectedIndex = 0
+    '        AplicaTipul()
+    '    Finally
+    '        _suprimaEvenimente = False
+    '    End Try
+    'End Sub
 
     ' The widths the designer gave the first two filter columns, remembered the first time they
     ' are collapsed (they are device pixels, already scaled), so showing them again restores them.
@@ -525,17 +539,17 @@ Public Class SetariJurnalView
             _latimeColTip = tlyFilterActual.ColumnStyles(0).Width
             _latimeColSesiuni = tlyFilterActual.ColumnStyles(1).Width
         End If
-        CmbTipJurnal.Visible = arata
+        'CmbTipJurnal.Visible = arata
         cmbSesiuni.Visible = arata
         tlyFilterActual.ColumnStyles(0).Width = If(arata, _latimeColTip, 0F)
         tlyFilterActual.ColumnStyles(1).Width = If(arata, _latimeColSesiuni, 0F)
     End Sub
 
     ''' <summary>Index into <see cref="TIPURI"/> of the chosen kind (the combo lists them in that order).</summary>
-    Private Function TipCurent() As Integer
-        Dim i As Integer = CmbTipJurnal.SelectedIndex
-        Return If(i < 0 OrElse i >= TIPURI.Length, 0, i)
-    End Function
+    'Private Function TipCurent() As Integer
+    '    Dim i As Integer = CmbTipJurnal.SelectedIndex
+    '    Return If(i < 0 OrElse i >= TIPURI.Length, 0, i)
+    'End Function
 
     Private Function SesiuniCerute() As Integer
         Dim i As Integer = cmbSesiuni.SelectedIndex
@@ -544,32 +558,32 @@ Public Class SetariJurnalView
 
     ' The controls that depend on the kind: the sessions count means something only on the
     ' server; «Deschide dosarul» and «Goleste» act on LOCAL files only.
-    Private Sub AplicaTipul()
-        Dim server As Boolean = TIPURI(TipCurent()).Route IsNot Nothing
-        cmbSesiuni.Enabled = server
-        btnDeschideDosar.Enabled = Not server
-        btnGoleste.Enabled = Not server
-    End Sub
+    'Private Sub AplicaTipul()
+    '    Dim server As Boolean = TIPURI(TipCurent()).Route IsNot Nothing
+    '    cmbSesiuni.Enabled = server
+    '    btnDeschideDosar.Enabled = Not server
+    '    btnGoleste.Enabled = Not server
+    'End Sub
 
-    Private Sub CmbTipJurnal_SelectedIndexChanged(sender As Object, e As EventArgs) Handles CmbTipJurnal.SelectedIndexChanged
-        If _suprimaEvenimente Then Return
-        Try
-            AplicaTipul()
-            Dim ignorat As Task = IncarcaSelectiaAsync()
-        Catch ex As Exception
-            GlobalErrorLog.Write("SetariJurnalView.CmbTipJurnal_SelectedIndexChanged", ex)
-        End Try
-    End Sub
+    'Private Sub CmbTipJurnal_SelectedIndexChanged(sender As Object, e As EventArgs)
+    '    If _suprimaEvenimente Then Return
+    '    Try
+    '        AplicaTipul()
+    '        Dim ignorat = IncarcaSelectiaAsync()
+    '    Catch ex As Exception
+    '        GlobalErrorLog.Write("SetariJurnalView.CmbTipJurnal_SelectedIndexChanged", ex)
+    '    End Try
+    'End Sub
 
-    Private Sub cmbSesiuni_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cmbSesiuni.SelectedIndexChanged
-        If _suprimaEvenimente Then Return
-        Try
-            If TIPURI(TipCurent()).Route Is Nothing Then Return
-            Dim ignorat As Task = IncarcaSelectiaAsync()
-        Catch ex As Exception
-            GlobalErrorLog.Write("SetariJurnalView.cmbSesiuni_SelectedIndexChanged", ex)
-        End Try
-    End Sub
+    'Private Sub cmbSesiuni_SelectedIndexChanged(sender As Object, e As EventArgs) Handles cmbSesiuni.SelectedIndexChanged
+    '    If _suprimaEvenimente Then Return
+    '    Try
+    '        If TIPURI(TipCurent()).Route Is Nothing Then Return
+    '        Dim ignorat As Task = IncarcaSelectiaAsync()
+    '    Catch ex As Exception
+    '        GlobalErrorLog.Write("SetariJurnalView.cmbSesiuni_SelectedIndexChanged", ex)
+    '    End Try
+    'End Sub
 
     ''' <summary>
     ''' Loads one server journal and runs its text through the same parser as a local file. A
@@ -732,6 +746,7 @@ Public Class SetariJurnalView
                 r("sursa") = If(en.Origin = LogOrigin.Server, "server", "local")
                 r("fisier") = en.FileName
                 r("detaliu") = en.Source
+                r("mesaj") = en.Raw   ' hidden column: the whole block, copied with the row (slice 0089-04)
             Next
         Finally
             grila.EndUpdate()
@@ -878,108 +893,234 @@ Public Class SetariJurnalView
     ' ACTIONS
     ' =====================================================================
 
-    ''' <summary>Copies the rows marked on the row selectors, else the current row, else everything shown now.</summary>
-    Private Sub btnCopiaza_Click(sender As Object, e As EventArgs) Handles btnCopiaza.Click
-        CopiazaInClipboard()
-    End Sub
-
     ''' <summary>
-    ''' Ctrl+C on the grid with rows marked on the selector band (slice 0089-02) puts the RAW TEXT of
-    ''' those rows on the clipboard. Without this, the grid's own Ctrl+C would copy its internal
-    ''' row format, which Notepad shows as JSON. It has to be done here, before the key reaches
-    ''' the grid: the grid copies in its own key handler and does not look at what a KeyDown
-    ''' handler decided.
+    ''' Ctrl+C in the grid (slice 0089-04; before, the «Copiaza» button did it; Ctrl+Shift+C = the same with the column headers on top): puts on the clipboard the rows marked on the
+    ''' selector band, else the current row -- WHAT THE GRID SHOWS (time, level, origin, file, source, tab-separated) AND the
+    ''' hidden «mesaj» column, the whole raw block with its stack trace, i.e. what is read in the panel below. It has to be
+    ''' done here, before the key reaches the grid: the grid copies in its own key handler (its internal row format, which
+    ''' Notepad shows as JSON, and only the visible columns) and does not look at what a KeyDown handler decided.
+    ''' Anything else (no row, focus elsewhere) is left to the base class.
     ''' </summary>
     Protected Overrides Function ProcessCmdKey(ByRef k_msg As Message, k_keyData As Keys) As Boolean
         Try
-            If k_keyData = (Keys.Control Or Keys.C) AndAlso grila.Focused AndAlso grila.SelectedRows.Count > 0 Then
-                CopiazaInClipboard()
-                Return True
-            End If
+            If k_keyData = (Keys.Control Or Keys.C) AndAlso grila.Focused AndAlso CopiazaRanduri(False) Then Return True
+            ' Ctrl+Shift+C: exactly the same text, with the header line of the columns on top.
+            If k_keyData = (Keys.Control Or Keys.Shift Or Keys.C) AndAlso grila.Focused AndAlso CopiazaRanduri(True) Then Return True
         Catch ex As Exception
             GlobalErrorLog.Write("SetariJurnalView.ProcessCmdKey", ex)
         End Try
         Return MyBase.ProcessCmdKey(k_msg, k_keyData)
     End Function
 
-    Private Sub CopiazaInClipboard()
+    ''' <summary>True when something was put on the clipboard.</summary>
+    Private Function CopiazaRanduri(k_cuAntet As Boolean) As Boolean
         Try
-            Dim text As String = TextulAfisat()
-            If String.IsNullOrEmpty(text) Then
-                lblStare.Text = "Nimic de copiat."
-                Return
-            End If
-            Clipboard.SetText(text)
-            lblStare.Text = "Copiat în clipboard."
+            Dim k_text As String = TextulRanduriDeCopiat(k_cuAntet)
+            If String.IsNullOrEmpty(k_text) Then Return False
+            Clipboard.SetText(k_text)
+            Return True
         Catch ex As Exception
-            GlobalErrorLog.Write("SetariJurnalView.CopiazaInClipboard", ex)
+            GlobalErrorLog.Write("SetariJurnalView.CopiazaRanduri", ex)
             KBotMessage.Show(FindForm(), "Copierea nu a reușit: " & ex.Message, "Jurnale",
                             MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Return True   ' the operator was told; the grid's own copy must not run over it
+        End Try
+    End Function
+
+    ''' <summary>Rows marked on the selector band (in the order the grid shows them), else the current row; empty = nothing to copy.</summary>
+    Private Function TextulRanduriDeCopiat(k_cuAntet As Boolean) As String
+        Dim k_randuri As New List(Of KBotDataRow)()
+        For Each k_row As KBotDataRow In grila.SelectedRows
+            If TypeOf k_row.Tag Is LogEntry Then k_randuri.Add(k_row)
+        Next
+        If k_randuri.Count = 0 AndAlso TypeOf grila.CurrentRow?.Tag Is LogEntry Then k_randuri.Add(grila.CurrentRow)
+        If k_randuri.Count = 0 Then Return String.Empty
+
+        ' One format for both keys: one line per row, the five visible columns and the hidden «mesaj» last, tab-separated. A field
+        ' with a line break, tab or quote is quoted (as the grid does), so Excel keeps a stack trace in one cell. Shift only adds
+        ' the header line on top.
+        Dim k_sb As New StringBuilder()
+        If k_cuAntet Then k_sb.AppendLine(String.Join(vbTab, ColoaneCopiate.Select(Function(k_key) grila.Column(k_key).HeaderText)))
+        For Each k_row As KBotDataRow In k_randuri
+            k_sb.AppendLine(String.Join(vbTab, ColoaneCopiate.Select(Function(k_key) CitatPentruTabel(CelulaText(k_row, k_key)))))
+        Next
+        Return k_sb.ToString()
+    End Function
+
+    ' The five visible columns and the hidden one, in the order they are copied.
+    Private Shared ReadOnly ColoaneCopiate As String() = {"ora", "nivel", "sursa", "fisier", "detaliu", "mesaj"}
+
+    Private Shared Function CitatPentruTabel(k_text As String) As String
+        If k_text.IndexOfAny({ControlChars.Tab, ControlChars.Lf, ControlChars.Cr, """"c}) < 0 Then Return k_text
+        Return """" & k_text.Replace("""", """""") & """"
+    End Function
+
+    Private Shared Function CelulaText(k_row As KBotDataRow, k_key As String) As String
+        Return Convert.ToString(k_row(k_key), Globalization.CultureInfo.InvariantCulture)
+    End Function
+
+    ' =====================================================================
+    ' RIBBON (slice 0089-04)
+    ' =====================================================================
+
+    ''' <summary>
+    ''' A press on one of the three ribbon buttons of this page. <paramref name="k_anchor"/> and <paramref name="k_rect"/> (the
+    ''' button in the ribbon's client coordinates) are used only by «Exporta», which opens its popup under the button.
+    ''' UI boundary: logs and swallows.
+    ''' </summary>
+    Private WithEvents _actions As New ViewRibbonActions()
+
+    ''' <summary>The default commands of the ribbon this view takes (slice RBB0-01).</summary>
+    Public ReadOnly Property RibbonActions As ViewRibbonActions Implements IRibbonActionsView.RibbonActions
+        Get
+            Return _actions
+        End Get
+    End Property
+
+    Private Sub Actions_QueryState(sender As Object, e As ViewRibbonStateEventArgs) Handles _actions.QueryState
+        If e.Action = KBotRibbonAction.Export Then
+            e.Show(True, "Exportă jurnalul", "Salvează într-un fișier text tot jurnalul sau ziua rândului ales." & vbLf &
+                   "Bifele din meniu hotărăsc ce intră în fișier: erorile, avertismentele și, dacă vrei, restul mesajelor (se adună).")
+        End If
+    End Sub
+
+    ' UI boundary (ribbon command): «Exporta» opens its popup under the button.
+    Private Sub Actions_Export(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.ExportClicked
+        Try
+            ArataMeniuExport(e.Anchor, e.AnchorRect)
+        Catch ex As Exception
+            GlobalErrorLog.Write("SetariJurnalView.Actions_Export", ex)
         End Try
     End Sub
 
-    Private Function TextulAfisat() As String
-        ' Rows marked on the selector band come first, in the order the grid shows them.
-        Dim k_marcate As IReadOnlyList(Of KBotDataRow) = grila.SelectedRows
-        If k_marcate.Count > 0 Then
-            Dim k_sb As New StringBuilder()
-            For Each k_row As KBotDataRow In k_marcate
-                Dim k_en As LogEntry = TryCast(k_row.Tag, LogEntry)
-                If k_en IsNot Nothing Then k_sb.AppendLine(k_en.Raw)
-            Next
-            If k_sb.Length > 0 Then Return k_sb.ToString()
-        End If
-        Dim curent As LogEntry = TryCast(grila.CurrentRow?.Tag, LogEntry)
-        If curent IsNot Nothing Then Return curent.Raw
-        Dim sb As New StringBuilder()
-        For i As Integer = 0 To grila.RowCount - 1
-            Dim en As LogEntry = TryCast(grila.Rows(i).Tag, LogEntry)
-            If en IsNot Nothing Then sb.AppendLine(en.Raw)
-        Next
-        Return sb.ToString()
+    Friend Sub RunRibbon(k_key As String)
+        Try
+            Select Case k_key
+                Case KeyDosar : DeschideDosarul()
+                Case KeyGoleste : GolesteJurnale()
+                Case Else : Throw New ArgumentException("Unknown ribbon key: " & k_key, NameOf(k_key))
+            End Select
+        Catch ex As Exception
+            GlobalErrorLog.Write("SetariJurnalView.RunRibbon", ex)
+        End Try
+    End Sub
+
+    ''' <summary>
+    ''' The popup of «Exporta»: the whole journal or the selected day (these two close it and ask for the file), then, under a
+    ''' separator, three CUMULATIVE ticks -- errors, warnings, the rest of the messages. A tick does not close the popup (the
+    ''' operator sets all three at once); the choice is kept for the next opening.
+    ''' </summary>
+    Private Sub ArataMeniuExport(k_anchor As Control, k_rect As Rectangle)
+        If k_anchor Is Nothing OrElse k_rect.IsEmpty OrElse CustomPopup.ClosedJustNow Then Return
+        Dim k_items As New List(Of CustomPopupItem) From {
+            New CustomPopupItem(MENU_TOT, "&Tot jurnalul"),
+            New CustomPopupItem(MENU_ZI, "&Ziua selectată"),
+            CustomPopupItem.Separator(),
+            New CustomPopupItem(MENU_ERORI, "&Erorile") With {.Checked = _exportErori, .StaysOpen = True},
+            New CustomPopupItem(MENU_AVERT, "&Avertismentele") With {.Checked = _exportAvertismente, .StaysOpen = True},
+            New CustomPopupItem(MENU_REST, "&Restul mesajelor") With {.Checked = _exportRest, .StaysOpen = True}}
+        Dim k_menu As New CustomPopup(k_items)
+        AddHandler k_menu.ItemClicked, AddressOf MeniuExport_ItemClicked
+        k_menu.ShowBelow(k_anchor, k_rect)
+    End Sub
+
+    ' UI boundary (popup event): log and swallow.
+    Private Sub MeniuExport_ItemClicked(k_sender As Object, k_args As CustomPopupItemEventArgs)
+        Try
+            Select Case k_args.Item.Key
+                Case MENU_ERORI
+                    _exportErori = Not _exportErori
+                    k_args.Item.Checked = _exportErori
+                Case MENU_AVERT
+                    _exportAvertismente = Not _exportAvertismente
+                    k_args.Item.Checked = _exportAvertismente
+                Case MENU_REST
+                    _exportRest = Not _exportRest
+                    k_args.Item.Checked = _exportRest
+                Case MENU_TOT
+                    BeginInvoke(New Action(Sub() ExportaJurnal(False)))   ' after the popup is gone: the file dialog must not open over it
+                Case MENU_ZI
+                    BeginInvoke(New Action(Sub() ExportaJurnal(True)))
+            End Select
+        Catch ex As Exception
+            GlobalErrorLog.Write("SetariJurnalView.MeniuExport_ItemClicked", ex)
+        End Try
+    End Sub
+
+    ''' <summary>The day of an entry as the grid groups it (the corrected time); an entry without a time has the empty day.</summary>
+    Private Shared Function ZiuaDe(k_en As LogEntry) As String
+        Dim k_stamp As Date? = ServerClock.ToClientLocal(k_en)
+        Return If(k_stamp.HasValue, k_stamp.Value.ToString("dd.MM.yyyy", Globalization.CultureInfo.InvariantCulture), String.Empty)
+    End Function
+
+    Private Function NivelDeExportat(k_level As KBotLogLevel) As Boolean
+        Select Case k_level
+            Case KBotLogLevel.[Error] : Return _exportErori
+            Case KBotLogLevel.Warn : Return _exportAvertismente
+            Case Else : Return _exportRest
+        End Select
     End Function
 
     ''' <summary>
-    ''' Exports what the operator is LOOKING AT: the rows that pass the filters AND sit in an
-    ''' expanded day (slice 0089). The days start collapsed, so opening a day is how the operator
-    ''' picks what goes into the file; no day open = nothing exported, and the dialog is not
-    ''' even shown. UTF-8 with BOM (Notepad wants them that way).
+    ''' Exports the loaded journal (every day, whatever the grid filters say) or just the day of the current row, keeping the
+    ''' levels ticked in the popup (errors, warnings, the rest -- cumulative). Same order as the grid (newest first), the raw
+    ''' text of each entry, UTF-8 with BOM (Notepad wants them that way). A refusal is a warning; a success says nothing.
     ''' </summary>
-    Private Sub btnExporta_Click(sender As Object, e As EventArgs) Handles btnExporta.Click
+    Private Sub ExportaJurnal(k_numaiZiua As Boolean)
         Try
-            Dim sb As New StringBuilder()
-            For i As Integer = 0 To grila.RowCount - 1
-                If Not grila.IsRowShown(i) Then Continue For
-                Dim en As LogEntry = TryCast(grila.Rows(i).Tag, LogEntry)
-                If en IsNot Nothing Then sb.AppendLine(en.Raw)
-            Next
-            If sb.Length = 0 Then
-                lblStare.Text = If(grila.RowCount = 0,
-                                   "Nimic de exportat.",
-                                   "Nimic de exportat: deschideți zilele pe care vreți să le exportați.")
+            If Not (_exportErori OrElse _exportAvertismente OrElse _exportRest) Then
+                KBotMessage.Show(FindForm(), "Bifați cel puțin un fel de mesaje de exportat: erorile, avertismentele sau restul.", "Jurnale",
+                                MessageBoxButtons.OK, MessageBoxIcon.Warning)
                 Return
             End If
-            Using dlg As New SaveFileDialog()
-                dlg.Filter = "Fișier text (*.txt)|*.txt|Toate fișierele (*.*)|*.*"
-                dlg.FileName = "jurnal_" & Date.Now.ToString("yyyyMMdd_HHmmss") & ".txt"
-                If dlg.ShowDialog(FindForm()) <> DialogResult.OK Then Return
-                dlg.FileName = AsciiNames.FilePath(dlg.FileName)
-                File.WriteAllText(dlg.FileName, sb.ToString(), New UTF8Encoding(True))
-                lblStare.Text = "Exportat în " & dlg.FileName
+
+            Dim k_ziua As String = String.Empty
+            Dim k_dataZilei As Date? = Nothing
+            If k_numaiZiua Then
+                Dim k_curent As LogEntry = TryCast(grila.CurrentRow?.Tag, LogEntry)
+                If k_curent Is Nothing Then
+                    KBotMessage.Show(FindForm(), "Alegeți mai întâi un rând din ziua pe care vreți s-o exportați.", "Jurnale",
+                                    MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                    Return
+                End If
+                k_ziua = ZiuaDe(k_curent)
+                k_dataZilei = ServerClock.ToClientLocal(k_curent)
+            End If
+
+            Dim k_sb As New StringBuilder()
+            For Each k_en As LogEntry In _incarcate
+                If k_numaiZiua AndAlso Not String.Equals(ZiuaDe(k_en), k_ziua, StringComparison.Ordinal) Then Continue For
+                If Not NivelDeExportat(k_en.Level) Then Continue For
+                k_sb.AppendLine(k_en.Raw)
+            Next
+            If k_sb.Length = 0 Then
+                KBotMessage.Show(FindForm(), "Nu există nimic de exportat pentru alegerea făcută.", "Jurnale",
+                                MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                Return
+            End If
+
+            Using k_dlg As New SaveFileDialog()
+                k_dlg.Filter = "Fișier text (*.txt)|*.txt|Toate fișierele (*.*)|*.*"
+                k_dlg.FileName = "jurnal_" &
+                    If(k_dataZilei.HasValue, k_dataZilei.Value.ToString("yyyyMMdd", Globalization.CultureInfo.InvariantCulture) & "_", String.Empty) &
+                    Date.Now.ToString("yyyyMMdd_HHmmss", Globalization.CultureInfo.InvariantCulture) & ".txt"
+                If k_dlg.ShowDialog(FindForm()) <> DialogResult.OK Then Return
+                k_dlg.FileName = AsciiNames.FilePath(k_dlg.FileName)
+                File.WriteAllText(k_dlg.FileName, k_sb.ToString(), New UTF8Encoding(True))
             End Using
         Catch ex As Exception
-            GlobalErrorLog.Write("SetariJurnalView.btnExporta_Click", ex)
+            GlobalErrorLog.Write("SetariJurnalView.ExportaJurnal", ex)
             KBotMessage.Show(FindForm(), "Exportul nu a reușit: " & ex.Message, "Jurnale",
                             MessageBoxButtons.OK, MessageBoxIcon.Warning)
         End Try
     End Sub
 
-    Private Sub btnDeschideDosar_Click(sender As Object, e As EventArgs) Handles btnDeschideDosar.Click
+    Private Sub DeschideDosarul()
         Try
             Dim dir As String = LogPaths.EnsureLogsDirectory()
             Diagnostics.Process.Start("explorer.exe", """" & dir & """")
         Catch ex As Exception
-            GlobalErrorLog.Write("SetariJurnalView.btnDeschideDosar_Click", ex)
+            GlobalErrorLog.Write("SetariJurnalView.DeschideDosarul", ex)
             KBotMessage.Show(FindForm(), "Dosarul nu s-a putut deschide: " & ex.Message, "Jurnale",
                             MessageBoxButtons.OK, MessageBoxIcon.Warning)
         End Try
@@ -989,7 +1130,7 @@ Public Class SetariJurnalView
     ''' The only path that DELETES. Local files only -- server logs are never deleted from the
     ''' client, and the routes are and stay read-only. Two steps, because there is no «back».
     ''' </summary>
-    Private Sub btnGoleste_Click(sender As Object, e As EventArgs) Handles btnGoleste.Click
+    Private Sub GolesteJurnale()
         Try
             Using dlg As New LogClearDialog
                 If dlg.ShowDialog(FindForm()) <> DialogResult.OK Then Return
@@ -1006,7 +1147,7 @@ Public Class SetariJurnalView
             End Try
             Dim ignorat As Task = IncarcaSelectiaAsync()
         Catch ex As Exception
-            GlobalErrorLog.Write("SetariJurnalView.btnGoleste_Click", ex)
+            GlobalErrorLog.Write("SetariJurnalView.GolesteJurnale", ex)
             KBotMessage.Show(FindForm(), "Golirea nu a reușit: " & ex.Message, "Jurnale",
                             MessageBoxButtons.OK, MessageBoxIcon.Warning)
         End Try

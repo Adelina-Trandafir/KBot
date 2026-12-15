@@ -451,8 +451,7 @@ Public Class LogViewerFormTests
                        ' designer fără să fie construit și adăugat nicăieri. Formularul compila,
                        ' se deschidea, arăta bine — și singurul drum de ștergere pur și simplu nu
                        ' exista. Un câmp declarat nu e un control montat.
-                       For Each nume As String In {"btnCopiaza", "btnExporta", "btnDeschideDosar",
-                                                   "btnGoleste", "btnReimprospateaza"}
+                       For Each nume As String In {"btnReimprospateaza"}   ' slice 0089-04: the other buttons moved to the ribbon
                            Assert.True(FindByName(f, nume) IsNot Nothing,
                                        "Butonul «" & nume & "» nu e montat în fereastră.")
                        Next

@@ -8,7 +8,8 @@ Imports KBot.Common
 Imports KBot.Controls
 Imports KBot.Domain
 
-''' <summary>«Transport cadre»: the months, the attendance and the settlements of a subunit (slices SC01-02 / SC01-06 / SC01-07).</summary>
+''' <summary>«Transport cadre»: the months, the attendance and the settlements of a subunit (slices SC01-02 / SC01-06 / SC01-07). Slice SC01-13: a
+''' simple view (a page of the main window, not a popup); its dialogs stay modal over it.</summary>
 Partial Friend Class NavetaCadreForm
 
     Private Const PrezentaKey As String = "prezenta"
@@ -28,23 +29,27 @@ Partial Friend Class NavetaCadreForm
     Private _busy As Boolean
     Private _dirty As Boolean
 
-    ' Slice AV02-16: opened on «Toate» (no subunit): the window offers the subunits in its bar, warns, and shows no values until one is picked.
-    Private _picker As PopupSubunitPicker
+    ' Slice AV02-16 / SC01-13: opened on «Toate» (no subunit): the view warns, drops the application's subunit list down and shows no values until one is picked there.
+    Private ReadOnly _mainBar As KBotCaptionBar
+    Private ReadOnly _session As SessionContext
+    Private ReadOnly _robotReport As RobotWorkReport   ' slice SC01-09: the progress bar of the shell, for the download of the nomenclatures
     Private _mustPick As Boolean
 
     ''' <param name="k_sid">The subunit; Nothing = the application is on «Toate» and the operator picks it in the title bar of this window.</param>
     ''' <param name="k_mainBar">The application's caption bar (needed only when <paramref name="k_sid"/> is Nothing).</param>
     Public Sub New(k_api As ApiClient, k_gate As ReauthGate, k_sid As Integer?, k_year As Integer,
-                   Optional k_mainBar As KBotCaptionBar = Nothing, Optional k_session As SessionContext = Nothing)
+                   Optional k_mainBar As KBotCaptionBar = Nothing, Optional k_session As SessionContext = Nothing,
+                   Optional k_robotReport As RobotWorkReport = Nothing)
         InitializeComponent()
+        _robotReport = k_robotReport
         _api = k_api
         _gate = k_gate
         _sid = k_sid.GetValueOrDefault()
         If Not k_sid.HasValue AndAlso k_mainBar IsNot Nothing AndAlso k_session IsNot Nothing Then
-            _picker = New PopupSubunitPicker(Me, capBar, k_mainBar, k_session, Titlu,
-                                             "Alegeți o subunitate în bara de titlu: transportul cadrelor se lucrează pe o subunitate.")
-            _mustPick = _picker.Prepare()
-            AddHandler _picker.Picked, AddressOf Picker_Picked
+            _mainBar = k_mainBar
+            _session = k_session
+            _mustPick = True
+            AddHandler _mainBar.SelectorChanged, AddressOf MainBar_SelectorChanged
         End If
         _year = k_year
         _month = New Date(k_year, If(k_year = Date.Today.Year, Date.Today.Month, 12), 1)
@@ -59,7 +64,9 @@ Partial Friend Class NavetaCadreForm
         MyBase.OnShown(e)
         Try
             If _mustPick Then
-                _picker.WarnAndDrop()
+                KBotMessage.Show(Me, "Alegeți o subunitate în bara de titlu: transportul cadrelor se lucrează pe o subunitate.", Titlu,
+                                 MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                If Not IsDisposed Then BeginInvoke(New Action(AddressOf DropSubunitList))
                 Return
             End If
             Await LoadMonthAsync(_month, "", True)
@@ -68,17 +75,46 @@ Partial Friend Class NavetaCadreForm
         End Try
     End Sub
 
-    ' UI boundary (event of the picker): the months and the month on screen are read for the subunit picked.
-    Private Async Sub Picker_Picked(sender As Object, e As PopupSubunitPickedEventArgs)
+    ' UI boundary: the application's subunit list, dropped down so the place to pick from is plain.
+    Private Sub DropSubunitList()
         Try
-            _sid = e.IdSubunitate
+            If IsDisposed OrElse Not _mustPick Then Return
+            _mainBar.OpenSelector(KBotCaptionBar.SelectorSubunit)
+        Catch ex As Exception
+            GlobalErrorLog.Write("NavetaCadreForm.DropSubunitList", ex)
+        End Try
+    End Sub
+
+    ' UI boundary (event of the application's bar): read after the application took the pick as its own.
+    Private Sub MainBar_SelectorChanged(sender As Object, e As CaptionSelectorChangedEventArgs)
+        Try
+            If Not _mustPick OrElse IsDisposed OrElse
+               Not String.Equals(e.Selector, KBotCaptionBar.SelectorSubunit, StringComparison.Ordinal) Then Return
+            BeginInvoke(New Action(AddressOf SubunitPickedAsync))
+        Catch ex As Exception
+            GlobalErrorLog.Write("NavetaCadreForm.MainBar_SelectorChanged", ex)
+        End Try
+    End Sub
+
+    ' UI boundary (posted): the months and the month on screen are read for the subunit picked.
+    Private Async Sub SubunitPickedAsync()
+        Try
+            If IsDisposed OrElse Not _mustPick Then Return
+            Dim k_picked As Integer? = _session.IdSubunitate
+            If Not k_picked.HasValue Then Return
+            _sid = k_picked.Value
             _mustPick = False
             _monthsLoaded = False
             EnableActions()
             Await LoadMonthAsync(_month, "", True)
         Catch ex As Exception
-            GlobalErrorLog.Write("NavetaCadreForm.Picker_Picked", ex)
+            GlobalErrorLog.Write("NavetaCadreForm.SubunitPickedAsync", ex)
         End Try
+    End Sub
+
+    Protected Overrides Sub OnFormClosed(e As FormClosedEventArgs)
+        If _mainBar IsNot Nothing Then RemoveHandler _mainBar.SelectorChanged, AddressOf MainBar_SelectorChanged
+        MyBase.OnFormClosed(e)
     End Sub
 
     Protected Overrides Sub OnFormClosing(e As FormClosingEventArgs)
@@ -168,7 +204,8 @@ Partial Friend Class NavetaCadreForm
             Await LoadMonthAsync(k_month, "", k_key = "reload")
             If k_key <> "close" OrElse Not Editable() OrElse k_month <> _month Then Return
             Using k_box As New NavetaApprovalForm()
-                If k_box.ShowDialog(Me) = DialogResult.OK Then Await SaveAsync(k_box.Approval)
+                Await AvacontMain.ShowModalAsync(Me, k_box, MachetaRef.Create(KbotForm.MachetaTransportCadre))
+                If Not IsDisposed AndAlso k_box.DialogResult = DialogResult.OK Then Await SaveAsync(k_box.Approval)
             End Using
         Catch ex As Exception
             ArataEroarea(Me, ex, "NavetaCadreForm.MonthMenu_ItemClicked")
@@ -217,6 +254,8 @@ Partial Friend Class NavetaCadreForm
             End If
             Dim k_result = Await _gate.RunAsync(Function() _api.GetNavetaLunaAsync(_sid, k_target, CancellationToken.None))
             If IsDisposed Then Return
+            If k_reload OrElse _people Is Nothing Then Await LoadPeopleAsync()
+            If IsDisposed Then Return
             _data = k_result
             _dirty = False
             _month = k_target
@@ -250,7 +289,8 @@ Partial Friend Class NavetaCadreForm
         Dim k_number As Integer
         If _months.Count = 0 Then
             Using k_box As New NavetaNewMonthForm(_year)
-                If k_box.ShowDialog(Me) <> DialogResult.OK Then Return
+                Await AvacontMain.ShowModalAsync(Me, k_box, MachetaRef.Create(KbotForm.MachetaTransportCadre))
+                If IsDisposed OrElse k_box.DialogResult <> DialogResult.OK Then Return
                 k_number = k_box.MonthNumber
             End Using
         Else
@@ -262,6 +302,8 @@ Partial Friend Class NavetaCadreForm
         Try
             ' An empty save at version 0 makes the month; the server refuses it when the month already exists.
             Dim k_reply = Await _gate.RunAsync(Function() _api.SaveNavetaLunaAsync(_sid, k_added, New NavetaLuna(), CancellationToken.None))
+            If IsDisposed Then Return
+            If _people Is Nothing Then Await LoadPeopleAsync()
             If IsDisposed Then Return
             _data = k_reply
             _dirty = False
@@ -315,9 +357,6 @@ Partial Friend Class NavetaCadreForm
     End Function
 
     Private Sub EnableActions()
-        btnAdauga.Enabled = Editable()
-        btnSalveaza.Enabled = Editable() AndAlso _dirty
-        btnReincarca.Enabled = Not _busy
         tree.Enabled = Not _busy
         gridPrezenta.Visible = navPagini.SelectedKey = PrezentaKey
         gridDeconturi.Visible = navPagini.SelectedKey = DeconturiKey
@@ -348,30 +387,18 @@ Partial Friend Class NavetaCadreForm
         End Try
     End Sub
 
-    ' UI boundary.
-    Private Async Sub BtnAdauga_Click(sender As Object, e As EventArgs) Handles btnAdauga.Click
+    ' UI boundary (ribbon «Salvare», slice SC01-13).
+    Private Async Sub Actions_Save(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.SaveClicked
         Try
-            Await OpenRowAsync(navPagini.SelectedKey = PrezentaKey, Nothing)
-        Catch ex As Exception
-            ArataEroarea(Me, ex, "NavetaCadreForm.BtnAdauga_Click")
-        End Try
-    End Sub
-
-    ' UI boundary.
-    Private Async Sub BtnSalveaza_Click(sender As Object, e As EventArgs) Handles btnSalveaza.Click
-        Try
+            If Not gridPrezenta.CommitPendingEdit() OrElse Not Editable() Then Return
+            Dim k_missing = _data.Prezenta.FirstOrDefault(Function(k_item) k_item.ZileProgram < 1)
+            If k_missing IsNot Nothing Then
+                Avertizeaza(Me, $"{k_missing.Nume}: completați zilele din program.")
+                Return
+            End If
             Await SaveAsync("")
         Catch ex As Exception
-            ArataEroarea(Me, ex, "NavetaCadreForm.BtnSalveaza_Click")
-        End Try
-    End Sub
-
-    ' UI boundary.
-    Private Async Sub BtnReincarca_Click(sender As Object, e As EventArgs) Handles btnReincarca.Click
-        Try
-            Await LoadMonthAsync(_month, _group, True)
-        Catch ex As Exception
-            ArataEroarea(Me, ex, "NavetaCadreForm.BtnReincarca_Click")
+            ArataEroarea(Me, ex, "NavetaCadreForm.Actions_Save")
         End Try
     End Sub
 End Class

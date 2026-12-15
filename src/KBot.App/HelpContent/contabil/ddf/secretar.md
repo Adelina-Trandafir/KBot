@@ -31,3 +31,8 @@ După semnare, K-BOT șterge de pe calculatorul tău copiile făcute pentru semn
 
 Lista nu se schimbă singură: apasă **«Reîncarcă lista»** ca să vezi documentele ajunse între timp. Lista arată doar
 unitatea la care ești conectat; pentru altă unitate te conectezi din nou pe ea.
+
+## Stat burse
+<!-- slice: BRS0-02, 0000-260 -->
+
+Butonul **«Stat burse»** de jos deschide lista de elevi, absențele și statul lunar de burse. Cum se lucrează: [Stat burse](help:contabil.nomenclatoare.stat-burse).

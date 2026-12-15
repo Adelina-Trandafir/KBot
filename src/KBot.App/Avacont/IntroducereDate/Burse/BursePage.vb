@@ -18,7 +18,7 @@ Imports KBot.Theming
 ''' unticked, already operated ones out of their operations (partial <c>Elimina</c>). No status bar: a warning or an error goes through the messages, the rest to the log.
 ''' </summary>
 Public Class BursePage
-    Implements IThemedControl, ISablonRibbonPage
+    Implements IThemedControl, IOperatiiRibbonPage
 
     Private Const Titlu As String = "Burse"
     Private Const KeyRoot As String = "R"

@@ -844,11 +844,6 @@ Public Class DdfEditForm
             If previous IsNot Nothing AndAlso Not ReferenceEquals(previous, page) Then
                 DirectCast(previous, Control).Visible = False
             End If
-            ' The status line of section A lives on the bottom row, beside «Salveaza», while that page shows.
-            Dim leaving As DdfEditSectiuneaAPage = TryCast(previous, DdfEditSectiuneaAPage)
-            If leaving IsNot Nothing AndAlso Not ReferenceEquals(previous, page) Then leaving.DetachActions()
-            Dim entering As DdfEditSectiuneaAPage = TryCast(page, DdfEditSectiuneaAPage)
-            If entering IsNot Nothing Then entering.AttachActionsTo(tlySubsol, 1)
             page.SetDraft(_draft)
         Catch ex As Exception
             GlobalErrorLog.Write("DdfEditForm.ActivatePage", ex)
@@ -979,28 +974,39 @@ Public Class DdfEditForm
         End Try
     End Sub
 
+    ' The number change now on its way to the server; a save waits for it (0051-05).
+    Private _numberChange As Task = Task.CompletedTask
+
+    Private Sub TxtCual_Leave(sender As Object, e As EventArgs)
+        _numberChange = PreiaCualAsync()
+    End Sub
+
     ' Boundary UI async: logged and swallowed.
-    Private Async Sub TxtCual_Leave(sender As Object, e As EventArgs)
+    Private Async Function PreiaCualAsync() As Task
         Try
             If _seIncarca OrElse Not txtCual.Enabled Then Return
             _draft.Cual = Await SchimbaNumarul(_draft.IdLockCual, txtCual, _draft.Cual,
                                                "CUAL").ConfigureAwait(True)
         Catch ex As Exception
-            GlobalErrorLog.Write("DdfEditForm.TxtCual_Leave", ex)
+            GlobalErrorLog.Write("DdfEditForm.PreiaCualAsync", ex)
         End Try
+    End Function
+
+    Private Sub TxtNumarRev_Leave(sender As Object, e As EventArgs)
+        _numberChange = PreiaNumarRevAsync()
     End Sub
 
     ' Boundary UI async: logged and swallowed.
-    Private Async Sub TxtNumarRev_Leave(sender As Object, e As EventArgs)
+    Private Async Function PreiaNumarRevAsync() As Task
         Try
             If _seIncarca OrElse Not txtNumarRev.Enabled Then Return
             _draft.Revizie.NumarRev = Await SchimbaNumarul(
                 _draft.IdLockNumarRev, txtNumarRev, _draft.Revizie.NumarRev,
                 "Numărul reviziei").ConfigureAwait(True)
         Catch ex As Exception
-            GlobalErrorLog.Write("DdfEditForm.TxtNumarRev_Leave", ex)
+            GlobalErrorLog.Write("DdfEditForm.PreiaNumarRevAsync", ex)
         End Try
-    End Sub
+    End Function
 
     Private Sub CmbProgram_SelectedIndexChanged(sender As Object, e As EventArgs) _
         Handles cmbProgram.SelectedIndexChanged
@@ -1288,7 +1294,7 @@ Public Class DdfEditForm
     ' ══════════════════════════════════════════════════════════════════════════
 
     ' Boundary UI async: logged and shown; a throw from here would land on the UI thread.
-    Private Async Sub BtnSalveaza_Click(sender As Object, e As EventArgs) Handles btnSalveaza.Click
+    Private Async Function SalveazaAsync() As Task
         ' The zero-value lines taken out for this save, with their places -- put back on failure.
         Dim liniiScoase As List(Of KeyValuePair(Of Integer, DdfDraftLinieA)) = Nothing
         Try
@@ -1368,8 +1374,6 @@ Public Class DdfEditForm
                 ReimprospateazaSectiuneaA()
             End If
 
-            btnSalveaza.Enabled = False
-            btnRenunta.Enabled = False
             busyBar.Running = True
             Try
                 ' ── PHASE ONE: the whole graph, one transaction ─────────────────────────
@@ -1410,22 +1414,20 @@ Public Class DdfEditForm
                 Close()
             Finally
                 busyBar.Running = False
-                btnSalveaza.Enabled = True
-                btnRenunta.Enabled = True
             End Try
         Catch ex As ApiException
             ' The server's message is already in Romanian and lists every reason for refusal.
-            GlobalErrorLog.Write("DdfEditForm.BtnSalveaza_Click", ex)
+            GlobalErrorLog.Write("DdfEditForm.SalveazaAsync", ex)
             PuneInapoiLiniile(liniiScoase)
             KBotMessage.Show(Me, ex.Message, "Salvează documentul",
                             MessageBoxButtons.OK, MessageBoxIcon.Error)
         Catch ex As Exception
-            GlobalErrorLog.Write("DdfEditForm.BtnSalveaza_Click", ex)
+            GlobalErrorLog.Write("DdfEditForm.SalveazaAsync", ex)
             PuneInapoiLiniile(liniiScoase)
             KBotMessage.Show(Me, "Documentul nu a putut fi salvat. Detalii în jurnalul de erori.",
                             "Salvează documentul", MessageBoxButtons.OK, MessageBoxIcon.Error)
         End Try
-    End Sub
+    End Function
 
     ''' <summary>Takes <paramref name="linii"/> out of section A and returns each with the index
     ''' it had, in ascending order, so <see cref="PuneInapoiLiniile"/> can restore them.</summary>
@@ -1521,15 +1523,6 @@ Public Class DdfEditForm
         End Try
     End Function
 
-    Private Sub BtnRenunta_Click(sender As Object, e As EventArgs) Handles btnRenunta.Click
-        Try
-            DialogResult = If(_SAuSalvatModificari, DialogResult.OK, DialogResult.Cancel)
-            Close()
-        Catch ex As Exception
-            GlobalErrorLog.Write("DdfEditForm.BtnRenunta_Click", ex)
-        End Try
-    End Sub
-
     ''' <summary>
     ''' Releases every number this form still holds, HOWEVER the form was closed.
     '''
@@ -1574,7 +1567,6 @@ Public Class DdfEditForm
 
             tlyMain.BackColor = scheme.PanelBack()
             tlyAntet.BackColor = scheme.PanelBack()
-            tlySubsol.BackColor = scheme.PanelBack()
             pnlPages.BackColor = scheme.PanelBack()
 
             For Each capt As Label In New Label() {lblCodCaption, lblCualCaption,
@@ -1591,16 +1583,6 @@ Public Class DdfEditForm
             Next
             chkPartAng.ForeColor = p.TextColor
             chkPartAng.BackColor = Color.Transparent
-
-            ' NOTHING is written on `btnRenunta` / `btnSalveaza` here, and that is deliberate.
-            ' They sit DIRECTLY on the form, not inside an `IThemedControl`, so
-            ' `MyBase.OnThemeChanged` has already carried the generic button rule into them --
-            ' including the modern scheme's rounded corners, which come from
-            ' `ModernRenderer.ApplyButton`. Repainting them here with raw palette colours, as
-            ' this method used to, added nothing and dropped that rounding, which is exactly
-            ' where the footer stopped looking like `OrdEditForm`'s. The pages are the other
-            ' case: their buttons ARE inside an `IThemedControl`, the traversal does not reach
-            ' them, and each page styles them itself through `ButtonStyles`.
 
             ' The total's own colour depends on the value, so it is re-derived here too.
             If _draft IsNot Nothing Then ActualizeazaTotalul()

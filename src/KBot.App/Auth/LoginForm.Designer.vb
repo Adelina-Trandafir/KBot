@@ -25,7 +25,6 @@ Partial Class LoginForm
         cboUnit = New Controls.KBotComboBox()
         btnBack = New Button()
         btnLogin = New Button()
-        tmrAccess = New Timer(components)
         tlpBody = New Controls.KBotTableLayoutPanel()
         busyBar = New Controls.KBotBusyBar()
         picLogo = New PictureBox()
@@ -160,10 +159,6 @@ Partial Class LoginForm
         tips.SetToolTipHeader(btnLogin, "Autentificare")
         tips.SetToolTipText(btnLogin, "Intră în aplicație cu unitatea aleasă.")
         btnLogin.UseVisualStyleBackColor = True
-        ' 
-        ' tmrAccess
-        ' 
-        tmrAccess.Interval = 700
         ' 
         ' tlpBody
         ' 
@@ -355,7 +350,6 @@ Partial Class LoginForm
 
     Friend WithEvents tips As Global.KBot.Controls.KBotToolTip
     ' Slice 0104: waits a moment after the last keystroke in the e-mail box, then asks the server what kind of client it is.
-    Friend WithEvents tmrAccess As Timer
     Friend WithEvents capBar As Global.KBot.Controls.KBotCaptionBar
     Friend WithEvents tlpBody As Global.KBot.Controls.KBotTableLayoutPanel
     Friend WithEvents busyBar As Global.KBot.Controls.KBotBusyBar

@@ -26,6 +26,9 @@ Public Class ImportExtraseRezultat
 
     ''' <summary>The statements this import wrote, so their PDFs can be uploaded (slice EXT0-01).</summary>
     Public ReadOnly Property Noi As New List(Of ExtrasImportat)()
+
+    ''' <summary>Slice DISP-05: the IDFXE of the new budget credit order lines («DB...») this import wrote.</summary>
+    Public ReadOnly Property LiniiDbNoi As New List(Of Integer)()
 End Class
 
 ''' <summary>One statement written by an import: its place in the sent list and its FX_Extrase_F key.</summary>

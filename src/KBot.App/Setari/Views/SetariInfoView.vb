@@ -145,7 +145,7 @@ Public Class SetariInfoView
             btnActualizari.Enabled = False
             RaiseEvent BusyChanged(True)
             RaiseEvent StatusChanged("Se verifică actualizările...")
-            Dim mustExit As Boolean = Await _updates.RunManualCheckAsync(FindForm(), _session.OperatorName)
+            Dim mustExit As Boolean = Await _updates.RunManualCheckAsync(FindForm())
             RaiseEvent StatusChanged(String.Empty)
             If mustExit Then _exitApp()
         Catch ex As Exception
@@ -252,12 +252,7 @@ Public Class SetariInfoView
             ' Security plan S1: the old token was revoked with the account's other sessions; the
             ' answer carries a fresh one for this unit.
             If Not String.IsNullOrEmpty(rezultat.Token) Then _session.Token = rezultat.Token
-            If rezultat.LegacyUpdated Then
-                ntfParola.Show("Parola a fost schimbată. De la următoarea autentificare se folosește parola nouă.", NoticeKind.Success)
-            Else
-                ntfParola.Show("Parola a fost schimbată pe serverul K-BOT. Serverul vechi (Access) NU a putut fi actualizat — " &
-                               "acolo rămâne parola veche până o aliniază un administrator.", NoticeKind.Warning)
-            End If
+            ntfParola.Show("Parola a fost schimbată. De la următoarea autentificare se folosește parola nouă.", NoticeKind.Success)
             RaiseEvent StatusChanged("Parola a fost schimbată.")
         Catch ex As ApiException
             ' A refused new password lists every unmet requirement of the server's real policy.

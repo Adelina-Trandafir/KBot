@@ -44,8 +44,6 @@ Partial Class OrdEditForm
         tips = New KBotToolTip(components)
         dtpData = New KBotDatePicker()
         lblNrOrd = New Label()
-        btnSalveaza = New Button()
-        btnRenunta = New Button()
         tlyMain = New KBotTableLayoutPanel()
         capBar = New KBotCaptionBar()
         busyBar = New KBotBusyBar()
@@ -61,11 +59,9 @@ Partial Class OrdEditForm
         ntfMesaj = New KBotNotice()
         navSub = New KBotNavList()
         pnlPages = New Panel()
-        tlySubsol = New KBotTableLayoutPanel()
         tlyMain.SuspendLayout()
         tlyAntet.SuspendLayout()
         CType(navSub, ComponentModel.ISupportInitialize).BeginInit()
-        tlySubsol.SuspendLayout()
         SuspendLayout()
         ' 
         ' dtpData
@@ -105,34 +101,6 @@ Partial Class OrdEditForm
         tips.SetToolTipHeader(lblNrOrd, "Numărul ordonanțării")
         tips.SetToolTipText(lblNrOrd, resources.GetString("lblNrOrd.ToolTipText"))
         ' 
-        ' btnSalveaza
-        ' 
-        btnSalveaza.Dock = DockStyle.Fill
-        btnSalveaza.Location = New Point(1353, 4)
-        btnSalveaza.Margin = New Padding(0, 4, 10, 4)
-        btnSalveaza.Name = "btnSalveaza"
-        btnSalveaza.Padding = New Padding(14, 7, 14, 7)
-        btnSalveaza.Size = New Size(276, 50)
-        btnSalveaza.TabIndex = 1
-        btnSalveaza.Text = "Salvează ordonanțarea"
-        tips.SetToolTipHeader(btnSalveaza, "Salvează")
-        tips.SetToolTipText(btnSalveaza, "Trimite tot documentul într-o singură tranzacție." & vbLf & "Imaginile atașate se încarcă imediat după, când rândurile lor au chei.")
-        btnSalveaza.UseVisualStyleBackColor = True
-        ' 
-        ' btnRenunta
-        ' 
-        btnRenunta.Dock = DockStyle.Fill
-        btnRenunta.Location = New Point(10, 4)
-        btnRenunta.Margin = New Padding(10, 4, 0, 4)
-        btnRenunta.Name = "btnRenunta"
-        btnRenunta.Padding = New Padding(14, 7, 14, 7)
-        btnRenunta.Size = New Size(219, 50)
-        btnRenunta.TabIndex = 0
-        btnRenunta.Text = "Renunță"
-        tips.SetToolTipHeader(btnRenunta, "Renunță")
-        tips.SetToolTipText(btnRenunta, "Închide fără să salveze nimic.")
-        btnRenunta.UseVisualStyleBackColor = True
-        ' 
         ' tlyMain
         ' 
         tlyMain.ColumnCount = 1
@@ -143,12 +111,11 @@ Partial Class OrdEditForm
         tlyMain.Controls.Add(ntfMesaj, 0, 4)
         tlyMain.Controls.Add(navSub, 0, 4)
         tlyMain.Controls.Add(pnlPages, 0, 5)
-        tlyMain.Controls.Add(tlySubsol, 0, 6)
         tlyMain.Dock = DockStyle.Fill
         tlyMain.Location = New Point(1, 2)
         tlyMain.Margin = New Padding(0)
         tlyMain.Name = "tlyMain"
-        tlyMain.RowCount = 8
+        tlyMain.RowCount = 7
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 57F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 7F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 97F))
@@ -156,7 +123,6 @@ Partial Class OrdEditForm
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 39F))
         tlyMain.RowStyles.Add(New RowStyle())
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyMain.RowStyles.Add(New RowStyle())
         tlyMain.Size = New Size(1639, 996)
         tlyMain.TabIndex = 0
         ' 
@@ -375,23 +341,6 @@ Partial Class OrdEditForm
         pnlPages.Size = New Size(1639, 711)
         pnlPages.TabIndex = 5
         ' 
-        ' tlySubsol
-        ' 
-        tlySubsol.ColumnCount = 3
-        tlySubsol.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 229F))
-        tlySubsol.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlySubsol.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 286F))
-        tlySubsol.Controls.Add(btnRenunta, 0, 0)
-        tlySubsol.Controls.Add(btnSalveaza, 2, 0)
-        tlySubsol.Dock = DockStyle.Fill
-        tlySubsol.Location = New Point(0, 938)
-        tlySubsol.Margin = New Padding(0)
-        tlySubsol.Name = "tlySubsol"
-        tlySubsol.RowCount = 1
-        tlySubsol.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlySubsol.Size = New Size(1639, 58)
-        tlySubsol.TabIndex = 6
-        ' 
         ' OrdEditForm
         ' 
         AutoScaleDimensions = New SizeF(144F, 144F)
@@ -411,7 +360,6 @@ Partial Class OrdEditForm
         tlyAntet.ResumeLayout(False)
         tlyAntet.PerformLayout()
         CType(navSub, ComponentModel.ISupportInitialize).EndInit()
-        tlySubsol.ResumeLayout(False)
         ResumeLayout(False)
     End Sub
 
@@ -431,9 +379,6 @@ Partial Class OrdEditForm
     Friend WithEvents lblObiectCaption As Label
     Friend WithEvents lblObiect As Label
     Friend WithEvents navSub As Global.KBot.Controls.KBotNavList
-    Friend WithEvents tlySubsol As Global.KBot.Controls.KBotTableLayoutPanel
-    Friend WithEvents btnRenunta As Button
-    Friend WithEvents btnSalveaza As Button
     Friend WithEvents ntfMesaj As KBotNotice
     Friend WithEvents pnlPages As Panel
 End Class

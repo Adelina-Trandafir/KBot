@@ -174,6 +174,8 @@ Public Class OrdView
         End Set
     End Property
 
+    Friend Property SortTreeDatesDescending As Boolean
+
     ''' <summary>DIR1-05: loads the angajament and lands on one ordonantare, in a single load.</summary>
     Public Sub ArataOrdonantarea(k_info As AngajamentTreeInfo, k_idordp As Integer)
         Try
@@ -610,8 +612,10 @@ Public Class OrdView
             _noduriOrd.Clear()
             Dim palette As ThemePalette = TryGetPalette()
 
-            Dim months = ordonantari.GroupBy(Function(o) MonthKeyOf(o.DataOrd)).
-                                     OrderBy(Function(g) g.Key)
+            Dim groupedByMonth = ordonantari.GroupBy(Function(p_ordonantare) MonthKeyOf(p_ordonantare.DataOrd))
+            Dim months = If(SortTreeDatesDescending,
+                            groupedByMonth.OrderByDescending(Function(p_grup) p_grup.Key),
+                            groupedByMonth.OrderBy(Function(p_grup) p_grup.Key))
 
             ' Slice 0097: root «Toate ordonantarile», like «Tot istoricul» (0095). Clicking it
             ' shows every line, exactly what the view shows on load.
@@ -647,8 +651,12 @@ Public Class OrdView
                     root.NodeForeColor = palette.ErrorColor
                 End If
 
-                ' Frunze de ordonanțare, în ordinea serverului (DataORD, NrORD).
-                For Each o As OrdHeaderRow In monthOrds
+                Dim leaves As IEnumerable(Of OrdHeaderRow) = monthOrds
+                If SortTreeDatesDescending Then
+                    leaves = leaves.OrderByDescending(Function(p_ordonantare) p_ordonantare.DataOrd).
+                                    ThenBy(Function(p_ordonantare) p_ordonantare.NrOrd)
+                End If
+                For Each o As OrdHeaderRow In leaves
                     Dim leafIcon As Image = StareIconOf(o)
                     Dim leaf As AdvancedTreeControl.TreeItem =
                         tree.AddItem($"ORD_{o.Idordp}", $"{o.EtichetaOrd}~~~{Money(o.TotalOrd)}",

@@ -704,6 +704,12 @@ Public Class CustomPopup
             RaiseEvent ItemClicked(Me, New CustomPopupItemEventArgs(_items(index), index))
             Return
         End If
+        If _items(index).StaysOpen Then
+            ' Slice 0089-04: a tick row -- the host flips Checked in the handler, the popup stays and repaints.
+            RaiseEvent ItemClicked(Me, New CustomPopupItemEventArgs(_items(index), index))
+            Invalidate()
+            Return
+        End If
         CloseWith(_items(index), index)
     End Sub
 

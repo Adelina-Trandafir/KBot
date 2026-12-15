@@ -2,7 +2,8 @@ Imports KBot.Controls
 
 ' The «Jurnal» page of the settings window (slice 0072-01): the body of the former
 ' LogViewerForm as a UserControl -- file list on the left, filters above the grid, the raw
-' block of the selected entry below in a KBotTextBox, the action buttons in the footer.
+' block of the selected entry below in a KBotTextBox. The action buttons (open folder, clear, export) are in the
+' ribbon of the main window since slice 0089-04; the footer only holds the busy bar and the status line.
 ' All controls are declared HERE (docs/kbot-forms-ui-convention.md). Coordinates are in the
 ' 144 dpi the page was authored at; AutoScaleDimensions carries the same stamp.
 <Global.Microsoft.VisualBasic.CompilerServices.DesignerGenerated()>
@@ -28,6 +29,7 @@ Partial Class SetariJurnalView
         Dim KBotDataColumn8 As KBotDataColumn = New KBotDataColumn()
         Dim KBotDataColumn9 As KBotDataColumn = New KBotDataColumn()
         Dim KBotDataColumn10 As KBotDataColumn = New KBotDataColumn()
+        Dim KBotDataColumn11 As KBotDataColumn = New KBotDataColumn()
         Dim KBotGroupLevel2 As KBotGroupLevel = New KBotGroupLevel()
         tips = New KBotToolTip(components)
         navFisiere = New KBotNavList()
@@ -36,12 +38,9 @@ Partial Class SetariJurnalView
         txtDeLa = New KBotTextField()
         txtPanaLa = New KBotTextField()
         btnReimprospateaza = New Button()
-        grila = New KBotDataView()
         txtDetaliu = New KBotTextBox()
-        btnDeschideDosar = New Button()
-        btnGoleste = New Button()
-        btnCopiaza = New Button()
-        btnExporta = New Button()
+        cmbSesiuni = New KBotComboBox()
+        grila = New KBotDataView()
         tlyMain = New KBotTableLayoutPanel()
         pnlFisiere = New Panel()
         tlyFilter = New KBotTableLayoutPanel()
@@ -49,26 +48,24 @@ Partial Class SetariJurnalView
         lblCauta = New Label()
         lblDeLa = New Label()
         lblPanaLa = New Label()
-        pnlGrila = New Panel()
         splitJurnal = New SplitContainer()
+        pnlGrila = New Panel()
         noticeGol = New KBotNotice()
         tlyFooter = New KBotTableLayoutPanel()
         busy = New KBotBusyBar()
         lblStare = New Label()
         tmrCautare = New Timer(components)
-        CmbTipJurnal = New KBotComboBox()
-        cmbSesiuni = New KBotComboBox()
         CType(navFisiere, ComponentModel.ISupportInitialize).BeginInit()
         CType(chipNiveluri, ComponentModel.ISupportInitialize).BeginInit()
         CType(grila, ComponentModel.ISupportInitialize).BeginInit()
         tlyMain.SuspendLayout()
+        pnlFisiere.SuspendLayout()
+        tlyFilter.SuspendLayout()
+        tlyFilterActual.SuspendLayout()
         CType(splitJurnal, ComponentModel.ISupportInitialize).BeginInit()
         splitJurnal.Panel1.SuspendLayout()
         splitJurnal.Panel2.SuspendLayout()
         splitJurnal.SuspendLayout()
-        pnlFisiere.SuspendLayout()
-        tlyFilter.SuspendLayout()
-        tlyFilterActual.SuspendLayout()
         pnlGrila.SuspendLayout()
         tlyFooter.SuspendLayout()
         SuspendLayout()
@@ -80,7 +77,7 @@ Partial Class SetariJurnalView
         navFisiere.Margin = New Padding(4, 5, 4, 5)
         navFisiere.Name = "navFisiere"
         navFisiere.SelectedKey = Nothing
-        navFisiere.Size = New Size(1, 520)
+        navFisiere.Size = New Size(1, 600)
         navFisiere.TabIndex = 0
         tips.SetToolTipHeader(navFisiere, "Fișiere de jurnal")
         tips.SetToolTipText(navFisiere, "Alege jurnalul afișat: cele locale și grupul de pe server.")
@@ -101,12 +98,13 @@ Partial Class SetariJurnalView
         ' txtCauta
         ' 
         txtCauta.BackColor = Color.Transparent
+        tlyFilterActual.SetColumnSpan(txtCauta, 2)
         txtCauta.Dock = DockStyle.Fill
-        txtCauta.Location = New Point(374, 0)
+        txtCauta.Location = New Point(310, 0)
         txtCauta.Margin = New Padding(0)
         txtCauta.Name = "txtCauta"
         txtCauta.PlaceholderText = "text din linie sau din urma de stivă"
-        txtCauta.Size = New Size(150, 40)
+        txtCauta.Size = New Size(214, 40)
         txtCauta.TabIndex = 1
         txtCauta.TextPadding = New Padding(8, 0, 8, 0)
         tips.SetToolTipHeader(txtCauta, "Caută")
@@ -157,10 +155,39 @@ Partial Class SetariJurnalView
         tips.SetToolTipText(btnReimprospateaza, "Recitește fișierul de jurnal de pe disc.")
         btnReimprospateaza.UseVisualStyleBackColor = True
         ' 
+        ' txtDetaliu
+        ' 
+        txtDetaliu.CornerRadius = 0
+        txtDetaliu.Dock = DockStyle.Fill
+        txtDetaliu.Font = New Font("Consolas", 9.75F)
+        txtDetaliu.Location = New Point(0, 0)
+        txtDetaliu.Margin = New Padding(4, 5, 4, 5)
+        txtDetaliu.MaxLength = 327670
+        txtDetaliu.Name = "txtDetaliu"
+        txtDetaliu.ReadOnly = True
+        txtDetaliu.ScrollBars = ScrollBars.Both
+        txtDetaliu.Size = New Size(952, 194)
+        txtDetaliu.TabIndex = 3
+        tips.SetToolTipHeader(txtDetaliu, "Mesajul intrării")
+        tips.SetToolTipText(txtDetaliu, "Blocul BRUT al rândului selectat, exact cum s-a scris în fișier — cu tot cu urma de stivă.")
+        ' 
+        ' cmbSesiuni
+        ' 
+        cmbSesiuni.Dock = DockStyle.Fill
+        cmbSesiuni.Enabled = False
+        cmbSesiuni.Location = New Point(0, 0)
+        cmbSesiuni.Margin = New Padding(0)
+        cmbSesiuni.Name = "cmbSesiuni"
+        cmbSesiuni.Size = New Size(200, 37)
+        cmbSesiuni.TabIndex = 1
+        tips.SetToolTipHeader(cmbSesiuni, "Sesiuni")
+        tips.SetToolTipText(cmbSesiuni, "Câte dintre ultimele dumneavoastră conectări se arată din jurnalele serverului." & vbLf & "O sesiune = o autentificare în K-BOT.")
+        ' 
         ' grila
         ' 
         grila.AutoSizeColumnsMode = KBotAutoSizeMode.None
         grila.AutoSizeHeaderHeight = False
+        grila.BackColor = SystemColors.Window
         grila.ColumnFillMode = KBotFillMode.SpecificColumn
         KBotDataColumn6.AggregateFormatString = Nothing
         KBotDataColumn6.Format = KBotFormat.GeneralDateMs
@@ -214,11 +241,19 @@ Partial Class SetariJurnalView
         KBotDataColumn10.ReadOnly = True
         KBotDataColumn10.Visible = KBotColumnVisibility.WhenRoom
         KBotDataColumn10.Width = 200
+        KBotDataColumn11.AggregateFormatString = Nothing
+        KBotDataColumn11.FormatString = Nothing
+        KBotDataColumn11.HeaderText = "Mesaj"
+        KBotDataColumn11.Key = "mesaj"
+        KBotDataColumn11.OptionGroup = Nothing
+        KBotDataColumn11.ReadOnly = True
+        KBotDataColumn11.Visible = KBotColumnVisibility.Hidden
         grila.Columns.Add(KBotDataColumn6)
         grila.Columns.Add(KBotDataColumn7)
         grila.Columns.Add(KBotDataColumn8)
         grila.Columns.Add(KBotDataColumn9)
         grila.Columns.Add(KBotDataColumn10)
+        grila.Columns.Add(KBotDataColumn11)
         grila.Dock = DockStyle.Fill
         grila.EnableGrouping = True
         grila.FillColumnKey = "sursa"
@@ -238,85 +273,12 @@ Partial Class SetariJurnalView
         grila.ReadOnlyGrid = True
         grila.ShowRowSelectors = True
         grila.ShrinkColumnsToFit = False
-        grila.Size = New Size(944, 261)
+        grila.Size = New Size(952, 253)
         grila.TabIndex = 0
-        ' tips.SetToolTipHeader(grila, "Intrările jurnalului")
-        ' tips.SetToolTipText(grila, "Cele mai noi sus. Mesajul întreg al rândului selectat se citește în panoul de dedesubt.")
-        ' 
-        ' txtDetaliu
-        ' 
-        txtDetaliu.CornerRadius = 0
-        txtDetaliu.Dock = DockStyle.Fill
-        txtDetaliu.Font = New Font("Consolas", 9.75F)
-        txtDetaliu.Location = New Point(12, 430)
-        txtDetaliu.Margin = New Padding(4, 5, 4, 5)
-        txtDetaliu.MaxLength = 327670
-        txtDetaliu.Name = "txtDetaliu"
-        txtDetaliu.ReadOnly = True
-        txtDetaliu.ScrollBars = ScrollBars.Both
-        txtDetaliu.Size = New Size(944, 195)
-        txtDetaliu.TabIndex = 3
-        tips.SetToolTipHeader(txtDetaliu, "Mesajul intrării")
-        tips.SetToolTipText(txtDetaliu, "Blocul BRUT al rândului selectat, exact cum s-a scris în fișier — cu tot cu urma de stivă.")
-        ' 
-        ' btnDeschideDosar
-        ' 
-        btnDeschideDosar.Dock = DockStyle.Fill
-        btnDeschideDosar.FlatStyle = FlatStyle.Flat
-        btnDeschideDosar.Location = New Point(4, 52)
-        btnDeschideDosar.Margin = New Padding(4, 5, 4, 5)
-        btnDeschideDosar.Name = "btnDeschideDosar"
-        btnDeschideDosar.Size = New Size(162, 48)
-        btnDeschideDosar.TabIndex = 2
-        btnDeschideDosar.Text = "Deschide dosarul"
-        tips.SetToolTipHeader(btnDeschideDosar, "Deschide dosarul")
-        tips.SetToolTipText(btnDeschideDosar, "Deschide în Explorer dosarul în care se scriu jurnalele.")
-        btnDeschideDosar.UseVisualStyleBackColor = True
-        ' 
-        ' btnGoleste
-        ' 
-        btnGoleste.Dock = DockStyle.Fill
-        btnGoleste.FlatStyle = FlatStyle.Flat
-        btnGoleste.Location = New Point(174, 52)
-        btnGoleste.Margin = New Padding(4, 5, 4, 5)
-        btnGoleste.Name = "btnGoleste"
-        btnGoleste.Size = New Size(162, 48)
-        btnGoleste.TabIndex = 3
-        btnGoleste.Text = "Golește jurnale…"
-        tips.SetToolTipHeader(btnGoleste, "Golește")
-        tips.SetToolTipText(btnGoleste, "<b>Șterge</b> fișiere de jurnal de pe disc." & vbLf & "Se cere confirmare, cu lista fișierelor și mărimea lor.")
-        btnGoleste.UseVisualStyleBackColor = True
-        ' 
-        ' btnCopiaza
-        ' 
-        btnCopiaza.Dock = DockStyle.Fill
-        btnCopiaza.FlatStyle = FlatStyle.Flat
-        btnCopiaza.Location = New Point(624, 52)
-        btnCopiaza.Margin = New Padding(4, 5, 4, 5)
-        btnCopiaza.Name = "btnCopiaza"
-        btnCopiaza.Size = New Size(162, 48)
-        btnCopiaza.TabIndex = 4
-        btnCopiaza.Text = "Copiază"
-        tips.SetToolTipHeader(btnCopiaza, "Copiază")
-        tips.SetToolTipText(btnCopiaza, "Pune în clipboard rândurile marcate pe banda din stânga (Ctrl+C face la fel), altfel rândul selectat sau, fără selecție, rândurile afișate acum.")
-        btnCopiaza.UseVisualStyleBackColor = True
-        ' 
-        ' btnExporta
-        ' 
-        btnExporta.Dock = DockStyle.Fill
-        btnExporta.FlatStyle = FlatStyle.Flat
-        btnExporta.Location = New Point(794, 52)
-        btnExporta.Margin = New Padding(4, 5, 4, 5)
-        btnExporta.Name = "btnExporta"
-        btnExporta.Size = New Size(162, 48)
-        btnExporta.TabIndex = 5
-        btnExporta.Text = "Exportă"
-        tips.SetToolTipHeader(btnExporta, "Exportă")
-        tips.SetToolTipText(btnExporta, "Salvează într-un fișier rândurile din zilele deschise." & vbLf & "Zilele strânse nu se exportă.")
-        btnExporta.UseVisualStyleBackColor = True
         ' 
         ' tlyMain
         ' 
+        tlyMain.AutoFitToTheme = False
         tlyMain.ColumnCount = 2
         tlyMain.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 8F))
         tlyMain.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
@@ -328,12 +290,13 @@ Partial Class SetariJurnalView
         tlyMain.Location = New Point(0, 0)
         tlyMain.Margin = New Padding(0)
         tlyMain.Name = "tlyMain"
+        tlyMain.Padding = New Padding(0, 10, 0, 10)
         tlyMain.RowCount = 4
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 100F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 0F))
-        tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 105F))
-        tlyMain.SetRowSpan(splitJurnal, 2)
+        tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 47F))
+        tlyMain.ScaleAbsoluteStyles = False
         tlyMain.Size = New Size(960, 735)
         tlyMain.TabIndex = 0
         ' 
@@ -341,28 +304,30 @@ Partial Class SetariJurnalView
         ' 
         pnlFisiere.Controls.Add(navFisiere)
         pnlFisiere.Dock = DockStyle.Fill
-        pnlFisiere.Location = New Point(4, 5)
+        pnlFisiere.Location = New Point(4, 15)
         pnlFisiere.Margin = New Padding(4, 5, 4, 5)
         pnlFisiere.Name = "pnlFisiere"
         tlyMain.SetRowSpan(pnlFisiere, 3)
-        pnlFisiere.Size = New Size(1, 620)
+        pnlFisiere.Size = New Size(1, 600)
         pnlFisiere.TabIndex = 0
         pnlFisiere.Tag = "Card"
         pnlFisiere.Visible = False
         ' 
         ' tlyFilter
         ' 
+        tlyFilter.AutoFitToTheme = False
         tlyFilter.ColumnCount = 1
         tlyFilter.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlyFilter.Controls.Add(tlyFilterActual, 0, 0)
         tlyFilter.Controls.Add(chipNiveluri, 0, 1)
         tlyFilter.Dock = DockStyle.Fill
-        tlyFilter.Location = New Point(8, 0)
+        tlyFilter.Location = New Point(8, 10)
         tlyFilter.Margin = New Padding(0)
         tlyFilter.Name = "tlyFilter"
         tlyFilter.RowCount = 2
         tlyFilter.RowStyles.Add(New RowStyle(SizeType.Absolute, 40F))
         tlyFilter.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
+        tlyFilter.ScaleAbsoluteStyles = False
         tlyFilter.Size = New Size(952, 100)
         tlyFilter.TabIndex = 1
         ' 
@@ -381,10 +346,9 @@ Partial Class SetariJurnalView
         tlyFilterActual.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 110F))
         tlyFilterActual.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlyFilterActual.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 49F))
-        tlyFilterActual.Controls.Add(CmbTipJurnal, 0, 0)
-        tlyFilterActual.Controls.Add(cmbSesiuni, 1, 0)
-        tlyFilterActual.Controls.Add(lblCauta, 2, 0)
-        tlyFilterActual.Controls.Add(txtCauta, 3, 0)
+        tlyFilterActual.Controls.Add(cmbSesiuni, 0, 0)
+        tlyFilterActual.Controls.Add(lblCauta, 1, 0)
+        tlyFilterActual.Controls.Add(txtCauta, 2, 0)
         tlyFilterActual.Controls.Add(lblDeLa, 5, 0)
         tlyFilterActual.Controls.Add(txtDeLa, 6, 0)
         tlyFilterActual.Controls.Add(lblPanaLa, 8, 0)
@@ -403,10 +367,10 @@ Partial Class SetariJurnalView
         ' 
         lblCauta.AutoSize = True
         lblCauta.Dock = DockStyle.Fill
-        lblCauta.Location = New Point(314, 0)
-        lblCauta.Margin = New Padding(4, 0, 4, 0)
+        lblCauta.Location = New Point(210, 0)
+        lblCauta.Margin = New Padding(10, 0, 4, 0)
         lblCauta.Name = "lblCauta"
-        lblCauta.Size = New Size(56, 40)
+        lblCauta.Size = New Size(96, 40)
         lblCauta.TabIndex = 0
         lblCauta.Text = "Caută:"
         lblCauta.TextAlign = ContentAlignment.MiddleLeft
@@ -435,22 +399,10 @@ Partial Class SetariJurnalView
         lblPanaLa.Text = "Până la:"
         lblPanaLa.TextAlign = ContentAlignment.MiddleLeft
         ' 
-        ' pnlGrila
-        ' 
-        pnlGrila.Controls.Add(grila)
-        pnlGrila.Controls.Add(noticeGol)
-        pnlGrila.Dock = DockStyle.Fill
-        pnlGrila.Location = New Point(12, 105)
-        pnlGrila.Margin = New Padding(4, 5, 4, 5)
-        pnlGrila.Name = "pnlGrila"
-        pnlGrila.Size = New Size(944, 315)
-        pnlGrila.TabIndex = 2
-        pnlGrila.Tag = "Card"
-        ' 
         ' splitJurnal
         ' 
         splitJurnal.Dock = DockStyle.Fill
-        splitJurnal.Location = New Point(8, 100)
+        splitJurnal.Location = New Point(8, 110)
         splitJurnal.Margin = New Padding(0)
         splitJurnal.Name = "splitJurnal"
         splitJurnal.Orientation = Orientation.Horizontal
@@ -464,10 +416,23 @@ Partial Class SetariJurnalView
         ' 
         splitJurnal.Panel2.Controls.Add(txtDetaliu)
         splitJurnal.Panel2MinSize = 60
-        splitJurnal.Size = New Size(952, 530)
-        splitJurnal.SplitterDistance = 320
+        tlyMain.SetRowSpan(splitJurnal, 2)
+        splitJurnal.Size = New Size(952, 510)
+        splitJurnal.SplitterDistance = 307
         splitJurnal.SplitterWidth = 9
         splitJurnal.TabIndex = 2
+        ' 
+        ' pnlGrila
+        ' 
+        pnlGrila.Controls.Add(grila)
+        pnlGrila.Controls.Add(noticeGol)
+        pnlGrila.Dock = DockStyle.Fill
+        pnlGrila.Location = New Point(0, 0)
+        pnlGrila.Margin = New Padding(4, 5, 4, 5)
+        pnlGrila.Name = "pnlGrila"
+        pnlGrila.Size = New Size(952, 307)
+        pnlGrila.TabIndex = 2
+        pnlGrila.Tag = "Card"
         ' 
         ' noticeGol
         ' 
@@ -476,39 +441,29 @@ Partial Class SetariJurnalView
         noticeGol.Location = New Point(0, 0)
         noticeGol.Margin = New Padding(4, 5, 4, 5)
         noticeGol.Name = "noticeGol"
-        noticeGol.Size = New Size(944, 54)
+        noticeGol.Size = New Size(952, 54)
         noticeGol.TabIndex = 1
         noticeGol.Visible = False
         ' 
         ' tlyFooter
         ' 
-        tlyFooter.ColumnCount = 5
+        tlyFooter.ColumnCount = 1
         tlyMain.SetColumnSpan(tlyFooter, 2)
-        tlyFooter.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 170F))
-        tlyFooter.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 170F))
         tlyFooter.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyFooter.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 170F))
-        tlyFooter.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 170F))
         tlyFooter.Controls.Add(busy, 0, 0)
         tlyFooter.Controls.Add(lblStare, 0, 1)
-        tlyFooter.Controls.Add(btnDeschideDosar, 0, 2)
-        tlyFooter.Controls.Add(btnGoleste, 1, 2)
-        tlyFooter.Controls.Add(btnCopiaza, 3, 2)
-        tlyFooter.Controls.Add(btnExporta, 4, 2)
         tlyFooter.Dock = DockStyle.Fill
-        tlyFooter.Location = New Point(0, 630)
+        tlyFooter.Location = New Point(0, 620)
         tlyFooter.Margin = New Padding(0)
         tlyFooter.Name = "tlyFooter"
-        tlyFooter.RowCount = 3
+        tlyFooter.RowCount = 2
         tlyFooter.RowStyles.Add(New RowStyle(SizeType.Absolute, 10F))
-        tlyFooter.RowStyles.Add(New RowStyle(SizeType.Absolute, 37F))
         tlyFooter.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyFooter.Size = New Size(960, 105)
+        tlyFooter.Size = New Size(960, 47)
         tlyFooter.TabIndex = 4
         ' 
         ' busy
         ' 
-        tlyFooter.SetColumnSpan(busy, 5)
         busy.Dock = DockStyle.Fill
         busy.Location = New Point(4, 5)
         busy.Margin = New Padding(4, 5, 4, 0)
@@ -520,7 +475,6 @@ Partial Class SetariJurnalView
         ' lblStare
         ' 
         lblStare.AutoEllipsis = True
-        tlyFooter.SetColumnSpan(lblStare, 5)
         lblStare.Dock = DockStyle.Fill
         lblStare.Location = New Point(4, 10)
         lblStare.Margin = New Padding(4, 0, 4, 0)
@@ -533,27 +487,6 @@ Partial Class SetariJurnalView
         ' tmrCautare
         ' 
         tmrCautare.Interval = 250
-        ' 
-        ' CmbTipJurnal
-        ' 
-        CmbTipJurnal.Dock = DockStyle.Fill
-        CmbTipJurnal.Location = New Point(3, 3)
-        CmbTipJurnal.Name = "CmbTipJurnal"
-        CmbTipJurnal.Size = New Size(194, 37)
-        CmbTipJurnal.TabIndex = 0
-        tips.SetToolTipHeader(CmbTipJurnal, "Jurnalul afișat")
-        tips.SetToolTipText(CmbTipJurnal, "<b>Jurnale locale</b>: fișierele de pe acest calculator." & vbLf & "<b>Server FOREXE</b>: operațiunile FOREXE făcute de dumneavoastră pe server." & vbLf & "<b>Timpi FOREXE</b>: cât a durat fiecare prelucrare pe server.")
-        ' 
-        ' cmbSesiuni
-        ' 
-        cmbSesiuni.Dock = DockStyle.Fill
-        cmbSesiuni.Enabled = False
-        cmbSesiuni.Location = New Point(203, 3)
-        cmbSesiuni.Name = "cmbSesiuni"
-        cmbSesiuni.Size = New Size(104, 37)
-        cmbSesiuni.TabIndex = 1
-        tips.SetToolTipHeader(cmbSesiuni, "Sesiuni")
-        tips.SetToolTipText(cmbSesiuni, "Câte dintre ultimele dumneavoastră conectări se arată din jurnalele serverului." & vbLf & "O sesiune = o autentificare în K-BOT.")
         ' 
         ' SetariJurnalView
         ' 
@@ -570,11 +503,11 @@ Partial Class SetariJurnalView
         tlyFilter.ResumeLayout(False)
         tlyFilterActual.ResumeLayout(False)
         tlyFilterActual.PerformLayout()
-        pnlGrila.ResumeLayout(False)
         splitJurnal.Panel1.ResumeLayout(False)
         splitJurnal.Panel2.ResumeLayout(False)
         CType(splitJurnal, ComponentModel.ISupportInitialize).EndInit()
         splitJurnal.ResumeLayout(False)
+        pnlGrila.ResumeLayout(False)
         tlyFooter.ResumeLayout(False)
         ResumeLayout(False)
     End Sub
@@ -601,11 +534,6 @@ Partial Class SetariJurnalView
     Friend WithEvents tlyFooter As KBotTableLayoutPanel
     Friend WithEvents busy As KBotBusyBar
     Friend WithEvents lblStare As Label
-    Friend WithEvents btnDeschideDosar As Button
-    Friend WithEvents btnGoleste As Button
-    Friend WithEvents btnCopiaza As Button
-    Friend WithEvents btnExporta As Button
     Friend WithEvents tmrCautare As Timer
-    Friend WithEvents CmbTipJurnal As KBotComboBox
     Friend WithEvents cmbSesiuni As KBotComboBox
 End Class

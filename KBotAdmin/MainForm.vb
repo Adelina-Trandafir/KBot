@@ -23,6 +23,8 @@ Public Class MainForm
     Private _accounts As New List(Of AccountLink)()
     Private _loading As Boolean
     Private _byUser As Boolean          ' the tree shows the users first (root) and their databases (leaves)
+    Private _ticks As Boolean           ' SLICE-ME23-01: the tree shows tick boxes on the databases (only while the page «Interogări pe baze» is open)
+    Private ReadOnly _checkedDbs As New HashSet(Of String)(StringComparer.OrdinalIgnoreCase)   ' the databases ticked; kept while the tree is rebuilt or the page is left
 
     Public Sub New(k_client As AdminClient)
         InitializeComponent()
@@ -38,6 +40,7 @@ Public Class MainForm
         AddHandler _context.RefreshRequested, AddressOf OnRefreshRequested
         AddHandler _context.SelectionRequested, AddressOf OnSelectionRequested
         ListenToServerWork()
+        AddHandler viewDbBrowser.TreeSelectionChanged, AddressOf UpdateDumpButtons
 
         _views("comenzi") = viewCommands
         _views("sincronizare") = viewSync
@@ -66,6 +69,7 @@ Public Class MainForm
         _views("schema-graf") = viewSchemaGraph
         _views("schema-istoric") = viewSchemaHistory
         _views("tabele") = viewDbBrowser
+        _views(KeyMulti) = viewMulti
         For Each k_view As Control In _views.Values
             DirectCast(k_view, IAdminView).Attach(_context)
         Next
@@ -76,6 +80,7 @@ Public Class MainForm
     End Sub
 
     Private Const KeyNavLog As String = "tabele_log"
+    Private Const KeyMulti As String = "interogari-baze"
     Private Const KeyTabele As String = "tabele"
 
     ' ------------------------------------------------------------------
@@ -306,10 +311,22 @@ Public Class MainForm
         MyBase.OnShown(e)
         Try
             Await RefreshAllAsync()
+            WarnCertificateExpiry()
             Await RemindLocalBackupAsync()
         Catch ex As Exception
             ' UI boundary (async void): shown to the operator, logged, never rethrown.
             GlobalErrorLog.Write("MainForm.OnShown", ex)
+        End Try
+    End Sub
+
+    ''' <summary>At start-up (ME12-01): says so when the certificate kept for the CJ Prahova site ends within a month, or has ended.</summary>
+    Private Sub WarnCertificateExpiry()
+        Try
+            Dim k_text As String = CertificateWatch.ExpiryWarning(_client.Settings.EffectiveLocalRoot(), Date.Today)
+            If k_text.Length > 0 Then KBotMessage.Show(k_text, "Certificat CJ Prahova", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+        Catch ex As Exception
+            ' UI boundary (start-up): already logged by the check; the program starts all the same.
+            GlobalErrorLog.Write("MainForm.WarnCertificateExpiry", ex)
         End Try
     End Sub
 
@@ -471,6 +488,8 @@ Public Class MainForm
         If Not _byUser AndAlso k_select.Level < 2 Then _context.SelectedAccount = String.Empty   ' the chosen account is gone (or none was chosen)
         If k_select IsNot Nothing Then treeDb.SelectAndReveal(k_select)
         treeDb.RerunSearch()   ' the rows are new: a search typed before the reload filters them again
+        ApplyTicks()
+        PublishChecked()
     End Sub
 
     ''' <summary>Root «all databases», a branch per database, the accounts of each database as its leaves.</summary>
@@ -668,6 +687,10 @@ Public Class MainForm
                     Await ShowRightsActionAsync(AddressOf viewRights.GrantDatabaseAsync)
                 Case "acct_role"
                     Await ShowRightsActionAsync(AddressOf viewRights.ChangeRoleAsync)
+                Case KeyDumpTableSchema, KeyDumpTableData, KeyDumpDbSchema, KeyDumpDbData, KeyDumpSourceSchema
+                    Await SaveDumpAsync(e.Key)
+                Case "publish_admin"
+                    viewScripts.RunPublishAdmin()
                 Case Else
                     Await ShowViewAsync(e.Key)
             End Select
@@ -687,6 +710,7 @@ Public Class MainForm
     Private Async Function ShowViewAsync(k_key As String) As Task
         If Not _views.ContainsKey(k_key) Then Throw New ArgumentException("Pagina necunoscuta: " & k_key, NameOf(k_key))
         _activeKey = k_key
+        SetTicks(String.Equals(k_key, KeyMulti, StringComparison.Ordinal))
         For Each k_pair As KeyValuePair(Of String, Control) In _views
             k_pair.Value.Visible = String.Equals(k_pair.Key, k_key, StringComparison.Ordinal)
         Next
@@ -698,16 +722,15 @@ Public Class MainForm
     End Function
 
     ''' <summary>
-    ''' The ribbon's view group (right side): what the page on screen offers. Only the page «Tabele» has something, the tick box «Jurnal navigare»;
-    ''' on every other page the group is not shown.
+    ''' The ribbon's view groups (right side): what the page on screen offers. Only the page «Tabele» has something: the group «Tabele» (saving the chosen
+    ''' table, the tick box «Jurnal navigare») and, since SLICE-ME24-01, the groups «Baza de date» and «Avacont_Sursa»; on every other page none is shown.
     ''' </summary>
     Private Sub UpdateViewGroup()
         Dim k_field As KBotRibbonField = ribbon.FindField(KeyNavLog)
         Dim k_show As Boolean = String.Equals(_activeKey, KeyTabele, StringComparison.Ordinal)
-        If k_field Is Nothing OrElse k_field.Visible = k_show Then Return
-        k_field.Visible = k_show
+        If k_field IsNot Nothing Then k_field.Visible = k_show
         ribbon.RightGroup.Text = If(k_show, "Tabele", String.Empty)
-        ribbon.InvalidateLayout()
+        UpdateDumpButtons()
     End Sub
 
     ''' <summary>The tick box «Jurnal navigare»: switches the log of the walk through tables on or off (off at every start).</summary>
@@ -744,6 +767,75 @@ Public Class MainForm
         If k_button Is Nothing Then Return
         k_button.Text = If(k_count > 0, "Cereri (" & k_count.ToString(CultureInfo.InvariantCulture) & ")", "Cereri")
         ribbon.InvalidateLayout()
+    End Sub
+
+    ' ------------------------------------------------------------------
+    ' SLICE-ME23-01: tick boxes on the databases, only for the page «Interogări pe baze»
+    ' ------------------------------------------------------------------
+
+    Private Sub SetTicks(k_on As Boolean)
+        If k_on = _ticks Then Return
+        _ticks = k_on
+        ApplyTicks()
+        PublishChecked()
+    End Sub
+
+    ''' <summary>Shows the boxes on «TOATE BAZELE» and on every database (never on accounts or users) and puts back the ones ticked before; a root with some databases ticked is half ticked.</summary>
+    Private Sub ApplyTicks()
+        Try
+            treeDb.CheckBoxes = _ticks
+            Dim k_root As AdvancedTreeControl.TreeItem = Nothing
+            Dim k_dbCount As Integer = 0
+            Dim k_ticked As Integer = 0
+            For Each k_node As AdvancedTreeControl.TreeItem In AllNodes(treeDb.Items)
+                Dim k_tag As String = Convert.ToString(k_node.Tag, CultureInfo.InvariantCulture)
+                If String.Equals(k_tag, AllKey, StringComparison.Ordinal) Then
+                    k_node.HasCheckBox = _ticks
+                    k_root = k_node
+                ElseIf k_tag.StartsWith(DbTagPrefix, StringComparison.Ordinal) Then
+                    k_node.HasCheckBox = _ticks
+                    Dim k_on As Boolean = _ticks AndAlso _checkedDbs.Contains(k_tag.Substring(DbTagPrefix.Length))
+                    k_node.CheckState = If(k_on, AdvancedTreeControl.TreeCheckState.Checked, AdvancedTreeControl.TreeCheckState.Unchecked)
+                    k_dbCount += 1
+                    If k_on Then k_ticked += 1
+                End If
+            Next
+            If k_root IsNot Nothing Then
+                k_root.CheckState = If(k_ticked = 0, AdvancedTreeControl.TreeCheckState.Unchecked,
+                                       If(k_ticked = k_dbCount, AdvancedTreeControl.TreeCheckState.Checked, AdvancedTreeControl.TreeCheckState.Indeterminate))
+            End If
+            treeDb.Invalidate()
+        Catch ex As Exception
+            GlobalErrorLog.Write("MainForm.ApplyTicks", ex)
+        End Try
+    End Sub
+
+    ''' <summary>Takes the ticked databases from the tree (while the boxes show) and tells the pages through the context; with the boxes off the context has none.</summary>
+    Private Sub PublishChecked()
+        Try
+            If _ticks Then
+                _checkedDbs.Clear()
+                For Each k_node As AdvancedTreeControl.TreeItem In AllNodes(treeDb.Items)
+                    Dim k_tag As String = Convert.ToString(k_node.Tag, CultureInfo.InvariantCulture)
+                    If k_tag.StartsWith(DbTagPrefix, StringComparison.Ordinal) AndAlso k_node.CheckState = AdvancedTreeControl.TreeCheckState.Checked Then
+                        _checkedDbs.Add(k_tag.Substring(DbTagPrefix.Length))
+                    End If
+                Next
+            End If
+            _context.CheckedDatabases = If(_ticks, _checkedDbs.ToList(), New List(Of String)())
+        Catch ex As Exception
+            GlobalErrorLog.Write("MainForm.PublishChecked", ex)
+        End Try
+    End Sub
+
+    Private Sub TreeDb_NodeChecked(k_node As AdvancedTreeControl.TreeItem) Handles treeDb.NodeChecked
+        Try
+            If Not _ticks OrElse _loading Then Return
+            PublishChecked()
+            NotifyActiveView()
+        Catch ex As Exception
+            GlobalErrorLog.Write("MainForm.TreeDb_NodeChecked", ex)
+        End Try
     End Sub
 
     Private Sub NotifyActiveView()

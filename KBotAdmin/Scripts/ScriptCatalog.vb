@@ -67,8 +67,6 @@ Public NotInheritable Class ScriptCatalog
     Public Const FlagForce As String = "force"
     Public Const FlagSkipBuild As String = "skipbuild"
     Public Const FlagSkipUpload As String = "skipupload"
-    Public Const FlagAccess As String = "access"
-    Public Const FlagNoAccess As String = "noaccess"
     Public Const FlagSign As String = "sign"
     Public Const FlagNoSign As String = "nosign"
     Public Const FlagDryRun As String = "dryrun"
@@ -84,19 +82,16 @@ Public NotInheritable Class ScriptCatalog
     Public Const FlagBumpBuild As String = "bumpbuild"
     Public Const FlagBumpRevision As String = "bumprevision"
     Public Const FlagNoNotes As String = "nonotes"
-    Public Const FlagKBotMigrator As String = "kbotmigrator"
     Public Const FlagAvcMigrator As String = "avcmigrator"
     Public Const FlagTray As String = "tray"
     Public Const FlagNoInstaller As String = "noinstaller"
     Public Const FlagRun As String = "run"
 
     Private Shared ReadOnly FlagHelp As New Dictionary(Of String, String)(StringComparer.Ordinal) From {
-        {FlagMandatory, "Toți clienții de acest fel sub versiunea trimisă sunt obligați să se actualizeze (fără «Mai târziu»)."},
+        {FlagMandatory, "Toți clienții sub versiunea trimisă sunt obligați să se actualizeze (fără «Mai târziu»)."},
         {FlagForce, "Scrie peste fără întrebare dacă serverul are deja versiunea aceasta sau una mai nouă."},
         {FlagSkipBuild, "Nu construiește nimic; trimite cel mai nou zip din artifacts."},
         {FlagSkipUpload, "Nu urcă pachetul din nou; copia lui de pe server trebuie să fie deja acolo."},
-        {FlagAccess, "Pachetul pentru clienții care folosesc și aplicația Access. Dacă nu bifați nici linia aceasta, nici pe cea fără Access, scriptul întreabă."},
-        {FlagNoAccess, "Pachetul pentru clienții fără aplicația Access. Dacă nu bifați nici linia aceasta, nici pe cea cu Access, scriptul întreabă."},
         {FlagSign, "Semnează executabilele. Dacă nu bifați nici linia aceasta, nici pe cea fără semnare, scriptul întreabă."},
         {FlagNoSign, "Nu semnează nimic; jetonul de semnare nu e cerut. Dacă nu bifați nici linia aceasta, nici pe cea cu semnare, scriptul întreabă."},
         {FlagDryRun, "Arată ce s-ar trimite, fără să trimită nimic."},
@@ -112,26 +107,23 @@ Public NotInheritable Class ScriptCatalog
         {FlagBumpBuild, "Crește a treia parte a versiunii (Build; după 99 trece în Minor). Doar una dintre cele patru se poate bifa."},
         {FlagBumpRevision, "Crește ultima parte a versiunii (Revision; după 9 trece în Build). Doar una dintre cele patru se poate bifa."},
         {FlagNoNotes, "Acceptă o versiune fără NOUTATI: nu cere și nu așteaptă textul, deci nu mai întreabă. Ce e deja scris în NOUTATI.md se trimite oricum."},
-        {FlagKBotMigrator, "Pune KBot.Migrator în pachet (în Migrare\). Nebifat, nu intră, nici în pachetul cu Access. Cere pachetul cu Access."},
-        {FlagAvcMigrator, "Pune AVC.Migrator în pachet (în AvcMigrator\). Nebifat, nu intră. Cere pachetul cu Access."},
+        {FlagAvcMigrator, "Pune AVC.Migrator în pachet (în AvcMigrator\). Nebifat, nu intră."},
         {FlagTray, "Pune iconița de lângă ceas (KBot.Tray) în pachet. Nebifat, nu intră. La instalare are bifa ei, nebifată; pornește doar pe calculatoarele unde a fost bifată. Cu semnare: încă o confirmare."},
         {FlagRun, "Pornește programul publicat imediat după ce publicarea s-a terminat cu bine."},
         {FlagNoInstaller, "Nu construiește programul de instalare al tray-ului (KBot_Tray_Setup_*.exe) pentru semnatarii noi; nebifat, îl construiește (cu semnare: încă 2 confirmări)."}}
 
     ''' <summary>Groups where ticking one clears the others (the values of one parameter, or opposites): at most one of a group is ticked.</summary>
     Public Shared ReadOnly Exclusive As String()() = {
-        New String() {FlagAccess, FlagNoAccess}, New String() {FlagSign, FlagNoSign}, New String() {FlagRestart, FlagNoRestart}, New String() {FlagRelease, FlagDebug},
+        New String() {FlagSign, FlagNoSign}, New String() {FlagRestart, FlagNoRestart}, New String() {FlagRelease, FlagDebug},
         New String() {FlagBumpMajor, FlagBumpMinor, FlagBumpBuild, FlagBumpRevision}}
 
     ''' <summary>The four version parts, in the order of the script's <c>-Bump</c> value and of the version number.</summary>
     Public Shared ReadOnly BumpFlags As String() = {FlagBumpMajor, FlagBumpMinor, FlagBumpBuild, FlagBumpRevision}
 
     ''' <summary>
-    ''' What an UNTICKED switch passes. A script left to itself asks on the console: an unticked migrator must say <c>No</c> (the
-    ''' default <c>Auto</c> would still put KBot.Migrator into the Access package).
+    ''' What an UNTICKED switch passes. A script left to itself asks on the console: an unticked switch must say <c>No</c>.
     ''' </summary>
     Private Shared ReadOnly OffArguments As New Dictionary(Of String, String())(StringComparer.Ordinal) From {
-        {FlagKBotMigrator, New String() {"-KBotMigrator", "No"}},
         {FlagAvcMigrator, New String() {"-AvcMigrator", "No"}},
         {FlagTray, New String() {"-Tray", "No"}}}
 
@@ -164,23 +156,21 @@ Public NotInheritable Class ScriptCatalog
 
     ''' <summary>The scripts, pushes first, then the publishes.</summary>
     Public Shared Function All() As IReadOnlyList(Of ScriptDef)
-        Dim k_audience As String() = {"-Audience", "Access"}
-        Dim k_noAudience As String() = {"-Audience", "NonAccess"}
         Dim k_tray As String = "Construiește KBot.Tray și îl pornește / oprește pentru probe; nu face parte din livrare."
         Dim k_trayFlags As IDictionary(Of String, String()) = Flags(FlagRelease, {"-Configuration", "Release"})
         Return New List(Of ScriptDef) From {
             Script(GroupPush, "push-update.ps1", "push-update.ps1",
-                   "Construiește pachetul Release (publicare, semnare, zip) și îl pune pe server ca actualizare K-BOT. Versiunea nu se mărește decât dacă bifați o parte; pentru cine e pachetul și semnarea, dacă nu le bifați, scriptul întreabă (la fel parola sftp).",
+                   "Construiește pachetul Release (publicare, semnare, zip) și îl pune pe server ca actualizare K-BOT. Versiunea nu se mărește decât dacă bifați o parte; semnarea, dacă nu o bifați, scriptul întreabă (la fel parola sftp).",
                    Flags(FlagMandatory, {"-Mandatory"}, FlagForce, {"-Force"}, FlagSkipBuild, {"-SkipBuild"},
                          FlagBumpMajor, {"-Bump", "Major"}, FlagBumpMinor, {"-Bump", "Minor"}, FlagBumpBuild, {"-Bump", "Build"}, FlagBumpRevision, {"-Bump", "Revision"},
-                         FlagAccess, k_audience, FlagNoAccess, k_noAudience, FlagKBotMigrator, {"-KBotMigrator", "Yes"}, FlagAvcMigrator, {"-AvcMigrator", "Yes"}, FlagTray, {"-Tray", "Yes"},
+                         FlagAvcMigrator, {"-AvcMigrator", "Yes"}, FlagTray, {"-Tray", "Yes"},
                          FlagSign, {"-Sign", "Yes"}, FlagNoSign, {"-Sign", "No"}, FlagNoNotes, {"-ReleaseNotes", "Skip"}), True),
             Script(GroupPush, "push-last-zip.ps1", "push-last-zip.ps1",
                    "Pune pe server cel mai nou zip din artifacts\, fără să construiască nimic. Versiunea e FileVersion-ul de acum al lui KBot.App.",
                    Flags(FlagMandatory, {"-Mandatory"}, FlagForce, {"-Force"}), True),
             Script(GroupPush, "rollback-update.ps1", "rollback-update.ps1",
                    "Readuce o versiune mai veche ca actualizare pe server (clienții care s-au actualizat deja rămân pe versiunea nouă).",
-                   Flags(FlagForce, {"-Force"}, FlagSkipUpload, {"-SkipUpload"}, FlagAccess, k_audience, FlagNoAccess, k_noAudience), True),
+                   Flags(FlagForce, {"-Force"}, FlagSkipUpload, {"-SkipUpload"}), True),
             Script(GroupPush, "push-tray.ps1", "push-tray.ps1",
                    "Doar tray-ul (ediția pentru cei care doar semnează): îl construiește, semnează DOAR KBot.Tray.exe și îl pune pe server ca pachet propriu, cu versiune proprie (FileVersion din KBot.Tray.vbproj). Nu atinge actualizarea K-BOT și nu pune în pachet niciun alt program. Construiește și programul de instalare pentru semnatarii noi (artifacts\KBot_Tray_Setup_*.exe, care NU se urcă pe server). Versiunea nu se mărește decât dacă bifați o parte; semnarea, dacă nu o bifați, scriptul întreabă (la fel parola sftp). Textul din casetă se păstrează în tray.json.",
                    Flags(FlagForce, {"-Force"},
@@ -190,9 +180,9 @@ Public NotInheritable Class ScriptCatalog
                    "Blocat în KBOTADMIN: folosiți pagina Publicare, care gestionează modul debugging fără Git, evidența fișierelor și finalizarea Git pe server.",
                    Flags(FlagDryRun, {"-DryRun"}, FlagBaseline, {"-Baseline"}, FlagRestart, {"-Restart"}, FlagNoRestart, {"-NoRestart"}, FlagForget, {"-Forget"}), False),
             Script(GroupPublish, "publish-release.ps1", "publish-release.ps1",
-                   "Construiește pachetul Release (zip, setup, driver) în artifacts\, fără să-l trimită pe server. Versiunea nu se mărește decât dacă bifați o parte; pentru cine e pachetul și semnarea, dacă nu le bifați, scriptul întreabă.",
+                   "Construiește pachetul Release (zip, setup, driver) în artifacts\, fără să-l trimită pe server. Versiunea nu se mărește decât dacă bifați o parte; semnarea, dacă nu o bifați, scriptul întreabă.",
                    Flags(FlagBumpMajor, {"-Bump", "Major"}, FlagBumpMinor, {"-Bump", "Minor"}, FlagBumpBuild, {"-Bump", "Build"}, FlagBumpRevision, {"-Bump", "Revision"},
-                         FlagAccess, k_audience, FlagNoAccess, k_noAudience, FlagKBotMigrator, {"-KBotMigrator", "Yes"}, FlagAvcMigrator, {"-AvcMigrator", "Yes"}, FlagTray, {"-Tray", "Yes"},
+                         FlagAvcMigrator, {"-AvcMigrator", "Yes"}, FlagTray, {"-Tray", "Yes"},
                          FlagSign, {"-Sign", "Yes"}, FlagNoSign, {"-Sign", "No"}, FlagNoNotes, {"-ReleaseNotes", "Skip"}), False),
             Script(GroupPublish, "publish-debug.ps1", "publish-debug.ps1",
                    "Publică KBot.App în Debug și face un zip de copiat pe alt calculator.",
@@ -212,7 +202,7 @@ Public NotInheritable Class ScriptCatalog
                           Flags(), False, True)}
     End Function
 
-    ''' <summary>The switch as it is typed (<c>-Audience Access</c>): the arguments the switch adds to the call.</summary>
+    ''' <summary>The switch as it is typed (<c>-Sign Yes</c>): the arguments the switch adds to the call.</summary>
     Public Shared Function SwitchText(k_def As ScriptDef, k_key As String) As String
         Return String.Join(" ", k_def.Flags(k_key))
     End Function

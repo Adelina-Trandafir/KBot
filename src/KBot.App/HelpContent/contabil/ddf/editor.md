@@ -13,7 +13,7 @@ Editorul DDF se deschide la un angajament nou, la «Adaugă rezervare» și la �
 cu bara lui de titlu, mai mică decât spațiul de lucru, în mijlocul ferestrei principale. Cât e deschis nu poți lucra în
 fereastra principală.
 
-<!-- capture: ddf-editor | caption: Editorul DDF, pagina «Secțiunea A», cu rândul gol de la sfârșitul tabelului și butonul ✕ pe fiecare rând | prepare: Deschideți editorul DDF pe o revizie cu mai multe rânduri în Secțiunea A. | redo: 2026-10-23 12:00 | why: 0081-13: Secțiunea A nu mai are «Adaugă rând» / «Șterge rândul»; rândurile se adaugă în rândul gol al tabelului și se șterg cu ✕ -->
+<!-- capture: ddf-editor | caption: Editorul DDF, pagina «Secțiunea A», cu rândul gol de la sfârșitul tabelului și butonul ✕ pe fiecare rând | prepare: Deschideți editorul DDF pe o revizie cu mai multe rânduri în Secțiunea A. | redo: 2026-12-14 18:00 | why: RBB0-01: butoanele de adaugare / modificare / salvare / renuntare si import / export stau in ribbon in grupurile «EDITARE» si «Import / Export»; 0051-05: editorul nu mai are butoane jos, «Salvează» stă în dreapta ribbonului; 0081-13: Secțiunea A nu mai are «Adaugă rând» / «Șterge rândul»; rândurile se adaugă în rândul gol al tabelului și se șterg cu ✕ -->
 
 ## Antetul
 <!-- slice: 0081-09, 0081-10, 0094-02, 0094-03, 0127-01, 0000-151, 0131-03, 0000-214 -->
@@ -33,7 +33,7 @@ fereastra principală.
 | **Total** | suma valorilor curente din Secțiunea A, recalculată la fiecare schimbare |
 
 ## Secțiunea A
-<!-- slice: 0081-08, 0081-12, 0102, 0108, 0120, 0081-13, AV01-13, 0122-09 -->
+<!-- slice: 0081-08, 0081-12, 0102, 0108, 0120, 0081-13, AV01-13, 0122-09, 0051-05, 0000-265 -->
 
 Tabelul din **Secțiunea A** se completează direct în el. La sfârșitul tabelului este mereu **un rând gol**: aici începi un rând nou.
 
@@ -44,7 +44,7 @@ Tabelul din **Secțiunea A** se completează direct în el. La sfârșitul tabel
 - **Altă clasificație** pe un rând existent: deschizi lista din celula **Clasificație** a rândului și alegi alta.
 - **✕** de la capătul rândului îl scoate din tabel, după o confirmare; rândul pereche din Secțiunea B dispare odată cu el.
 
-Cât e deschisă pagina **Secțiunea A**, rândul de jos al editorului arată, lângă **Salvează documentul**, câte clasificații mai sunt de ales sau ce lipsește din antet.
+Cât e deschisă pagina **Secțiunea A**, rândul de sub tabel arată câte clasificații mai sunt de ales sau ce lipsește din antet.
 
 ## Secțiunea B, Descriere, Fișiere
 <!-- slice: 0081-02, 0000-30 -->
@@ -55,7 +55,7 @@ Cât e deschisă pagina **Secțiunea A**, rândul de jos al editorului arată, l
   documentului. Capturile venite din FOREXE nu se pot șterge de aici, dar se pot salva pe disc.
 
 ## Parteneri
-<!-- slice: 0094-02, 0094-03, 0084-02, 0000-28 -->
+<!-- slice: 0094-02, 0094-03, 0084-02, 0000-28, 0051-05, 0000-265 -->
 Pagina **Parteneri**, în dreapta barei cu pagini, arată toți partenerii asociați documentului.
 Apare doar când «Partener asociat» este bifat; debifat, pagina dispare din bara cu pagini (dacă
 era deschisă, editorul trece la Secțiunea A).
@@ -67,7 +67,7 @@ pentru documentele cu mai mulți.
 - Pentru încă un partener, îl alegi din listă (scrii începutul numelui sau al codului fiscal) și
   apeși **Asociază**. Un partener deja asociat nu mai apare în listă.
 - **Scoate din asociere** scoate partenerul selectat; pe cel principal nu îl poți scoate.
-- Lista se salvează odată cu documentul, cu **Salvează documentul**.
+- Lista se salvează odată cu documentul, cu **Salvează**, din dreapta ribbonului.
 - Dacă debifezi «Partener asociat», partenerul principal dispare din listă; ceilalți rămân, iar
   pagina se ascunde până bifezi din nou.
 
@@ -77,10 +77,13 @@ pentru documentele cu mai mulți.
 Poți asocia parteneri și din vederea «Sumar» — [Sumar](topic:contabil.vederi.sumar).
 
 ## Salvarea
-<!-- slice: 0051, 0081-12, 0113, 0113-01 -->
+<!-- slice: 0051, 0081-12, 0113, 0113-01, 0051-05, 0000-265, RBB0-01, 0000-268 -->
 
-**Salvează documentul** trimite tot documentul într-o singură tranzacție. Rândurile din Secțiunea A
+Editorul nu are butoane în partea de jos. Cât e deschis, **«Salvare»** stă în **dreapta ribbonului** ferestrei
+principale, în grupul «Fundamentare», lângă **«Închide»**.
+
+**«Salvare»** trimite tot documentul într-o singură tranzacție. Rândurile din Secțiunea A
 cu valoarea 0 se scot la salvare, după ce confirmi. Dacă nu rămâne niciun rând cu valoare,
 documentul **nu** se salvează.
 
-**«Renunță»** închide editorul fără să salveze nimic; numerele rezervate se eliberează.
+**«Închide»** (sau X-ul din bara de titlu a editorului) închide editorul fără să salveze nimic; numerele rezervate se eliberează.

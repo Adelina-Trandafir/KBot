@@ -58,6 +58,46 @@ Public Class KBotSqlBox
     Private _fontPinned As Boolean
     Private _applying As Boolean
     Private _highlighting As Boolean
+    Private _preserveTextUndo As Boolean
+    Private Shared _suspendFailureLogged As Boolean
+
+    ' SLICE-ME23-02: Ctrl+Z / Ctrl+Y for the text, not for the colours (see PreserveTextUndo).
+    Private Const EM_REPLACESEL As Integer = &HC2
+    Private Const EM_STOPGROUPTYPING As Integer = &H458
+    Private Const EM_GETOLEINTERFACE As Integer = &H43C
+    ''' <summary>tomSuspend / tomResume of <c>ITextDocument.Undo</c>: while suspended, RichEdit records nothing in its undo list.</summary>
+    Private Const TomSuspend As Integer = -9999995
+    Private Const TomResume As Integer = -9999994
+    ''' <summary>Place of <c>Undo</c> in the vtable of <c>ITextDocument</c>: 3 slots of IUnknown, 4 of IDispatch, then the 15 methods that come before it in tom.h (GetName ... EndEditCollection).</summary>
+    Private Const TextDocumentUndoSlot As Integer = 22
+    Private Shared ReadOnly TextDocumentId As New Guid("8CC497C0-A1DF-11CE-8098-00AA0047BE5D")
+
+    <UnmanagedFunctionPointer(CallingConvention.StdCall)>
+    Private Delegate Function TextDocumentUndo(k_document As IntPtr, k_count As Integer, ByRef k_actual As Integer) As Integer
+
+    <DllImport("user32.dll", EntryPoint:="SendMessageW", CharSet:=CharSet.Unicode)>
+    Private Shared Function SendEditText(k_handle As IntPtr, k_message As Integer, k_canUndo As IntPtr, k_text As String) As IntPtr
+    End Function
+
+    <DllImport("user32.dll", EntryPoint:="SendMessageW")>
+    Private Shared Function GetOleInterface(k_handle As IntPtr, k_message As Integer, k_wParam As IntPtr, ByRef k_result As IntPtr) As IntPtr
+    End Function
+
+    ''' <summary>
+    ''' SLICE-ME23-02: when True, colouring is NOT recorded in the undo list of the box and a paste (or <see cref="ReplaceSelectionAsEdit"/>) is recorded as one step, so Ctrl+Z / Ctrl+Y
+    ''' undo and redo the text only. Off by default: the box behaves as before. If the native switch is not available the box colours anyway, so the colouring then lands in the undo list as before.
+    ''' </summary>
+    <Category("K-BOT")>
+    <Description("Ctrl+Z / Ctrl+Y anulează și refac textul, nu culorile. Oprit implicit.")>
+    <DefaultValue(False)>
+    Public Property PreserveTextUndo As Boolean
+        Get
+            Return _preserveTextUndo
+        End Get
+        Set(k_value As Boolean)
+            _preserveTextUndo = k_value
+        End Set
+    End Property
 
     Public Sub New()
         MyBase.New()
@@ -95,7 +135,13 @@ Public Class KBotSqlBox
         Try
             If k_e.Control AndAlso Not k_e.Alt AndAlso k_e.KeyCode = Keys.V AndAlso Not MyBase.ReadOnly Then
                 ' Always plain text: pasting rich text would bring the fonts and colours of its source.
-                If Clipboard.ContainsText() Then SelectedText = Clipboard.GetText()
+                If Clipboard.ContainsText() Then
+                    If _preserveTextUndo Then
+                        ReplaceSelectionAsEdit(Clipboard.GetText())
+                    Else
+                        SelectedText = Clipboard.GetText()
+                    End If
+                End If
                 k_e.SuppressKeyPress = True
                 k_e.Handled = True
                 Return
@@ -119,11 +165,87 @@ Public Class KBotSqlBox
     ' Colouring
     ' ------------------------------------------------------------------
 
+    ''' <summary>
+    ''' SLICE-ME23-06: the text as the markup of <c>KBotRichText</c> (the floating label: <c>&lt;color=#RRGGBB&gt;</c>, <c>&lt;b&gt;</c>), coloured by the SAME tokens and colours as the box,
+    ''' so a query in a label looks like the query in the editor. The line breaks and the spaces stay as they are. A text that contains the markup words themselves
+    ''' (<c>&lt;b&gt;</c>, <c>&lt;i&gt;</c>, <c>&lt;u&gt;</c>, <c>&lt;color=..&gt;</c>) would be read as markup: no SQL does.
+    ''' </summary>
+    Public Shared Function ToRichMarkup(k_sql As String, k_palette As ThemePalette) As String
+        Dim k_text As String = If(k_sql, String.Empty).Replace(vbCrLf, vbLf).Replace(vbCr, vbLf)
+        Dim k_out As New System.Text.StringBuilder(k_text.Length * 2)
+        Dim k_last As Integer = 0
+        For Each k_match As Match In Tokens.Matches(k_text)
+            If k_match.Index > k_last Then k_out.Append(k_text, k_last, k_match.Index - k_last)
+            k_last = k_match.Index + k_match.Length
+            If k_match.Groups("q").Success Then
+                k_out.Append("<b>").Append(k_match.Value).Append("</b>")
+            ElseIf k_match.Groups("k").Success Then
+                k_out.Append("<b><color=").Append(HexOf(k_palette.AccentColor)).Append(">").Append(k_match.Value).Append("</color></b>")
+            Else
+                Dim k_color As Color
+                If k_match.Groups("c").Success Then
+                    k_color = k_palette.TextDimColor
+                ElseIf k_match.Groups("s").Success Then
+                    k_color = k_palette.SuccessColor
+                ElseIf k_match.Groups("p").Success Then
+                    k_color = k_palette.ErrorColor
+                Else
+                    k_color = k_palette.WarningColor
+                End If
+                k_out.Append("<color=").Append(HexOf(k_color)).Append(">").Append(k_match.Value).Append("</color>")
+            End If
+        Next
+        If k_last < k_text.Length Then k_out.Append(k_text, k_last, k_text.Length - k_last)
+        Return k_out.ToString()
+    End Function
+
+    Private Shared Function HexOf(k_color As Color) As String
+        Return "#" & k_color.R.ToString("X2", Globalization.CultureInfo.InvariantCulture) & k_color.G.ToString("X2", Globalization.CultureInfo.InvariantCulture) &
+               k_color.B.ToString("X2", Globalization.CultureInfo.InvariantCulture)
+    End Function
+
     ''' <summary>Colours the whole text now (it also happens by itself a moment after every change).</summary>
     Public Sub Highlight()
         If _highlighting OrElse Not IsHandleCreated OrElse KBotDesignTime.IsDesignTime(Me) Then Return
         If TextLength = 0 OrElse TextLength > MaxHighlightLength Then Return
+        If Not _preserveTextUndo Then
+            ApplyHighlighting()
+            Return
+        End If
+        Dim k_document As IntPtr = IntPtr.Zero
+        Dim k_undo As TextDocumentUndo = Nothing
+        Dim k_suspended As Boolean = False
+        Try
+            Try
+                k_suspended = SuspendUndo(Handle, k_document, k_undo)
+            Catch ex As Exception
+                ' The native switch threw (e.g. the pointer could not become a delegate): colour anyway, and say so once, not at every pass.
+                k_suspended = False
+                If Not _suspendFailureLogged Then
+                    _suspendFailureLogged = True
+                    GlobalErrorLog.Write("KBotSqlBox.Highlight.SuspendUndo", ex)
+                End If
+            End Try
+            ' No native switch: colour anyway (the colouring then lands in the undo list, as in a box without PreserveTextUndo). Colours must never be lost.
+            ApplyHighlighting()
+        Catch ex As Exception
+            GlobalErrorLog.Write("KBotSqlBox.Highlight", ex)
+            Throw
+        Finally
+            Try
+                If k_suspended Then
+                    Dim k_actual As Integer
+                    k_undo(k_document, TomResume, k_actual)
+                End If
+            Finally
+                If k_document <> IntPtr.Zero Then Marshal.Release(k_document)
+            End Try
+        End Try
+    End Sub
+
+    Private Sub ApplyHighlighting()
         _highlighting = True
+        Dim k_modified As Boolean = Modified
         Dim k_selStart As Integer = SelectionStart
         Dim k_selLength As Integer = SelectionLength
         Dim k_scroll As Point
@@ -163,7 +285,43 @@ Public Class KBotSqlBox
             SendMessage(Handle, EM_SETSCROLLPOS, 0, k_scroll)
             SendMessage(Handle, WM_SETREDRAW, 1, 0)
             Invalidate()
+            Modified = k_modified
             _highlighting = False
+        End Try
+    End Sub
+
+    ''' <summary>
+    ''' Gets the COM interface <c>ITextDocument</c> of the box and suspends its undo recording. True = suspended (the caller must resume with <c>k_undo(k_document, TomResume, 0)</c> and release
+    ''' <paramref name="k_document"/>). The slot of <c>Undo</c> comes from the SDK header, not from a type library: see <see cref="TextDocumentUndoSlot"/>.
+    ''' </summary>
+    Private Shared Function SuspendUndo(k_handle As IntPtr, ByRef k_document As IntPtr, ByRef k_undo As TextDocumentUndo) As Boolean
+        Dim k_ole As IntPtr = IntPtr.Zero
+        Try
+            If GetOleInterface(k_handle, EM_GETOLEINTERFACE, IntPtr.Zero, k_ole) = IntPtr.Zero OrElse k_ole = IntPtr.Zero Then Return False
+            Dim k_id As Guid = TextDocumentId
+            If Marshal.QueryInterface(k_ole, k_id, k_document) < 0 OrElse k_document = IntPtr.Zero Then Return False
+            Dim k_methods As IntPtr = Marshal.ReadIntPtr(k_document)
+            Dim k_method As IntPtr = Marshal.ReadIntPtr(k_methods, TextDocumentUndoSlot * IntPtr.Size)
+            k_undo = Marshal.GetDelegateForFunctionPointer(Of TextDocumentUndo)(k_method)
+            Dim k_actual As Integer
+            ' Any non-negative HRESULT is success (S_FALSE = 1 is not a failure); a valid pCount is passed although the documentation allows NULL.
+            Return k_undo(k_document, TomSuspend, k_actual) >= 0
+        Finally
+            If k_ole <> IntPtr.Zero Then Marshal.Release(k_ole)
+        End Try
+    End Function
+
+    ''' <summary>
+    ''' Replaces the selection with <paramref name="k_text"/> as ONE step of the undo list (a paste, a name dropped from a tree, a suggestion accepted): the typing before it and after it are
+    ''' separate steps. Does nothing in a read-only box. Setting <c>SelectedText</c> would not be undoable.
+    ''' </summary>
+    Public Sub ReplaceSelectionAsEdit(k_text As String)
+        If MyBase.ReadOnly OrElse Not IsHandleCreated Then Return
+        SendMessage(Handle, EM_STOPGROUPTYPING, 0, 0)
+        Try
+            SendEditText(Handle, EM_REPLACESEL, New IntPtr(1), If(k_text, String.Empty))
+        Finally
+            SendMessage(Handle, EM_STOPGROUPTYPING, 0, 0)
         End Try
     End Sub
 

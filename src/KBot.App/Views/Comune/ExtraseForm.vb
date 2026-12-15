@@ -1,9 +1,7 @@
 Option Strict On
-Imports System.Threading
 Imports System.Threading.Tasks
 Imports KBot.Api
 Imports KBot.Common
-Imports KBot.Controls
 Imports KBot.Domain
 Imports KBot.Theming
 
@@ -15,83 +13,52 @@ Imports KBot.Theming
 ''' left icon of the main tree's footer); the download is the «Descarca extrase» button of the ribbon, in the group
 ''' of this window (slice 0114-08: the window has no download button of its own any more).
 '''
-''' <para>Data from GET /api/forexe/extrase/lista (no <c>cod</c>), through the shell's re-login
-''' net. The body is <see cref="ExtrasePanel"/> in <see cref="ExtrasePanelMode.Toate"/> mode,
-''' so the grids use the window's own column layouts from «Setări → Extrase».</para>
+''' <para>Slice EXT0-03: the window holds NO loading or statement logic of its own. Its body is the same
+''' <see cref="ExtraseView"/> the shell hosts, in <see cref="ExtrasePanelMode.Toate"/> mode (every statement, the
+''' window's own column layouts from «Setări → Extrase»); what stays here is the frame: «Închide», Escape, the
+''' status line and being put away with its document.</para>
 ''' </summary>
 Public Class ExtraseForm
-
-    Private ReadOnly _apiClient As IApiClient
-    Private ReadOnly _withReauth As Func(Of Func(Of Task(Of ExtraseInfo)), Task(Of ExtraseInfo))
-    Private _loading As Boolean
+    Implements IPutAway
 
     Public Sub New(apiClient As IApiClient,
                    withReauth As Func(Of Func(Of Task(Of ExtraseInfo)), Task(Of ExtraseInfo)))
-        ArgumentNullException.ThrowIfNull(apiClient)
-        ArgumentNullException.ThrowIfNull(withReauth)
         InitializeComponent()
-        _apiClient = apiClient
-        _withReauth = withReauth
+        panel.Initialize(apiClient, withReauth)
     End Sub
 
     Private Sub ExtraseForm_Load(sender As Object, e As EventArgs) Handles Me.Load
         Try
             Me.KeyPreview = True   ' Escape closes: there is no native X on a borderless window
-            LoadAsync()
+            panel.Reincarca()
         Catch ex As Exception
             ' UI boundary (Load): log and swallow.
             GlobalErrorLog.Write("ExtraseForm.ExtraseForm_Load", ex)
         End Try
     End Sub
 
-    ' UI boundary: logs and SHOWS the error; started without await.
-    Private Async Sub LoadAsync()
-        If _loading Then Return
-        _loading = True
-        Try
-            ShowEmpty("Se încarcă extrasele…")
-            SetBusy(True)
-            Dim data As ExtraseInfo = Await _withReauth(
-                Function() _apiClient.GetExtraseListaAsync(Nothing, CancellationToken.None)).ConfigureAwait(True)
-            If IsDisposed Then Return
-            If data Is Nothing OrElse (data.Antete.Count = 0 AndAlso data.Operatiuni.Count = 0) Then
-                panel.ClearData()
-                ShowEmpty("Baza nu are extrase de cont. «Descarcă extrase», din ribbon, le aduce din FOREXE.")
-                SetStatus(String.Empty)
-                Return
-            End If
-            panel.SetData(data)
-            ShowContent()
-            SetStatus($"{data.Antete.Count} antete, {data.Operatiuni.Count} operațiuni.")
-        Catch ex As ApiException
-            GlobalErrorLog.Write("ExtraseForm.LoadAsync", ex)
-            If IsDisposed Then Return
-            panel.ClearData()
-            ShowEmpty(ex.Message)
-        Catch ex As Exception
-            GlobalErrorLog.Write("ExtraseForm.LoadAsync", ex)
-            If IsDisposed Then Return
-            panel.ClearData()
-            ShowEmpty("Extrasele nu au putut fi încărcate. Detalii în jurnalul de erori.")
-        Finally
-            _loading = False
-            If Not IsDisposed Then SetBusy(False)
-        End Try
-    End Sub
-
     ''' <summary>Reads the statements again (after the ribbon's «Descarca extrase» imported something).</summary>
     Friend Sub Reincarca()
         Try
-            If Not IsDisposed Then LoadAsync()
+            If Not IsDisposed Then panel.Reincarca()
         Catch ex As Exception
             GlobalErrorLog.Write("ExtraseForm.Reincarca", ex)
             Throw
         End Try
     End Sub
 
-    ' Slice EXT0-01: «Deschide / Tipărește extrasul» from the panel's right-click menu.
-    Private Sub Panel_ExtrasPdfRequested(sender As Object, e As ExtrasPdfEventArgs) Handles panel.ExtrasPdfRequested
-        ExtrasPdfActions.Run(Me, _apiClient, e)
+    ''' <summary>Slice 0113-01: the main window puts this page away: back to «Vizualizare», the document let go.</summary>
+    Public Sub PutAway() Implements IPutAway.PutAway
+        Try
+            panel.PutAway()
+        Catch ex As Exception
+            GlobalErrorLog.Write("ExtraseForm.PutAway", ex)
+            Throw
+        End Try
+    End Sub
+
+    Private Sub Panel_StatusChanged(k_text As String) Handles panel.StatusChanged
+        lblStare.Text = If(k_text, String.Empty)
     End Sub
 
     Private Sub BtnInchide_Click(sender As Object, e As EventArgs) Handles btnInchide.Click
@@ -107,25 +74,6 @@ Public Class ExtraseForm
         End Try
     End Sub
 
-    Private Sub SetBusy(busy As Boolean)
-        UseWaitCursor = busy
-    End Sub
-
-    Private Sub SetStatus(text As String)
-        lblStare.Text = If(text, String.Empty)
-    End Sub
-
-    Private Sub ShowEmpty(message As String)
-        lblEmpty.Text = message
-        lblEmpty.Visible = True
-        panel.Visible = False
-    End Sub
-
-    Private Sub ShowContent()
-        lblEmpty.Visible = False
-        panel.Visible = True
-    End Sub
-
     Protected Overrides Sub OnThemeChanged()
         Try
             MyBase.OnThemeChanged()
@@ -136,8 +84,6 @@ Public Class ExtraseForm
             tlyMain.BackColor = scheme.PanelBack()
             pnlCard.BackColor = scheme.PanelBack()
             tlySubsol.BackColor = scheme.PanelBack()
-            lblEmpty.ForeColor = p.TextDimColor
-            lblEmpty.BackColor = scheme.PanelBack()
             lblStare.ForeColor = p.TextDimColor
             ButtonStyles.ApplySecondary(btnInchide, scheme)
         Catch ex As Exception

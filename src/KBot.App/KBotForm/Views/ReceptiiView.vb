@@ -443,9 +443,8 @@ Public Class ReceptiiView
                 rootItem.Bold = True
             End If
 
-            ' Grupare pe lună (an, lună din DataR), cronologic.
             Dim monthGroups = placedRows.GroupBy(Function(r) MonthKeyOf(r.DataR)).
-                                         OrderBy(Function(g) g.Key)
+                                         OrderByDescending(Function(p_grup) p_grup.Key)
 
             For Each mg In monthGroups
                 Dim monthRows As List(Of ReceptieRow) = mg.ToList()
@@ -464,14 +463,20 @@ Public Class ReceptiiView
                 monthItem.Expanded = False
                 monthItems(mg.Key) = monthItem
 
-                ' Recepțiile sub folderul lunii (al TREILEA și ultimul nivel), în ordinea
-                ' serverului (R.NRCRT, R.DataR) — GroupBy păstrează ordinea primei apariții.
-                For Each gp In monthRows.GroupBy(Function(r) r.Idrr)
-                    Dim recRows As List(Of ReceptieRow) = gp.ToList()
-                    Dim r As ReceptieRow = recRows(0)
-                    ' Valoarea recepției = totalul ULTIMULUI ei antet (felia 0065), nu
-                    ' SumaAntet al rândului R: ea e ce a scris ultima salvare de pe site.
-                    Dim ultimul As ReceptieRow = UltimulAntet(recRows)
+                ' Pentru aceeași zi, ora afișată vine de la ultimul antet al recepției.
+                Dim receptii = monthRows.GroupBy(Function(p_rand) p_rand.Idrr).
+                    Select(Function(p_grup) New With {
+                        .Randuri = p_grup,
+                        .Receptie = p_grup.First(),
+                        .Antet = UltimulAntet(p_grup)
+                    }).
+                    OrderByDescending(Function(p_nod) p_nod.Receptie.DataR?.Date).
+                    ThenByDescending(Function(p_nod) p_nod.Antet?.DataH?.TimeOfDay).
+                    ThenBy(Function(p_nod) If(p_nod.Receptie.RangZiR, Integer.MaxValue))
+                For Each receptie In receptii
+                    Dim recRows As List(Of ReceptieRow) = receptie.Randuri.ToList()
+                    Dim r As ReceptieRow = receptie.Receptie
+                    Dim ultimul As ReceptieRow = receptie.Antet
                     ' A DELETED reception (seen in FOREXE, or its deletion row) counts for nothing: 0.
                     Dim valoare As Double = ValoareaReceptiei(recRows)
                     Dim icon As Image = ValoareIconOf(valoare, palette)
@@ -481,12 +486,12 @@ Public Class ReceptiiView
                     Dim caption As String =
                         $"{ShortDate(r.DataR)}{TimeOfHeader(ultimul)}{SemnReconstituire(r)}{SemnStergere(recRows)}~~~{Money(valoare)}"
                     Dim root As AdvancedTreeControl.TreeItem =
-                        tree.AddItem($"r_{gp.Key}", caption, monthItem,
+                        tree.AddItem($"r_{r.Idrr}", caption, monthItem,
                                      pLeftIconClosed:=icon, pLeftIconOpen:=icon)
                     ' Toate liniile TUTUROR anteturilor recepției intră în Tag-ul ei: nivelul
                     ' de antet nu există ca nod, iar grila alege din ele ultimul antet.
                     root.Tag = recRows
-                    receptieItems(gp.Key) = root
+                    receptieItems(r.Idrr) = root
                 Next
             Next
 
@@ -623,11 +628,9 @@ Public Class ReceptiiView
         folder.Bold = True
         folder.Tooltip = BuildUnplacedTooltipXml(unplacedRows.GroupBy(Function(r) r.Idrh).Count())
 
-        ' Un nod per antet, în ordinea DataH apoi IDRH (ordinea serverului pentru rândurile
-        ' fără recepție: H.NrCrt, H.DataH).
+        ' Un nod per antet, de la instantaneul cel mai recent la cel mai vechi.
         Dim perAntet = unplacedRows.GroupBy(Function(r) r.Idrh).
-                                    OrderBy(Function(gp) If(gp.First().DataH.HasValue, gp.First().DataH.Value, Date.MinValue)).
-                                    ThenBy(Function(gp) gp.Key)
+                                    OrderByDescending(Function(p_grup) p_grup.First().DataH)
         For Each gp In perAntet
             Dim first As ReceptieRow = gp.First()
             Dim icon As Image = ValoareIconOf(first.Total, palette)

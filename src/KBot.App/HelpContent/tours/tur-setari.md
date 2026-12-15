@@ -36,11 +36,11 @@ goto: setari:forexe
 Pagina are cinci file: Starea (starea robotului, certificatul memorat și dacă se uită la schimbarea unității), Browser (mini-meniul K-BOT din pagina FOREXE), Internet (testul de viteză și timpii de așteptare), Avansat și Foldere. Dacă recepțiile vin des tăiate din FOREXE, mărește aici timpii.
 
 ## Unitate
-<!-- slice: 0114-31, 0114-32 -->
+<!-- slice: 0114-31, 0114-32, RBB0-01, 0000-268 -->
 target: SetariForm.navViews
 part: item:unitate
 goto: setari:unitate
-Datele unității ca emitent de facturi, cu conturile ei bancare dedesubt, și fila «Semnare DDF». **«Preia de la ANAF»** și **«Salvează»** sunt în ribbon, în dreapta, cât timp pagina e pe ecran.
+Datele unității ca emitent de facturi, cu conturile ei bancare dedesubt, și fila «Semnare DDF». **«Preia de la ANAF»** și **«Salvare»** sunt în ribbon, în dreapta, cât timp pagina e pe ecran.
 
 ## Descărcări multiple
 <!-- slice: 0100-02 -->

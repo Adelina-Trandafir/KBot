@@ -30,8 +30,6 @@ Public NotInheritable Class ServerSettings
     Public Const KeyMultithread As String = "Multithread"
     ''' <summary>The most FOREXE tabs a download may use at once.</summary>
     Public Const KeyMultithreadMax As String = "Multithread_Max"
-    ''' <summary>Slice 0104: 1 = the unit also runs the Access application, 0 (or no row) = it does not.</summary>
-    Public Const KeyAccess As String = "Access"
     ''' <summary>Slice 0123-05: COMPUTED by the server (not a row of Setari): 1 = the unit database holds data in the AD_ tables (ADECHIT).</summary>
     Public Const KeyAdechitDate As String = "AdechitDate"
     ''' <summary>Slice 0123-05: COMPUTED by the server: 1 = the unit database holds data in the VC_ tables (VERCON).</summary>
@@ -58,16 +56,6 @@ Public NotInheritable Class ServerSettings
     Public Shared ReadOnly Property MultithreadMax As Integer
         Get
             Return Math.Max(1, GetInt(KeyMultithreadMax, 1))
-        End Get
-    End Property
-
-    ''' <summary>
-    ''' Slice 0104: the connected unit has the Access application (Access is a number other than 0). The
-    ''' Access features are shown only while this holds -- see <see cref="AccessFeature"/>.
-    ''' </summary>
-    Public Shared ReadOnly Property AccessEnabled As Boolean
-        Get
-            Return GetInt(KeyAccess, 0) <> 0
         End Get
     End Property
 
@@ -114,7 +102,6 @@ Public NotInheritable Class ServerSettings
     Public Shared Sub Apply(rows As IEnumerable(Of ServerSettingRow))
         Dim wasAllowed As Boolean = MultithreadAllowed
         Dim wasMax As Integer = MultithreadMax
-        Dim wasAccess As Boolean = AccessEnabled
         Dim wasAdechit As Boolean = AdechitHasData
         Dim wasVercon As Boolean = VerconHasData
         Dim fresh As New Dictionary(Of String, ServerSettingRow)(StringComparer.OrdinalIgnoreCase)
@@ -124,7 +111,7 @@ Public NotInheritable Class ServerSettings
             Next
         End If
         _rows = fresh
-        If wasAllowed <> MultithreadAllowed OrElse wasMax <> MultithreadMax OrElse wasAccess <> AccessEnabled OrElse
+        If wasAllowed <> MultithreadAllowed OrElse wasMax <> MultithreadMax OrElse
            wasAdechit <> AdechitHasData OrElse wasVercon <> VerconHasData Then
             RaiseEvent Changed(Nothing, EventArgs.Empty)
         End If

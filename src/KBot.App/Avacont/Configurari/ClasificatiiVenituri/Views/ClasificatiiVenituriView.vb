@@ -24,7 +24,7 @@ Imports KBot.Theming
 ''' <see cref="ClasificatiiVenituriAddForm"/> (a code of the nomenclator <c>DefaClsfV</c>).
 ''' </summary>
 Public Class ClasificatiiVenituriView
-    Implements IThemedControl, IClasificatiiPage
+    Implements IThemedControl, IClasificatiiPage, IRibbonActionsView
 
     Private Const ColTrim1 As String = "trim1"
     Private Const ColTrim2 As String = "trim2"
@@ -1029,7 +1029,7 @@ Public Class ClasificatiiVenituriView
     ''' <summary>The keys of the ribbon buttons that belong to this page.</summary>
     Public Shared ReadOnly Property RibbonKeys As IReadOnlyList(Of String)
         Get
-            Return {ClasificatiiBugetView.KeyAdd, ClasificatiiBugetView.KeySave, KeyDelete}
+            Return {KeyDelete}
         End Get
     End Property
 
@@ -1041,13 +1041,36 @@ Public Class ClasificatiiVenituriView
         End Get
     End Property
 
+    Private WithEvents _actions As New ViewRibbonActions()
+
+    ''' <summary>The default commands of the ribbon this page takes (slice RBB0-01).</summary>
+    Public ReadOnly Property RibbonActions As ViewRibbonActions Implements IRibbonActionsView.RibbonActions
+        Get
+            Return _actions
+        End Get
+    End Property
+
+    Private Sub Actions_QueryState(sender As Object, e As ViewRibbonStateEventArgs) Handles _actions.QueryState
+        Select Case e.Action
+            Case KBotRibbonAction.Add
+                e.Show(Not _busy AndAlso _api IsNot Nothing, "Adaugă clasificații", "Deschide fereastra de adăugare pentru pagina activă din Clasificații.")
+            Case KBotRibbonAction.Save
+                e.Show(SaveEnabled, "Salvează", "Scrie în baza de date versiunile de buget și rectificările clasificației alese.")
+        End Select
+    End Sub
+
+    ' UI boundary (ribbon command): the work logs and tells the operator what it must.
+    Private Sub Actions_Add(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.AddClicked
+        RunAdd()
+    End Sub
+
+    Private Sub Actions_Save(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.SaveClicked
+        RunSave()
+    End Sub
+
     ''' <summary>How the ribbon button with this key looks now.</summary>
     Public Function RibbonButtonState(k_key As String) As ViewButtonState
-        If String.Equals(k_key, ClasificatiiBugetView.KeyAdd, StringComparison.Ordinal) Then
-            Return If(_busy OrElse _api Is Nothing, ViewButtonState.Dimmed, ViewButtonState.Enabled)
-        ElseIf String.Equals(k_key, ClasificatiiBugetView.KeySave, StringComparison.Ordinal) Then
-            Return If(SaveEnabled, ViewButtonState.Enabled, ViewButtonState.Dimmed)
-        ElseIf String.Equals(k_key, KeyDelete, StringComparison.Ordinal) Then
+        If String.Equals(k_key, KeyDelete, StringComparison.Ordinal) Then
             Return If(_api IsNot Nothing AndAlso SelectedLeaf() IsNot Nothing AndAlso Not _dirty AndAlso Not _busy, ViewButtonState.Enabled, ViewButtonState.Dimmed)
         End If
         Return ViewButtonState.Hidden
@@ -1055,11 +1078,7 @@ Public Class ClasificatiiVenituriView
 
     ''' <summary>The operator pressed the ribbon button with this key. UI boundary: the work logs and tells the operator what it must.</summary>
     Public Sub RunRibbonButton(k_key As String)
-        If String.Equals(k_key, ClasificatiiBugetView.KeyAdd, StringComparison.Ordinal) Then
-            RunAdd()
-        ElseIf String.Equals(k_key, ClasificatiiBugetView.KeySave, StringComparison.Ordinal) Then
-            RunSave()
-        ElseIf String.Equals(k_key, KeyDelete, StringComparison.Ordinal) Then
+        If String.Equals(k_key, KeyDelete, StringComparison.Ordinal) Then
             RunDelete()
         End If
     End Sub

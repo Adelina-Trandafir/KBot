@@ -12,6 +12,7 @@ Built in code, shown with `ShowAt` / `ShowBelow` / `ShowAtCursor`, closes itself
 - `Text` carries the access letter: `"&Salvează"` → S; `"&&"` is a literal ampersand.
 - `Italic = False` (0097-09) — optional italic command text, used for closed navigation-history entries. Measurement and drawing use the same row font.
 - `IsSeparator = False` — thin unselectable line; key/text/image ignored.
+- `Checked = False` — a check mark at the right end of the row (a click does not flip it). `StaysOpen = False` (0089-04) — a click raises `ItemClicked` but keeps the popup open and repainted; the host flips `Checked` in the handler (a tick the operator changes several times in one opening).
 - `IsSlider = False` + `SliderMinimum = 0` / `SliderMaximum = 100` / `SliderValue` / `SliderFraction` — a row that DRAGS instead of clicking. It does not close the menu; it raises `SliderValueChanged` while dragging and `SliderValueCommitted` on release.
 - `SliderSnapPoints` (Integer(), empty = free) + `SliderSnapTolerance = 3` — values the thumb sticks to while DRAGGING when it passes within the tolerance; drawn as thin ticks on the track. Keyboard steps are not snapped. `SnapSliderValue(v)` is the pure rule.
 - Factories: `CustomPopupItem.Separator()`, `CustomPopupItem.Slider(key, text, min, max, value)` and `Slider(key, text, min, max, value, snapPoints)` (points outside the range are dropped, duplicates merged, list sorted; `maximum <= minimum` → `ArgumentException`).

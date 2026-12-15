@@ -21,7 +21,7 @@ Imports KBot.Theming
 ''' .Salvare.vb (save, give up, rename, delete), .Documente.vb (the bars of documents), .Operatii.vb (the operations view), .Ribbon.vb.
 ''' </summary>
 Public Class SalariiPage
-    Implements IThemedControl, ISablonRibbonPage
+    Implements IThemedControl, IOperatiiRibbonPage
 
     Private Const Titlu As String = "Salarii"
     Private Const MesajAlegeti As String = "Alegeți un stat în arbore sau apăsați «Stat nou»."

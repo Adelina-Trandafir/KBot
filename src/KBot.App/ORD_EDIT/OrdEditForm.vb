@@ -34,11 +34,17 @@ Imports KBot.Theming
 ''' <c>CodAI</c>, unitate — vin din cheile straine ale lui <c>FX_ORD_TBL</c>, pe care Access nu
 ''' le avea.</para>
 '''
+''' <para><b>Ribbon (ORD0-02).</b> The window has no footer buttons: «Salveaza» stands at the right end of the
+''' main window's ribbon (<see cref="IViewRibbon"/>), and «Inchide» there (or the X) closes without saving.</para>
+'''
 ''' <para><b>Reteaua trece prin plasa de re-autentificare a shell-ului.</b> <c>WithReauth</c> e
 ''' privat si generic in <c>MainForm</c>, deci formularul primeste cate o specializare pentru
 ''' fiecare forma de raspuns — acelasi tipar ca <c>AsociereForm</c>.</para>
 ''' </summary>
 Public Class OrdEditForm
+    Implements IViewRibbon, IRibbonActionsView
+
+    ''' <summary>Key of the «Salveaza» button in the ribbon's view group (made in the designer of <c>AvacontMain</c>).</summary>
 
     Private Const PAGINA_BENEFICIARI As String = "beneficiari"
     Private Const PAGINA_DOCUMENTE As String = "documente"
@@ -63,6 +69,8 @@ Public Class OrdEditForm
     Private _nrProbabil As Integer
     ' O intrebare deodata: clicurile repezite pe eticheta nu se pun la coada.
     Private _seIntreabaNumarul As Boolean
+    ' A save is in progress: the ribbon button is dimmed.
+    Private _saving As Boolean
 
     ''' <summary>Cheia ordonantarii salvate; 0 cat timp nu s-a salvat nimic.</summary>
     Public ReadOnly Property IdordpSalvat As Integer
@@ -321,6 +329,69 @@ Public Class OrdEditForm
     End Sub
 
     ' ══════════════════════════════════════════════════════════════════════════
+    ' The button in the ribbon of the main window (ORD0-02)
+    ' ══════════════════════════════════════════════════════════════════════════
+
+    Public Event RibbonStateChanged As EventHandler Implements IViewRibbon.RibbonStateChanged
+
+    Public ReadOnly Property RibbonCaption As String Implements IViewRibbon.RibbonCaption
+        Get
+            Return "Ordonanțare"
+        End Get
+    End Property
+
+    Public ReadOnly Property RibbonKeys As IReadOnlyList(Of String) Implements IViewRibbon.RibbonKeys
+        Get
+            Return Array.Empty(Of String)()
+        End Get
+    End Property
+
+    Public Function RibbonButtonState(k_key As String) As ViewButtonState Implements IViewRibbon.RibbonButtonState
+        Return ViewButtonState.Hidden
+    End Function
+
+    Public Function RibbonButtonText(k_key As String) As String Implements IViewRibbon.RibbonButtonText
+        Return String.Empty
+    End Function
+
+    Public Sub RunRibbonButton(k_key As String) Implements IViewRibbon.RunRibbonButton
+        Throw New ArgumentException($"This window has no ribbon button of its own: '{k_key}'.", NameOf(k_key))
+    End Sub
+
+    Private WithEvents _actions As New ViewRibbonActions()
+
+    ''' <summary>The default commands of the ribbon this window takes (slice RBB0-01).</summary>
+    Public ReadOnly Property RibbonActions As ViewRibbonActions Implements IRibbonActionsView.RibbonActions
+        Get
+            Return _actions
+        End Get
+    End Property
+
+    Private Sub Actions_QueryState(sender As Object, e As ViewRibbonStateEventArgs) Handles _actions.QueryState
+        If e.Action = KBotRibbonAction.Save Then
+            e.Show(Not _saving, "Salvează ordonanțarea", "Trimite tot documentul într-o singură tranzacție." & vbLf & "Imaginile atașate se încarcă imediat după, când rândurile lor au chei.")
+        End If
+    End Sub
+
+    ' UI boundary (ribbon command): log and swallow.
+    Private Sub Actions_Save(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.SaveClicked
+        Try
+            If _saving Then Return
+            ' A click on the ribbon leaves the focus where it was, so a value still being typed (a grid cell, the date)
+            ' is not in the draft yet: moving the focus writes it.
+            navSub.Focus()
+            SalveazaAsync()
+        Catch ex As Exception
+            GlobalErrorLog.Write("OrdEditForm.Actions_Save", ex)
+        End Try
+    End Sub
+
+    Private Sub SetSaving(k_saving As Boolean)
+        _saving = k_saving
+        RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)
+    End Sub
+
+    ' ══════════════════════════════════════════════════════════════════════════
     ' Validarea, portata din frmFX_ORD.btnSav_Click
     ' ══════════════════════════════════════════════════════════════════════════
 
@@ -388,7 +459,7 @@ Public Class OrdEditForm
     ' ══════════════════════════════════════════════════════════════════════════
 
     ' Boundary UI async: se logheaza si se arata; un throw de aici ar cadea pe firul de UI.
-    Private Async Sub BtnSalveaza_Click(sender As Object, e As EventArgs) Handles btnSalveaza.Click
+    Private Async Sub SalveazaAsync()
         Try
             ntfMesaj.Clear()
             ntfMesaj.Visible = False
@@ -409,8 +480,7 @@ Public Class OrdEditForm
                 Return
             End If
 
-            btnSalveaza.Enabled = False
-            btnRenunta.Enabled = False
+            SetSaving(True)
             busyBar.Running = True
             Try
                 ' ── FAZA INTAI: tot graful, o tranzactie ─────────────────────────────────
@@ -440,16 +510,15 @@ Public Class OrdEditForm
                 Close()
             Finally
                 busyBar.Running = False
-                btnSalveaza.Enabled = True
-                btnRenunta.Enabled = True
+                SetSaving(False)
             End Try
         Catch ex As ApiException
             ' Mesajul serverului e deja in romana si enumera toate motivele de refuz.
-            GlobalErrorLog.Write("OrdEditForm.BtnSalveaza_Click", ex)
+            GlobalErrorLog.Write("OrdEditForm.SalveazaAsync", ex)
             KBotMessage.Show(Me, ex.Message, "Salvează ordonanțarea",
                             MessageBoxButtons.OK, MessageBoxIcon.Error)
         Catch ex As Exception
-            GlobalErrorLog.Write("OrdEditForm.BtnSalveaza_Click", ex)
+            GlobalErrorLog.Write("OrdEditForm.SalveazaAsync", ex)
             KBotMessage.Show(Me, "Ordonanțarea nu a putut fi salvată. Detalii în jurnalul de erori.",
                             "Salvează ordonanțarea", MessageBoxButtons.OK, MessageBoxIcon.Error)
         End Try
@@ -491,15 +560,6 @@ Public Class OrdEditForm
         Return esuate
     End Function
 
-    Private Sub BtnRenunta_Click(sender As Object, e As EventArgs) Handles btnRenunta.Click
-        Try
-            DialogResult = If(_SAuSalvatModificari, DialogResult.OK, DialogResult.Cancel)
-            Close()
-        Catch ex As Exception
-            GlobalErrorLog.Write("OrdEditForm.BtnRenunta_Click", ex)
-        End Try
-    End Sub
-
     ''' <summary>Culorile semantice ale benzii de antet, reluate dupa o comutare de schema.</summary>
     Protected Overrides Sub OnThemeChanged()
         Try
@@ -510,7 +570,6 @@ Public Class OrdEditForm
 
             tlyMain.BackColor = scheme.PanelBack()
             tlyAntet.BackColor = scheme.PanelBack()
-            tlySubsol.BackColor = scheme.PanelBack()
             pnlPages.BackColor = scheme.PanelBack()
 
             For Each capt As Label In New Label() {lblCodCaption, lblNrOrdCaption, lblDataCaption,

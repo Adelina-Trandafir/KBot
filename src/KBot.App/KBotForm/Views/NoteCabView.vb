@@ -139,6 +139,8 @@ Public Class NoteCabView
         End Set
     End Property
 
+    Friend Property SortTreeDatesDescending As Boolean
+
     ''' <summary>CAB0-08: loads the notes of the angajament and lands on one of them, in a single load.</summary>
     Public Sub ArataNota(k_info As AngajamentTreeInfo, k_idnc As Integer)
         Try
@@ -337,7 +339,11 @@ Public Class NoteCabView
             _leaves.Clear()
             If _notes Is Nothing Then Return
             Dim icoMonth As Image = tree.NodeImage(IconMonth)
-            For Each mg In _notes.GroupBy(Function(n) n.NoteDate.Year * 100 + n.NoteDate.Month).OrderBy(Function(g) g.Key)
+            Dim groupedByMonth = _notes.GroupBy(Function(p_nota) p_nota.NoteDate.Year * 100 + p_nota.NoteDate.Month)
+            Dim months = If(SortTreeDatesDescending,
+                            groupedByMonth.OrderByDescending(Function(p_grup) p_grup.Key),
+                            groupedByMonth.OrderBy(Function(p_grup) p_grup.Key))
+            For Each mg In months
                 Dim monthNotes As List(Of CabCorrectionNote) = mg.OrderBy(Function(n) n.NoteNumber).ToList()
                 Dim total As Decimal = monthNotes.Sum(Function(n) n.Total)
                 Dim root As AdvancedTreeControl.TreeItem = tree.AddItem(
@@ -345,7 +351,12 @@ Public Class NoteCabView
                     pLeftIconClosed:=icoMonth, pLeftIconOpen:=icoMonth, pExpanded:=True)
                 root.Tag = New CabNoteNodePayload(monthNotes, Nothing)
                 root.Bold = True
-                For Each n As CabCorrectionNote In monthNotes
+                Dim leaves As IEnumerable(Of CabCorrectionNote) = monthNotes
+                If SortTreeDatesDescending Then
+                    leaves = leaves.OrderByDescending(Function(p_nota) p_nota.NoteDate).
+                                    ThenBy(Function(p_nota) p_nota.NoteNumber)
+                End If
+                For Each n As CabCorrectionNote In leaves
                     Dim icon As Image = tree.NodeImage(If(n.Sent, IconSent, If(n.IsSigned, IconSigned, IconUnsigned)))
                     Dim leaf As AdvancedTreeControl.TreeItem = tree.AddItem(
                         $"NC_{n.IdNc}", $"Nota nr. {n.NoteNumber} · {n.NoteDate:dd.MM}~~~{Money(n.Total)}",

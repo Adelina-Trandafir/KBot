@@ -4,13 +4,12 @@ Imports System.Linq
 Imports System.Text.RegularExpressions
 
 ''' <summary>
-''' Slice AV25-01: one version of finantare.org with its whole-budget Excel (the four quarters of every line). What a rectification
-''' CHANGED is not downloaded: it is the difference between its budget and the one of the version before it
-''' (<see cref="FinantareComparator"/>).
+''' Slice AV25-01: one version of finantare.org with its Excel file (the four quarters of every line): for the initial budget the
+''' whole budget, for a rectification (slice AV25-06) only its influences, what it changed (<see cref="FinantareComparator"/>).
 ''' </summary>
 Public NotInheritable Class FinantareVersiuneCitita
     Public Property Versiune As FinantareVersiune
-    ''' <summary>The whole-budget file of the version (this is also what is saved on the server).</summary>
+    ''' <summary>The file of the version: the whole budget (initial) or the influences (rectification); this is also what is saved on the server.</summary>
     Public Property Buget As FinantareExcel
 End Class
 
@@ -32,6 +31,26 @@ Public NotInheritable Class FinantareDiferenta
     Public Property Dif2 As Decimal
     Public Property Dif3 As Decimal
     Public Property Dif4 As Decimal
+
+    ''' <summary>Slice AV25-06: what the row is, so «Preia» knows where to write it: <see cref="TipInitial"/> or <see cref="TipRectificare"/>.</summary>
+    Public Property Tip As String = String.Empty
+    ''' <summary>Slice AV25-06: the document of a rectification (the «Motiv» of the site); empty on the initial budget.</summary>
+    Public Property Document As String = String.Empty
+    ''' <summary>Slice AV25-06: what finantare.org says, quarter by quarter (the whole budget, or the influences): what «Preia» writes.</summary>
+    Public Property Nou1 As Decimal
+    Public Property Nou2 As Decimal
+    Public Property Nou3 As Decimal
+    Public Property Nou4 As Decimal
+
+    Public Const TipInitial As String = "initial"
+    Public Const TipRectificare As String = "rectificare"
+
+    ''' <summary>Slice AV25-06: only a row that points at a classification can be taken over.</summary>
+    Public ReadOnly Property Preluabil As Boolean
+        Get
+            Return IdClsf.HasValue
+        End Get
+    End Property
 
     Public ReadOnly Property Diferenta As Decimal
         Get
@@ -57,8 +76,8 @@ End Class
 ''' <list type="bullet">
 ''' <item>The INITIAL budget is compared with the budget K-BOT has in force on the day of the version; in K-BOT it is added as a new
 ''' row next to the 1/12 initial of the year before, it never replaces it.</item>
-''' <item>A RECTIFICATION is compared with the rectifications K-BOT already holds with the same document («Motiv» of the site):
-''' none = zero.</item>
+''' <item>A RECTIFICATION (its file holds only the influences, slice AV25-06) is compared with the rectifications K-BOT already holds with
+''' the same document («Motiv» of the site), added up: none = zero.</item>
 ''' </list>
 ''' A row is reported when any of the four quarters differs by a cent or more. No I/O, no logging.
 ''' </summary>
@@ -97,25 +116,12 @@ Public NotInheritable Class FinantareComparator
         k_result.VersiuniComparate = k_ordered.Count
 
         Dim k_revenueKeys As New HashSet(Of String)(StringComparer.Ordinal)
-        Dim k_previous As Dictionary(Of String, FinantareExcelLinie) = Nothing
         For Each k_version As FinantareVersiuneCitita In k_ordered
             Dim k_date As Date = k_version.Versiune.Data.Value
             Dim k_what As String = If(k_version.Versiune.EsteInitial, "Buget inițial (rând nou)",
                                       "Rectificare " & k_version.Versiune.Motiv)
-            ' The initial budget is its whole file; a rectification is what it changed: its budget minus the one of the version before it.
-            Dim k_current As Dictionary(Of String, FinantareExcelLinie) = SumByLine(k_version.Buget.Linii)
-            Dim k_lines As List(Of FinantareExcelLinie)
-            If k_version.Versiune.EsteInitial Then
-                k_lines = k_current.Values.ToList()
-            ElseIf k_previous Is Nothing Then
-                k_result.Probleme.Add($"«{k_version.Versiune.Denumire}» ({k_version.Versiune.DataText}) nu s-a putut compara: " &
-                                      "nu există versiunea dinaintea ei, ca să se calculeze ce a schimbat.")
-                k_previous = k_current
-                Continue For
-            Else
-                k_lines = Difference(k_current, k_previous)
-            End If
-            k_previous = k_current
+            ' The file is the whole budget (initial) or the influences (rectification, slice AV25-06): in both cases it is what K-BOT should hold.
+            Dim k_lines As List(Of FinantareExcelLinie) = SumByLine(k_version.Buget.Linii).Values.ToList()
             For Each k_line As FinantareExcelLinie In k_lines
                 If k_line.Venit Then
                     If k_revenueKeys.Add(LineKey(k_line)) Then k_result.VenituriIgnorate += 1
@@ -126,7 +132,11 @@ Public NotInheritable Class FinantareComparator
                 Dim k_matches As List(Of Clasificatie) = Nothing
                 k_index.TryGetValue(MatchKey(k_ss, k_line.ClsfF, k_line.ClsfE), k_matches)
 
-                Dim k_row As New FinantareDiferenta() With {.Ss = k_ss, .DataVersiune = k_date, .Schimba = k_what}
+                Dim k_row As New FinantareDiferenta() With {
+                    .Ss = k_ss, .DataVersiune = k_date, .Schimba = k_what,
+                    .Tip = If(k_version.Versiune.EsteInitial, FinantareDiferenta.TipInitial, FinantareDiferenta.TipRectificare),
+                    .Document = If(k_version.Versiune.EsteInitial, String.Empty, k_version.Versiune.Motiv),
+                    .Nou1 = k_new(0), .Nou2 = k_new(1), .Nou3 = k_new(2), .Nou4 = k_new(3)}
                 Dim k_old As Decimal() = {0D, 0D, 0D, 0D}
                 If k_matches Is Nothing OrElse k_matches.Count = 0 Then
                     k_row.Clsf = $"{k_line.Cf} / {k_line.Ce}"
@@ -172,7 +182,8 @@ Public NotInheritable Class FinantareComparator
     End Function
 
     Private Shared Function LineKey(k_line As FinantareExcelLinie) As String
-        Return $"{k_line.Sursa.ToUpperInvariant()}|{k_line.Cf}|{k_line.Ce}"
+        ' Without dots: the file writes «65.04.02», the server keeps «650402».
+        Return $"{k_line.Sursa.ToUpperInvariant()}|{k_line.ClsfF}|{k_line.ClsfE}"
     End Function
 
     ' One line per source + codes, the quarters of the lines that share them added up (a file can split a line by sub-source).
@@ -188,26 +199,6 @@ Public NotInheritable Class FinantareComparator
             k_sum.Trim2 += k_line.Trim2
             k_sum.Trim3 += k_line.Trim3
             k_sum.Trim4 += k_line.Trim4
-        Next
-        Return k_out
-    End Function
-
-    ' The quarters of the new budget minus those of the old one; a line missing from one of them counts as zero there.
-    Private Shared Function Difference(k_new As Dictionary(Of String, FinantareExcelLinie),
-                                       k_old As Dictionary(Of String, FinantareExcelLinie)) As List(Of FinantareExcelLinie)
-        Dim k_out As New List(Of FinantareExcelLinie)()
-        For Each k_key As String In k_new.Keys.Union(k_old.Keys)
-            Dim k_n As FinantareExcelLinie = Nothing
-            Dim k_o As FinantareExcelLinie = Nothing
-            k_new.TryGetValue(k_key, k_n)
-            k_old.TryGetValue(k_key, k_o)
-            Dim k_head As FinantareExcelLinie = If(k_n, k_o)
-            k_out.Add(New FinantareExcelLinie() With {
-                .Sursa = k_head.Sursa, .Cf = k_head.Cf, .Ce = k_head.Ce, .Denumire = k_head.Denumire,
-                .Trim1 = If(k_n Is Nothing, 0D, k_n.Trim1) - If(k_o Is Nothing, 0D, k_o.Trim1),
-                .Trim2 = If(k_n Is Nothing, 0D, k_n.Trim2) - If(k_o Is Nothing, 0D, k_o.Trim2),
-                .Trim3 = If(k_n Is Nothing, 0D, k_n.Trim3) - If(k_o Is Nothing, 0D, k_o.Trim3),
-                .Trim4 = If(k_n Is Nothing, 0D, k_n.Trim4) - If(k_o Is Nothing, 0D, k_o.Trim4)})
         Next
         Return k_out
     End Function

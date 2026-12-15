@@ -1,9 +1,10 @@
 # routes/forexe/finantare_buget_trim.py
 """
-The quarters of the budget versions of finantare.org (slice AV25-01), kept in the SAME tables as the versions of finantare_buget.py
-(ORG_Buget, ORG_BugetCheltuiala, ORG_BugetVenit), through the columns of sql/AV25_01_org_buget_trimestre.sql. They come from the Excel
-file of the site («Download Excel»): the whole budget of the version, quarter by quarter (Trim1..4). What a rectification changed is NOT
-saved: it is the difference between its budget and the one of the version before it, worked out by the client.
+The history of the budget versions downloaded from finantare.org (slices ORG0-02, AV25-01, AV25-06): tables ORG_Buget, ORG_BugetCheltuiala,
+ORG_BugetVenit (sql/ORG0_02, sql/AV25_01). Every line holds four quarters (Trim1..4), which mean:
+  - INITIAL version: the whole budget («Download Excel» of the site);
+  - RECTIFICARE version (slice AV25-06): only what the rectification CHANGED, the influences («Download influente excel»), signed.
+The columns CodProgBug, Sect, CbAn0.. of the old XML history were removed (sql/AV25_06_org_scoate_coloane_xml.sql).
 
     GET  /api/forexe/finantare/bugete-trim   {"cui_unitate", "versiuni": [ {id_finantare, denumire, data_text, data, motiv, tip, an, nr_linii} ]}
                                              only the versions whose quarters are saved (ORG_Buget.DataVersiune is not NULL)
@@ -11,33 +12,75 @@ saved: it is the difference between its budget and the one of the version before
                                                            "linii": [ {sursa, cf, ce, trim1..4} ]}
                                              -> {"salvat": true} or {"salvat": false, "existent": true}
 
-Same rules as finantare_buget.py (slice ORG0-02), whose helpers it reuses:
+Rules:
   - a version is saved only into the unit it belongs to (the file's CodFiscal must be the unit's own code), else 409 ALTA_UNITATE;
-  - the quarters of a version are written once, whole, in one transaction. A version already in ORG_Buget (saved from the XML) is
-    completed IN PLACE (its row and its lines are updated, nothing is deleted or recreated); a version that is not there is inserted;
+  - the quarters of a version are written once, whole, in one transaction (a version already in ORG_Buget without its quarters is
+    completed IN PLACE, nothing is deleted or recreated); a version that is not there is inserted;
   - every line links to the nomenclator ONLY by key, which must match exactly ONE row: an expense line (economic code present) to
     Clasificatii.IDClsf by SS (sector + source), ClsfF, ClsfE, among the units of that sector+source and of the year of the version;
     a revenue line (no economic code) to Clasificatii_Venituri.IdClsfV by SS, Capitol, SubCapitol, Paragraf. A line with none or several
     refuses the whole version (409 CLASIFICATIE_LIPSA), naming every such line;
-  - in a version that already has its lines (XML), a classification must have ONE line there and ONE line in the Excel to be completed;
+  - in a version that already has its lines, a classification must have ONE line there and ONE line in the Excel to be completed;
     otherwise the version is refused (409 LINII_DUBLE), naming it: nothing is guessed.
 Amounts travel as text or null, so no money value passes through a float; an amount the file does not give stays NULL.
 """
 import logging
 from datetime import date
+from decimal import Decimal, InvalidOperation
 
 from flask import g, request
 
 from routes.auth.guard import require_session
+from utils.current_source import UNITS_SQL
 from utils.database import get_kbot_connection
 from utils.partner_accounts import normalize_cui, unit_cui
 
 from . import forexe_bp
 from .ddf_flux_core import json_utf8
-from .finantare_buget import _Refuz, _SQL_CLSF, _SQL_CLSF_VENIT, _intreg, _suma, _text
 from .finantare_cont import _refuza_rol
 
 logger = logging.getLogger(__name__)
+
+_SQL_CLSF = (
+    "SELECT IDClsf FROM Clasificatii WHERE SS = %s AND ClsfF = %s AND ClsfE = %s AND IdUnitate IN "
+    "(SELECT IdUnitate FROM " + UNITS_SQL + " U WHERE SursaSector = %s AND An = %s AND Ascuns = 0 AND Proiect = 0)"
+)
+_SQL_CLSF_VENIT = (
+    "SELECT IdClsfV FROM Clasificatii_Venituri WHERE SS = %s AND Capitol = %s AND SubCapitol = %s AND Paragraf = %s"
+)
+
+
+class _Refuz(ValueError):
+    """A request the server will not write; the text is for the operator."""
+
+
+def _text(valoare, limita, nume):
+    text = str(valoare or "").strip()
+    if len(text) > limita:
+        raise _Refuz("Câmpul «%s» este prea lung (%d caractere, cel mult %d)." % (nume, len(text), limita))
+    return text
+
+
+def _intreg(valoare, nume):
+    try:
+        numar = int(str(valoare).strip())
+    except (TypeError, ValueError) as err:
+        raise _Refuz("Câmpul «%s» lipsește sau nu este un număr." % nume) from err
+    if numar <= 0:
+        raise _Refuz("Câmpul «%s» trebuie să fie un număr pozitiv." % nume)
+    return numar
+
+
+def _suma(valoare, nume):
+    if valoare is None or str(valoare).strip() == "":
+        return None
+    try:
+        suma = Decimal(str(valoare).strip())
+    except InvalidOperation as err:
+        raise _Refuz("Suma «%s» din «%s» nu este un număr." % (valoare, nume)) from err
+    if not suma.is_finite():
+        raise _Refuz("Suma «%s» din «%s» nu este un număr." % (valoare, nume))
+    return suma
 
 _TRIM = ("trim1", "trim2", "trim3", "trim4")
 _COLOANE_SUME = ("Trim1", "Trim2", "Trim3", "Trim4")
@@ -106,7 +149,7 @@ def _tabela(venit):
 @forexe_bp.route("/api/forexe/finantare/bugete-trim", methods=["GET"])
 @require_session
 def get_finantare_bugete_trim():
-    """The versions whose quarters are saved (no lines: the client only needs to know which ones), with the unit's own fiscal code."""
+    """The versions whose quarters are saved, with the unit's own fiscal code."""
     refuz = _refuza_rol()
     if refuz is not None:
         return refuz

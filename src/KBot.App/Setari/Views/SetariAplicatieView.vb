@@ -264,7 +264,6 @@ Public Class SetariAplicatieView
         Try
             Dim s As AppSettings = AppSettings.Current
             SelecteazaVerbose(s.VerboseLogging)
-            chkLogViewer.Checked = s.LogViewerEnabled
             chkRibbonCompact.Checked = s.RibbonCompact
             chkSidebarInSpate.Checked = s.SidebarBehindPages
             chkHistoryCaption.Checked = s.ShowNavigationHistoryCaption
@@ -354,11 +353,6 @@ Public Class SetariAplicatieView
     Private Sub ChkSidebarInSpate_CheckedChanged(sender As Object, e As EventArgs) Handles chkSidebarInSpate.CheckedChanged
         SalveazaComutator(Sub(s) s.SidebarBehindPages = chkSidebarInSpate.Checked,
                           If(chkSidebarInSpate.Checked, "Meniul lateral stă în spatele machetelor.", "Meniul lateral se vede tot timpul."))
-    End Sub
-
-    Private Sub ChkLogViewer_CheckedChanged(sender As Object, e As EventArgs) Handles chkLogViewer.CheckedChanged
-        SalveazaComutator(Sub(s) s.LogViewerEnabled = chkLogViewer.Checked,
-                          If(chkLogViewer.Checked, "Rândul «Jurnal activitate» este oferit.", "Rândul «Jurnal activitate» este ascuns."))
     End Sub
 
     Private Sub ChkShowBrowser_CheckedChanged(sender As Object, e As EventArgs) Handles chkShowBrowser.CheckedChanged

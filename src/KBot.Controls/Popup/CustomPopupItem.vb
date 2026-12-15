@@ -171,6 +171,16 @@ Public NotInheritable Class CustomPopupItem
     <DefaultValue(False)>
     Public Property Checked As Boolean
 
+    ''' <summary>
+    ''' Slice 0089-04: a click raises <c>ItemClicked</c> but does NOT close the popup -- for a row that is a tick the operator
+    ''' flips several times in one opening (the host flips <see cref="Checked"/> in the handler; the popup repaints). Default
+    ''' False: every other row closes the popup as before.
+    ''' </summary>
+    <Category("K-BOT")>
+    <Description("True => un clic ridică ItemClicked dar NU închide meniul (o bifă pe care operatorul o schimbă de mai multe ori).")>
+    <DefaultValue(False)>
+    Public Property StaysOpen As Boolean
+
     <Category("K-BOT")>
     <Description("True => linie fină neselectabilă în locul unui rând. Cheia, textul și pictograma sunt ignorate.")>
     <DefaultValue(False)>

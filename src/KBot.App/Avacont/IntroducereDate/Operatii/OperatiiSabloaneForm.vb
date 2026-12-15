@@ -173,7 +173,7 @@ Public Class OperatiiSabloaneForm
         End Try
     End Sub
 
-    Private ReadOnly Property ActivePage As ISablonRibbonPage
+    Private ReadOnly Property ActivePage As IOperatiiRibbonPage
         Get
             Select Case _activeKey
                 Case KeyFacturi

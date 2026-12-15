@@ -58,6 +58,7 @@ Public Class AvacontMain
 
         ' The ribbon replaces the MENIU drop-down: a click goes to the same handler the menu used.
         ribbon.ValidateKeys()
+        ribbon.ShortcutScope = AddressOf ShortcutScopeAllows   ' slice RBB0-01
         ribbon.Compact = AppSettings.Current.RibbonCompact
         ribbon.Collapsed = AppSettings.Current.RibbonCollapsed
         ribbon.RightText = k_shell.lblOperator.Text
@@ -174,6 +175,11 @@ Public Class AvacontMain
 
     Private Async Sub Ribbon_ItemClicked(sender As Object, e As KBotRibbonItemClickedEventArgs) Handles ribbon.ItemClicked
         Try
+            ' Slice RBB0-01: a default button belongs to the window on screen, modal or not.
+            If RunStandardAction(e.Button) Then
+                RaiseEvent TutorialSignal(SignalRibbonPrefix & e.Key)
+                Return
+            End If
             If HandleModalRibbonClick(e.Key) Then Return   ' slice 0113-02: with a modal window open the ribbon works for it
             Select Case e.Key
                 Case "sumar_parteneri"
@@ -182,13 +188,19 @@ Public Class AvacontMain
                     _kbot.DescarcaListaSumarDinRibbon()
                 Case "rezervari_repara", "rezervari_grafic", "rezervari_adauga", "receptii_reface", "receptii_asociere", "ddf_repara_program", "notecab_trimite", "plati_leaga_ord"
                     _kbot.RunViewRibbonButton(e.Key)
-                Case "plan_cont_solduri", "plan_cont_excel", ClasificatiiBugetView.KeyAdd, "clasificatii_salveaza", "clasificatii_verifica", "clasificatii_access", "clasificatii_sterge", ClasificatiiForm.KeyFinantare
+                Case "plan_cont_solduri", "clasificatii_verifica", "clasificatii_sterge", ClasificatiiForm.KeyFinantare
                     ' Slice AV01-06: a button of the group of the PAGE on screen (the «Plan de conturi» window), not of a shell view.
-                    ' Slice 0126-03: the same for the «Clasificatii» window (Salveaza / Verifica bugetul / Trimite in Access).
+                    ' Slice 0126-03: the same for the «Clasificatii» window (Verifica bugetul).
+                    TryCast(CurrentPage, IViewRibbon)?.RunRibbonButton(e.Key)
+                Case SetariJurnalView.KeyDosar, SetariJurnalView.KeyGoleste
+                    ' Slice 0089-04: «Deschide dosarul» and «Goleste jurnale» of the «Jurnal activitate» page.
                     TryCast(CurrentPage, IViewRibbon)?.RunRibbonButton(e.Key)
                 Case ModificareOperatiiForm.KeyReincarca, ModificareOperatiiForm.KeyOrdonare, ModificareOperatiiForm.KeyCurata,
-                     ModificareOperatiiForm.KeyExcel, ModificareOperatiiForm.KeyExcelTot, ModificareOperatiiForm.KeyEditeaza, ModificareOperatiiForm.KeyStergeOperatie, ModificareOperatiiForm.KeyStergeDocument
+                     ModificareOperatiiForm.KeySterge
                     ' Slice AV02-05: the buttons of the «Modificare operatii» page.
+                    TryCast(CurrentPage, IViewRibbon)?.RunRibbonButton(e.Key)
+                Case NavetaCadreForm.KeyPersoanaNoua, NavetaCadreForm.KeyNomenclatoare, NavetaCadreForm.KeyAdauga, NavetaCadreForm.KeyReincarca
+                    ' Slice SC01-13: the buttons of the «Transport cadre» page (a page since it stopped being a popup).
                     TryCast(CurrentPage, IViewRibbon)?.RunRibbonButton(e.Key)
                 Case KeyReceptieActiune
                     ' The work of the view «Recepții» of the received invoices window (link / create / modify a reception).
@@ -237,10 +249,16 @@ Public Class AvacontMain
                 Case KbotForm.MachetaOpuri
                     ' Slice AV02-10: the orders of payment (OP Cod Bare), a modal window (KbotForm.Opuri.vb).
                     _kbot.DeschideOpuri()
+                Case KbotForm.MachetaDispozitii
+                    ' Slice DISP-06: the budget credit orders, a modal window (KbotForm.Dispozitii.vb).
+                    _kbot.DeschideDispozitii()
                 Case KbotForm.MachetaNotaManuala
                     Await _kbot.DeschideNotaManualaAsync()
                 Case KbotForm.MachetaTransportCadre
-                    Await _kbot.DeschideTransportCadreAsync()
+                    ' Slice SC01-13: a simple view (a page), no longer a popup (KbotForm.TransportCadre.vb).
+                    _kbot.OpenRegistered(KbotForm.MachetaTransportCadre, AddressOf _kbot.DeschideTransportCadre)
+                Case KbotForm.MachetaStatBurse
+                    Await _kbot.DeschideStatBurseAsync()
                 Case "efactura_vanzare", "efactura_cumparare", "efactura_vercon"
                     ' the ribbon key is the key of the macheta
                     _kbot.OpenRegistered(e.Key, Sub() _kbot.RunEFacturaCommand(e.Key))
@@ -252,13 +270,11 @@ Public Class AvacontMain
                     _kbot.RunEFacturaCommand(e.Key)
                 Case "ef_primite_sync"
                     RunPrimiteSync()
-                Case KeyContareAdauga, KeyContareSalveaza, KeyContareRenunta, KeyContareSalveazaCa, KeyContareAscunde, KeyContareStergePlata
+                Case KeyContareAscunde, KeyContareStergePlata
                     ' Slice 03EF-02: the buttons of the view «Contari» of the received invoices window.
                     Dim k_contareBounds As Rectangle = ribbon.ButtonScreenBounds(e.Key)
                     TryCast(CurrentPage, FacturiCumparareForm)?.RunContareRibbon(e.Key, ribbon,
                         If(k_contareBounds.IsEmpty, Rectangle.Empty, ribbon.RectangleToClient(k_contareBounds)))
-                Case KeyAccessTrimite, KeyAccessPreia
-                    _kbot.RunPrimiteAccess(e.Key)
                 Case KeyExtraseDescarca
                     _kbot.DescarcaExtraseDinRibbon()
                 Case KeyGrupeEditeaza
@@ -283,15 +299,8 @@ Public Class AvacontMain
 
     Private Const KeyPrimiteSync As String = "ef_primite_sync"
     ' Slice 03EF-02: the buttons of the view «Contari» of the received invoices window (the view group of the ribbon).
-    Friend Const KeyContareAdauga As String = FacturiCumparareView.RibbonContareAdauga
-    Friend Const KeyContareSalveaza As String = FacturiCumparareView.RibbonContareSalveaza
-    Friend Const KeyContareRenunta As String = FacturiCumparareView.RibbonContareRenunta
-    Friend Const KeyContareSalveazaCa As String = FacturiCumparareView.RibbonContareSalveazaCa
     Friend Const KeyContareAscunde As String = FacturiCumparareView.RibbonContareAscunde
     Friend Const KeyContareStergePlata As String = FacturiCumparareView.RibbonContareStergePlata   ' slice 04EF-01
-    ' Slice 00EF-43: the two buttons of the received invoices window that talk to the Access e-invoice store (Access clients only).
-    Private Const KeyAccessTrimite As String = "ef_access_trimite"
-    Private Const KeyAccessPreia As String = "ef_access_preia"
     ' Slice 0093-02: the two buttons of the «Parteneri» window for the synchronisation with ANAF: the first starts the choosing of the partners (ticks in
     ' the list), and while the choosing lasts it gives its place to the second, which synchronises the ticked ones.
     Private Const KeyParteneriAnafSelecteaza As String = "parteneri_anaf_selecteaza"
@@ -302,10 +311,8 @@ Public Class AvacontMain
     ' the form group depends on the form on screen, never on a view of it:
     '   - the shell (KbotMain, with all its views): «Editeaza grupe», «Descarca extrase»;
     '   - the «Extrase de cont» window: «Descarca extrase»;
-    '   - the received invoices window: «Sincronizeaza facturi primite» (slice 03EF-01: its click opens the popup of the period, the one of the footer of the tree), and -- only for a client that also runs the Access
-    '     application (slice 00EF-43) -- «Trimite in Access» and «Preia din Access»;
-    '   - the «Parteneri» window: -- only for a client that also runs the Access application (slice 0093-01) -- «Preia date din Access»;
-    '     and (slice 0093-02) «Selecteaza Parteneri Sincronizare Anaf», which is replaced by «Sincronizeaza ANAF» while the partners are being chosen.
+    '   - the received invoices window: «Sincronizeaza facturi primite» (slice 03EF-01: its click opens the popup of the period, the one of the footer of the tree);
+    '   - the «Parteneri» window: (slice 0093-02) «Selecteaza Parteneri Sincronizare Anaf», which is replaced by «Sincronizeaza ANAF» while the partners are being chosen.
     '     It is a modal window (slice 0093-06): the one modal window that has a group of the form.
     ' The group goes when none of them applies (the ribbon skips a group with nothing visible).
 
@@ -323,30 +330,23 @@ Public Class AvacontMain
         Dim k_groups As KBotRibbonButton = ribbon.FindButton(KeyGrupeEditeaza)
         Dim k_download As KBotRibbonButton = ribbon.FindButton(KeyExtraseDescarca)
         Dim k_sync As KBotRibbonButton = ribbon.FindButton(KeyPrimiteSync)
-        Dim k_toAccess As KBotRibbonButton = ribbon.FindButton(KeyAccessTrimite)
-        Dim k_fromAccess As KBotRibbonButton = ribbon.FindButton(KeyAccessPreia)
         Dim k_anafSelect As KBotRibbonButton = ribbon.FindButton(KeyParteneriAnafSelecteaza)
         Dim k_anafSync As KBotRibbonButton = ribbon.FindButton(KeyParteneriAnafSincronizeaza)
         If k_groups Is Nothing OrElse k_download Is Nothing OrElse k_sync Is Nothing OrElse
-           k_toAccess Is Nothing OrElse k_fromAccess Is Nothing OrElse
            k_anafSelect Is Nothing OrElse k_anafSync Is Nothing Then Return
         ' Slice 0093-02: while the partners are being chosen the second button stands where the first one was.
         Dim k_choosing As Boolean = k_parteneri AndAlso k_partners.AnafSelecting
         Dim k_showAnafSelect As Boolean = k_parteneri AndAlso Not k_choosing
         Dim k_showAnafSync As Boolean = k_choosing
-        Dim k_access As Boolean = k_primite AndAlso AccessFeature.Enabled
         Dim k_caption As String = If(k_shell, "Lista angajamentelor", If(k_extrase, "Extrase de cont", If(k_primite, "Facturi primite", If(k_parteneri, "Parteneri", String.Empty))))
         Dim k_showGroups As Boolean = k_shell
         Dim k_showDownload As Boolean = k_shell OrElse k_extrase
         If k_groups.Visible = k_showGroups AndAlso k_download.Visible = k_showDownload AndAlso k_sync.Visible = k_primite AndAlso
-           k_toAccess.Visible = k_access AndAlso k_fromAccess.Visible = k_access AndAlso
            k_anafSelect.Visible = k_showAnafSelect AndAlso k_anafSync.Visible = k_showAnafSync AndAlso
            String.Equals(ribbon.FormGroup.Text, k_caption, StringComparison.Ordinal) Then Return
         k_groups.Visible = k_showGroups
         k_download.Visible = k_showDownload
         k_sync.Visible = k_primite
-        k_toAccess.Visible = k_access
-        k_fromAccess.Visible = k_access
         k_anafSelect.Visible = k_showAnafSelect
         k_anafSync.Visible = k_showAnafSync
         ribbon.FormGroup.Text = k_caption
@@ -375,7 +375,7 @@ Public Class AvacontMain
         End Try
     End Sub
 
-    ' The entries that appear only sometimes (uncorrelated operations, ADMIN tools, the log) follow the
+    ' The entries that appear only sometimes (uncorrelated operations, ADMIN tools) follow the
     ' shell's own rules, which still live on its menu.
     Private Sub SyncRibbon(sender As Object, e As EventArgs)
         Try
@@ -452,6 +452,9 @@ Public Class AvacontMain
                 End If
             Next
             If HideNotAllowed(ribbon.RightGroup) Then k_changed = True
+            For Each k_extra As KBotRibbonGroup In ribbon.StandardGroups.Concat(ribbon.ExtraRightGroups)
+                If HideNotAllowed(k_extra) Then k_changed = True
+            Next
             If HideNotAllowed(ribbon.FormGroup) Then k_changed = True
             For Each k_button As KBotRibbonButton In ribbon.PinnedButtons
                 If k_button.Visible AndAlso Not DirectorMode.RibbonKeys.Contains(k_button.Key) Then
@@ -569,24 +572,24 @@ Public Class AvacontMain
     ' Every button of the view group, with the view that owns it (the keys are the ones written in the designer).
     Private Shared ReadOnly ViewGroupKeys As String() = {KeySumarParteneri, KeySumarDescarcaLista,
         "rezervari_repara", "rezervari_grafic", "rezervari_adauga", "receptii_reface", "receptii_asociere", "ddf_repara_program",
-        "notecab_trimite", "plan_cont_solduri", "plan_cont_excel", KeyReceptieActiune, KeyReceptieRezervare, KeyReceptieOrd,
-        KeyContareAdauga, KeyContareSalveaza, KeyContareRenunta, KeyContareSalveazaCa, KeyContareAscunde, KeyContareStergePlata,
-        "plati_leaga_ord", ClasificatiiBugetView.KeyAdd, "clasificatii_salveaza", "clasificatii_verifica", "clasificatii_access", "clasificatii_sterge", ClasificatiiForm.KeyFinantare,
-        ParteneriForm.RibbonSterge, ParteneriForm.RibbonRenunta, ParteneriForm.RibbonAdauga, ParteneriForm.RibbonSalveaza,
+        "notecab_trimite", "plan_cont_solduri", KeyReceptieActiune, KeyReceptieRezervare, KeyReceptieOrd,
+        KeyContareAscunde, KeyContareStergePlata,
+        "plati_leaga_ord", "clasificatii_verifica", "clasificatii_sterge", ClasificatiiForm.KeyFinantare, FinantareDiferenteForm.KeyPreia,
+        ParteneriForm.RibbonSterge,
         ModificareOperatiiForm.KeyReincarca, ModificareOperatiiForm.KeyOrdonare, ModificareOperatiiForm.KeyCurata,
-        ModificareOperatiiForm.KeyExcel, ModificareOperatiiForm.KeyExcelTot, ModificareOperatiiForm.KeyEditeaza, ModificareOperatiiForm.KeyStergeOperatie, ModificareOperatiiForm.KeyStergeDocument,
-        SablonRibbon.KeyAdd, SablonRibbon.KeyModify, SablonRibbon.KeySave, SablonRibbon.KeyDiscard,
-        OperatiiRibbon.KeySave, OperatiiRibbon.KeyDiscard, OperatiiRibbon.KeyNewStat, OperatiiRibbon.KeyRenameStat, OperatiiRibbon.KeyDeleteStat,
-        OperatiiRibbon.KeyAddDocument, OperatiiRibbon.KeyEditOperation, OperatiiRibbon.KeyDeleteOperation, OperatiiRibbon.KeyDeleteDocument,
-        OperatiiRibbon.KeyImportBurse, OperatiiRibbon.KeyEliminaBurse,
-        OpuriRibbon.KeyAdd, OpuriRibbon.KeySave, OpuriRibbon.KeyDiscard, OpuriRibbon.KeyPrint,
-        SetariUnitateView.KeyAnaf, SetariUnitateView.KeySave,
-        NavetaCadreForm.KeyLunaNoua, NavetaCadreForm.KeyPersoanaNoua, NavetaCadreForm.KeyNomenclatoare}
+        ModificareOperatiiForm.KeySterge,
+        OperatiiRibbon.KeyNewStat, OperatiiRibbon.KeyDeleteStat,
+        OperatiiRibbon.KeyDeleteOperation, OperatiiRibbon.KeyDeleteDocument, OperatiiRibbon.KeyEliminaBurse,
+        OpuriRibbon.KeyPrint,
+        SetariJurnalView.KeyDosar, SetariJurnalView.KeyGoleste,
+        SetariUnitateView.KeyAnaf,
+        NavetaCadreForm.KeyPersoanaNoua, NavetaCadreForm.KeyNomenclatoare, NavetaCadreForm.KeyAdauga, NavetaCadreForm.KeyReincarca,
+        NavetaExpenseForm.KeyCatalog, NavetaPresenceForm.KeyCauta, NavetaTariffForm.KeyCiteste,
+        BurseStatForm.KeyNomenclatoare,
+        NavetaNomenclatoareForm.KeyDescarca, NavetaNomenclatoareForm.KeyZileLibere}
 
     Private Shared Function IsContareKey(k_key As String) As Boolean
-        Return String.Equals(k_key, KeyContareAdauga, StringComparison.Ordinal) OrElse String.Equals(k_key, KeyContareSalveaza, StringComparison.Ordinal) OrElse
-               String.Equals(k_key, KeyContareRenunta, StringComparison.Ordinal) OrElse String.Equals(k_key, KeyContareSalveazaCa, StringComparison.Ordinal) OrElse
-               String.Equals(k_key, KeyContareAscunde, StringComparison.Ordinal) OrElse String.Equals(k_key, KeyContareStergePlata, StringComparison.Ordinal)
+        Return String.Equals(k_key, KeyContareAscunde, StringComparison.Ordinal) OrElse String.Equals(k_key, KeyContareStergePlata, StringComparison.Ordinal)
     End Function
 
     Private Sub UpdateViewGroup()
@@ -658,6 +661,7 @@ Public Class AvacontMain
             ribbon.RightGroup.Text = k_caption
             k_changed = True
         End If
+        If UpdateStandardButtons() Then k_changed = True   ' slice RBB0-01
         ApplyDirectorRibbon()
         If k_changed Then ribbon.InvalidateLayout()
     End Sub

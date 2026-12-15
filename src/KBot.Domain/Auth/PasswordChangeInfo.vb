@@ -15,10 +15,6 @@ End Class
 ' Answer of POST /api/auth/password/change: the password was changed on the K-BOT server.
 Public NotInheritable Class PasswordChangeResult
     <JsonPropertyName("ok")> Public Property Ok As Boolean
-    ' True when the legacy (Access) server took the new password too; False when it could not
-    ' be reached or refused -- the operator then has two passwords until an administrator
-    ' aligns them, and must be told.
-    <JsonPropertyName("legacy_updated")> Public Property LegacyUpdated As Boolean
     ' True after the MANDATORY change of an initial password: every session of the account was
     ' revoked and the operator signs in again with the new password.
     <JsonPropertyName("relogin_required")> Public Property ReloginRequired As Boolean

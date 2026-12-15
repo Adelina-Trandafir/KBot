@@ -11,12 +11,21 @@ Partial Public Class SablonSalariiView
 
     Public Event RibbonStateChanged As EventHandler Implements ISablonRibbonPage.RibbonStateChanged
 
-    Public Function RibbonState(k_key As String) As ViewButtonState Implements ISablonRibbonPage.RibbonState
+    Private WithEvents _actions As New ViewRibbonActions()
+
+    ''' <summary>The default commands of the ribbon this page takes (slice RBB0-01).</summary>
+    Public ReadOnly Property RibbonActions As ViewRibbonActions Implements IRibbonActionsView.RibbonActions
+        Get
+            Return _actions
+        End Get
+    End Property
+
+    Private Sub Actions_QueryState(sender As Object, e As ViewRibbonStateEventArgs) Handles _actions.QueryState
         Dim k_leaf As SablonSalariiArticolInfo = SelectedArticle()
-        Return SablonRibbon.StateOf(k_key, _loaded, _busy, SelectedChapter() IsNot Nothing, k_leaf IsNot Nothing,
-                                    _editing AndAlso k_leaf Is _current,
-                                    _editing OrElse _changed.Count > 0 OrElse _deleted.Count > 0)
-    End Function
+        SablonRibbon.Answer(e, _loaded, _busy, SelectedChapter() IsNot Nothing, k_leaf IsNot Nothing,
+                            _editing AndAlso k_leaf Is _current,
+                            _editing OrElse _changed.Count > 0 OrElse _deleted.Count > 0)
+    End Sub
 
     ' The article the tree has selected; Nothing on any other node.
     Private Function SelectedArticle() As SablonSalariiArticolInfo
@@ -33,23 +42,30 @@ Partial Public Class SablonSalariiView
         Return If(k_chapter IsNot Nothing AndAlso _shownSubunits.Contains(k_chapter), k_chapter, Nothing)
     End Function
 
-    ' UI boundary (ribbon click, passed by the window): log and swallow.
-    Public Sub RunRibbon(k_key As String) Implements ISablonRibbonPage.RunRibbon
+    ' UI boundary (ribbon command): log and swallow.
+    Private Sub Actions_Add(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.AddClicked
         Try
-            If RibbonState(k_key) <> ViewButtonState.Enabled Then Return
-            Select Case k_key
-                Case SablonRibbon.KeyAdd
-                    AddArticle(SelectedChapter())
-                Case SablonRibbon.KeyModify
-                    ArticleMenu_ItemClicked(SelectedArticle(), MenuModify)
-                Case SablonRibbon.KeySave
-                    SaveFromRibbon()
-                Case SablonRibbon.KeyDiscard
-                    DiscardFromRibbon()
-            End Select
+            AddArticle(SelectedChapter())
         Catch ex As Exception
-            GlobalErrorLog.Write("SablonSalariiView.RunRibbon", ex)
+            GlobalErrorLog.Write("SablonSalariiView.Actions_Add", ex)
         End Try
+    End Sub
+
+    ' UI boundary (ribbon command): log and swallow.
+    Private Sub Actions_Modify(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.ModifyClicked
+        Try
+            ArticleMenu_ItemClicked(SelectedArticle(), MenuModify)
+        Catch ex As Exception
+            GlobalErrorLog.Write("SablonSalariiView.Actions_Modify", ex)
+        End Try
+    End Sub
+
+    Private Sub Actions_Save(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.SaveClicked
+        SaveFromRibbon()
+    End Sub
+
+    Private Sub Actions_Discard(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.DiscardClicked
+        DiscardFromRibbon()
     End Sub
 
     Public Sub FlushTyped() Implements ISablonRibbonPage.FlushTyped

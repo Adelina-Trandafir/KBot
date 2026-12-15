@@ -58,6 +58,12 @@ Public Class AdminSettings
     ''' </summary>
     Public Property ScriptSwitches As Dictionary(Of String, List(Of String)) = New Dictionary(Of String, List(Of String))(StringComparer.Ordinal)
 
+    ''' <summary>
+    ''' The file chosen last for every kind of saved dump (SLICE-ME24-01): ribbon button key -> full path. Offered again the next time,
+    ''' also after a restart and after a publish of KBotAdmin.
+    ''' </summary>
+    Public Property DumpPaths As Dictionary(Of String, String) = New Dictionary(Of String, String)(StringComparer.Ordinal)
+
     ''' <summary>The only extensions that are pushed (no leading dot).</summary>
     Public Property IncludeExtensions As List(Of String) = New List(Of String) From {
         "cfg", "css", "html", "ico", "ini", "jpg", "js", "json", "md", "png", "py", "sql", "svg", "toml", "txt", "webp", "xml", "yaml", "yml"
@@ -111,6 +117,7 @@ Public Module AdminSettingsStore
             If k_result.IgnorePatterns Is Nothing OrElse k_result.IgnorePatterns.Count = 0 Then k_result.IgnorePatterns = k_defaults.IgnorePatterns
             If k_result.IncludeExtensions Is Nothing OrElse k_result.IncludeExtensions.Count = 0 Then k_result.IncludeExtensions = k_defaults.IncludeExtensions
             If k_result.ScriptSwitches Is Nothing Then k_result.ScriptSwitches = k_defaults.ScriptSwitches
+            If k_result.DumpPaths Is Nothing Then k_result.DumpPaths = k_defaults.DumpPaths
             If String.IsNullOrWhiteSpace(k_result.ApiBaseUrl) Then k_result.ApiBaseUrl = k_defaults.ApiBaseUrl
             Return k_result
         Catch ex As Exception

@@ -50,11 +50,11 @@ Iconița din dreapta capului arborelui deschide cele două filtre.<BR>
 <mark>«Arată DOAR clasificațiile folosite în FOREXE» are prioritate: arată numai clasificațiile pentru care FOREXE a raportat un credit bugetar.</mark> Apasă «Înainte» (săgeata verde cu bară, jos în dreapta, ⇥).
 
 ## Adaugă din ribbon
-<!-- slice: 000T-10, 0126-07, AV10-01 -->
-anchor: ribbon.clasificatii_adauga
+<!-- slice: 000T-10, 0126-07, AV10-01, RBB0-01, 0000-268 -->
+anchor: ribbon.std_adaugare
 dim: ring
 wait: opens:ClasificatiiAddForm
-Apasă <b>«Adaugă»</b> (plusul verde) în grupul «Clasificații» din dreapta ribbonului. Se deschide fereastra de adăugare.
+Apasă <b>«Adăugare»</b> (plusul verde) în grupul «EDITARE» din dreapta ribbonului. Se deschide fereastra de adăugare.
 
 ## 1. Sursa și sectorul
 <!-- slice: 000T-10, 000T-13, AV10-01, 0133-01, 0000-239 -->

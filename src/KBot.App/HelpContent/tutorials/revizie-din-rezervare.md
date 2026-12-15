@@ -147,8 +147,8 @@ why: Partenerul ales se leagă de document doar după ce apeși «Asociază».
 Apasă «Asociază».
 
 ## Salvează documentul
-<!-- slice: 000T -->
-target: DdfEditForm.btnSalveaza
-wait: click
-guard: yes
-Apasă «Salvează documentul». Pașii opționali de mai sus se pot sări cu «Sari peste».
+<!-- slice: 000T, 0051-05, 0000-265, RBB0-01, 0000-268 -->
+anchor: ribbon.std_salvare
+wait: signal:ribbon:std_salvare
+dim: ring
+Apasă «Salvare», în dreapta panglicii. Pașii opționali de mai sus se pot sări cu «Sari peste».

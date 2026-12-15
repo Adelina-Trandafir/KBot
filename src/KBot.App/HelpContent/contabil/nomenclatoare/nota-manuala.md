@@ -7,11 +7,11 @@ parent: contabil.nomenclatoare
 screens: NotaManualaForm
 keywords: notă manuală, nota contabila manuala, modifică operație, modificare operatie, editare operatie, Note, protecție operații, cont nepotrivit, clasificație, lună nouă, document dublat, reîncarcă
 ---
-<!-- slice: AV02-07, AV08-05, 0000-182, AV02-16, 0000-246 -->
+<!-- slice: AV02-07, AV08-05, 0000-182, AV02-16, 0000-246, RBB0-01, 0000-268 -->
 Fereastra în care scrii de mână o operație contabilă, cu liniile ei de **Debit** și **Credit**. Se deschide în două feluri:
 
 - din ribbon, **Introducere date › Introducere Date › «Notă manuală»** – o operație nouă;
-- din [Modificare operații](topic:contabil.nomenclatoare.modificare-operatii), cu **«Modifică operație»** – operația aleasă în listă (se deschide pe subunitatea operației, chiar dacă în bara de titlu este «Toate»).
+- din [Modificare operații](topic:contabil.nomenclatoare.modificare-operatii), cu **«Modificare»** din ribbon – operația aleasă în listă (se deschide pe subunitatea operației, chiar dacă în bara de titlu este «Toate»).
 
 Dacă în bara de titlu a aplicației este aleasă varianta **«Toate»**, fereastra se deschide totuși: un avertisment îți cere să alegi o subunitate în bara ei de titlu, iar lista **«Subunitate»** se desface singură. Până alegi, fereastra nu arată nicio valoare; după alegere se citesc listele subunității (alegerea se face și în fereastra principală), iar subunitatea rămâne aceea cât ține fereastra deschisă.
 

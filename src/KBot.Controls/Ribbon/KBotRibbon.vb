@@ -35,11 +35,14 @@ Imports KBot.Theming
 ''' <para><b>Compact (slice 0114-24).</b> <see cref="Compact"/> draws smaller icons and text and tighter rows, for low
 ''' resolutions.</para>
 '''
+''' <para><b>Shortcuts and actions (slice RBB0-01).</b> A button may have <see cref="KBotRibbonButton.ShortcutKeys"/> (KBotRibbon.Shortcuts.vb)
+''' and an <see cref="KBotRibbonButton.Action"/>, which tells the host which of the default commands it is.</para>
+'''
 ''' <para><b>Not done on purpose (first version):</b> keyboard navigation (Alt key tips, arrows) and
 ''' drop-down buttons.</para>
 ''' </summary>
 <DefaultEvent("ItemClicked")>
-Public NotInheritable Class KBotRibbon
+Partial Public NotInheritable Class KBotRibbon
     Inherits Control
     Implements IThemedControl
 
@@ -78,6 +81,8 @@ Public NotInheritable Class KBotRibbon
     Private ReadOnly _pinned As New KBotRibbonButtonCollection()
     Private ReadOnly _rightGroup As New KBotRibbonGroup()
     Private ReadOnly _formGroup As New KBotRibbonGroup()
+    Private ReadOnly _extraRightGroups As New KBotRibbonGroupCollection()   ' SLICE-ME24-01
+    Private ReadOnly _standardGroups As New KBotRibbonGroupCollection()   ' SLICE-RBB0-01
     Private _selectedTab As Integer
     Private _collapsed As Boolean
     Private _compact As Boolean
@@ -115,6 +120,8 @@ Public NotInheritable Class KBotRibbon
         _pinned.Owner = Me
         _rightGroup.SetOwner(Me)
         _formGroup.SetOwner(Me)
+        _extraRightGroups.SetOwner(Me)
+        _standardGroups.SetOwner(Me)
     End Sub
 
     ' ---- Model ------------------------------------------------------------------------------
@@ -144,6 +151,24 @@ Public NotInheritable Class KBotRibbon
     Public ReadOnly Property RightGroup As KBotRibbonGroup
         Get
             Return _rightGroup
+        End Get
+    End Property
+
+    <Category("K-BOT")>
+    <Description("More groups of the VIEW, slice ME24-01: they stand to the LEFT of RightGroup, in the order of the collection, when one group is not enough. Same rules as RightGroup.")>
+    <DesignerSerializationVisibility(DesignerSerializationVisibility.Content)>
+    Public ReadOnly Property ExtraRightGroups As KBotRibbonGroupCollection
+        Get
+            Return _extraRightGroups
+        End Get
+    End Property
+
+    <Category("K-BOT")>
+    <Description("The default command groups (slice RBB0-01: EDITARE, Import / Export). They stand right after the large pinned buttons («Inchide»), left of them, in the order of the collection from left to right, so the last one is the nearest to «Inchide»; the group of the form, the group of the view and the further groups of the view come after them. Same rules as RightGroup: not shown while the ribbon is folded, shown only while a button has something to show.")>
+    <DesignerSerializationVisibility(DesignerSerializationVisibility.Content)>
+    Public ReadOnly Property StandardGroups As KBotRibbonGroupCollection
+        Get
+            Return _standardGroups
         End Get
     End Property
 
@@ -302,7 +327,7 @@ Public NotInheritable Class KBotRibbon
     Public Function RightEndScreenBounds() As Rectangle
         EnsureLayout()
         Dim k_union As Rectangle = Rectangle.Empty
-        For Each k_group As KBotRibbonGroup In New KBotRibbonGroup() {_rightGroup, _formGroup}
+        For Each k_group As KBotRibbonGroup In _standardGroups.Concat(_extraRightGroups).Concat({_rightGroup, _formGroup})
             If k_group.Bounds.IsEmpty Then Continue For
             k_union = If(k_union.IsEmpty, k_group.Bounds, Rectangle.Union(k_union, k_group.Bounds))
         Next
@@ -369,6 +394,12 @@ Public NotInheritable Class KBotRibbon
             For Each k_group As KBotRibbonGroup In k_tab.Groups
                 Yield k_group
             Next
+        Next
+        For Each k_group As KBotRibbonGroup In _extraRightGroups
+            Yield k_group
+        Next
+        For Each k_group As KBotRibbonGroup In _standardGroups
+            Yield k_group
         Next
         Yield _rightGroup
         Yield _formGroup
@@ -511,6 +542,7 @@ Public NotInheritable Class KBotRibbon
     Protected Overrides Sub OnHandleCreated(k_e As EventArgs)
         MyBase.OnHandleCreated(k_e)
         UpdateHeight()
+        RegisterShortcuts()   ' slice RBB0-01
     End Sub
 
     Protected Overrides Sub OnDpiChangedAfterParent(k_e As EventArgs)
@@ -559,6 +591,7 @@ Public NotInheritable Class KBotRibbon
 
     Protected Overrides Sub Dispose(k_disposing As Boolean)
         If k_disposing Then
+            UnregisterShortcuts()
             CloseFlyout()
             _flyout?.Dispose()
             _flyout = Nothing
@@ -845,8 +878,15 @@ Public NotInheritable Class KBotRibbon
             End If
         Next
 
-        ' Right to left (slice 0114-06): the large pinned buttons («Inchide»), the group of the FORM, the group of the VIEW.
-        ' Each group's right edge line is the separator before the one to its right.
+        ' Right to left (slices 0114-06, RBB0-01): the large pinned buttons («Inchide»), the default groups (the last of the collection nearest),
+        ' the group of the FORM, the group of the VIEW. Each group's right edge line is the separator before the one to its right.
+        For k_s As Integer = _standardGroups.Count - 1 To 0 Step -1
+            Dim k_standard As KBotRibbonGroup = _standardGroups(k_s)
+            If Not GroupShown(k_standard) Then Continue For
+            Dim k_sgW As Integer = PlaceGroup(k_standard, 0, k_panelTop)
+            ShiftGroup(k_standard, k_panelRight - Px(2) - k_sgW)
+            k_panelRight -= k_sgW + Px(2)
+        Next
         If GroupShown(_formGroup) Then
             Dim k_fgW As Integer = PlaceGroup(_formGroup, 0, k_panelTop)
             ShiftGroup(_formGroup, k_panelRight - Px(2) - k_fgW)
@@ -855,7 +895,16 @@ Public NotInheritable Class KBotRibbon
         If GroupShown(_rightGroup) Then
             Dim k_rgW As Integer = PlaceGroup(_rightGroup, 0, k_panelTop)
             ShiftGroup(_rightGroup, k_panelRight - Px(2) - k_rgW)
+            k_panelRight -= k_rgW + Px(2)
         End If
+        ' Slice ME24-01: the further groups of the view, the last of the collection nearest to RightGroup.
+        For k_e As Integer = _extraRightGroups.Count - 1 To 0 Step -1
+            Dim k_extra As KBotRibbonGroup = _extraRightGroups(k_e)
+            If Not GroupShown(k_extra) Then Continue For
+            Dim k_egW As Integer = PlaceGroup(k_extra, 0, k_panelTop)
+            ShiftGroup(k_extra, k_panelRight - Px(2) - k_egW)
+            k_panelRight -= k_egW + Px(2)
+        Next
     End Sub
 
     Private Shared Sub ClearGroupBounds(k_group As KBotRibbonGroup)
@@ -967,7 +1016,8 @@ Public NotInheritable Class KBotRibbon
 
     ' Slice 0113-04: True = the group is out of reach while a modal window is open (RightEndOnly): inert, and drawn faded.
     Private Function GroupLocked(k_group As KBotRibbonGroup) As Boolean
-        Return _rightEndOnly AndAlso Not ReferenceEquals(k_group, _rightGroup) AndAlso Not ReferenceEquals(k_group, _formGroup)
+        Return _rightEndOnly AndAlso Not ReferenceEquals(k_group, _rightGroup) AndAlso Not ReferenceEquals(k_group, _formGroup) AndAlso
+               Not _extraRightGroups.Contains(k_group) AndAlso Not _standardGroups.Contains(k_group)
     End Function
 
     ' Slice 0113-04: the text of what is out of reach: the disabled colour taken part of the way into the background (in some
@@ -1084,8 +1134,14 @@ Public NotInheritable Class KBotRibbon
                 PaintGroup(k_g, k_p, k_group)
             Next
         End If
+        For Each k_extra As KBotRibbonGroup In _extraRightGroups
+            PaintGroup(k_g, k_p, k_extra)
+        Next
         PaintGroup(k_g, k_p, _rightGroup)
         PaintGroup(k_g, k_p, _formGroup)
+        For Each k_standard As KBotRibbonGroup In _standardGroups
+            PaintGroup(k_g, k_p, k_standard)
+        Next
     End Sub
 
     Private Sub PaintGroup(k_g As Graphics, k_p As ThemePalette, k_group As KBotRibbonGroup)
@@ -1319,8 +1375,21 @@ Public NotInheritable Class KBotRibbon
                 If k_found IsNot Nothing Then Return k_found
             Next
         End If
+        Return RightButtonAt(k_point)
+    End Function
+
+    ' The button under the point in the groups at the right end of the panel (form, view, further view groups).
+    Private Function RightButtonAt(k_point As Point) As KBotRibbonButton
+        For Each k_standard As KBotRibbonGroup In _standardGroups
+            Dim k_inStandard As KBotRibbonButton = ButtonInGroup(k_standard, k_point)
+            If k_inStandard IsNot Nothing Then Return k_inStandard
+        Next
         Dim k_inForm As KBotRibbonButton = ButtonInGroup(_formGroup, k_point)
         If k_inForm IsNot Nothing Then Return k_inForm
+        For Each k_extra As KBotRibbonGroup In _extraRightGroups
+            Dim k_inExtra As KBotRibbonButton = ButtonInGroup(k_extra, k_point)
+            If k_inExtra IsNot Nothing Then Return k_inExtra
+        Next
         Return ButtonInGroup(_rightGroup, k_point)
     End Function
 
@@ -1394,9 +1463,7 @@ Public NotInheritable Class KBotRibbon
                 If k_found IsNot Nothing Then Return k_found
             Next
         End If
-        Dim k_inForm As KBotRibbonButton = ButtonInGroup(_formGroup, k_point)
-        If k_inForm IsNot Nothing Then Return k_inForm
-        Return ButtonInGroup(_rightGroup, k_point)
+        Return RightButtonAt(k_point)
     End Function
 
     Private Shared Function ButtonInGroup(k_group As KBotRibbonGroup, k_point As Point) As KBotRibbonButton
@@ -1444,10 +1511,15 @@ Public NotInheritable Class KBotRibbon
         If k_origin Is Nothing Then k_origin = Me   ' the fly-out passes itself: the button's bounds are in its coordinates
         _tooltip.HideNow()
         If k_button Is Nothing Then Return
-        If String.IsNullOrEmpty(k_button.ToolTipText) AndAlso String.IsNullOrEmpty(k_button.ToolTipHeader) Then Return
+        Dim k_header As String = k_button.ToolTipHeader
+        ' Slice RBB0-01: the shortcut of the button is written after the title of its tooltip.
+        If k_button.ShortcutKeys <> Keys.None Then
+            k_header = If(String.IsNullOrEmpty(k_header), k_button.Text, k_header) & " (" & ShortcutText(k_button.ShortcutKeys) & ")"
+        End If
+        If String.IsNullOrEmpty(k_button.ToolTipText) AndAlso String.IsNullOrEmpty(k_header) Then Return
         Dim k_content As New KBotToolTipContent() With {
             .Text = k_button.ToolTipText,
-            .HeaderText = If(String.IsNullOrEmpty(k_button.ToolTipHeader), Nothing, k_button.ToolTipHeader)
+            .HeaderText = If(String.IsNullOrEmpty(k_header), Nothing, k_header)
         }
         _tooltip.ShowAt(k_origin, k_content, k_origin.PointToScreen(New Point(k_button.Bounds.Left, k_button.Bounds.Bottom + Px(2))))
     End Sub

@@ -4,7 +4,7 @@ Imports KBot.Common
 
 ' Slices AV02-10 / AV02-14: the window's buttons in the ribbon of the main window (it is modal). They belong to the page in front, which says how each one looks and does the work.
 Partial Public Class OpuriForm
-    Implements IViewRibbon
+    Implements IViewRibbon, IRibbonActionsView
 
     Public Event RibbonStateChanged As EventHandler Implements IViewRibbon.RibbonStateChanged
 
@@ -19,6 +19,22 @@ Partial Public Class OpuriForm
             Return OpuriRibbon.Keys
         End Get
     End Property
+
+    Public ReadOnly Property RibbonActions As ViewRibbonActions Implements IRibbonActionsView.RibbonActions
+        Get
+            If _session Is Nothing Then Return Nothing   ' designer only
+            Return pageCodBare.RibbonActions
+        End Get
+    End Property
+
+    ' UI boundary (event of the page): the default commands work on the data of the order, so the PDF goes away.
+    Private Sub Page_ActionPressed(sender As Object, e As EventArgs) Handles pageCodBare.ActionPressed
+        Try
+            HidePdf()
+        Catch ex As Exception
+            GlobalErrorLog.Write("OpuriForm.Page_ActionPressed", ex)
+        End Try
+    End Sub
 
     Public Function RibbonButtonState(k_key As String) As ViewButtonState Implements IViewRibbon.RibbonButtonState
         If _session Is Nothing Then Return ViewButtonState.Hidden   ' designer only

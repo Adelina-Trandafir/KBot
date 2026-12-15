@@ -21,7 +21,7 @@ Imports KBot.Theming
 ''' The number of the order shown before the save is PROVISIONAL (tooltip on the column); the save answers the real one and the message says it.
 ''' </summary>
 Public Class FacturiPlatiPage
-    Implements IThemedControl, ISablonRibbonPage
+    Implements IThemedControl, IOperatiiRibbonPage
 
     Private Shared ReadOnly _kinds As New List(Of Object) From {"Factură", "Notă credit"}
     Private Const DateFormat As String = "dd.MM.yyyy"

@@ -11,7 +11,8 @@ Friend NotInheritable Class AvcCatalog
     ''' <remarks>
     ''' Slice ME01-43: one list. First the configuration, up to the accounting operations: subunits, classifications (they point at the
     ''' subunits, slice 0133-05), accounts, partners, journals, templates.
-    ''' Then the data steps: the two opening balances (ticked like the rest, slice ME01-46), pay rolls, operations, payments, E-Factura.
+    ''' Then the data steps: the two opening balances (ticked like the rest, slice ME01-46), pay rolls, operations, payments, scholarships,
+    ''' budget credit orders (slice DISP-03), E-Factura.
     ''' </remarks>
     Public Shared Function Create() As List(Of AvcStep)
         Return New List(Of AvcStep) From {
@@ -29,6 +30,7 @@ Friend NotInheritable Class AvcCatalog
             New AvcOperatiiStep(),
             New AvcPlatiStep(),
             New AvcBurseDateStep(),
+            New AvcDispStep(),
             New AvcEFacturaStep()
         }
     End Function

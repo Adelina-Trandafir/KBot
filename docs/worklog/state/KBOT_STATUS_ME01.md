@@ -57,6 +57,7 @@ Operator request, 10.10.2026: an administration program for the OWNER only. Desk
 | ME01-54 | KBotAdmin (08.12.2026): «Golire date contabile» nu mai goleste `TZ_Subunitati`; textele comenzii spun asta. KBotAdmin 1.2.0.27 | Build 0/0, **nerulat; serverul de publicat** | [ME01-54](../SLICE-ME01-54-golire-contabila-pastreaza-subunitatile.md) |
 | ME01-55 | AVC.Migrator (08.12.2026, parte din 0133-05): subunitatile se scriu inaintea clasificatiilor; parteneri, clasificatii si E-Factura verifica subunitatea; `Unitati` se mai scrie doar cat exista | Build 0/0, **nerulat** | [ME01-55](../SLICE-ME01-55-avc-migrator-fara-unitati.md) |
 | ME01-56 | AVC.Migrator (09.12.2026, cerut de OP Cod Bare): codul de trezorerie `UNIT.SursaCont` ajunge pe subunitate (`TZ_Subunitati.SursaCont`, script `ME01_56`); portul `CreeazaIBAN` in `utils/iban_trezorerie.py`; campul «Cod trezorerie» in fereastra subunitatii (editare manuala) | Build 0/0, **nerulat**; scriptul NERULAT | [ME01-56](../SLICE-ME01-56-avc-migrator-sursacont.md) |
+| ME01-57 | KBotAdmin (10.12.2026): buton permanent «Publica Admin» in dreapta ribbonului (butoane fixate): porneste `publish-admin.ps1` cu bifele memorate, ca randul din Scripturi | Build 0/0, **nerulat pe ecran** | [ME01-57](../SLICE-ME01-57-buton-permanent-publica-admin.md) |
 
 ## Current focus
 

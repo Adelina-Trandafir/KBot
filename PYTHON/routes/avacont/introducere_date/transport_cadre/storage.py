@@ -4,7 +4,7 @@ Rândurile se modifică pe loc: UPDATE pe cheia rândului, INSERT numai pentru r
 Un decont legat de o operație contabilă, de un ordin de plată sau de un extras nu se mai modifică și nu se mai șterge.
 """
 
-from . import decont
+from . import calendar_work, decont
 from .catalog import NavetaError
 
 
@@ -27,7 +27,8 @@ def header(p_cursor, p_sid, p_month, p_lock=False):
 
 def _presence_rows(p_cursor, p_id):
     p_cursor.execute(
-        "SELECT p.IdPontaj AS idPontaj, p.IdOm AS idOm, o.Nume AS nume, o.CNP AS cnp, p.ZileProgram AS zileProgram, "
+        "SELECT p.IdPontaj AS idPontaj, p.IdOm AS idOm, o.Nume AS nume, o.CNP AS cnp, IFNULL(o.Oras, '') AS oras, "
+        "p.ZileProgram AS zileProgram, "
         "p.ZilePrezente AS zilePrezente, p.ZileConcediu AS zileConcediu, p.ZileSuspendate AS zileSuspendate "
         "FROM NavetaCadre_Pontaj p JOIN Persoane o ON o.IdOm = p.IdOm WHERE p.IdLuna = %s ORDER BY o.Nume, p.IdPontaj", (p_id,))
     return p_cursor.fetchall()
@@ -62,10 +63,12 @@ def _wire(p_row):
 
 def read(p_cursor, p_sid, p_month):
     head = header(p_cursor, p_sid, p_month)
+    working = calendar_work.month_calendar(p_cursor, p_month)
     if head is None:
-        return {"versiune": 0, "inchisa": False, "hotarareCA": "", "prezenta": [], "deconturi": []}
+        return {"versiune": 0, "inchisa": False, "hotarareCA": "", "prezenta": [], "deconturi": [], "calendar": working}
     return {"versiune": head["Versiune"], "inchisa": bool(head["Inchisa"]), "hotarareCA": head["HotarareCA"] or "",
-            "prezenta": _presence_rows(p_cursor, head["IdLuna"]), "deconturi": _expense_rows(p_cursor, head["IdLuna"])}
+            "prezenta": _presence_rows(p_cursor, head["IdLuna"]), "deconturi": _expense_rows(p_cursor, head["IdLuna"]),
+            "calendar": working}
 
 
 def _check_other_subunits(p_cursor, p_month, p_month_id, p_people, p_expenses):

@@ -226,6 +226,10 @@ slice number. Worklogs: `SLICE-0000-NN-<slug>.md`.
 
 ### Ajutorul e la zi până la
 
+**15.12.2026 (0000-269): Transport cadre: butoanele în ribbon, oraș din buletin, traseu tastat, autoturism pe localități, document din catalog (felia SC01-13); nicio captură.** [worklog](../SLICE-0000-269-ajutor-transport-cadre-ribbon-oras.md)
+
+**14.12.2026 (0000-268): grupurile «EDITARE» și «Import / Export» din ribbon și scurtăturile lor (felia RBB0-01); capturi de refăcut: `clasificatii`, `parteneri`, `parteneri-anaf`, `ord-editor`, `ddf-editor`, `jurnal-activitate`.** [worklog](../SLICE-0000-268-ajutor-butoane-editare-ribbon.md)
+
 **09.12.2026 (0000-246): «Toate» în Notă manuală, Transport cadre, Modificare operații, Ordine de plată (felia AV02-16); nicio captură.** [worklog](../SLICE-0000-246-ajutor-toate-fara-mesaj.md)
 
 **09.12.2026 (0000-245): butonul «Tipărește OP» și PDF-ul «Ordin de plată» cu cod de bare (felia AV02-15); nicio captură.** [worklog](../SLICE-0000-245-ajutor-pdf-ordin-de-plata.md)
@@ -265,6 +269,36 @@ slice number. Worklogs: `SLICE-0000-NN-<slug>.md`.
 **08.12.2026 (0000-230): «Configurare K-BOT» la director (felia DIR1-04) în `director`; nicio captură în plus.** [worklog](../SLICE-0000-230-ajutor-setari-director.md)
 
 **08.12.2026 (0000-229): sectiunea «Unitatile care sunt proiect» in `contabil.nomenclatoare.clasificatii` (felia AV24-01); fara capturi noi; `help-version.txt` = `2026-12-08`.**
+**14.12.2026 (0000-265): editorul DDF salvează din ribbon (felia 0051-05) în `contabil.ddf.editor`, `contabil.ribbon`, `tur-ddf-editor` și tutorialul `revizie-din-rezervare`; captura `ddf-editor` de refăcut.** [worklog](../SLICE-0000-265-ajutor-ddf-salvare-ribbon.md)
+**14.12.2026 (0000-266): temă nouă `contabil.nomenclatoare.dispozitii-bugetare` (fereastra «Dispoziții bugetare», felia DISP-06) și un rând în `contabil.ribbon`; nicio captură; `help-version.txt` = `2026-12-14`.** [worklog](../SLICE-0000-266-ajutor-dispozitii-bugetare.md)
+**14.12.2026 (0000-267): dispoziții bugetare scrise de mână și legarea după «Descarcă extrase» (DISP-07, DISP-08) în `contabil.nomenclatoare.dispozitii-bugetare`, `contabil.vederi.extrase`, `contabil.ribbon`; nicio captură.** [worklog](../SLICE-0000-267-ajutor-dispozitii-de-mana-si-extrase.md)
+
+**14.12.2026 (0000-264): editorul de ordonanțare salvează din ribbon (felia ORD0-02) în `contabil.ord.editor`, `contabil.ord.generare`, `contabil.ribbon` și tutorialul `ordonantare-din-plata`; captura `ord-editor` de refăcut.** [worklog](../SLICE-0000-264-ajutor-ordonantare-salvare-ribbon.md)
+
+**14.12.2026 (0000-263): ordinea claselor din «Stat burse» (BRS0-06 / DGV0-18) în `contabil.nomenclatoare.stat-burse`.** [worklog](../SLICE-0000-263-ajutor-ordinea-claselor.md)
+
+**14.12.2026 (0000-262): schimbările din «Stat burse» (felia BRS0-05) în `contabil.nomenclatoare.stat-burse`; fără captură.** [worklog](../SLICE-0000-262-ajutor-stat-burse-ribbon.md)
+
+**14.12.2026 (0000-261): «Nomenclatoare» din «Stat burse» (felia BRS0-03) în `contabil.nomenclatoare.stat-burse`; fără captură.** [worklog](../SLICE-0000-261-ajutor-stat-burse-nomenclatoare.md)
+
+**12.12.2026 (0000-260): subiectul nou `contabil.nomenclatoare.stat-burse` (felia BRS0-02) și o secțiune în `contabil.ddf.secretar`; fără capturi.** [worklog](../SLICE-0000-260-ajutor-stat-burse.md)
+
+**11.12.2026 (0000-259): pontajul scris în tabel, zilele lucrătoare, «Descarcă zile libere» și «Persoană nouă» (felia SC01-12) în `contabil.nomenclatoare.transport-cadre`; capturile ferestrelor, dacă există, de refăcut.** [worklog](../SLICE-0000-259-ajutor-pontaj-in-tabel.md)
+
+**11.12.2026 (0000-258): prima lună din Transport cadre se alege din listă (felia SC01-11), în `contabil.nomenclatoare.transport-cadre`.** [worklog](../SLICE-0000-258-ajutor-adauga-luna-lista.md)
+
+**11.12.2026 (0000-257): filtrele, gruparea pe plecare și antetul pe două rânduri din «Nomenclatoare» transport cadre (felia SC01-10) în `contabil.nomenclatoare.transport-cadre`; capturile ferestrei, dacă există, de refăcut.** [worklog](../SLICE-0000-257-ajutor-nomenclatoare-grupare.md)
+
+**11.12.2026 (0000-253): macheta «Jurnal activitate» — butoanele în ribbon, «Exportă» cu meniu, «Copiază» scos (felia 0089-04) în `contabil.jurnal`; captura `jurnal-activitate` de refăcut; `help-version.txt` = `2026-12-11`.** [worklog](../SLICE-0000-253-ajutor-jurnal-ribbon-export.md)
+
+**11.12.2026 (0000-256): «Sursa valori», butonul «Preia» și influențele rectificărilor (felia AV25-06) în `contabil.nomenclatoare.clasificatii`; pagina Setări › Finantare.Org are doar contul (`contabil.setari`); capturile de refăcut, dacă există.** [worklog](../SLICE-AV25-06-finantare-influente-sursa-valori-preia.md)
+
+**11.12.2026 (0000-255): fereastra de diferențe Finantare.Org (felia AV25-05) în `contabil.nomenclatoare.clasificatii` — coloane noi, grupare SS › lună; captura ferestrei, dacă există, de refăcut.** [worklog](../SLICE-AV25-05-finantare-diferente-grila-debug.md)
+
+**10.12.2026 (0000-252): filele «Vizualizare» / «Documente» sunt și în macheta «Extrase de cont» (felia EXT0-03, o singură vedere); nicio captură.** [worklog](../SLICE-0000-252-ajutor-extrase-o-singura-vedere.md)
+
+**10.12.2026 (0000-251): filele «Vizualizare» / «Documente» din vederea Extrase (felia EXT0-02) în `contabil.vederi.extrase`; nicio captură.** [worklog](../SLICE-0000-251-ajutor-extrase-documente.md)
+
 **10.12.2026 (0000-250): Setări › Documente nu mai alege motorul PDF — PDF-urile se afișează mereu cu controlul Adobe din K-BOT (felia PDF01-01); `avansat.documente` rescris; captura `avansat-documente` de refăcut.** [worklog](../SLICE-0000-250-ajutor-pdf-motor-unic.md)
 
 **10.12.2026 (0000-249): butonul «Finantare.Org» din Clasificații (felia AV25-01) în `contabil.nomenclatoare.clasificatii`; nicio captură.** [worklog](../SLICE-0000-249-ajutor-buton-finantare-clasificatii.md)
@@ -385,6 +419,7 @@ Mută acest reper la fiecare 0000-NN (și data din `src/KBot.App/HelpContent/hel
 
 ### Open threads
 
+- **Capturi (BRS0-02, 0000-260):** «Stat burse» și ferestrele ei nu au nicio captură.
 - **Ajutor de actualizat** (feliile de funcționalitate adaugă aici ce subiecte / capturi au
   învechit, ex. `0098: contabil.vederi.plati — coloana nouă «Cont»; captura plati de refăcut`):
   - AV23-01 (07.12.2026, neacoperit în ajutor): `contabil.vederi.sumar-angajamente` — după orice descărcare din FOREXE, cifrele K-BOT din sumar se recitesc singure la sfârșitul descărcării (versiunea aleasă rămâne); la fel se reîncarcă vederea de pe ecran și «Extrase de cont»; sumarul se recitește și după salvarea asocierilor de recepții, după «Reanalizează rezervările» și după un buget sau o clasificație nouă din «Clasificații»

@@ -103,6 +103,54 @@ Help: `contabil/jurnal.md` (slice tag 0089-02), recorded here as the same task.
 ### Test results
 `dotnet build src\KBot.App` Debug: see the status row. Nothing run on screen; the band, the Ctrl+C and the pasted text were not seen.
 
+## SLICE-0089-04 — journal page: ribbon buttons, «Exporta» popup, copy with the hidden column (operator request, 11.12.2026) <a id="slice-0089-04"></a>
+
+### What changed and why
+Operator: (1) the grid should carry a hidden column with the information of the entry, so Ctrl+C on a row also puts the error data on the clipboard, not only what the grid shows (the bottom panel); (2) the buttons at the bottom of the page move to the right group of the ribbon; (3) «Copiaza» is dropped completely; (4) «Exporta» shows a popup in the ribbon: «Tot jurnalul», «Ziua selectata», a separator, then three CUMULATIVE ticks - «Erorile» (ticked), «Avertismentele» (ticked), «Restul» (not ticked).
+
+`SetariJurnalView`:
+- Designer: `btnDeschideDosar`, `btnGoleste`, `btnCopiaza`, `btnExporta` removed and the footer row with them (the footer keeps the busy bar and the status line); new hidden column `mesaj` (`KBotColumnVisibility.Hidden`) filled with `LogEntry.Raw`.
+- Ctrl+C (`ProcessCmdKey`, grid focused): rows marked on the selector band, else the current row. Text = one line per row: the five visible columns and the hidden `mesaj` (the whole raw block) last, tab-separated; a field with line breaks / tabs / quotes is quoted so Excel keeps it in one cell. Without a row the key is left to the base class.
+- Ctrl+Shift+C (same handler): exactly the same text, only with the header line of the columns on top (operator: both keys share one base).
+- Ribbon: keys `jurnal_dosar`, `jurnal_goleste`, `jurnal_exporta`; `RunRibbon`. «Exporta» opens a `CustomPopup` under the button. «Tot jurnalul» = every loaded entry (every day, the grid's search / dates / chips ignored); «Ziua selectata» = the day of the current row (the grouping key of the grid). The ticks decide which levels go in (errors, warnings, the rest = info / debug / trace / unknown) and are kept for the next opening. Nothing ticked / nothing to export / no current row for the day = a KBotMessage warning; a success says nothing (no informative bars).
+- `CustomPopupItem.StaysOpen` (new, default False; `CustomPopup.ActivateItem`): a click raises `ItemClicked` and repaints without closing, so the three ticks can be set in one opening. `CustomPopup.md` updated.
+- `JurnalPage` implements `IViewRibbon` (caption «Jurnal activitate»); `AvacontMain`: three buttons in the right group (Designer), routing in `Ribbon_ItemClicked`, keys in `ViewGroupKeys`.
+- `tests/KBot.App.Tests/LogViewerFormTests.vb`: the existing assertion that the four footer buttons are mounted now lists only `btnReimprospateaza` (not run).
+
+Help: `contabil/jurnal.md`, recorded as 0000-253.
+
+### Files
+`src/KBot.App/Setari/Views/Comune/SetariJurnalView.vb` + `.Designer.vb`, `src/KBot.App/KBotForm/Views/JurnalPage.vb`, `src/KBot.App/Avacont/AvacontMain.vb` + `.Designer.vb`, `src/KBot.Controls/Popup/CustomPopup.vb`, `CustomPopupItem.vb`, `CustomPopup.md`, `tests/KBot.App.Tests/LogViewerFormTests.vb`, `src/KBot.App/HelpContent/contabil/jurnal.md`, `help-version.txt`.
+
+### Test results
+`dotnet build src\KBot.App\KBot.App.vbproj`: 0 warnings, 0 errors. Nothing run on screen (standing rule): the ribbon buttons, the popup, the copied text and the exported files were not seen.
+
+### Left unverified / deferred
+- Also removed in the same slice: the second status line of `JurnalPage` (`lblStatus`, fed by `StatusChanged`), which repeated the view's own `lblStare`; the page now shows the line once.
+- The standalone `LogViewerForm` (harness and the startup launcher's «Jurnale») has no ribbon, so it no longer has «Deschide dosarul», «Goleste jurnale» or «Exporta»; only the main window's page does.
+- Ribbon-right group width with three more buttons not checked on screen.
+- Capture `jurnal-activitate` to redo.
+
+## SLICE-0089-05 — journal as a modal window (a TRIAL, operator request, 11.12.2026) <a id="slice-0089-05"></a>
+
+### What changed and why
+Operator: «hai sa facem jurnalul un form popup (cu defaulturile lui - latime, inaltime, capbar, maximize, butoanele in ribbon)». A trial: it can be undone with `_undo\0089-05\undo.ps1` (`-Preview` first).
+
+- New `JurnalForm` (+ `.Designer.vb`) in `KBotForm/Views`: a `KBotModalForm` like «Sumar Angajamente» -- caption bar with maximise, opening size 1050×1000 at 144 dpi (half the width of the first try, operator 11.12.2026), cut down by `FitModal`, minimum 800×600, hosts the same `SetariJurnalView`; implements `IViewRibbon` (the three buttons of 0089-04).
+- `KbotForm.DeschideJurnal` (KbotForm.Pagini.vb) opens it through `ShowModalAsync` (one at a time) instead of the page `JurnalPage`; the macheta is registered as «modal, not in the history» (KbotForm.Machete.vb), like the other modal windows.
+- `AvacontMain.Modal.vb` (`HandleModalRibbonClick`): «Exporta» of a `JurnalForm` gets the button's place for its popup; the other two buttons go through the generic `IViewRibbon` branch.
+- `JurnalPage` (+ Designer) is left in the project, no longer opened by anything (kept for the undo; to be deleted if the trial is kept). The `JurnalPage` case in `AvacontMain.Ribbon_ItemClicked` is now dead the same way.
+
+### Files
+`src/KBot.App/KBotForm/Views/JurnalForm.vb` + `.Designer.vb` (new), `KbotForm.Pagini.vb`, `Documents/KbotForm.Machete.vb`, `Avacont/AvacontMain.Modal.vb`; help `contabil/jurnal.md` (0000-253).
+
+### Test results
+`dotnet build src\KBot.App\KBot.App.vbproj`: no compile diagnostic (BC); the copy to `bin` failed only because K-BOT was running. Nothing run on screen.
+
+### Left unverified / deferred
+- Everything on screen: size, place, maximise, the ribbon group while the window is open, the popup of «Exporta» over a modal window.
+- A modal window puts the page on screen away while open (`PutAwayFront`); the journal can no longer be read side by side with another page. That is the price of the trial.
+
 ## Repere unice din registrul 0089
 
 Înaintea folosirii erau cerute pe VPS utils/logger.py, utils/timing.py, routes/logs.py și main.py, cu repornire; nicio executare nu este făcută aici. Ajutorul pentru condiția avansată era `avansat.jurnale`, 0000-35.

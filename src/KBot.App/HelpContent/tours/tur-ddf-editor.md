@@ -62,11 +62,6 @@ part: item:parteneri
 Pe pagina «Parteneri» alegi un partener din listă și apeși «Asociază». Partenerul principal, cel din antet, e primul în listă și se schimbă din antet. «Scoate din asociere» scoate oricare alt partener. Lista se salvează odată cu documentul.
 
 ## Salvarea documentului
-<!-- slice: 0051, 0081-12, 0000-28 -->
-target: DdfEditForm.btnSalveaza
-Trimite tot documentul într-o singură tranzacție, inclusiv partenerii asociați. Rândurile din secțiunea A cu valoarea 0 se scot, după ce confirmi.
-
-## Renunță
-<!-- slice: 0051, 0000-28 -->
-target: DdfEditForm.btnRenunta
-Închide fără să salveze nimic; numerele rezervate se eliberează.
+<!-- slice: 0051, 0081-12, 0000-28, 0051-05, 0000-265, RBB0-01, 0000-268 -->
+target: KBotRibbon
+«Salvare», în dreapta ribbonului, trimite tot documentul într-o singură tranzacție, inclusiv partenerii asociați; rândurile din secțiunea A cu valoarea 0 se scot, după ce confirmi. «Închide», de lângă el, închide fereastra fără să salveze nimic, iar numerele rezervate se eliberează.

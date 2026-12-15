@@ -28,7 +28,6 @@ Partial Public Class KbotForm
     Private Sub MenuNou_Opening(sender As Object, e As ComponentModel.CancelEventArgs) Handles menuNou.Opening
         Try
             Dim shown As Boolean = HelpCaptureAvailable
-            Dim logShown As Boolean = FeatureSwitches.VizualizatorJurnaleActiv
             For Each item As KBotMenuItem In menuNou.Items
                 ' Slice 0112: the «ADMIN» folder holds the operator tools; it shows only while one of them does.
                 '   - help captures, tutorial designer and message catalog: Debug build only (0000-02, 000T-10, 0112, 0114-31).
@@ -46,8 +45,7 @@ Partial Public Class KbotForm
                     Next
                     item.Visible = anyShown
                 End If
-                If String.Equals(item.Key, "jurnal", StringComparison.Ordinal) Then item.Visible = logShown OrElse _helpMenuReveal
-                ' Slice 0000-31: the tour shows the rows that appear only sometimes.
+                ' Slice 0000-31: the tour reveals the uncorrelated operations row.
                 If _helpMenuReveal AndAlso String.Equals(item.Key, UncorrelatedMenuKey, StringComparison.Ordinal) Then
                     _helpUncorrelatedWas = item.Visible
                     item.Visible = True

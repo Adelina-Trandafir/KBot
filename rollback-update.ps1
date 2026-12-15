@@ -6,23 +6,19 @@
   server, with the same layout, transport and safety order as push-update.ps1:
 
       <RemoteRoot>/updates/KBot_<version>.zip             the package (the Release zip)
-      <RemoteRoot>/updates/KBot_<version>_noaccess.zip    ... for clients WITHOUT Access
       <RemoteRoot>/updates/latest.json                    what the server tells clients
 
   What it does
-    - asks FIRST for whom the rollback is (Access / Non-access), like push-update.ps1;
-      only that kind's block of latest.json is rewritten, the other kind and the
-      Playwright driver block stay exactly as the server has them (read back through
-      the API);
-    - looks for the older package in artifacts\KBot_Release_*.zip of that kind (the
+    - latest.json is a single block (ONE package for every client, slice ME13-02); the
+      Playwright driver block stays exactly as the server has it (read back through the API);
+    - looks for the older package in artifacts\KBot_Release_*.zip (the
       version is read from INSIDE the zip) and proposes the newest one that is OLDER
       than what the server publishes now (-ToVersion picks another);
     - uploads that zip again (a *.part, renamed into place) so the file on the server
       is certainly the one whose sha256 goes into latest.json; -SkipUpload leaves the
       server's own copy of it (it must already be there);
     - writes latest.json LAST, so a client never reads a version whose file is not there;
-    - reads it back through the API, checks the other kind and the driver did not move
-      and that /api/update/download really serves the file.
+    - reads it back through the API, checks the driver did not move and that /api/update/download really serves the file.
     - keeps a copy of what the server told before in artifacts\latest_before_rollback_<stamp>.json.
 
   What it CANNOT do
@@ -30,14 +26,13 @@
     goes down. Those clients get the next real version. Everyone else (not yet updated)
     simply sees the old version again and is not asked to update.
 
-  `minimum` of the kind is lowered to the rolled-back version when it is above it (a
+  `minimum` is lowered to the rolled-back version when it is above it (a
   minimum higher than the published version would lock every client out).
 
   The version in src\KBot.App\KBot.App.vbproj is NOT touched: the next push needs a
   <FileVersion> higher than the bad one anyway.
 
   Parameters
-    -Audience         Access / NonAccess / Ask (default: asks FIRST).
     -ToVersion        the version to go back to (e.g. 1.1.2.3). Default: the newest local
                       package older than the server's current version.
     -Notes "<text>"   text for the update box; default: that version's own section of
@@ -51,8 +46,6 @@
 
 [CmdletBinding()]
 param(
-    [ValidateSet('Ask', 'Access', 'NonAccess')]
-    [string] $Audience = 'Ask',
     [string] $ToVersion = '',
     [string] $Notes = '',
     [switch] $SkipUpload,
@@ -70,21 +63,6 @@ Set-StrictMode -Version Latest
 
 function Write-Step { param([string]$m) Write-Host "[rollback] $m" -ForegroundColor Cyan }
 function Write-Ok   { param([string]$m) Write-Host "[rollback] $m" -ForegroundColor Green }
-
-# The first question, same wording as push-update.ps1. Enter = Access.
-function Read-AudienceChoice {
-    if (-not [Environment]::UserInteractive -or [Console]::IsInputRedirected) {
-        Write-Host "Audience: no interactive console -> Access (pass -Audience NonAccess for the other package)." -ForegroundColor Yellow
-        return 'Access'
-    }
-    while ($true) {
-        $answer = Read-Host "For whom is this rollback? (A)ccess = with Migrator + Access code / (N)on-access = without [A]"
-        $key = ($answer -replace '[\s-]', '').ToUpperInvariant()
-        if ($key -in @('', 'A', 'ACCESS')) { return 'Access' }
-        if ($key -in @('N', 'NONACCESS')) { return 'NonAccess' }
-        Write-Host "  Type A (access) or N (non-access); Enter = A." -ForegroundColor Yellow
-    }
-}
 
 function Read-YesNo {
     param([string]$Question)
@@ -135,7 +113,7 @@ function Resolve-Sftp {
 # Same checks as push-update.ps1: a package that would not be accepted as an update is not
 # accepted as a rollback target either.
 function Get-PackageInfo {
-    param([string]$ZipPath, [bool]$IncludeAccess)
+    param([string]$ZipPath)
     if (-not ('System.IO.Compression.ZipFile' -as [type])) {
         Add-Type -AssemblyName 'System.IO.Compression.FileSystem'
     }
@@ -155,16 +133,9 @@ function Get-PackageInfo {
         $upd = $entries | Where-Object { $_.FullName -match '(^|/)KBot\.Updater\.exe$' } | Select-Object -First 1
         if (-not $upd) { throw "KBot.Updater.exe not found inside $ZipPath." }
 
-        $migrator  = @($entries | Where-Object { $_.FullName -match '(^|/)Migrare/KBot\.Migrator\.exe$' })
-        $accessDll = @($entries | Where-Object { $_.FullName -match '(^|/)KBot\.Access\.dll$' })
-        if ($IncludeAccess) {
-            if ($migrator.Count -eq 0 -or $accessDll.Count -eq 0) {
-                throw "$ZipPath is not an ACCESS package (Migrare\KBot.Migrator.exe and KBot.Access.dll expected)."
-            }
-        } else {
-            if ($migrator.Count -gt 0 -or $accessDll.Count -gt 0) {
-                throw "$ZipPath carries Access components -- it cannot go out as the NON-ACCESS package."
-            }
+        $accessInside = @($entries | Where-Object { $_.FullName -match '(^|/)(KBot\.Access\.[^/]*|Migrare/[^/]*)$' })
+        if ($accessInside.Count -gt 0) {
+            throw ("Package contains retired Access components ({0})." -f $accessInside[0].FullName)
         }
 
         $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("kbot_app_" + [guid]::NewGuid().ToString('N') + '.exe')
@@ -185,10 +156,10 @@ function Get-PackageInfo {
     }
 }
 
-# GET /api/update/latest?access=1|0. Returns $null when nothing is published for that kind (404).
+# GET /api/update/latest. Returns $null when nothing is published (404).
 function Get-ServerLatest {
-    param([string]$BaseUrl, [bool]$Access)
-    $url = $BaseUrl.TrimEnd('/') + '/api/update/latest?access=' + $(if ($Access) { '1' } else { '0' })
+    param([string]$BaseUrl)
+    $url = $BaseUrl.TrimEnd('/') + '/api/update/latest'
     try {
         # The server's JSON has no charset in its Content-Type: decode the bytes as UTF-8 ourselves
         # (Windows PowerShell 5.1 would read Latin-1 and the notes would come back as mojibake).
@@ -224,12 +195,6 @@ function ConvertTo-Block {
 $SolutionRoot = Find-SolutionRoot
 $ArtifactsDir = Join-Path $SolutionRoot 'artifacts'
 
-# --- 0. For whom (the FIRST question) -------------------------------------------
-$AudienceChoice = if ($Audience -eq 'Ask') { Read-AudienceChoice } else { $Audience }
-$IncludeAccess  = ($AudienceChoice -eq 'Access')
-$KindName       = if ($IncludeAccess) { 'access' } else { 'non-access' }
-$ZipSuffix      = if ($IncludeAccess) { '' } else { '_noaccess' }
-Write-Step "Audience: $($KindName.ToUpper()) package."
 if ([string]::IsNullOrWhiteSpace($SettingsPath)) {
     $SettingsPath = Join-Path $SolutionRoot '_push\push_settings.json'
 }
@@ -241,36 +206,30 @@ $RemoteDir = "$($settings.RemoteRoot)/updates"
 Write-Step "Target: $($settings.User)@$($settings.Host):$($settings.Port)  $RemoteDir"
 
 # --- 2. What the server publishes now ---------------------------------------------
-$server = Get-ServerLatest -BaseUrl $ApiBaseUrl -Access $IncludeAccess
-if (-not $server) { throw "The server has no published $KindName update -- there is nothing to roll back." }
-$otherServer = Get-ServerLatest -BaseUrl $ApiBaseUrl -Access (-not $IncludeAccess)
+$server = Get-ServerLatest -BaseUrl $ApiBaseUrl
+if (-not $server) { throw "The server has no published update -- there is nothing to roll back." }
 $serverVersion = [version]$server.version
 $serverMinimum = [version]$server.minimum
-Write-Step "Server publishes ($KindName): version $serverVersion, minimum $serverMinimum  ($($server.file))"
-if ($otherServer) {
-    Write-Step "The other kind stays as it is: version $($otherServer.version), minimum $($otherServer.minimum)."
-}
-
-# The driver block is shared: either answer carries it, and it goes back unchanged.
+Write-Step "Server publishes: version $serverVersion, minimum $serverMinimum  ($($server.file))"
+# The driver block goes back unchanged.
 $driverBlock = $null
 $driverSource = $null
 if ($server.PSObject.Properties.Name -contains 'driver' -and $server.driver) { $driverSource = $server.driver }
-elseif ($otherServer -and $otherServer.PSObject.Properties.Name -contains 'driver' -and $otherServer.driver) { $driverSource = $otherServer.driver }
 if ($driverSource) {
     $driverBlock = [ordered]@{ version = [string]$driverSource.version; file = [string]$driverSource.file; size = [long]$driverSource.size; sha256 = [string]$driverSource.sha256 }
 }
 
 # --- 3. The older packages we still have here -------------------------------------
 $zips = @(Get-ChildItem -LiteralPath $ArtifactsDir -Filter 'KBot_Release_*.zip' -File -ErrorAction SilentlyContinue |
-          Where-Object { ($_.BaseName -like '*_noaccess') -eq (-not $IncludeAccess) } |
+          Where-Object { $_.BaseName -notlike '*_noaccess' } |
           Sort-Object LastWriteTime -Descending | Select-Object -First 15)
-if ($zips.Count -eq 0) { throw "No $KindName KBot_Release_*$ZipSuffix.zip in $ArtifactsDir -- nothing to roll back to." }
+if ($zips.Count -eq 0) { throw "No KBot_Release_*.zip in $ArtifactsDir -- nothing to roll back to." }
 
 Write-Step "Reading the version of $($zips.Count) local package(s) ..."
 $found = New-Object System.Collections.Generic.List[object]
 foreach ($z in $zips) {
     try {
-        $pi = Get-PackageInfo -ZipPath $z.FullName -IncludeAccess $IncludeAccess
+        $pi = Get-PackageInfo -ZipPath $z.FullName
         $found.Add([pscustomobject]@{ Version = $pi.Version; Zip = $z; Entries = $pi.Entries })
     } catch {
         Write-Host "[rollback]   skipped $($z.Name): $($_.Exception.Message)" -ForegroundColor DarkYellow
@@ -286,7 +245,7 @@ if (-not [string]::IsNullOrWhiteSpace($ToVersion)) {
     $want = [version]$ToVersion
     $target = $candidates | Where-Object { $_.Version -eq $want } | Select-Object -First 1
     if (-not $target) {
-        throw "No local $KindName package with version $want. Local versions: $((($candidates | ForEach-Object { $_.Version.ToString() }) -join ', '))."
+        throw "No local package with version $want. Local versions: $((($candidates | ForEach-Object { $_.Version.ToString() }) -join ', '))."
     }
     if ($want -ge $serverVersion) {
         Write-Warning "[rollback] $want is not older than the server's $serverVersion -- this is not a rollback."
@@ -294,10 +253,10 @@ if (-not [string]::IsNullOrWhiteSpace($ToVersion)) {
 } else {
     $older = @($candidates | Where-Object { $_.Version -lt $serverVersion })
     if ($older.Count -eq 0) {
-        throw "No local $KindName package is older than the server's $serverVersion. Local versions: $((($candidates | ForEach-Object { $_.Version.ToString() }) -join ', ')). Use -ToVersion for another one."
+        throw "No local package is older than the server's $serverVersion. Local versions: $((($candidates | ForEach-Object { $_.Version.ToString() }) -join ', ')). Use -ToVersion for another one."
     }
     $older = @($older | Select-Object -First 8)
-    Write-Step "Older local packages ($KindName):"
+    Write-Step "Older local packages:"
     for ($i = 0; $i -lt $older.Count; $i++) {
         Write-Host ("    [{0}] {1}   {2}   ({3:yyyy-MM-dd HH:mm})" -f ($i + 1), $older[$i].Version, $older[$i].Zip.Name, $older[$i].Zip.LastWriteTime)
     }
@@ -316,7 +275,7 @@ if (-not [string]::IsNullOrWhiteSpace($ToVersion)) {
 $zip = $target.Zip
 $targetVersion = $target.Version
 $sha = (Get-FileHash -LiteralPath $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
-$remoteFile = "KBot_$($targetVersion)$ZipSuffix.zip"
+$remoteFile = "KBot_$($targetVersion).zip"
 Write-Step "Rolling back to: $targetVersion  ($($zip.Name), $([Math]::Round($zip.Length / 1MB, 1)) MB)"
 Write-Step "sha256: $sha"
 
@@ -341,10 +300,10 @@ if ([string]::IsNullOrWhiteSpace($Notes)) {
 
 # --- 5. Confirm --------------------------------------------------------------------
 Write-Host ""
-Write-Host "  $($KindName.ToUpper()) clients will be offered: $targetVersion   (now: $serverVersion)" -ForegroundColor Yellow
+Write-Host "  Clients will be offered: $targetVersion   (now: $serverVersion)" -ForegroundColor Yellow
 Write-Host "  Clients that already updated to $serverVersion stay on it." -ForegroundColor Yellow
 if (-not $Force) {
-    if (-not (Read-YesNo "Make $targetVersion the published $KindName update?")) {
+    if (-not (Read-YesNo "Make $targetVersion the published update?")) {
         Write-Host "[rollback] Nothing changed." -ForegroundColor Yellow
         return
     }
@@ -357,13 +316,7 @@ New-Item -ItemType Directory -Path $stage -Force | Out-Null
 $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
 
 $before = [ordered]@{}
-if ($IncludeAccess) {
-    $before['access'] = ConvertTo-Block $server
-    if ($otherServer) { $before['non_access'] = ConvertTo-Block $otherServer }
-} else {
-    if ($otherServer) { $before['access'] = ConvertTo-Block $otherServer }
-    $before['non_access'] = ConvertTo-Block $server
-}
+foreach ($k in (ConvertTo-Block $server).Keys) { $before[$k] = (ConvertTo-Block $server)[$k] }
 if ($driverBlock) { $before['driver'] = $driverBlock }
 $beforePath = Join-Path $ArtifactsDir ("latest_before_rollback_{0:yyyyMMdd_HHmmss}.json" -f (Get-Date))
 [System.IO.File]::WriteAllText($beforePath, ($before | ConvertTo-Json -Depth 4), $utf8NoBom)
@@ -378,17 +331,8 @@ $block = [ordered]@{
     published_utc = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
     notes         = $Notes
 }
-$otherBlock = $null
-if ($otherServer) { $otherBlock = ConvertTo-Block $otherServer }
-
 $latest = [ordered]@{}
-if ($IncludeAccess) {
-    $latest['access'] = $block
-    if ($otherBlock) { $latest['non_access'] = $otherBlock }
-} else {
-    if ($otherBlock) { $latest['access'] = $otherBlock }
-    $latest['non_access'] = $block
-}
+foreach ($k in $block.Keys) { $latest[$k] = $block[$k] }
 if ($driverBlock) { $latest['driver'] = $driverBlock }
 $latestPath = Join-Path $stage 'latest.json'
 [System.IO.File]::WriteAllText($latestPath, ($latest | ConvertTo-Json -Depth 4), $utf8NoBom)
@@ -421,8 +365,8 @@ Write-Step "Uploading over sftp (type the password at the OpenSSH prompt) ..."
 if ($LASTEXITCODE -ne 0) { throw "sftp failed (ExitCode=$LASTEXITCODE). Nothing may be assumed about the server state -- check $RemoteDir. The previous latest.json is in $beforePath." }
 
 # --- 8. Verify through the API, the way clients will see it ------------------------
-$after = Get-ServerLatest -BaseUrl $ApiBaseUrl -Access $IncludeAccess
-if (-not $after) { throw "Upload finished but GET /api/update/latest?access=$(if ($IncludeAccess) { 1 } else { 0 }) returns 404." }
+$after = Get-ServerLatest -BaseUrl $ApiBaseUrl
+if (-not $after) { throw "Upload finished but GET /api/update/latest returns 404." }
 if ([version]$after.version -ne $targetVersion) {
     throw "Upload finished but the server reports version $($after.version), expected $targetVersion."
 }
@@ -432,15 +376,8 @@ if ($driverBlock) {
         throw "Upload finished but GET /api/update/latest does not report the driver block as before. Compare with $beforePath."
     }
 }
-if ($otherServer) {
-    $otherAfter = Get-ServerLatest -BaseUrl $ApiBaseUrl -Access (-not $IncludeAccess)
-    if (-not $otherAfter -or $otherAfter.sha256 -ne $otherServer.sha256) {
-        throw "The OTHER kind of package changed or vanished during the upload. Compare latest.json in $RemoteDir with $beforePath."
-    }
-}
-
 # The file itself: ask for its first byte (the download route answers 500 PACKAGE_MISSING when it is not there).
-$dlUrl = $ApiBaseUrl.TrimEnd('/') + '/api/update/download?access=' + $(if ($IncludeAccess) { '1' } else { '0' })
+$dlUrl = $ApiBaseUrl.TrimEnd('/') + '/api/update/download'
 #  Windows PowerShell 5.1 refuses a 'Range' entry in -Headers, so the request is built by hand (AddRange).
 try {
     $req = [System.Net.HttpWebRequest]::Create($dlUrl)
@@ -461,7 +398,7 @@ try {
 Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ""
-Write-Ok "ROLLED BACK ($($KindName.ToUpper()))  published version $targetVersion   minimum $minimum   ($remoteFile, $([Math]::Round($zip.Length / 1MB, 1)) MB)"
+Write-Ok "ROLLED BACK  published version $targetVersion   minimum $minimum   ($remoteFile, $([Math]::Round($zip.Length / 1MB, 1)) MB)"
 Write-Ok "Clients on $targetVersion or older are no longer offered $serverVersion. Clients already on $serverVersion keep it."
-Write-Host "  Clients read: $($ApiBaseUrl.TrimEnd('/'))/api/update/latest?access=$(if ($IncludeAccess) { 1 } else { 0 })"
+Write-Host "  Clients read: $($ApiBaseUrl.TrimEnd('/'))/api/update/latest"
 Write-Host "  Remember: <FileVersion> in src\KBot.App\KBot.App.vbproj is still $serverVersion or higher -- the next push must be a NEW higher version." -ForegroundColor Yellow

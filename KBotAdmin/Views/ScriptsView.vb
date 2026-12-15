@@ -293,6 +293,25 @@ Public Class ScriptsView
         End Try
     End Sub
 
+    ''' <summary>
+    ''' The permanent ribbon button (right side): starts publish-admin.ps1 from any page with the switches remembered for it (the same
+    ''' call the «Scripturi» row makes), after the same confirmation.
+    ''' </summary>
+    Public Sub RunPublishAdmin()
+        Try
+            If gridScripts.RowCount = 0 Then FillScripts()
+            Dim k_def As ScriptDef = ScriptCatalog.All().FirstOrDefault(Function(k_d) String.Equals(k_d.RelPath, "publish-admin.ps1", StringComparison.OrdinalIgnoreCase))
+            If k_def Is Nothing Then Throw New InvalidOperationException("Scriptul publish-admin.ps1 lipseste din catalog.")
+            Dim k_known As ScriptDef = _ticked.Keys.FirstOrDefault(Function(k_d) k_d.Key = k_def.Key)
+            If k_known Is Nothing Then Throw New InvalidOperationException("Scriptul publish-admin.ps1 nu e in lista paginii Scripturi.")
+            RunScript(k_known, ArgumentsOf(k_known))
+        Catch ex As Exception
+            GlobalErrorLog.Write("ScriptsView.RunPublishAdmin", ex)
+            _log.Add(KBotLogLevel.Error, "Scriptul nu a putut porni: " & ex.Message)
+            KBotMessage.Show("Scriptul nu a putut porni: " & ex.Message, "Scripturi", MessageBoxButtons.OK, MessageBoxIcon.Error)
+        End Try
+    End Sub
+
     Private Sub RunScript(k_def As ScriptDef, k_args As List(Of String))
         Dim k_root As String = ScriptCatalog.FindRepoRoot()
         If k_root = String.Empty Then

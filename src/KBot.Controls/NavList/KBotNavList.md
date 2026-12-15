@@ -29,5 +29,5 @@ Owner-drawn navigation bar: keyed buttons and separators, vertical (sidebar) or 
 - Keys validated at `EndInit` and on add: empty or duplicate → `ArgumentException` (C3). Skipped at design time (C6).
 - `CollapseState` setter throws `InvalidOperationException` when the bar is not `Collapsible`, or on a state that is unavailable.
 - Single-select only; no checkbox items, no sub-items/tree, no drag reordering.
-- No per-item tooltips yet (known gap, together with `KBotCaptionBar` buttons).
+- No built-in per-item tooltips (and none on `KBotCaptionBar` buttons). The host gets `HoverItemChanged(key, itemBounds)` (SLICE-ME23-06) and shows its own `KBotToolTip.ShowAt` / `HideNow`.
 - Badge is a number only.

@@ -56,9 +56,6 @@ Public NotInheritable Class AppSettings
     ''' </summary>
     Public Property VerboseLogging As Boolean?
 
-    ''' <summary>The «Jurnal activitate» row of the shell's header menu is offered.</summary>
-    Public Property LogViewerEnabled As Boolean = True
-
     ' ── FOREXE ───────────────────────────────────────────────────────────
 
     ''' <summary>The «Arata browserul» button of the FOREXE band is offered while connected.</summary>
@@ -140,16 +137,6 @@ Public NotInheritable Class AppSettings
     ''' angajament does not open the reception picker, it reads every reception.
     ''' </summary>
     Public Property UpdateAllReceptiiByDefault As Boolean = False
-
-    ''' <summary>Slice 0104-02: where the AVACONT registry normally lives on a client with Access.</summary>
-    Public Const AccessRegistryPathDefault As String = "C:\AVACONT\cale.accdb"
-
-    ''' <summary>
-    ''' Slice 0104-02: the AVACONT registry (<c>cale.accdb</c>) the Access features read -- the one that names
-    ''' the Access file of each unit. Edited on the «Access» page of the settings window; starts as
-    ''' <see cref="AccessRegistryPathDefault"/>. Never empty: a blank value reads as the default.
-    ''' </summary>
-    Public Property AccessRegistryPath As String = AccessRegistryPathDefault
 
     ''' <summary>
     ''' Slice 0100: multi-thread downloading as it applies now -- the server allows it (slice 0100-02,
@@ -729,7 +716,6 @@ Public NotInheritable Class AppSettings
     Private Function ToDto() As AppSettingsDto
         Return New AppSettingsDto With {
             .VerboseLogging = VerboseLogging,
-            .LogViewerEnabled = LogViewerEnabled,
             .ShowBrowserButton = ShowBrowserButton,
             .ForexeHideBrowserChrome = ForexeHideBrowserChrome,
             .ReceptiiCheckedOnOpen = ReceptiiCheckedOnOpen,
@@ -741,7 +727,6 @@ Public NotInheritable Class AppSettings
             .AutoUpdateOnConnect = AutoUpdateOnConnect,
             .AutoUpdateDays = AutoUpdateDays,
             .UpdateAllReceptiiByDefault = UpdateAllReceptiiByDefault,
-            .AccessRegistryPath = AccessRegistryPath,
             .AdvancedOptions = AdvancedOptions,
             .HelpTextPercent = HelpTextPercent,
             .ShowStartTutorial = ShowStartTutorial,
@@ -801,7 +786,6 @@ Public NotInheritable Class AppSettings
     Private Shared Function FromDto(dto As AppSettingsDto) As AppSettings
         Dim s As New AppSettings()
         s.VerboseLogging = dto.VerboseLogging
-        If dto.LogViewerEnabled.HasValue Then s.LogViewerEnabled = dto.LogViewerEnabled.Value
         If dto.ShowBrowserButton.HasValue Then s.ShowBrowserButton = dto.ShowBrowserButton.Value
         If dto.ForexeHideBrowserChrome.HasValue Then s.ForexeHideBrowserChrome = dto.ForexeHideBrowserChrome.Value
         If dto.ReceptiiCheckedOnOpen.HasValue Then s.ReceptiiCheckedOnOpen = dto.ReceptiiCheckedOnOpen.Value
@@ -819,7 +803,6 @@ Public NotInheritable Class AppSettings
             s.AutoUpdateDays = dto.AutoUpdateDays.Value
         End If
         If dto.UpdateAllReceptiiByDefault.HasValue Then s.UpdateAllReceptiiByDefault = dto.UpdateAllReceptiiByDefault.Value
-        If Not String.IsNullOrWhiteSpace(dto.AccessRegistryPath) Then s.AccessRegistryPath = dto.AccessRegistryPath.Trim()
         If dto.AdvancedOptions.HasValue Then s.AdvancedOptions = dto.AdvancedOptions.Value
         ' A size that is not one of the choices (hand-edited file) keeps the default.
         If dto.HelpTextPercent.HasValue AndAlso HelpTextPercentChoices.Contains(dto.HelpTextPercent.Value) Then
@@ -906,7 +889,6 @@ End Class
 ''' <summary>Wire DTO. The property name IS the JSON key. POCO, no Try/Catch.</summary>
 Friend NotInheritable Class AppSettingsDto
     Public Property VerboseLogging As Boolean?
-    Public Property LogViewerEnabled As Boolean?
     Public Property ShowBrowserButton As Boolean?
     Public Property ForexeHideBrowserChrome As Boolean?
     Public Property ReceptiiCheckedOnOpen As Boolean?
@@ -918,7 +900,6 @@ Friend NotInheritable Class AppSettingsDto
     Public Property AutoUpdateOnConnect As Boolean?
     Public Property AutoUpdateDays As Integer?
     Public Property UpdateAllReceptiiByDefault As Boolean?
-    Public Property AccessRegistryPath As String
     Public Property AdvancedOptions As Boolean?
     Public Property HelpTextPercent As Integer?
     Public Property ShowStartTutorial As Boolean?

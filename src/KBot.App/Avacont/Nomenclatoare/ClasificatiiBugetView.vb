@@ -28,13 +28,14 @@ Imports KBot.Theming
 ''' columns line up; the strip of the scroll bar is kept free on all three while one of the two scrolls.
 ''' </summary>
 Public Class ClasificatiiBugetView
-    Implements IThemedControl, IClasificatiiPage
+    Implements IThemedControl, IClasificatiiPage, IRibbonActionsView
 
     Private Const ColTrim1 As String = "trim1"
     Private Const ColTrim2 As String = "trim2"
     Private Const ColTrim3 As String = "trim3"
     Private Const ColTrim4 As String = "trim4"
     Private Const ColTotal As String = "total"
+    Private Const ColSursa As String = "sursa"
     Private Const ColStart As String = "inceput"
     Private Const ColDocument As String = "document"
     Private Const ColData As String = "data"
@@ -52,10 +53,7 @@ Public Class ClasificatiiBugetView
     Private Const BudgetRowsFit As Integer = 3
     Private Const CorrectionsRowsFit As Integer = 2
     ' Slices 0126-03 / 0126-07: the buttons of the ribbon's view group (made in the designer of AvacontMain).
-    Public Const KeyAdd As String = "clasificatii_adauga"
-    Public Const KeySave As String = "clasificatii_salveaza"
     Public Const KeyCheck As String = "clasificatii_verifica"
-    Public Const KeyAccess As String = "clasificatii_access"
     ' The Tag of the spare row at the end of the budget and the corrections grid (a real row has Tag Nothing).
     Private Shared ReadOnly SpareTag As New Object()
     Private Shared ReadOnly QuarterColumns As String() = {ColTrim1, ColTrim2, ColTrim3, ColTrim4}
@@ -156,8 +154,6 @@ Public Class ClasificatiiBugetView
             AddHandler DataChangeBus.Changed, AddressOf DataChangeBus_Changed   ' slice 0126-05
             _budgetCaption = gridBuget.FooterCaption
             _correctionsCaption = gridRectificari.FooterCaption
-            ' Slice 0104: «Trimite in Access» exists only for a unit that has the Access application
-            ' (Setari.Access = 1) AND only where the Access component is installed (slice 0126-03: the ribbon button follows it).
             ApplyGridHeights()
             ShowNoSelection()
             LoadTree(Nothing)
@@ -764,6 +760,7 @@ Public Class ClasificatiiBugetView
                 row(ColTrim3) = Box(v.Amounts.Trim3)
                 row(ColTrim4) = Box(v.Amounts.Trim4)
                 row(ColTotal) = v.Amounts.Total
+                row(ColSursa) = SursaValori.Text(v.Sursa)
                 row(ColDelete) = DeleteCaption
             Next
             AddSpareRow(gridBuget)
@@ -784,6 +781,7 @@ Public Class ClasificatiiBugetView
                 row(ColTrim3) = Box(r.Amounts.Trim3)
                 row(ColTrim4) = Box(r.Amounts.Trim4)
                 row(ColTotal) = r.Amounts.Total
+                row(ColSursa) = SursaValori.Text(r.Sursa)
                 row(ColDelete) = DeleteCaption
             Next
             AddSpareRow(gridRectificari)
@@ -1469,7 +1467,7 @@ Public Class ClasificatiiBugetView
         End Try
     End Function
 
-    ' ── Budget check + «Trimite in Access» (slice 0103-04 / 0103-06) ─────────────────
+    ' ── Budget check (slice 0103-04 / 0103-06) ─────────────────
 
     ' UI boundary: the check shows its own errors. Slice 0126-03: «Verifica bugetul» of the ribbon.
     Private Async Sub RunCheck()
@@ -1520,72 +1518,6 @@ Public Class ClasificatiiBugetView
         End Try
     End Sub
 
-    ' UI boundary: writes the SAVED budget + rectifications of the chosen classification into the
-    ' Access file of its unit; every failure is told to the operator. Slice 0126-03: «Trimite in Access» of the ribbon.
-    Private Async Sub RunSendAccess()
-        Try
-            Dim c As Clasificatie = _current
-            If _busy OrElse _api Is Nothing OrElse c Is Nothing OrElse _dirty Then Return
-            ' Slice 0104: the Access code lives in KBot.Access, which only the package for Access clients
-            ' contains. The button is hidden without it; this guards a call that still gets here.
-            Dim bridge As IAccessBridge = AccessBridge.Instance
-            If bridge Is Nothing OrElse Not AccessFeature.Enabled Then
-                KBotMessage.Show(Me, "Această instalare nu are componenta Access.",
-                                 "Trimite în Access", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-                Return
-            End If
-            If Not c.IdUnitate.HasValue OrElse c.IdClsfAcc = 0 Then
-                KBotMessage.Show(Me, "Clasificația nu are unitate sau id Access; nu se poate trimite în Access.",
-                                 "Trimite în Access", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-                Return
-            End If
-            If KBotMessage.Show(Me,
-                    $"Se scriu în baza Access a unității bugetul în vigoare azi și rectificările anului {_an} " &
-                    $"ale clasificației {c.Clsf}. Rectificările șterse aici nu se șterg din Access." &
-                    Environment.NewLine & "Continuați?",
-                    "Trimite în Access", MessageBoxButtons.YesNo, MessageBoxIcon.Question) <> DialogResult.Yes Then Return
-
-            SetBusy(True, "Se trimite în Access…")
-            Try
-                ' Read back from the server: what was SAVED is what is sent.
-                Dim data As BugetClasificatie = Await _gate.RunAsync(
-                    Function() _api.GetBugetClasificatieAsync(c.IdClsf, _an, CancellationToken.None)).ConfigureAwait(True)
-                Dim today As Date = Date.Today
-                Dim inForce As BudgetVersion = data.Budgets.
-                    Where(Function(v) v.StartDate.HasValue AndAlso v.StartDate.Value <= today).
-                    OrderByDescending(Function(v) v.StartDate.Value).
-                    FirstOrDefault()
-                Dim idUnitate As Integer = c.IdUnitate.Value
-                Dim idAcc As Integer = c.IdClsfAcc
-                Dim registry As String = AppSettings.Current.AccessRegistryPath   ' the operator's, «Setari ▸ Access»
-                Dim result As AccessSendResult = Await Task.Run(
-                    Function()
-                        Dim file As String = bridge.ResolveUnitFile(registry, idUnitate)
-                        Return bridge.SendBudget(file, idAcc, inForce, data.Corrections)
-                    End Function).ConfigureAwait(True)
-                If IsDisposed Then Return
-                Dim lines As String = $"Trimis în «{result.File}»:" & Environment.NewLine &
-                    If(inForce Is Nothing, "bugetul: nicio versiune în vigoare azi, nu s-a scris",
-                       If(result.BudgetUpdated = 0, "bugetul: clasificația nu există în Access",
-                          $"bugetul versiunii din {inForce.StartDate.Value:dd.MM.yyyy}: scris")) & Environment.NewLine &
-                    $"rectificări adăugate: {result.RectificariInserted}, actualizate: {result.RectificariUpdated}."
-                KBotMessage.Show(Me, lines, "Trimite în Access", MessageBoxButtons.OK, MessageBoxIcon.Information)
-            Finally
-                If Not IsDisposed Then SetBusy(False, String.Empty)
-            End Try
-        Catch ex As ApiException
-            GlobalErrorLog.Write("ClasificatiiBugetView.RunSendAccess", ex)
-            KBotMessage.Show(Me, ex.Message, "Trimite în Access", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-        Catch ex As InvalidOperationException
-            GlobalErrorLog.Write("ClasificatiiBugetView.RunSendAccess", ex)
-            KBotMessage.Show(Me, ex.Message, "Trimite în Access", MessageBoxButtons.OK, MessageBoxIcon.Warning)
-        Catch ex As Exception
-            GlobalErrorLog.Write("ClasificatiiBugetView.RunSendAccess", ex)
-            KBotMessage.Show(Me, "Trimiterea în Access a eșuat. Detalii în jurnalul de erori.",
-                             "Trimite în Access", MessageBoxButtons.OK, MessageBoxIcon.Error)
-        End Try
-    End Sub
-
     ' ── State ───────────────────────────────────────────────────────────────────
 
     Private Sub SetDirty(value As Boolean)
@@ -1608,7 +1540,7 @@ Public Class ClasificatiiBugetView
     ''' <summary>The keys of the ribbon buttons that belong to this page.</summary>
     Public Shared ReadOnly Property RibbonKeys As IReadOnlyList(Of String)
         Get
-            Return {KeyAdd, KeySave, KeyCheck, KeyAccess}
+            Return {KeyCheck}
         End Get
     End Property
 
@@ -1618,29 +1550,45 @@ Public Class ClasificatiiBugetView
         End Get
     End Property
 
-    ''' <summary>How the ribbon button with this key looks now: «Trimite in Access» is not offered at all without the Access component.</summary>
+    Private WithEvents _actions As New ViewRibbonActions()
+
+    ''' <summary>The default commands of the ribbon this page takes (slice RBB0-01).</summary>
+    Public ReadOnly Property RibbonActions As ViewRibbonActions Implements IRibbonActionsView.RibbonActions
+        Get
+            Return _actions
+        End Get
+    End Property
+
+    Private Sub Actions_QueryState(sender As Object, e As ViewRibbonStateEventArgs) Handles _actions.QueryState
+        Select Case e.Action
+            Case KBotRibbonAction.Add
+                e.Show(Not _busy AndAlso _api IsNot Nothing, "Adaugă clasificații", "Deschide fereastra de adăugare pentru pagina activă din Clasificații.")
+            Case KBotRibbonAction.Save
+                e.Show(SaveEnabled, "Salvează", "Scrie în baza de date versiunile de buget și rectificările clasificației alese.")
+        End Select
+    End Sub
+
+    ' UI boundary (ribbon command): the work logs and tells the operator what it must.
+    Private Sub Actions_Add(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.AddClicked
+        RunAdd()
+    End Sub
+
+    Private Sub Actions_Save(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.SaveClicked
+        RunSave()
+    End Sub
+
+    ''' <summary>How the ribbon button with this key looks now.</summary>
     Public Function RibbonButtonState(k_key As String) As ViewButtonState
-        If String.Equals(k_key, KeySave, StringComparison.Ordinal) Then
-            Return If(SaveEnabled, ViewButtonState.Enabled, ViewButtonState.Dimmed)
-        ElseIf String.Equals(k_key, KeyAdd, StringComparison.Ordinal) OrElse String.Equals(k_key, KeyCheck, StringComparison.Ordinal) Then
+        If String.Equals(k_key, KeyCheck, StringComparison.Ordinal) Then
             Return If(_busy OrElse _api Is Nothing, ViewButtonState.Dimmed, ViewButtonState.Enabled)
-        ElseIf String.Equals(k_key, KeyAccess, StringComparison.Ordinal) Then
-            If Not AccessFeature.Enabled Then Return ViewButtonState.Hidden
-            Return If(Not _dirty AndAlso Not _busy AndAlso _current IsNot Nothing, ViewButtonState.Enabled, ViewButtonState.Dimmed)
         End If
         Return ViewButtonState.Hidden
     End Function
 
     ''' <summary>The operator pressed the ribbon button with this key. UI boundary: the work logs and tells the operator what it must.</summary>
     Public Sub RunRibbonButton(k_key As String)
-        If String.Equals(k_key, KeyAdd, StringComparison.Ordinal) Then
-            RunAdd()
-        ElseIf String.Equals(k_key, KeySave, StringComparison.Ordinal) Then
-            RunSave()
-        ElseIf String.Equals(k_key, KeyCheck, StringComparison.Ordinal) Then
+        If String.Equals(k_key, KeyCheck, StringComparison.Ordinal) Then
             RunCheck()
-        ElseIf String.Equals(k_key, KeyAccess, StringComparison.Ordinal) Then
-            RunSendAccess()
         End If
     End Sub
 

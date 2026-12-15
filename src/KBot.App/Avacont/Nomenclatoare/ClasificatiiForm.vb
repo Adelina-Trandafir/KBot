@@ -17,7 +17,7 @@ Imports KBot.Theming
 ''' on the subunit / source of the main window and changes this window only (<see cref="PopupPeriod"/>); the year is the one the window opened with.
 ''' </summary>
 Public Class ClasificatiiForm
-    Implements IViewRibbon, IKeepsMinimumWidth
+    Implements IViewRibbon, IKeepsMinimumWidth, IRibbonActionsView
 
     Private Const KeyBuget As String = "buget"
     Private Const KeyVenituri As String = "venituri"
@@ -158,7 +158,7 @@ Public Class ClasificatiiForm
     End Sub
 
     ' ── Ribbon: the buttons of the «Buget» page (slice 0126-03) ─────────────────
-    ' While the window is open, «Salveaza», «Verifica bugetul» and «Trimite in Access» are buttons of the ribbon's view group, made in the
+    ' While the window is open, «Salveaza» and «Verifica bugetul» are buttons of the ribbon's view group, made in the
     ' designer of AvacontMain. «Venituri» has «Salveaza» (the same button) and «Sterge clasificatia»; the page in front answers for both.
 
     Public Event RibbonStateChanged As EventHandler Implements IViewRibbon.RibbonStateChanged
@@ -182,6 +182,13 @@ Public Class ClasificatiiForm
         Get
             Dim k_page As IReadOnlyList(Of String) = If(_activeKey = KeyBuget, ClasificatiiBugetView.RibbonKeys, ClasificatiiVenituriView.RibbonKeys)
             Return k_page.Concat({KeyFinantare}).ToList()
+        End Get
+    End Property
+
+    ''' <summary>The default commands are those of the page in front (slice RBB0-01).</summary>
+    Public ReadOnly Property RibbonActions As ViewRibbonActions Implements IRibbonActionsView.RibbonActions
+        Get
+            Return If(_activeKey = KeyBuget, viewBuget.RibbonActions, viewVenituri.RibbonActions)
         End Get
     End Property
 

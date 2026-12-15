@@ -1,5 +1,13 @@
 # Implementare VERCON v2
 
+### [2026-12-14 — SLICE-VC24-06: Așezarea paginii Listă de alimente](docs/worklog/SLICE-VC24-06-asezare-lista-alimente.md)
+
+### [2026-12-14 — SLICE-VC08-27: Căutare în arborii documentelor (NIR, BC, BP, BT)](docs/worklog/SLICE-VC08-27-cautare-in-arborii-documentelor.md)
+
+### [2026-12-14 — SLICE-VC26-02: Rapoarte cu peste 1000 de poziții bifate](docs/worklog/SLICE-VC26-02-selectii-mari-in-rapoarte.md)
+
+### [2026-12-11 — SLICE-VC04-08 — Reconectare în VERCON și ADECHIT fără pierderea lucrului](docs/worklog/SLICE-VC04-08-reconectare-vercon-adechit.md)
+
 ### [2026-12-02 — SLICE-VC26-01 — Catalogul rapoartelor VERCON](docs/worklog/SLICE-VC26-01-catalog-rapoarte-vercon.md)
 
 ### [2026-11-26 — SLICE-VC04-07 — Expirarea sesiunii VERCON cu formular deschis](docs/worklog/SLICE-VC04-07-expirarea-sesiunii-vercon.md)

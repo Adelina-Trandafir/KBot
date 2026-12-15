@@ -6,15 +6,11 @@
   and publishes it as THE update on the K-BOT server:
 
       <RemoteRoot>/updates/KBot_<version>.zip             the package (the Release zip)
-      <RemoteRoot>/updates/KBot_<version>_noaccess.zip    ... for clients WITHOUT Access
       <RemoteRoot>/updates/latest.json                    what the server tells clients
 
-  TWO KINDS OF PACKAGE (slice 0104). The Migrator and the Access code are only for clients
-  that also run the Access application, so the server keeps two packages and latest.json has
-  two blocks:   { "access": {...}, "non_access": {...} }
-  The FIRST question of this script (before the build, before the signing one) says which kind
-  this push is for; only that block is rewritten, the other one stays as the server has it
-  (read back through the API). A client asks /api/update/latest?access=1|0 for its own kind.
+  ONE package for every client (slice ME13-02): there is no Access / non-Access kind any more, and
+  latest.json is a single block (plus the driver block). Clients built before that still send
+  ?access=0|1; the server ignores it.
 
   The client (KBot.App, Release build only) asks GET /api/update/latest at
   startup and from the "Cauta actualizari" buttons, compares its own
@@ -24,7 +20,7 @@
   Playwright driver: the '.playwright' folder (node.exe, ~100 MB) is NOT in the app zips.
   publish-release.ps1 writes it as artifacts\KBot_Driver_<playwright version>.zip; this script
   uploads it ONLY when the server's driver version differs (or there is none), and always
-  carries the driver block in latest.json (shared by both kinds; the file is rewritten whole).
+  carries the driver block in latest.json (the file is rewritten whole).
   Clients fetch it only when their installed driver version differs from it.
 
   Run it when YOU decide an update is viable, AFTER bumping <FileVersion> in
@@ -47,12 +43,9 @@
   Rules and procedure: docs\release-notes\README.md.
 
   Parameters
-    -Audience         Access / NonAccess / Ask (default: asks FIRST, before the signing
-                      question): which kind of package this is. Forwarded to publish-release.ps1.
-                      With -SkipBuild it picks which newest zip is pushed.
-    -Mandatory        raise `minimum` of THIS kind to this version: every client of this kind
-                      below it is forced to update (no "Mai tarziu"). Without it, `minimum`
-                      stays what the server already had for it (or 0.0.0.0).
+    -Mandatory        raise `minimum` to this version: every client below it is forced to
+                      update (no "Mai tarziu"). Without it, `minimum` stays what the server
+                      already had (or 0.0.0.0).
     -Notes "<text>"   your own text for the update dialog, instead of the
                       assistant's (one change per line). It is also stored as the
                       version's section in NOUTATI.md when that has none.
@@ -67,10 +60,8 @@
     -ReleaseNotes     Ask (default) / Skip: Skip = push WITHOUT asking for notes (no request on
                       the clipboard, no waiting for the section). Notes already in NOUTATI.md
                       are still sent. Forwarded to publish-release.ps1.
-    -KBotMigrator     Auto (default) / Yes / No, forwarded to publish-release.ps1: KBot.Migrator
-                      (Migrare\) inside the package. Auto = with the Access package only.
     -AvcMigrator      Auto (default) / Yes / No, forwarded: AVC.Migrator (AvcMigrator\) inside
-                      the package. Auto = No. Yes needs the Access package.
+                      the package. Auto = No.
     -Tray             Auto (default) / Yes / No, forwarded: the notification-area program
                       (KBot.Tray) inside the package. Auto = No. It starts only on the PCs
                       where the installer's tick for it was set (slice TRAY-03).
@@ -81,8 +72,6 @@
 
 [CmdletBinding()]
 param(
-    [ValidateSet('Ask', 'Access', 'NonAccess')]
-    [string] $Audience = 'Ask',
     [switch] $Mandatory,
     [string] $Notes = '',
     [switch] $SkipBuild,
@@ -94,8 +83,6 @@ param(
     [string] $Sign = 'Ask',
     [ValidateSet('Ask', 'Skip')]
     [string] $ReleaseNotes = 'Ask',
-    [ValidateSet('Auto', 'Yes', 'No')]
-    [string] $KBotMigrator = 'Auto',
     [ValidateSet('Auto', 'Yes', 'No')]
     [string] $AvcMigrator = 'Auto',
     [ValidateSet('Auto', 'Yes', 'No')]
@@ -113,21 +100,6 @@ Set-StrictMode -Version Latest
 
 function Write-Step { param([string]$m) Write-Host "[update] $m" -ForegroundColor Cyan }
 function Write-Ok   { param([string]$m) Write-Host "[update] $m" -ForegroundColor Green }
-
-# The first question (slice 0104), same wording as publish-release.ps1. Enter = Access.
-function Read-AudienceChoice {
-    if (-not [Environment]::UserInteractive -or [Console]::IsInputRedirected) {
-        Write-Host "Audience: no interactive console -> Access (pass -Audience NonAccess for the other package)." -ForegroundColor Yellow
-        return 'Access'
-    }
-    while ($true) {
-        $answer = Read-Host "For whom is this push? (A)ccess = with Migrator + Access code / (N)on-access = without [A]"
-        $key = ($answer -replace '[\s-]', '').ToUpperInvariant()
-        if ($key -in @('', 'A', 'ACCESS')) { return 'Access' }
-        if ($key -in @('N', 'NONACCESS')) { return 'NonAccess' }
-        Write-Host "  Type A (access) or N (non-access); Enter = A." -ForegroundColor Yellow
-    }
-}
 
 function Read-YesNo {
     param([string]$Question)
@@ -178,7 +150,7 @@ function Resolve-Sftp {
 # not the .vbproj on disk. Also checks the updater is in there: without it the
 # client has nothing to apply the package with.
 function Get-PackageInfo {
-    param([string]$ZipPath, [bool]$IncludeAccess)
+    param([string]$ZipPath)
     if (-not ('System.IO.Compression.ZipFile' -as [type])) {
         Add-Type -AssemblyName 'System.IO.Compression.FileSystem'
     }
@@ -204,22 +176,10 @@ function Get-PackageInfo {
         $upd = $entries | Where-Object { $_.FullName -match '(^|/)KBot\.Updater\.exe$' } | Select-Object -First 1
         if (-not $upd) { throw "KBot.Updater.exe not found inside $ZipPath -- publish-release.ps1 must include it (step 4e)." }
 
-        # Slice 0104: the package must be the kind it is pushed as. A non-access package under the
-        # "access" block would strip the Migrator from nobody, but an access package under
-        # "non_access" would hand the Access code to clients who must not have it.
-        # KBotAdmin can leave KBot.Migrator out of an Access package (-KBotMigrator No): what makes a package
-        # an access one is the Access code (KBot.Access.dll), so only that is required.
-        $migrator   = @($entries | Where-Object { $_.FullName -match '(^|/)Migrare/KBot\.Migrator\.exe$' })
-        $avcInside  = @($entries | Where-Object { $_.FullName -match '(^|/)AvcMigrator/AVC\.Migrator\.exe$' })
-        $accessDll  = @($entries | Where-Object { $_.FullName -match '(^|/)KBot\.Access\.dll$' })
-        if ($IncludeAccess) {
-            if ($accessDll.Count -eq 0) {
-                throw "$ZipPath is not an ACCESS package (KBot.Access.dll expected). Build with -Audience Access."
-            }
-        } else {
-            if ($migrator.Count -gt 0 -or $avcInside.Count -gt 0 -or $accessDll.Count -gt 0) {
-                throw "$ZipPath carries Access components -- it cannot go out as the NON-ACCESS package. Build with -Audience NonAccess."
-            }
+        # Slice ME13-02: nothing of the retired Access code may travel (AVC.Migrator is the one Access tool allowed).
+        $accessInside = @($entries | Where-Object { $_.FullName -match '(^|/)(KBot\.Access\.[^/]*|Migrare/[^/]*)$' })
+        if ($accessInside.Count -gt 0) {
+            throw ("Package contains retired Access components ({0}); rebuild it with the current publish-release.ps1." -f $accessInside[0].FullName)
         }
 
         $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("kbot_app_" + [guid]::NewGuid().ToString('N') + '.exe')
@@ -248,13 +208,13 @@ function Get-PackageInfo {
     }
 }
 
-# GET /api/update/latest?access=1|0. Returns $null when nothing is published for that kind (404).
+# GET /api/update/latest. Returns $null when nothing is published (404).
 function Get-ServerLatest {
-    param([string]$BaseUrl, [bool]$Access)
-    $url = $BaseUrl.TrimEnd('/') + '/api/update/latest?access=' + $(if ($Access) { '1' } else { '0' })
+    param([string]$BaseUrl)
+    $url = $BaseUrl.TrimEnd('/') + '/api/update/latest'
     try {
         # The server's JSON has no charset in its Content-Type, so Windows PowerShell 5.1's Invoke-RestMethod
-        # decodes it as Latin-1 and the other kind's notes came back as mojibake (seen 12.10.2026), then
+        # decodes it as Latin-1 and the notes came back as mojibake (seen 12.10.2026), then
         # went back into latest.json that way. Decode the bytes as UTF-8 ourselves.
         $resp = Invoke-WebRequest -Uri $url -Method Get -TimeoutSec 30 -UseBasicParsing
         $bytes = $resp.RawContentStream.ToArray()
@@ -274,12 +234,6 @@ function Get-ServerLatest {
 $SolutionRoot = Find-SolutionRoot
 $ArtifactsDir = Join-Path $SolutionRoot 'artifacts'
 
-# --- 0. For whom (the FIRST question, before the build and its signing question) ----
-$AudienceChoice = if ($Audience -eq 'Ask') { Read-AudienceChoice } else { $Audience }
-$IncludeAccess  = ($AudienceChoice -eq 'Access')
-$KindName       = if ($IncludeAccess) { 'access' } else { 'non-access' }
-$ZipSuffix      = if ($IncludeAccess) { '' } else { '_noaccess' }
-Write-Step "Audience: $($KindName.ToUpper()) package."
 if ([string]::IsNullOrWhiteSpace($SettingsPath)) {
     $SettingsPath = Join-Path $SolutionRoot '_push\push_settings.json'
 }
@@ -296,7 +250,7 @@ if (-not $SkipBuild) {
     $publish = Join-Path $SolutionRoot 'publish-release.ps1'
     if (-not (Test-Path -LiteralPath $publish)) { throw "publish-release.ps1 not found at $publish." }
     Write-Step "Building RELEASE via publish-release.ps1 ..."
-    $publishArgs = @{ Bump = $Bump; Sign = $Sign; Audience = $AudienceChoice; KBotMigrator = $KBotMigrator; AvcMigrator = $AvcMigrator; Tray = $Tray }
+    $publishArgs = @{ Bump = $Bump; Sign = $Sign; AvcMigrator = $AvcMigrator; Tray = $Tray }
     if (-not [string]::IsNullOrWhiteSpace($SignThumbprint)) { $publishArgs['SignThumbprint'] = $SignThumbprint }
     # Notes typed by hand (-Notes): the AI assistant is not asked for them (step 4b records them).
     # -ReleaseNotes Skip: the build neither requests nor waits for the notes either (nothing is asked).
@@ -306,9 +260,9 @@ if (-not $SkipBuild) {
 }
 
 $zips = @(Get-ChildItem -LiteralPath $ArtifactsDir -Filter 'KBot_Release_*.zip' -File -ErrorAction SilentlyContinue |
-          Where-Object { ($_.BaseName -like '*_noaccess') -eq (-not $IncludeAccess) } |
+          Where-Object { $_.BaseName -notlike '*_noaccess' } |
           Sort-Object LastWriteTime -Descending)
-if ($zips.Count -eq 0) { throw "No $KindName KBot_Release_*$ZipSuffix.zip in $ArtifactsDir." }
+if ($zips.Count -eq 0) { throw "No KBot_Release_*.zip in $ArtifactsDir." }
 $zip = $zips[0]
 if (-not $SkipBuild -and $zip.LastWriteTime -lt $buildStart) {
     throw "The newest zip ($($zip.Name)) predates this build -- publish-release.ps1 produced nothing."
@@ -316,13 +270,13 @@ if (-not $SkipBuild -and $zip.LastWriteTime -lt $buildStart) {
 Write-Step "Package: $($zip.FullName) ($([Math]::Round($zip.Length / 1MB, 1)) MB)"
 
 # --- 3. What is in it ----------------------------------------------------------
-$info = Get-PackageInfo -ZipPath $zip.FullName -IncludeAccess $IncludeAccess
+$info = Get-PackageInfo -ZipPath $zip.FullName
 $localVersion = $info.Version
 $sha = (Get-FileHash -LiteralPath $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
 Write-Step "KBot.App FileVersion in package: $localVersion  (entries: $($info.Entries), top folder: '$($info.TopFolder)')"
 Write-Step "sha256: $sha"
 
-# --- 3b. The Playwright driver package (own zip, shared by both kinds) ------------
+# --- 3b. The Playwright driver package (its own zip) -----------------------------
 $driverZip = Get-ChildItem -LiteralPath $ArtifactsDir -Filter 'KBot_Driver_*.zip' -File -ErrorAction SilentlyContinue |
              Sort-Object LastWriteTime -Descending | Select-Object -First 1
 $driverVersion = ''
@@ -337,34 +291,26 @@ if ($driverZip) {
 }
 
 # --- 4. What the server has ----------------------------------------------------
-$server = Get-ServerLatest -BaseUrl $ApiBaseUrl -Access $IncludeAccess
-# The OTHER kind stays exactly as the server has it: latest.json is rewritten whole, so its block is
-# read back here and written again below.
-$otherServer = Get-ServerLatest -BaseUrl $ApiBaseUrl -Access (-not $IncludeAccess)
+$server = Get-ServerLatest -BaseUrl $ApiBaseUrl
 $serverMinimum = [version]'0.0.0.0'
 if ($server) {
     $serverVersion = [version]$server.version
     $serverMinimum = [version]$server.minimum
-    Write-Step "Server has ($KindName): version $serverVersion, minimum $serverMinimum"
+    Write-Step "Server has: version $serverVersion, minimum $serverMinimum"
     if ($localVersion -le $serverVersion -and -not $Force) {
         $what = if ($localVersion -eq $serverVersion) { "already has $serverVersion" } else { "has $serverVersion, NEWER than $localVersion" }
-        Write-Warning "[update] The server $what for the $KindName package."
+        Write-Warning "[update] The server $what."
         if (-not (Read-YesNo "Overwrite it with $($localVersion)?")) {
             Write-Host "[update] Nothing pushed. (Bump <FileVersion> in src\KBot.App\KBot.App.vbproj for a new version.)" -ForegroundColor Yellow
             return
         }
     }
 } else {
-    Write-Step "Server has no published $KindName update yet (404)."
+    Write-Step "Server has no published update yet (404)."
 }
-if ($otherServer) {
-    Write-Step "The other kind stays as it is: version $($otherServer.version), minimum $($otherServer.minimum)."
-}
-
-# The driver block is shared: either answer carries it (the server adds it to both kinds).
+# The driver block the server already carries.
 $serverDriver = $null
 if ($server -and $server.PSObject.Properties.Name -contains 'driver' -and $server.driver) { $serverDriver = $server.driver }
-elseif ($otherServer -and $otherServer.PSObject.Properties.Name -contains 'driver' -and $otherServer.driver) { $serverDriver = $otherServer.driver }
 $uploadDriver = $false
 $driverBlock  = $null
 if ($driverZip -and (-not $serverDriver -or [string]$serverDriver.version -ne $driverVersion)) {
@@ -411,7 +357,7 @@ if ($minimum -gt $localVersion) {
 }
 
 # --- 5. latest.json ------------------------------------------------------------
-$remoteFile = "KBot_$($localVersion)$ZipSuffix.zip"
+$remoteFile = "KBot_$($localVersion).zip"
 $block = [ordered]@{
     version       = $localVersion.ToString()
     minimum       = $minimum.ToString()
@@ -421,28 +367,9 @@ $block = [ordered]@{
     published_utc = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
     notes         = $Notes
 }
-# What the server answered for the other kind is the block as latest.json holds it (the API only
-# trims nothing and adds nothing), so it goes back unchanged.
-$otherBlock = $null
-if ($otherServer) {
-    $otherBlock = [ordered]@{
-        version       = [string]$otherServer.version
-        minimum       = [string]$otherServer.minimum
-        file          = [string]$otherServer.file
-        size          = [long]$otherServer.size
-        sha256        = [string]$otherServer.sha256
-        published_utc = [string]$otherServer.published_utc
-        notes         = [string]$otherServer.notes
-    }
-}
+# Slice ME13-02: the flat shape (the block IS the file); the server reads it as the one package.
 $latest = [ordered]@{}
-if ($IncludeAccess) {
-    $latest['access'] = $block
-    if ($otherBlock) { $latest['non_access'] = $otherBlock }
-} else {
-    if ($otherBlock) { $latest['access'] = $otherBlock }
-    $latest['non_access'] = $block
-}
+foreach ($k in $block.Keys) { $latest[$k] = $block[$k] }
 if ($driverBlock) { $latest['driver'] = $driverBlock }
 $stage = Join-Path ([System.IO.Path]::GetTempPath()) ("kbot_push_" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
@@ -483,8 +410,8 @@ Write-Step "Uploading over sftp (type the password at the OpenSSH prompt) ..."
 if ($LASTEXITCODE -ne 0) { throw "sftp failed (ExitCode=$LASTEXITCODE). Nothing may be assumed about the server state -- check $RemoteDir." }
 
 # --- 7. Verify through the API, the way clients will see it --------------------
-$after = Get-ServerLatest -BaseUrl $ApiBaseUrl -Access $IncludeAccess
-if (-not $after) { throw "Upload finished but GET /api/update/latest?access=$(if ($IncludeAccess) { 1 } else { 0 }) still returns 404. Is UPDATE_DIR on the server $RemoteDir ? (an old server without slice 0104 does not know the access parameter)" }
+$after = Get-ServerLatest -BaseUrl $ApiBaseUrl
+if (-not $after) { throw "Upload finished but GET /api/update/latest still returns 404. Is UPDATE_DIR on the server $RemoteDir ?" }
 if ([version]$after.version -ne $localVersion) {
     throw "Upload finished but the server reports version $($after.version), expected $localVersion."
 }
@@ -494,21 +421,14 @@ if ($driverBlock) {
         throw "Upload finished but GET /api/update/latest does not report the driver block. Is the new PYTHON\routes\update.py (driver package) deployed on the server and restarted?"
     }
 }
-if ($otherServer) {
-    $otherAfter = Get-ServerLatest -BaseUrl $ApiBaseUrl -Access (-not $IncludeAccess)
-    if (-not $otherAfter -or $otherAfter.sha256 -ne $otherServer.sha256) {
-        throw "The OTHER kind of package changed or vanished during the upload. Check latest.json in $RemoteDir."
-    }
-}
-
 Remove-Item -LiteralPath $stage -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host ""
-Write-Ok "PUBLISHED ($($KindName.ToUpper()))  version $localVersion   minimum $minimum   ($remoteFile, $([Math]::Round($zip.Length / 1MB, 1)) MB)"
+Write-Ok "PUBLISHED  version $localVersion   minimum $minimum   ($remoteFile, $([Math]::Round($zip.Length / 1MB, 1)) MB)"
 if ($Mandatory) {
     Write-Ok "Mandatory: every client below $localVersion must update before it can log in."
 } else {
     Write-Ok "Optional for clients at or above $minimum; mandatory below it."
 }
 if ($driverBlock) { Write-Ok "Driver: Playwright $($driverBlock.version) ($($driverBlock.file))$(if ($uploadDriver) { ' -- uploaded now' } else { ' -- already on the server' })." }
-Write-Host "  Clients read: $($ApiBaseUrl.TrimEnd('/'))/api/update/latest?access=$(if ($IncludeAccess) { 1 } else { 0 })"
+Write-Host "  Clients read: $($ApiBaseUrl.TrimEnd('/'))/api/update/latest"

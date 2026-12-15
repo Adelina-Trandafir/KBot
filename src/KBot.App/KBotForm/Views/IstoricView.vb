@@ -311,7 +311,7 @@ Public Class IstoricView
             Dim icoZi As Image = My.Resources.Resources.calendar
 
             Dim luni = cuData.GroupBy(Function(r) r.DataFx.Value.Year * 100 + r.DataFx.Value.Month).
-                              OrderBy(Function(g) g.Key)
+                              OrderByDescending(Function(p_grup) p_grup.Key)
 
             ' Root «Tot istoricul», like the other trees (Extrase: «Toate extrasele»). Its count is
             ' every row, dated or not; clicking it shows what the view shows on load.
@@ -336,7 +336,9 @@ Public Class IstoricView
                 nodLuna.Expanded = False
                 nodLuna.Bold = True
 
-                For Each ziGrp In randuriLuna.GroupBy(Function(r) r.DataFx.Value.Date).OrderBy(Function(g) g.Key)
+                Dim zile = randuriLuna.GroupBy(Function(p_rand) p_rand.DataFx.Value.Date).
+                                       OrderByDescending(Function(p_grup) p_grup.Key)
+                For Each ziGrp In zile
                     Dim zi As Date = ziGrp.Key
                     Dim nodZi As AdvancedTreeControl.TreeItem =
                         tree.AddItem($"Z_{zi:yyyyMMdd}",
