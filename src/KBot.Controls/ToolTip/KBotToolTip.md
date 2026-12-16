@@ -20,6 +20,12 @@ The K-BOT floating label is an `IExtenderProvider` with a header, a body and a f
 
 **Different looks on one form**: `SetStyleFor(ctrl, Style.Clone())` — the style is a VALUE, not a component. Do not widen a control's internal tooltip object.
 
+## A click silences the label — SLICE-0035-03
+
+A mouse button going down (any button) puts out every label on screen and drops the ones waiting. The clicked object gets no label until the pointer leaves it, or the wheel moves something else under it. `KBotToolTipClickBlock.vb` does it with one message filter per UI thread; hosts wire nothing.
+
+For an ordinary control the «object» is the control. A control that paints its own items MUST implement `IKBotToolTipZones` (`ToolTipObjectAt(clientPoint)` returns what a label would describe there, Nothing = nothing), otherwise a click would silence the whole control. `ShowAt` with `owner = Nothing` is never silenced (a message shown in answer to a click).
+
 ## KBotToolTipContent
 `Text`, `BodyImage` and `TableXml` supply the body. `HeaderText`, `FooterText`, `HeaderIcon`, `FooterIcon` and `Style` can override the style. When present, `TableXml` takes precedence over `Text` and the table supplies its own optional header and footer rows.
 

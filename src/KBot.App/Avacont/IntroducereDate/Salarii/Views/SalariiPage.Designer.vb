@@ -405,7 +405,7 @@ Partial Class SalariiPage
         splitFeluri.Panel1MinSize = 300
         splitFeluri.Panel2MinSize = 180
         splitFeluri.SplitterWidth = 6
-        splitFeluri.SplitterDistance = 440
+        splitFeluri.SplitterDistance = 480
         splitFeluri.TabIndex = 0
         '
         ' navFel
@@ -615,7 +615,6 @@ Partial Class SalariiPage
         tlyTotaluri.Name = "tlyTotaluri"
         tlyTotaluri.RowCount = 1
         tlyTotaluri.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyTotaluri.ScaleAbsoluteStyles = False
         tlyTotaluri.Size = New Size(1245, 36)
         tlyTotaluri.TabIndex = 2
         '
@@ -647,7 +646,6 @@ Partial Class SalariiPage
         tlyJos.Name = "tlyJos"
         tlyJos.RowCount = 1
         tlyJos.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyJos.ScaleAbsoluteStyles = False
         tlyJos.Size = New Size(1685, 48)
         tlyJos.TabIndex = 3
         '

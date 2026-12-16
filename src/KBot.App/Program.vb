@@ -24,6 +24,16 @@ Friend Module Program
         AddHandler TaskScheduler.UnobservedTaskException, AddressOf OnUnobservedTaskException
 
         Try
+#If DEBUG Then
+            ' Slice 0066-04: photo mode of the DPI check (tools\DpiShots\Run-DpiShots.ps1), Debug only.
+            ' No login, no dialogs, no single-instance gate: it opens windows, saves pictures, exits.
+            Dim k_args As String() = Environment.GetCommandLineArgs()
+            If k_args.Length >= 3 AndAlso k_args(1) = "--dpi-shots" Then
+                RunDpiShots(k_args(2))
+                Return
+            End If
+#End If
+
             ' O singura instanta: al doilea proces ridica fereastra celui pornit deja si iese.
             If Not SingleInstance.TryAcquire() Then Return
 
@@ -152,6 +162,32 @@ Friend Module Program
     End Sub
 
 #If DEBUG Then
+    ' Photo mode: the same start as the application up to the first window (DPI mode, theme), then the
+    ' probe and the real windows that can be built without a server (their designer constructor).
+    Private Sub RunDpiShots(k_folder As String)
+        Application.EnableVisualStyles()
+        Application.SetCompatibleTextRenderingDefault(False)
+        ThemeStore.LoadScaling()
+        Application.SetHighDpiMode(If(AppScaling.DpiUnaware, HighDpiMode.DpiUnaware, HighDpiMode.PerMonitorV2))
+        ThemeManager.Initialize()
+        KBotTheme.WireSubsystems()
+        KBot.Controls.KBotMessageBox.Install()
+
+        Dim k_targets As New List(Of Global.KBot.DevHarness.DpiShotTarget) From {
+            New Global.KBot.DevHarness.DpiShotTarget("dispozitii_bugetare", Function() New DispozitiiForm()),
+            New Global.KBot.DevHarness.DpiShotTarget("operatii_diverse", Function() New OperatiiDiversePage()),
+            New Global.KBot.DevHarness.DpiShotTarget("facturi_plati", Function() New FacturiPlatiPage()),
+            New Global.KBot.DevHarness.DpiShotTarget("sablon_operatii", Function() New SablonOperatiiView()),
+            New Global.KBot.DevHarness.DpiShotTarget("salarii", Function() New SalariiPage()),
+            New Global.KBot.DevHarness.DpiShotTarget("setari_jurnal", Function() New SetariJurnalView()),
+            New Global.KBot.DevHarness.DpiShotTarget("setari_aplicatie", Function() New SetariAplicatieView()),
+            New Global.KBot.DevHarness.DpiShotTarget("setari_extrase", Function() New SetariExtraseView()),
+            New Global.KBot.DevHarness.DpiShotTarget("setari_multithread", Function() New SetariMultithreadView()),
+            New Global.KBot.DevHarness.DpiShotTarget("setari_tema", Function() New SetariTemaView()),
+            New Global.KBot.DevHarness.DpiShotTarget("regula_pagina", Function() New RegulaPaginaEditor())}
+        Global.KBot.DevHarness.DpiShotRunner.Run(k_folder, k_targets)
+    End Sub
+
     ''' <summary>
     ''' Fereastra de pornire (Debug) și dispecerul ei. Launcher-ul e MODAL și se închide COMPLET
     ''' înainte să pornească ceva — bucla de mesaje a ferestrei alese rulează abia după, exact ca

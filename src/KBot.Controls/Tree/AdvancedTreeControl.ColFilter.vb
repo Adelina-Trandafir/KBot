@@ -29,7 +29,7 @@ Partial Public Class AdvancedTreeControl
 
         ' Scara ferestrei — aceeași sursă unică (AppScaling) ca a arborelui care o deschide.
         Private Function SP(logical As Integer) As Integer
-            Return CInt(Math.Round(logical * AppScaling.FactorFor(Me)))
+            Return DpiScaler.ToPx(logical, AppScaling.FactorFor(Me))
         End Function
 
         ' ────────────────────────────────────────────────────────────────

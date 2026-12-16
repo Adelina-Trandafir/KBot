@@ -598,6 +598,7 @@ Partial Public Class AdvancedTreeControl
         End If
 
         pTooltipItem = p_it
+        KBotToolTipClickBlock.Install()   ' slice 0035-03: before the first click, not at the first label
         TooltipTimer.Start()
     End Sub
 

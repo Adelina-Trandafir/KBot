@@ -44,6 +44,7 @@ Imports KBot.Theming
 <DefaultEvent("ItemClicked")>
 Partial Public NotInheritable Class KBotRibbon
     Inherits Control
+    Implements IKBotToolTipZones
     Implements IThemedControl
 
     ' Logical (96 dpi) measures: the normal size, and the compact one (slice 0114-24).
@@ -1448,6 +1449,21 @@ Partial Public NotInheritable Class KBotRibbon
             GlobalErrorLog.Write("KBotRibbon.FlyoutMouseUp", ex)
         End Try
     End Sub
+
+    ' ---- Tooltip zones (slice 0035-03) ------------------------------------------------------
+    ' Both covered by the Try of the click filter.
+    Private Function ToolTipObjectAt(k_point As Point) As Object Implements IKBotToolTipZones.ToolTipObjectAt
+        If Not ClientRectangle.Contains(k_point) Then Return Nothing
+        EnsureLayout()
+        Return ButtonAt(k_point)
+    End Function
+
+    ' The same for the fly-out of the folded ribbon, in its own coordinates.
+    Friend Function FlyoutToolTipObjectAt(k_point As Point) As Object
+        If Not _flyoutOpen Then Return Nothing
+        EnsureLayout()
+        Return FlyoutButtonAt(k_point)
+    End Function
 
     ' ---- Input ------------------------------------------------------------------------------
 

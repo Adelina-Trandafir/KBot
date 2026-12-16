@@ -26,6 +26,7 @@ Imports System.Windows.Forms
 ''' copia stilul.</para>
 ''' </summary>
 Partial Public Class AdvancedTreeControl
+    Implements IKBotToolTipZones
 
     ' Componenta care arată etichetele butoanelor. Se creează leneș, la prima nevoie, și
     ' NICIODATĂ în designer: ar însemna o fereastră deschisă în Visual Studio.
@@ -173,6 +174,40 @@ Partial Public Class AdvancedTreeControl
     Friend Sub HideButtonTip()
         ShowButtonTip(Nothing, Nothing)
     End Sub
+
+    ' Slice 0035-03: the thing under the point a tree label would describe -- a header or footer button, or a
+    ' node. With «only on the icon» set, the node counts only on that icon. Covered by the Try of the click filter.
+    Private Function ToolTipObjectAt(k_point As Point) As Object Implements IKBotToolTipZones.ToolTipObjectAt
+        If Not ClientRectangle.Contains(k_point) Then Return Nothing
+
+        If _headerVisible Then
+            If _headerSearchIcon IsNot Nothing AndAlso HeaderSearchButtonRect.Contains(k_point) Then Return "hdr.search"
+            If _headerRightIcon IsNot Nothing AndAlso HeaderRightButtonRect.Contains(k_point) Then Return "hdr.right"
+        End If
+
+        If _footerVisible AndAlso k_point.Y >= Me.Height - _footerHeight Then
+            If FooterCollapseButtonRect.Contains(k_point) Then Return "ftr.button"
+            If FooterRightButtonRect.Contains(k_point) Then Return "ftr.right"
+            If FooterLeftButtonRect.Contains(k_point) Then Return "ftr.left"
+            Return Nothing
+        End If
+
+        Dim k_item As TreeItem = HitTestItem(k_point)
+        If k_item Is Nothing Then Return Nothing
+        If k_point.X < (k_item.Level * m_Indent) + Me.AutoScrollPosition.X + PaddingTreeStartPx Then Return Nothing
+
+        If _tooltipShowOnlyOnLeftIcon AndAlso Not IsOnTooltipIcon(GetLeftIconRect(k_item), k_point.X) Then Return Nothing
+        If _tooltipShowOnlyOnRightIcon AndAlso Not IsOnTooltipIcon(GetRightIconRect(k_item), k_point.X) Then Return Nothing
+        ' By key, so a host that reloads the tree on the click does not bring the label back.
+        If String.IsNullOrEmpty(k_item.Key) Then Return k_item
+        Return "node:" & k_item.Key
+    End Function
+
+    ' The same strip around an icon as ResetTooltip uses; a node without that icon counts whole.
+    Private Function IsOnTooltipIcon(k_icon As Rectangle, k_x As Integer) As Boolean
+        If k_icon = Rectangle.Empty Then Return True
+        Return k_x >= k_icon.Left - PaddingTooltipIconHitPx AndAlso k_x <= k_icon.Right + PaddingTooltipIconHitPx
+    End Function
 
     ''' <summary>
     ''' Decide, din stările de survolare deja calculate, ce etichetă se cuvine. Un singur loc: cele

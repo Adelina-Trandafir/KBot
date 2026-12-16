@@ -205,7 +205,6 @@ Partial Class LoginForm
         tlpBody.RowStyles.Add(New RowStyle())
         tlpBody.RowStyles.Add(New RowStyle())
         tlpBody.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlpBody.ScaleAbsoluteStyles = False
         tlpBody.Size = New Size(516, 902)
         tlpBody.TabIndex = 0
         tlpBody.Tag = "Card"

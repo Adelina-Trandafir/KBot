@@ -437,7 +437,7 @@ Public Module AppScaling
 
     ''' <summary>Valoare logică (px @96dpi) → px de ecran, la scara controlului dat.</summary>
     Public Function Scale(ctrl As Control, logical As Integer) As Integer
-        Return CInt(Math.Round(logical * FactorFor(ctrl)))
+        Return DpiScaler.ToPx(logical, FactorFor(ctrl))   ' the one rounding (0066-04)
     End Function
 
     ''' <summary>

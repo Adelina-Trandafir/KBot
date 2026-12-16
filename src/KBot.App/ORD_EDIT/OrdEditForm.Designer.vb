@@ -181,7 +181,6 @@ Partial Class OrdEditForm
         tlyAntet.RowStyles.Add(New RowStyle(SizeType.Absolute, 40F))
         tlyAntet.RowStyles.Add(New RowStyle(SizeType.Absolute, 40F))
         tlyAntet.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyAntet.ScaleAbsoluteStyles = False
         tlyAntet.Size = New Size(1631, 87)
         tlyAntet.TabIndex = 2
         ' 

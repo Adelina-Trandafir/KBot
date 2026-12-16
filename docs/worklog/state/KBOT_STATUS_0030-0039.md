@@ -63,6 +63,7 @@ Moved verbatim out of `../KBOT_STATUS.md` (28.09.2026). The index there says wha
 |------:|------|--------|-----------|-------|
 | 0035 | `KBotToolTip` (control nou) + scalarea la DPI a arborelui și a grilei + etichete în română | DONE (code) / **nicio suprafață văzută pe ecran** | [0035](../SLICE-0035-tooltip-control-dpi.md) | Contractele, raționamentul, probele și limitele sunt în jurnal; starea este a etapei istorice. |
 | 0035-02 | Tabele XML și unificarea tooltipurilor desktop în `KBotToolTip` | Închis în documentație. Probe locale finalizate | [0035-02](../../PLANS/PLAN_SLICE-0035-02_KBOTTOOLTIP_TABELE_UNIFICARE.md) | Dimensiuni și capturi identice cu referința pentru cele cinci cazuri probate la scările aplicației de 100% și 150%. |
+| 0035-03 | Clicul ascunde eticheta și o ține ascunsă până pleacă mouse-ul de pe obiect (toate etichetele) | **ÎNCHIS (16.12.2026)** de operator; build `KBot.App` 0/0 | [0035-03](../SLICE-0035-03-click-ascunde-eticheta.md) | Ajutor 0000-270. |
 
 ---
 

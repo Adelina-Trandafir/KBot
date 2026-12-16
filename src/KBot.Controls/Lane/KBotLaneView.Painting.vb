@@ -24,6 +24,7 @@ Imports KBot.Common
 ''' under the house rule they carry no Try of their own — the boundary is the sink.</para>
 ''' </summary>
 Partial Public NotInheritable Class KBotLaneView
+    Implements IKBotToolTipZones
 
     ' Same theming road as AdvancedTreeControl's scrollbar: a stock VScrollBar cannot be painted,
     ' but it CAN be told which visual style to use, and "DarkMode_Explorer" is the only way a dark
@@ -1379,6 +1380,22 @@ Partial Public NotInheritable Class KBotLaneView
     ' =====================================================================
     ' THE FLOATING LABEL
     ' =====================================================================
+
+    ' Slice 0035-03: the button, marker, lane or guide under the point. Covered by the Try of the click filter.
+    Private Function ToolTipObjectAt(k_point As Point) As Object Implements IKBotToolTipZones.ToolTipObjectAt
+        If Not ClientRectangle.Contains(k_point) Then Return Nothing
+        EnsureLayout()
+        If _enlargeRect.Width > 0 AndAlso _enlargeRect.Contains(k_point) Then Return "enlarge"
+        Dim k_lane As Integer = -1
+        Dim k_marker As Integer = -1
+        HitTestMarker(k_point, k_lane, k_marker)
+        If k_lane >= 0 Then Return "mk:" & k_lane.ToString(Globalization.CultureInfo.InvariantCulture) & ":" & k_marker.ToString(Globalization.CultureInfo.InvariantCulture)
+        k_lane = LaneIndexAt(k_point)
+        If k_lane >= 0 Then Return "ln:" & k_lane.ToString(Globalization.CultureInfo.InvariantCulture)
+        Dim k_guide As Integer = HitTestGuide(k_point)
+        If k_guide >= 0 Then Return "gd:" & k_guide.ToString(Globalization.CultureInfo.InvariantCulture)
+        Return Nothing
+    End Function
 
     ''' <summary>
     ''' Decides, from the hover state already computed, which label is due. One place: the enlarge

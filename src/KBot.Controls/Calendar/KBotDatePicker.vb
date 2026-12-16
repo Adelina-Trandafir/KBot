@@ -350,6 +350,21 @@ Public NotInheritable Class KBotDatePicker
         End Get
     End Property
 
+    ''' <summary>
+    ''' The answer every field gives (<see cref="FieldMetrics.PreferredSize"/>, slice 0066-04).
+    ''' Without it the form fit walked into the control, found the inner box as tall as the field
+    ''' itself and asked a table row for exactly that, so a row grown once never came back and the
+    ''' fields beside the date box grew with it.
+    ''' </summary>
+    Public Overrides Function GetPreferredSize(proposedSize As Size) As Size
+        Try
+            Return FieldMetrics.PreferredSize(Me, ScalePad(_textPadding).Vertical, ThemeShapes.ScaleDpi(Me, _borderWidth))
+        Catch ex As Exception
+            GlobalErrorLog.Write("KBotDatePicker.GetPreferredSize", ex)
+            Return MyBase.GetPreferredSize(proposedSize)
+        End Try
+    End Function
+
     ' =====================================================================
     ' VALUE
     ' =====================================================================

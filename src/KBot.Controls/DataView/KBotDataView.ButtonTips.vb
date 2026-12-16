@@ -24,6 +24,7 @@ Imports KBot.Theming
 ''' se pot atinge pe margine, iar butonul trebuie să câștige mereu în fața etichetei de sub el.</para>
 ''' </summary>
 Partial Class KBotDataView
+    Implements IKBotToolTipZones
 
     Private _butonTooltip As KBotToolTip
     Private _tipButonCurent As String = Nothing
@@ -198,6 +199,38 @@ Partial Class KBotDataView
             If pt.X >= stanga AndAlso pt.X < stanga + cl.Column.WidthPx Then Return cl.Column
         Next
         Return Nothing
+    End Function
+
+    ' Slice 0035-03: the thing under the point a grid label would describe -- a footer button, a header
+    ' icon or title, a band picture or button, a data cell. Covered by the Try of the click filter.
+    Private Function ToolTipObjectAt(k_point As Point) As Object Implements IKBotToolTipZones.ToolTipObjectAt
+        If Not ClientRectangle.Contains(k_point) Then Return Nothing
+
+        If _showFooter AndAlso FooterBandHeight() > 0 AndAlso k_point.Y >= FooterBandTop() Then
+            If CollapseButtonRect.Contains(k_point) Then Return "clp"
+            If FooterRightIconRect.Contains(k_point) Then Return "frt"
+            Return Nothing
+        End If
+
+        If k_point.Y < HeaderBandHeight() Then
+            Dim k_rect As Rectangle = Rectangle.Empty
+            Dim k_icon As KBotDataColumn = FilterIconTarget(k_point, k_rect)
+            If k_icon IsNot Nothing Then Return "flt:" & k_icon.Key
+            k_icon = HeaderIconTarget(k_point, k_rect)
+            If k_icon IsNot Nothing Then Return "ico:" & k_icon.Key
+            Dim k_title As KBotDataColumn = ColumnAtHeaderPoint(k_point)
+            If k_title Is Nothing Then Return Nothing
+            Return "hdr:" & k_title.Key
+        End If
+
+        Dim k_hit As GroupHit = GroupHitAt(k_point)
+        If k_hit IsNot Nothing Then Return "grp:" & k_hit.GroupIndex.ToString(Globalization.CultureInfo.InvariantCulture) & ":" & k_hit.ColumnKey
+
+        Dim k_row As Integer = RowAtPoint(k_point)
+        If k_row < 0 Then Return Nothing
+        Dim k_column As KBotDataColumn = ColumnAtX(k_point.X)
+        If k_column Is Nothing Then Return Nothing
+        Return "cell:" & k_row.ToString(Globalization.CultureInfo.InvariantCulture) & ":" & k_column.Key
     End Function
 
     ''' <summary>Eliberează eticheta de buton (chemat din Dispose-ul grilei).</summary>

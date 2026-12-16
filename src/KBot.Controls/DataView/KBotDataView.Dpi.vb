@@ -45,14 +45,14 @@ Partial Class KBotDataView
     '
     ' `ScaleControl` rămâne DECLANȘATORUL (WinForms îl cheamă la autoscalare și la fiecare
     ' schimbare de DPI), nu sursa. Așa nici nu se acumulează rotunjiri dacă e chemat de două ori.
-    Private _dpiScale As Single = 1.0F
+    Private _scaler As DpiScaler   ' THE calculator (KBot.Theming); it holds the scale in force
 
     ''' <summary>Scara curentă (1 = 96 dpi). Diagnostic, nu setare.</summary>
     <Browsable(False)>
     <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
     Public ReadOnly Property DpiScaleX As Single
         Get
-            Return _dpiScale
+            Return _scaler.Factor
         End Get
     End Property
 
@@ -61,18 +61,18 @@ Partial Class KBotDataView
     <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
     Public ReadOnly Property DpiScaleY As Single
         Get
-            Return _dpiScale
+            Return _scaler.Factor
         End Get
     End Property
 
     ''' <summary>Valoare logică (px @96dpi) → px pe orizontală, la scara curentă.</summary>
     Friend Function SX(logical As Integer) As Integer
-        Return CInt(Math.Round(logical * _dpiScale))
+        Return _scaler.Px(logical)
     End Function
 
     ''' <summary>Valoare logică (px @96dpi) → px pe verticală, la scara curentă.</summary>
     Friend Function SY(logical As Integer) As Integer
-        Return CInt(Math.Round(logical * _dpiScale))
+        Return _scaler.Px(logical)
     End Function
 
     ''' <summary>
@@ -80,8 +80,7 @@ Partial Class KBotDataView
     ''' margine a coloanei, singura scriere de lățime care pornește din pixeli de ecran.
     ''' </summary>
     Friend Function UnscaleX(device As Integer) As Integer
-        If _dpiScale <= 0 Then Return device
-        Return CInt(Math.Round(device / _dpiScale))
+        Return _scaler.Logical(device)
     End Function
 
     ' Recitește scara. Din felia 0036 răspunsul vine din AppScaling — sursa unică — fiindcă
@@ -89,10 +88,7 @@ Partial Class KBotDataView
     ' DeviceDpi / 96, adică fix ce se calcula aici — și la design time, fiindcă suprafața
     ' designerului e conștientă de DPI (vezi rezumatul din AppScaling).
     Private Function RefreshDpiScale() As Boolean
-        Dim noua As Single = AppScaling.FactorFor(Me)
-        If noua <= 0 OrElse noua = _dpiScale Then Return False
-        _dpiScale = noua
-        Return True
+        Return _scaler.Refresh(Me)
     End Function
 
     Protected Overrides Sub ScaleControl(factor As SizeF, specified As BoundsSpecified)

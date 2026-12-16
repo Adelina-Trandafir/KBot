@@ -23,6 +23,7 @@ Imports KBot.Common
 ''' they carry no Try of their own — the boundary is the sink.</para>
 ''' </summary>
 Partial Public NotInheritable Class KBotChartView
+    Implements IKBotToolTipZones
 
     ' The horizontal axis is stored as ticks, not as Date, once the layout is computed: the
     ' arithmetic that maps a moment to a pixel is a ratio of spans, and doing it on Date would mean
@@ -1242,6 +1243,21 @@ Partial Public NotInheritable Class KBotChartView
     ' =====================================================================
     ' THE FLOATING LABEL
     ' =====================================================================
+
+    ' Slice 0035-03: the button, marker or guide under the point. Covered by the Try of the click filter.
+    Private Function ToolTipObjectAt(k_point As Point) As Object Implements IKBotToolTipZones.ToolTipObjectAt
+        If Not ClientRectangle.Contains(k_point) Then Return Nothing
+        EnsureLayout()
+        Dim k_tab As Integer = TabIndexAt(k_point)
+        If k_tab >= 0 Then Return "tab:" & k_tab.ToString(Globalization.CultureInfo.InvariantCulture)
+        Dim k_series As Integer = -1
+        Dim k_index As Integer = -1
+        HitTestPoint(k_point, k_series, k_index)
+        If k_series >= 0 Then Return "pt:" & k_series.ToString(Globalization.CultureInfo.InvariantCulture) & ":" & k_index.ToString(Globalization.CultureInfo.InvariantCulture)
+        Dim k_guide As Integer = HitTestGuide(k_point)
+        If k_guide >= 0 Then Return "gd:" & k_guide.ToString(Globalization.CultureInfo.InvariantCulture)
+        Return Nothing
+    End Function
 
     ''' <summary>
     ''' Decides, from the hover state already computed, which label is due. One place: a button and

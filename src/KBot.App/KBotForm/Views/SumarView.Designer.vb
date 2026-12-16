@@ -90,7 +90,6 @@ Partial Class SumarView
         tblHeader.RowStyles.Add(New RowStyle(SizeType.Absolute, 42F))
         tblHeader.RowStyles.Add(New RowStyle(SizeType.Absolute, 42F))
         tblHeader.RowStyles.Add(New RowStyle(SizeType.Absolute, 42F))
-        tblHeader.ScaleAbsoluteStyles = False
         tblHeader.Size = New Size(1106, 172)
         tblHeader.TabIndex = 0
         ' 

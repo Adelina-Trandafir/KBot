@@ -55,7 +55,7 @@ Partial Public Class KBotTableLayoutPanel
     Implements IDpiScaledControl
 
     ' The scale of our own measures. 1 = 96 dpi.
-    Private _dpiScale As Single = 1.0F
+    Private _scaler As DpiScaler   ' THE calculator (KBot.Theming); it holds the scale in force
 
     ' The AUTHORED measures of the styles, logical px. Nothing = not captured yet. Percent and
     ' AutoSize entries hold the style's raw number and are never written back.
@@ -81,18 +81,18 @@ Partial Public Class KBotTableLayoutPanel
     <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
     Public ReadOnly Property DpiScale As Single
         Get
-            Return _dpiScale
+            Return _scaler.Factor
         End Get
     End Property
 
     ''' <summary>Logical (px @96dpi) to device px on the horizontal axis, whole pixels.</summary>
     Friend Function SX(logical As Single) As Single
-        Return CSng(Math.Round(logical * StyleScale()))
+        Return DpiScaler.ToPx(logical, StyleScale())
     End Function
 
     ''' <summary>Logical (px @96dpi) to device px on the vertical axis, whole pixels.</summary>
     Friend Function SY(logical As Single) As Single
-        Return CSng(Math.Round(logical * StyleScale()))
+        Return DpiScaler.ToPx(logical, StyleScale())
     End Function
 
     ''' <summary>The way back: a device value to its logical measure (an outside write, a row added at runtime).</summary>
@@ -106,7 +106,7 @@ Partial Public Class KBotTableLayoutPanel
     ' scaling off for this table (ScaleAbsoluteStyles) and at design time.
     Private Function StyleScale() As Single
         If Not _scaleAbsoluteStyles Then Return 1.0F
-        Return _dpiScale
+        Return _scaler.Factor
     End Function
 
     ' ═══ Padding: logical in, device out ══════════════════════════════════════
@@ -145,7 +145,7 @@ Partial Public Class KBotTableLayoutPanel
     End Property
 
     Private Function ScalePadding(logical As Padding) As Padding
-        Return New Padding(CInt(SX(logical.Left)), CInt(SY(logical.Top)), CInt(SX(logical.Right)), CInt(SY(logical.Bottom)))
+        Return DpiScaler.ToPx(logical, StyleScale())
     End Function
 
     ' ═══ Triggers ═════════════════════════════════════════════════════════════
@@ -155,10 +155,7 @@ Partial Public Class KBotTableLayoutPanel
     ' times the text size. 1 at design time (C6), unlike the tree: the VS surface stamps device
     ' pixels into a table's styles, so scaling them again there would show them twice as big.
     Private Function RefreshDpiScale() As Boolean
-        Dim fresh As Single = If(KBotDesignTime.IsDesignTime(Me), 1.0F, AppScaling.FactorFor(Me))
-        If fresh <= 0F OrElse Single.IsNaN(fresh) OrElse Single.IsInfinity(fresh) OrElse fresh = _dpiScale Then Return False
-        _dpiScale = fresh
-        Return True
+        Return _scaler.Refresh(Me, k_oneAtDesignTime:=True)
     End Function
 
     ''' <summary>
@@ -170,6 +167,11 @@ Partial Public Class KBotTableLayoutPanel
     Protected Overrides Sub ScaleControl(factor As SizeF, specified As BoundsSpecified)
         Try
             EnsureBaseline()
+        Catch ex As Exception
+            GlobalErrorLog.Write("KBotTableLayoutPanel.ScaleControl", ex)
+        End Try
+        Try
+            ReleaseBandGrowth()
         Catch ex As Exception
             GlobalErrorLog.Write("KBotTableLayoutPanel.ScaleControl", ex)
         End Try
@@ -235,11 +237,31 @@ Partial Public Class KBotTableLayoutPanel
 
     ' Snapshot if needed, re-read the scale, recompute everything. Always applies: the pass is
     ' idempotent and writes a style only when its value differs.
+    '
+    ' NOT before the first snapshot while nobody can tell what the numbers are in (slice 0066-04):
+    ' the designer sets AutoFitToTheme / ScaleAbsoluteStyles on a table that has no parent yet, and
+    ' often no rows yet. A snapshot taken then reads the design dpi as 96 (no container to read the
+    ' stamp from) and the rows and padding written AFTER it are taken for device pixels, so a row
+    ' authored at 34 px (144 dpi) stayed 34 px on every screen while the band around it scaled.
+    ' The switches are only stored by their setters; the first hook that has a container or a
+    ' handle (ScaleControl, OnHandleCreated, ApplyTheme under a parent) takes the snapshot. The
+    ' public runtime API (SetRowHeight, SetRowCollapsed, ...) still snapshots at once: a table
+    ' built in code writes logical values and has no stamp, 96 is right for it.
     Friend Sub SyncDpiScale()
+        If _logicalCols Is Nothing AndAlso Not CanTakeSnapshot() Then Return
         EnsureBaseline()
         RefreshDpiScale()
         ApplyMetricScale()
     End Sub
+
+    ' True when the table can tell the dpi its designer numbers are in: at design time (nothing is
+    ' scaled there), once it has a handle, or once a container that scales for itself is above it
+    ' (the same container ReadDesignDpi reads). A parent alone is NOT enough: the designer builds
+    ' the tree from the leaves up and the form takes it last, so a table can have a parent, a
+    ' grandparent and no form yet -- a snapshot then would read 96 (see SyncDpiScale).
+    Private Function CanTakeSnapshot() As Boolean
+        Return KBotDesignTime.IsDesignTime(Me) OrElse IsHandleCreated OrElse DpiScaler.HasScalingContainer(Me)
+    End Function
 
     ''' <summary>
     ''' Rebuilds EVERY live measure from its logical pair: the padding, then the Absolute styles
@@ -277,7 +299,7 @@ Partial Public Class KBotTableLayoutPanel
             ' surface it was saved on. The padding was written before the table had a parent, so
             ' it is brought to 96 dpi here, with the same number the styles get in Rebase.
             _designDpi = ReadDesignDpi()
-            _logicalPadding = ScalePaddingBy(_logicalPadding, DesignToLogical())
+            _logicalPadding = DpiScaler.ToPx(_logicalPadding, DesignToLogical())
         End If
         _logicalCols = Rebase(ColumnStyles, _logicalCols, _lastCols)
         _logicalRows = Rebase(RowStyles, _logicalRows, _lastRows)
@@ -320,32 +342,11 @@ Partial Public Class KBotTableLayoutPanel
         Return 96.0F / _designDpi
     End Function
 
-    ' The dpi the authored values are in: the AutoScaleDimensions of the nearest container that
-    ' scales for itself (AutoScaleMode other than Inherit), when it scales by Dpi -- read BEFORE
-    ' the platform's first autoscale updates it (the ScaleControl hook runs before the base call),
-    ' or after it, when the two are the same number because nothing had to be scaled. 96 for a
-    ' Font-mode or None container, for no container at all, and at design time, where the surface
-    ' shows the authored pixels as they are (C6).
+    ' The dpi the authored values are in (DpiScaler.DesignDpiOf) -- read BEFORE the platform's first
+    ' autoscale updates it (the ScaleControl hook runs before the base call), or after it, when the
+    ' two are the same number because nothing had to be scaled.
     Private Function ReadDesignDpi() As Single
-        If KBotDesignTime.IsDesignTime(Me) Then Return 96.0F
-        Dim p As Control = Parent
-        While p IsNot Nothing
-            Dim cc As ContainerControl = TryCast(p, ContainerControl)
-            If cc IsNot Nothing AndAlso cc.AutoScaleMode <> AutoScaleMode.Inherit Then
-                If cc.AutoScaleMode = AutoScaleMode.Dpi AndAlso cc.AutoScaleDimensions.Width > 0F Then
-                    Return cc.AutoScaleDimensions.Width
-                End If
-                Return 96.0F
-            End If
-            p = p.Parent
-        End While
-        Return 96.0F
-    End Function
-
-    Private Shared Function ScalePaddingBy(p As Padding, k As Single) As Padding
-        If Math.Abs(k - 1.0F) < 0.0001F Then Return p
-        Return New Padding(CInt(Math.Round(p.Left * k)), CInt(Math.Round(p.Top * k)),
-                           CInt(Math.Round(p.Right * k)), CInt(Math.Round(p.Bottom * k)))
+        Return DpiScaler.DesignDpiOf(Me)
     End Function
 
     Private Shared Function StyleValue(styles As TableLayoutStyleCollection, index As Integer) As Single

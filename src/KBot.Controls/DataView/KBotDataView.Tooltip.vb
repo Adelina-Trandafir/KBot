@@ -142,6 +142,7 @@ Partial Class KBotDataView
         _tipRowIndex = p_rowIndex
         _tipColKey = p_colKey
         If _tipTimer Is Nothing Then
+            KBotToolTipClickBlock.Install()   ' slice 0035-03: before the first click, not at the first label
             _tipTimer = New Timer()
             AddHandler _tipTimer.Tick, AddressOf OnCellTooltipTick
         End If

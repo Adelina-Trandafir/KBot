@@ -104,7 +104,7 @@ _Full rows, focus notes and open threads per slice live in `state/` (see the ind
 | 0033-02 | Arborele `DdfView` adus la paritate cu cel din `RezervariView` (iconițe din `ImageList` + dimensiuni) | DONE | [0030-0039](state/KBOT_STATUS_0030-0039.md) |
 | 0034 | Descărcarea FOREXE: bandă de subsol + consolă + descărcări din arbore | DONE | [0030-0039](state/KBOT_STATUS_0030-0039.md) |
 | 0034-03 | Conectare eșuată: butoanele se deblochează; așteptări de 2 minute la conectare | GATA pe cod, nerulat | [0030-0039](state/KBOT_STATUS_0030-0039.md) |
-| 0035 | `KBotToolTip` (control nou) + scalarea la DPI a arborelui și a grilei + etichete în română | DONE | [0030-0039](state/KBOT_STATUS_0030-0039.md) |
+| 0035 | `KBotToolTip` (control nou) + scalarea la DPI a arborelui și a grilei + etichete în română; 0035-03: clicul ascunde eticheta | DONE; 0035-03 închis | [0030-0039](state/KBOT_STATUS_0030-0039.md) |
 | 0036 | Opțiunile temei într-o fereastră proprie + scalarea reglabilă | DONE | [0030-0039](state/KBOT_STATUS_0030-0039.md) |
 | 0036-01 | Mărimea textului și a controalelor (cursor în meniu + în opțiuni) | DONE | [0030-0039](state/KBOT_STATUS_0030-0039.md) |
 | 0036-02 | Cursorul aplică la SFÂRȘITUL gestului, nu la fiecare pas | DONE | [0030-0039](state/KBOT_STATUS_0030-0039.md) |
@@ -167,7 +167,7 @@ _Full rows, focus notes and open threads per slice live in `state/` (see the ind
 | 0066 | Toate tabelele din soluție sunt `KBotTableLayoutPanel`, cu rândurile, coloanele fixe și marginea calculate la DPI ca ar… | GATA pe cod | [0060-0069](state/KBOT_STATUS_0060-0069.md) |
 | 0066-02 | Corectură pe felia 0066: formularele se scalează la DPI, nu la font | GATA pe cod | [0060-0069](state/KBOT_STATUS_0060-0069.md) |
 | 0066-03 | KBotTableLayoutPanel: fundalul implicit după temă (Window Classic/Dark, Control Modern) | GATA pe cod | [0060-0069](state/KBOT_STATUS_0060-0069.md) |
-| 0066-04 | Raport DPI în DevHarness: sonda care măsoară tabelele, casetele, combo și date la 96/120/144 (pasul 1 spre un calculator unic de scalare) | GATA pe cod, neprobat | [0060-0069](state/KBOT_STATUS_0060-0069.md) |
+| 0066-04 | Scalare la 100/125/150%: regulă unică pentru câmpuri, un singur calculator `DpiScaler`, poze automate (`tools\DpiShots`) | GATA | [0060-0069](state/KBOT_STATUS_0060-0069.md) |
 | 0067 | Actualizarea automată a aplicației | GATA pe cod | [0060-0069](state/KBOT_STATUS_0060-0069.md) |
 | 0068 | Ancora pe id-ul de istoric (F34) și rândul de istoric consumat o singură dată (F33) | GATA pe cod | [0060-0069](state/KBOT_STATUS_0060-0069.md) |
 | 0069 | Umbra ferestrelor fără chenar (cu chenar de rezervă) | GATA pe cod | [0060-0069](state/KBOT_STATUS_0060-0069.md) |

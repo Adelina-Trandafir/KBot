@@ -26,6 +26,21 @@ Imports KBot.Theming
 Public NotInheritable Class KBotSidePanel
     Inherits Control
     Implements IThemedControl
+    Implements IKBotToolTipZones
+
+    ' Slice 0035-03: the bar button, folded-section icon or row under the point. Covered by the Try of the click filter.
+    Private Function ToolTipObjectAt(k_point As Point) As Object Implements IKBotToolTipZones.ToolTipObjectAt
+        If Not ClientRectangle.Contains(k_point) Then Return Nothing
+        EnsureLayout()
+        If BarButtonHit(k_point) Then Return "bar"
+        Dim k_slot As Integer = SlotAt(k_point)
+        If k_slot >= 0 Then Return "slot:" & k_slot.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        Dim k_owner As KBotSidePanelSection = Nothing
+        Dim k_row As KBotSidePanelRow = RowAt(k_point, k_owner)
+        ' By key, so a panel refilled on the click does not bring the label back.
+        If k_row Is Nothing OrElse String.IsNullOrEmpty(k_row.Key) Then Return k_row
+        Return "row:" & k_row.Key
+    End Function
 
     ' Logical (96 dpi) measures.
     Private Const ButtonMargin As Integer = 6   ' air around the fold button, like the navigation list's

@@ -296,7 +296,6 @@ Partial Class SetariJurnalView
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 0F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 47F))
-        tlyMain.ScaleAbsoluteStyles = False
         tlyMain.Size = New Size(960, 735)
         tlyMain.TabIndex = 0
         ' 
@@ -315,7 +314,6 @@ Partial Class SetariJurnalView
         ' 
         ' tlyFilter
         ' 
-        tlyFilter.AutoFitToTheme = False
         tlyFilter.ColumnCount = 1
         tlyFilter.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlyFilter.Controls.Add(tlyFilterActual, 0, 0)
@@ -327,7 +325,6 @@ Partial Class SetariJurnalView
         tlyFilter.RowCount = 2
         tlyFilter.RowStyles.Add(New RowStyle(SizeType.Absolute, 40F))
         tlyFilter.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyFilter.ScaleAbsoluteStyles = False
         tlyFilter.Size = New Size(952, 100)
         tlyFilter.TabIndex = 1
         ' 

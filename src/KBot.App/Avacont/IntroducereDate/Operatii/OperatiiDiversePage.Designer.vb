@@ -222,7 +222,6 @@ Partial Class OperatiiDiversePage
         ' 
         ' tlyAntet
         ' 
-        tlyAntet.AutoFitToTheme = False
         tlyAntet.ColumnCount = 5
         tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 16F))
         tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 21F))
@@ -252,7 +251,6 @@ Partial Class OperatiiDiversePage
         tlyAntet.RowStyles.Add(New RowStyle(SizeType.Absolute, 36F))
         tlyAntet.RowStyles.Add(New RowStyle(SizeType.Absolute, 40F))
         tlyAntet.RowStyles.Add(New RowStyle(SizeType.Absolute, 10F))
-        tlyAntet.ScaleAbsoluteStyles = False
         tlyAntet.Size = New Size(1205, 209)
         tlyAntet.TabIndex = 5
         ' 

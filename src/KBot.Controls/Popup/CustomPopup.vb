@@ -42,6 +42,14 @@ Imports KBot.Common
 Public Class CustomPopup
     Inherits Form
     Implements IThemedControl
+    Implements IKBotToolTipZones
+
+    ' Slice 0035-03: the menu row under the point. Covered by the Try of the click filter.
+    Private Function ToolTipObjectAt(k_point As Point) As Object Implements IKBotToolTipZones.ToolTipObjectAt
+        If Not ClientRectangle.Contains(k_point) Then Return Nothing
+        Dim k_index As Integer = HitTest(k_point)
+        Return If(k_index < 0, Nothing, CType(k_index, Object))
+    End Function
 
     Private Const WS_EX_TOOLWINDOW As Integer = &H80
     Private Const CS_DROPSHADOW As Integer = &H20000

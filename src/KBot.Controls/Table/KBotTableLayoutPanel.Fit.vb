@@ -83,10 +83,60 @@ Partial Public Class KBotTableLayoutPanel
             Finally
                 ResumeLayout(True)
             End Try
+            FitBand()
         Catch ex As Exception
             ' Theme/scale boundary: a failed fit leaves the table on its previous measures.
             GlobalErrorLog.Write("KBotTableLayoutPanel.Refit", ex)
         End Try
+    End Sub
+
+    ' ═══ The band's own height (slice 0066-04) ═════════════════════════════════
+
+    ' How many device px this control added to its Height so the fixed rows fit, and the Height it
+    ' wrote then. A Height that is not the one written was changed by someone else (the platform's
+    ' scaling, runtime code): the growth is forgotten and that Height is the new base.
+    Private _bandGrow As Integer
+    Private _bandWritten As Integer = -1
+
+    ''' <summary>
+    ''' A table docked Top or Bottom keeps the Height the designer wrote, scaled by the platform,
+    ''' while its fixed rows are scaled here (and may grow to what their fields ask): two numbers
+    ''' for one relation, and when the rows win the last of them is cut off by the band. This makes
+    ''' the band GROW to rows + padding when they do not fit, and only then: a Height that is large
+    ''' enough is never touched, so nothing that was right changes. The growth is remembered, so it
+    ''' goes back when the rows shrink (another scheme, a smaller text). Tables with a Percent or
+    ''' AutoSize row, with AutoScroll, with AutoSize on, or docked otherwise are left alone.
+    ''' </summary>
+    Private Sub FitBand()
+        If (Dock <> DockStyle.Top AndAlso Dock <> DockStyle.Bottom) OrElse AutoScroll OrElse AutoSize OrElse RowStyles.Count = 0 Then
+            _bandGrow = 0
+            _bandWritten = -1
+            Return
+        End If
+        Dim k_rows As Single = 0F
+        For k_i As Integer = 0 To RowStyles.Count - 1
+            If RowStyles(k_i).SizeType <> SizeType.Absolute Then
+                _bandGrow = 0
+                _bandWritten = -1
+                Return
+            End If
+            k_rows += RowStyles(k_i).Height
+        Next
+        Dim k_base As Integer = Height
+        If _bandWritten >= 0 AndAlso Height = _bandWritten Then k_base = Height - _bandGrow
+        Dim k_need As Integer = CInt(Math.Ceiling(k_rows + MyBase.Padding.Vertical + NativeBorderWidth() * (RowStyles.Count + 1)))
+        Dim k_want As Integer = Math.Max(k_base, k_need)
+        _bandGrow = k_want - k_base
+        _bandWritten = k_want
+        If Height <> k_want Then Height = k_want
+    End Sub
+
+    ' Before the platform scales the Height: take our own growth back, so the platform scales the
+    ' authored number only and the fit grows it again afterwards from the new rows.
+    Private Sub ReleaseBandGrowth()
+        If _bandGrow > 0 AndAlso _bandWritten >= 0 AndAlso Height = _bandWritten Then Height -= _bandGrow
+        _bandGrow = 0
+        _bandWritten = -1
     End Sub
 
     ''' <summary>

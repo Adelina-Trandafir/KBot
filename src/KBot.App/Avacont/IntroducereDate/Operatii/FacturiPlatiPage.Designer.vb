@@ -294,9 +294,10 @@ Partial Class FacturiPlatiPage
         tlyClsf.Location = New Point(0, 0)
         tlyClsf.Margin = New Padding(0)
         tlyClsf.Name = "tlyClsf"
-        tlyClsf.RowCount = 2
+        tlyClsf.RowCount = 3
         tlyClsf.RowStyles.Add(New RowStyle(SizeType.Absolute, 36F))
-        tlyClsf.RowStyles.Add(New RowStyle(SizeType.Absolute, 56F))
+        tlyClsf.RowStyles.Add(New RowStyle(SizeType.Absolute, 40F))
+        tlyClsf.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
         tlyClsf.Size = New Size(400, 84)
         tlyClsf.TabIndex = 1
         ' 
@@ -315,7 +316,6 @@ Partial Class FacturiPlatiPage
         ' 
         ' tlyAntet
         ' 
-        tlyAntet.AutoFitToTheme = False
         tlyAntet.ColumnCount = 4
         tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 27F))
         tlyAntet.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 19F))
@@ -337,7 +337,6 @@ Partial Class FacturiPlatiPage
         tlyAntet.RowStyles.Add(New RowStyle(SizeType.Absolute, 36F))
         tlyAntet.RowStyles.Add(New RowStyle(SizeType.Absolute, 40F))
         tlyAntet.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyAntet.ScaleAbsoluteStyles = False
         tlyAntet.Size = New Size(1285, 84)
         tlyAntet.TabIndex = 4
         ' 

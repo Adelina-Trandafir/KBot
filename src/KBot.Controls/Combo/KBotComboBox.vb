@@ -1507,15 +1507,28 @@ Partial Public Class KBotComboBox
         End If
     End Sub
 
-    ''' <summary>Outside a grid the height follows the font, like the native control did.</summary>
+    ''' <summary>
+    ''' Outside a grid the PLACE gives the height (the table row, the designer), like any text box,
+    ''' and it never goes under one line of text (<see cref="FieldMetrics"/>, slice 0066-04). Until
+    ''' then the combo forced the height of its font, so it came out a different height from the
+    ''' fields beside it.
+    ''' </summary>
     Protected Overrides Sub SetBoundsCore(x As Integer, y As Integer, width As Integer, height As Integer,
                                           specified As BoundsSpecified)
-        If Not _cellEditorMode Then height = PreferredHeight
+        If Not _cellEditorMode Then height = Math.Max(height, FieldMetrics.MinimumHeight(Me))
         MyBase.SetBoundsCore(x, y, width, height, specified)
     End Sub
 
+    ' A new font or DPI may make the current height too low for one line: raise it, never lower it.
+    Private Sub KeepMinimumHeight()
+        If _cellEditorMode Then Return
+        Dim k_min As Integer = FieldMetrics.MinimumHeight(Me)
+        If Height < k_min Then Height = k_min
+    End Sub
+
+    ''' <summary>The answer every field gives (<see cref="FieldMetrics.PreferredSize"/>).</summary>
     Public Overrides Function GetPreferredSize(proposedSize As Size) As Size
-        Return New Size(Math.Max(Width, 1), PreferredHeight)
+        Return FieldMetrics.PreferredSize(Me)
     End Function
 
     ' =====================================================================
@@ -1800,7 +1813,7 @@ Partial Public Class KBotComboBox
     Protected Overrides Sub OnFontChanged(e As EventArgs)
         MyBase.OnFontChanged(e)
         Try
-            If Not _cellEditorMode Then Height = PreferredHeight
+            KeepMinimumHeight()
             LayoutEdit()
             Invalidate()
         Catch ex As Exception
@@ -1812,7 +1825,7 @@ Partial Public Class KBotComboBox
     Protected Overrides Sub OnDpiChangedAfterParent(e As EventArgs)
         MyBase.OnDpiChangedAfterParent(e)
         Try
-            If Not _cellEditorMode Then Height = PreferredHeight
+            KeepMinimumHeight()
             LayoutEdit()
             Invalidate()
         Catch ex As Exception
@@ -1823,7 +1836,7 @@ Partial Public Class KBotComboBox
     Protected Overrides Sub OnHandleCreated(e As EventArgs)
         MyBase.OnHandleCreated(e)
         Try
-            If Not _cellEditorMode Then Height = PreferredHeight
+            KeepMinimumHeight()
             UpdateEditVisibility()
         Catch ex As Exception
             GlobalErrorLog.Write("KBotComboBox.OnHandleCreated", ex)

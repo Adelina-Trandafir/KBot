@@ -88,6 +88,14 @@ Public NotInheritable Class KBotNavList
     Inherits Control
     Implements IThemedControl
     Implements ISupportInitialize
+    Implements IKBotToolTipZones
+
+    ' Slice 0035-03: the item under the point. Covered by the Try of the click filter.
+    Private Function ToolTipObjectAt(k_point As Point) As Object Implements IKBotToolTipZones.ToolTipObjectAt
+        If Not ClientRectangle.Contains(k_point) Then Return Nothing
+        Dim k_key As String = ItemKeyAt(k_point)
+        Return If(String.IsNullOrEmpty(k_key), Nothing, k_key)
+    End Function
 
     ' English (slice 0025): the item model moved OUT of here into the public KBotNavItem, so the
     ' Visual Studio property grid can author it through the stock collection dialog. The private
@@ -1309,7 +1317,7 @@ Public NotInheritable Class KBotNavList
     ''' </summary>
     Private Function FlyoutFullWidth(it As KBotNavItem) As Integer
         Dim rail As Integer = Math.Max(1, it.Bounds.Width)
-        Dim w As Integer = rail + FlyoutTextWidth(If(it.Text, String.Empty)) + ThemeShapes.ScaleDpi(Me, 12) +
+        Dim w As Integer = rail + CaptionTextWidth(If(it.Text, String.Empty)) + ThemeShapes.ScaleDpi(Me, 12) +
                            FlyoutTextGap()
         If it.Badge > 0 Then w += ThemeShapes.ScaleDpi(Me, 26)
         Return w
@@ -1331,7 +1339,7 @@ Public NotInheritable Class KBotNavList
     ''' per-monitor-aware process), and with BOTH fonts the caption can be drawn in (the regular one
     ''' for an unselected item, the semibold one for the selected item), keeping the wider.
     ''' </summary>
-    Private Function FlyoutTextWidth(text As String) As Integer
+    Private Function CaptionTextWidth(text As String) As Integer
         If String.IsNullOrEmpty(text) Then Return 0
         Const flags As TextFormatFlags = TextFormatFlags.Left Or TextFormatFlags.VerticalCenter Or
                                          TextFormatFlags.SingleLine
@@ -1540,9 +1548,13 @@ Public NotInheritable Class KBotNavList
     ''' modul automat al barei orizontale.
     ''' </summary>
     Private Function ContentWidth(it As KBotNavItem) As Integer
+        ' Slice 0066-04: the WIDER of the regular and the semibold caption, on a real device context
+        ' (see CaptionTextWidth). Until now only the semibold one was measured, on the answer that it is
+        ' the widest -- and with Calibri 9pt it is NOT (measured: «contare» 46 px in Calibri, 45 in
+        ' Segoe UI Semibold), so an AutoSize button was 1-6 px too narrow for the font it is DRAWN in and
+        ' its caption took «...» (nav_text_fit.log, 15.12.2026, 100%).
         Dim padX As Integer = SidePaddingPx()
-        Dim ts As Size = TextRenderer.MeasureText(If(it.Text, String.Empty), MeasureFont())
-        Dim w As Integer = ts.Width + 2 * padX + IconSlotWidth(it)
+        Dim w As Integer = CaptionTextWidth(If(it.Text, String.Empty)) + 2 * padX + IconSlotWidth(it)
         If it.Badge > 0 Then w += ThemeShapes.ScaleDpi(Me, 26)
         Return w
     End Function
@@ -1642,6 +1654,123 @@ Public NotInheritable Class KBotNavList
     Private Sub EnsureLayout()
         If Not _layoutValid Then RecalcLayout()
     End Sub
+
+    ' ── What the caption is drawn with, where, and how (slice 0066-04) ───────────
+    ' ONE definition each, shared by OnPaint and by MeasureTextFit: the report that says «this caption
+    ' is cut» must measure the very rectangle, font and flags the painter uses, not a copy that can drift.
+
+    ''' <summary>The pill of the badge of an item, at the right end of its slot (device px).</summary>
+    Private Function BadgeRectFor(g As Graphics, it As KBotNavItem, r As Rectangle) As Rectangle
+        Dim ts As Size = TextRenderer.MeasureText(g, it.Badge.ToString(), Font)
+        Dim bh As Integer = ThemeShapes.ScaleDpi(Me, 18)
+        Dim bw As Integer = Math.Max(bh, ts.Width + ThemeShapes.ScaleDpi(Me, 10))
+        Return New Rectangle(r.Right - bw - ThemeShapes.ScaleDpi(Me, 8), r.Top + (r.Height - bh) \ 2, bw, bh)
+    End Function
+
+    ''' <summary>The rectangle the caption of an item is drawn in: after the icon, before the badge, inside the side paddings.</summary>
+    Private Function TextRectFor(g As Graphics, it As KBotNavItem, r As Rectangle, iconsOnly As Boolean) As Rectangle
+        Dim padX As Integer = SidePaddingPx()
+        Dim textRight As Integer = r.Right - padX
+        If it.Badge > 0 AndAlso Not iconsOnly Then textRight = BadgeRectFor(g, it, r).Left - ThemeShapes.ScaleDpi(Me, 4)
+        Dim textLeft As Integer = r.Left + padX + IconSlotWidth(it)
+        Return New Rectangle(textLeft, r.Top, Math.Max(0, textRight - textLeft), r.Height)
+    End Function
+
+    ''' <summary>The font an item's caption is drawn in: the bar's, the semibold one for the selected item, bold when the bar asks for bold.</summary>
+    Private Function DrawFontFor(it As KBotNavItem, isSelected As Boolean) As Font
+        Dim f As Font = Font
+        If it.Enabled AndAlso isSelected Then f = SemiboldFont()
+        If _boldItems Then f = BoldFont()
+        Return f
+    End Function
+
+    ''' <summary>The flags the caption is drawn with (the ellipsis is the symptom the report looks for).</summary>
+    Private Function ItemTextFlags() As TextFormatFlags
+        Return TextFormatFlags.VerticalCenter Or TextFormatFlags.EndEllipsis Or
+            If(_orientation = KBotNavOrientation.Vertical, TextFormatFlags.Left, TextFormatFlags.HorizontalCenter)
+    End Function
+
+    ''' <summary>
+    ''' Diagnostic seam for the DPI report (slice 0066-04): for every visible button, what its caption
+    ''' NEEDS (measured with the font and flags it is drawn with, ellipsis off) against what the
+    ''' painter GIVES it. <c>Truncated</c> is exactly "the painter puts «…» here". Both fonts are
+    ''' measured, because the selected item is drawn semibold. Needs a handle (a real device context).
+    ''' </summary>
+    Public Function MeasureTextFit() As IReadOnlyList(Of KBotNavTextFit)
+        Try
+            Dim k_result As New List(Of KBotNavTextFit)()
+            If Not IsHandleCreated Then Return k_result
+            EnsureLayout()
+            Dim k_big As New Size(Integer.MaxValue, Integer.MaxValue)
+            Dim k_flags As TextFormatFlags = ItemTextFlags() And Not TextFormatFlags.EndEllipsis
+            Dim k_iconsOnly As Boolean = IsIconsCollapsed()
+            Using k_g As Graphics = CreateGraphics()
+                For Each k_it As KBotNavItem In _items
+                    If Not k_it.Visible OrElse k_it.IsSeparator Then Continue For
+                    Dim k_r As Rectangle = k_it.Bounds
+                    If k_r.Width <= 0 OrElse k_r.Height <= 0 Then Continue For
+                    Dim k_selected As Boolean = String.Equals(k_it.Key, _selectedKey, StringComparison.Ordinal)
+                    Dim k_text As String = If(k_it.Text, String.Empty)
+                    Dim k_font As Font = DrawFontFor(k_it, k_selected)
+                    Dim k_avail As Integer = TextRectFor(k_g, k_it, k_r, k_iconsOnly).Width
+                    Dim k_need As Integer = TextRenderer.MeasureText(k_g, k_text, k_font, k_big, k_flags).Width
+                    Dim k_needSemi As Integer = TextRenderer.MeasureText(k_g, k_text, SemiboldFont(), k_big, k_flags).Width
+                    k_result.Add(New KBotNavTextFit(k_it.Key, k_text.Length, k_selected, k_r, k_avail, k_need, k_needSemi,
+                                                    k_font.Name & " " & k_font.SizeInPoints.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) & "pt",
+                                                    ContentWidth(k_it)))
+                Next
+            End Using
+            Return k_result
+        Catch ex As Exception
+            GlobalErrorLog.Write("KBotNavList.MeasureTextFit", ex)
+            Throw
+        End Try
+    End Function
+
+#If DEBUG Then
+    ' Debug builds only (slice 0066-04): when a caption is cut with «...» the bar writes ONE line to
+    ' <AppDir>\Logs\nav_text_fit.log -- the window, the bar, its size and DPI, and each cut caption with
+    ' the room it had against what it needed -- so the real windows can be checked by just opening them.
+    ' Repeated only when the size, the DPI, the selection or the number of cut captions changes.
+    Private _truncationKey As String
+
+    Private Sub LogTruncation()
+        Try
+            If KBotDesignTime.IsDesignTime(Me) OrElse Not IsHandleCreated Then Return
+            Dim k_key As String = Width & "x" & Height & "@" & DeviceDpi & "/" & _items.Count & "/" & _selectedKey
+            If String.Equals(k_key, _truncationKey, StringComparison.Ordinal) Then Return
+            _truncationKey = k_key
+
+            Dim k_sb As New System.Text.StringBuilder()
+            Dim k_cut As Integer = 0
+            For Each k_f As KBotNavTextFit In MeasureTextFit()
+                If Not k_f.Truncated Then Continue For
+                k_cut += 1
+                k_sb.Append(" | ").Append(k_f.Key).Append(" slot ").Append(k_f.Slot.Width).Append(" room ").Append(k_f.AvailableWidth).
+                    Append(" needs ").Append(k_f.NeededWidth).Append(" (").Append(k_f.FontName).Append(")")
+            Next
+            If k_cut = 0 Then Return
+
+            Dim k_path As New System.Text.StringBuilder()
+            Dim k_p As Control = Me
+            While k_p IsNot Nothing
+                If k_path.Length > 0 Then k_path.Insert(0, ">")
+                k_path.Insert(0, If(String.IsNullOrEmpty(k_p.Name), k_p.GetType().Name, k_p.Name))
+                k_p = k_p.Parent
+            End While
+            Dim k_form As Form = FindForm()
+            Dim k_line As String = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture) &
+                " | " & If(k_form Is Nothing, "no form", k_form.GetType().Name) & " | " & k_path.ToString() &
+                " | " & _orientation.ToString() & " " & Width & "x" & Height & " | DeviceDpi " & DeviceDpi &
+                " | " & k_cut & " cut" & k_sb.ToString()
+            Dim k_dir As String = System.IO.Path.Combine(AppContext.BaseDirectory, "Logs")
+            System.IO.Directory.CreateDirectory(k_dir)
+            System.IO.File.AppendAllText(System.IO.Path.Combine(k_dir, "nav_text_fit.log"), k_line & vbCrLf)
+        Catch ex As Exception
+            GlobalErrorLog.Write("KBotNavList.LogTruncation", ex)
+        End Try
+    End Sub
+#End If
 
     ' ── Cârlige Friend pentru teste (headless, fără ecran) ─────────────────────
 
@@ -1894,7 +2023,6 @@ Public NotInheritable Class KBotNavList
             g.SmoothingMode = SmoothingMode.AntiAlias
 
             Dim radius As Integer = ItemRadius()
-            Dim padX As Integer = SidePaddingPx()
 
             ' Design time only: which keys are wrong. Validation is relaxed inside Visual Studio
             ' (throwing would kill the design surface), so the mistake has to be VISIBLE instead.
@@ -1930,7 +2058,6 @@ Public NotInheritable Class KBotNavList
                 ' textului ca să-i putem rezerva lățimea. Într-o bară strânsă la pictograme
                 ' pastila n-are unde încăpea: rămâne un punct în colțul din dreapta-sus, ca
                 ' informația «are ceva de arătat» să nu dispară de tot.
-                Dim textRight As Integer = r.Right - padX
                 If it.Badge > 0 AndAlso iconsOnly Then
                     Dim dot As Integer = ThemeShapes.ScaleDpi(Me, 6)
                     Using b As New SolidBrush(_accent)
@@ -1939,19 +2066,14 @@ Public NotInheritable Class KBotNavList
                     End Using
                 ElseIf it.Badge > 0 Then
                     Dim badgeText As String = it.Badge.ToString()
-                    Dim ts As Size = TextRenderer.MeasureText(g, badgeText, Font)
-                    Dim bh As Integer = ThemeShapes.ScaleDpi(Me, 18)
-                    Dim bw As Integer = Math.Max(bh, ts.Width + ThemeShapes.ScaleDpi(Me, 10))
-                    Dim br As New Rectangle(r.Right - bw - ThemeShapes.ScaleDpi(Me, 8),
-                                            r.Top + (r.Height - bh) \ 2, bw, bh)
-                    Using path As GraphicsPath = ThemeShapes.RoundedRect(br, bh \ 2)
+                    Dim br As Rectangle = BadgeRectFor(g, it, r)
+                    Using path As GraphicsPath = ThemeShapes.RoundedRect(br, br.Height \ 2)
                         Using b As New SolidBrush(_badgeFill)
                             g.FillPath(b, path)
                         End Using
                     End Using
                     TextRenderer.DrawText(g, badgeText, Font, br, _badgeText,
                         TextFormatFlags.HorizontalCenter Or TextFormatFlags.VerticalCenter)
-                    textRight = br.Left - ThemeShapes.ScaleDpi(Me, 4)
                 End If
 
                 ' Pictograma (stânga), înaintea textului — ea decide de unde începe textul.
@@ -1962,16 +2084,14 @@ Public NotInheritable Class KBotNavList
 
                 ' Text.
                 Dim textColor As Color
-                Dim textFont As Font = Font
                 If Not it.Enabled Then
                     textColor = _textDisabled
                 ElseIf isSelected Then
                     textColor = _accent
-                    textFont = SemiboldFont()
                 Else
                     textColor = _textNormal
                 End If
-                If _boldItems Then textFont = BoldFont()
+                Dim textFont As Font = DrawFontFor(it, isSelected)
                 If iconsOnly Then
                     ' Fără text. Un buton FĂRĂ pictogramă ar rămâne o pată goală, deci primește
                     ' inițiala — starea „Icons" se poate cere de îndată ce UN singur buton are
@@ -1981,11 +2101,7 @@ Public NotInheritable Class KBotNavList
                             TextFormatFlags.HorizontalCenter Or TextFormatFlags.VerticalCenter)
                     End If
                 Else
-                    Dim textLeft As Integer = r.Left + padX + IconSlotWidth(it)
-                    Dim tr As New Rectangle(textLeft, r.Top, Math.Max(0, textRight - textLeft), r.Height)
-                    Dim flags As TextFormatFlags = TextFormatFlags.VerticalCenter Or TextFormatFlags.EndEllipsis Or
-                        If(_orientation = KBotNavOrientation.Vertical, TextFormatFlags.Left, TextFormatFlags.HorizontalCenter)
-                    TextRenderer.DrawText(g, it.Text, textFont, tr, textColor, flags)
+                    TextRenderer.DrawText(g, it.Text, textFont, TextRectFor(g, it, r, iconsOnly), textColor, ItemTextFlags())
                 End If
 
                 ' Marcajul de eroare din designer: cheie vidă sau duplicată.
@@ -2000,6 +2116,9 @@ Public NotInheritable Class KBotNavList
             ' Butonul din colț se pictează ULTIMUL: banda lui e rezervată în layout, dar pe o bară
             ' foarte îngustă un buton lat tot i-ar putea intra pe dedesubt.
             DrawCollapseButton(g, radius)
+#If DEBUG Then
+            LogTruncation()
+#End If
         Catch ex As Exception
             ' Nu logăm din procesul designer-ului (vezi KBotDesignTime): fișierul de erori ar
             ' ajunge lângă devenv.exe și ar fi zgomot, nu diagnostic.

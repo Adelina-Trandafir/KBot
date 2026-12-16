@@ -593,7 +593,6 @@ Partial Class AsociereForm
         tlyAsociere.RowStyles.Add(New RowStyle())
         tlyAsociere.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
         tlyAsociere.RowStyles.Add(New RowStyle())
-        tlyAsociere.ScaleAbsoluteStyles = False
         tlyAsociere.Size = New Size(1084, 878)
         tlyAsociere.TabIndex = 2
         ' 

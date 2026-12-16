@@ -21,6 +21,16 @@ Imports KBot.Common
 Partial Public NotInheritable Class KBotHelpList
     Inherits Control
     Implements IThemedControl
+    Implements IKBotToolTipZones
+
+    ' Slice 0035-03: the row, or the row button, under the point. Covered by the Try of the click filter.
+    Private Function ToolTipObjectAt(k_point As Point) As Object Implements IKBotToolTipZones.ToolTipObjectAt
+        If Not ClientRectangle.Contains(k_point) Then Return Nothing
+        Dim k_part As KBotHelpRowAction = KBotHelpRowAction.Activate
+        Dim k_index As Integer = HitTest(k_point, k_part)
+        If k_index < 0 Then Return Nothing
+        Return k_index.ToString(Globalization.CultureInfo.InvariantCulture) & "|" & CInt(k_part).ToString(Globalization.CultureInfo.InvariantCulture)
+    End Function
 
     ' Logical px (96 dpi), scaled at layout time (C2).
     Private Const PadXLogical As Integer = 10

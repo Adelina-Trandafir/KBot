@@ -228,6 +228,8 @@ slice number. Worklogs: `SLICE-0000-NN-<slug>.md`.
 
 **15.12.2026 (0000-269): Transport cadre: butoanele în ribbon, oraș din buletin, traseu tastat, autoturism pe localități, document din catalog (felia SC01-13); nicio captură.** [worklog](../SLICE-0000-269-ajutor-transport-cadre-ribbon-oras.md)
 
+**16.12.2026 (0000-270): clicul ascunde eticheta (felia 0035-03); nicio captură.** [worklog](../SLICE-0000-270-ajutor-clic-ascunde-eticheta.md)
+
 **14.12.2026 (0000-268): grupurile «EDITARE» și «Import / Export» din ribbon și scurtăturile lor (felia RBB0-01); capturi de refăcut: `clasificatii`, `parteneri`, `parteneri-anaf`, `ord-editor`, `ddf-editor`, `jurnal-activitate`.** [worklog](../SLICE-0000-268-ajutor-butoane-editare-ribbon.md)
 
 **09.12.2026 (0000-246): «Toate» în Notă manuală, Transport cadre, Modificare operații, Ordine de plată (felia AV02-16); nicio captură.** [worklog](../SLICE-0000-246-ajutor-toate-fara-mesaj.md)

@@ -6,6 +6,15 @@ Imports KBot.Common
 
 ' Painting, mouse and keyboard of KBotGraphView. The model and the public surface are in KBotGraphView.vb.
 Partial Public NotInheritable Class KBotGraphView
+    Implements IKBotToolTipZones
+
+    ' Slice 0035-03: the dot under the point. Covered by the Try of the click filter.
+    Private Function ToolTipObjectAt(k_point As Point) As Object Implements IKBotToolTipZones.ToolTipObjectAt
+        If Not ClientRectangle.Contains(k_point) Then Return Nothing
+        Dim k_index As Integer = NodeAt(k_point)
+        If k_index < 0 Then Return Nothing
+        Return "n:" & k_index.ToString(Globalization.CultureInfo.InvariantCulture)
+    End Function
 
     ' =====================================================================
     ' WORLD <-> SCREEN

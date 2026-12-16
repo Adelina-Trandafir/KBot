@@ -11,8 +11,15 @@ Imports KBot.Common
 ''' </summary>
 Friend NotInheritable Class KBotRibbonFlyout
     Inherits Control
+    Implements IKBotToolTipZones
 
     Private ReadOnly _owner As KBotRibbon
+
+    ' Slice 0035-03: the fly-out's buttons; the ribbon owns the layout.
+    Private Function ToolTipObjectAt(k_point As Point) As Object Implements IKBotToolTipZones.ToolTipObjectAt
+        If Not ClientRectangle.Contains(k_point) Then Return Nothing
+        Return _owner.FlyoutToolTipObjectAt(k_point)
+    End Function
 
     Friend Sub New(k_owner As KBotRibbon)
         SetStyle(ControlStyles.UserPaint Or ControlStyles.AllPaintingInWmPaint Or

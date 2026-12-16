@@ -138,6 +138,8 @@ Public Class KBotToolTip
     Public Sub New()
         _style.Owner = Me
         AddHandler _intarziere.Tick, AddressOf IntarziereTick
+        ' Slice 0035-03: a click silences the labels; the filter must be there before the first click.
+        KBotToolTipClickBlock.Install()
     End Sub
 
     Public Sub New(container As IContainer)
@@ -450,19 +452,21 @@ Public Class KBotToolTip
     ' Arborele și grila au propriul timer și validează ținta înainte să ajungă aici.
     Friend Sub ShowLegacyTip(p_owner As Control, p_content As KBotToolTipContent, p_screenPos As Point,
                              p_scrollable As Boolean)
-        If Not _active Then Return
+        If Not _active OrElse KBotToolTipClickBlock.IsBlocked(p_owner) Then Return
         Dim style As KBotToolTipStyle = If(p_content.Style, _style)
         If p_content.IsEmpty(style) Then
             HideNow()
             Return
         End If
         TrackOwner(p_owner)
+        KBotToolTipClickBlock.Track(Me)
         EnsureWindow().ShowLegacyTip(p_content, style, p_owner.Font, p_screenPos, _autoPopDelay, p_scrollable)
     End Sub
 
     Friend Sub ShowCellTip(p_owner As Control, p_text As String, p_bounds As Rectangle, p_textBounds As Rectangle)
-        If Not _active Then Return
+        If Not _active OrElse KBotToolTipClickBlock.IsBlocked(p_owner) Then Return
         TrackOwner(p_owner)
+        KBotToolTipClickBlock.Track(Me)
         EnsureWindow().ShowCellTip(p_text, _style, p_bounds, p_textBounds)
     End Sub
 
@@ -481,6 +485,7 @@ Public Class KBotToolTip
             _shownFingerprint = Nothing
             _pendingFingerprint = Nothing
             TrackOwner(Nothing)
+            KBotToolTipClickBlock.Untrack(Me)
             _fereastra?.HideTip()
         Catch ex As Exception
             GlobalErrorLog.Write("KBotToolTip.HideNow", ex)
@@ -493,7 +498,10 @@ Public Class KBotToolTip
         If Not _active Then Return
         Dim st As KBotToolTipStyle = If(p_content.Style, _style)
         If p_content.IsEmpty(st) Then Return
+        ' Slice 0035-03: the clicked object stays silent until the pointer leaves it.
+        If KBotToolTipClickBlock.IsBlocked(p_owner) Then Return
         TrackOwner(p_owner)
+        KBotToolTipClickBlock.Track(Me)
 
         Dim fingerprint As String = FingerprintOf(p_content)
 
@@ -597,6 +605,7 @@ Public Class KBotToolTip
         Try
             If p_disposing Then
                 TrackOwner(Nothing)
+                KBotToolTipClickBlock.Untrack(Me)
                 _intarziere.Stop()
                 _intarziere.Dispose()
                 For Each ctrl As Control In New List(Of Control)(_texte.Keys)

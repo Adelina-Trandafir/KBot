@@ -6,13 +6,17 @@ order: 25
 parent: contabil
 keywords: arbore, tabel, grila, lupa, cautare, subsol, antet, iconita, strange arborele, filtru, palnie, sortare, sorteaza, ordonare, shift, filtrare, grupare, totaluri, bifeaza tot, butoane
 ---
-<!-- slice: 0025, 0027, 0028, 0000-14 -->
+<!-- slice: 0025, 0027, 0028, 0000-14, 0035-03, 0000-270 -->
 Aproape fiecare vedere are în stânga un **arbore** (lunile, zilele, documentele) și în dreapta un
 **tabel**. Amândouă au o bandă **în cap** și una **în subsol**, cu butoane mici. Aici sunt cele care
 arată și se poartă la fel peste tot; butoanele proprii fiecărei vederi sunt descrise în topicul ei
 (lista de la sfârșit).
 
 Ținând mouse-ul pe orice iconiță afli ce face: fiecare are un bilet cu explicația.
+
+Când dai **clic** (cu orice buton al mouse-ului), biletul dispare imediat și nu mai apare cât rămâi cu
+mouse-ul pe același lucru; îl vezi din nou dacă pleci de pe el și revii. Regula e aceeași pentru toate
+biletele din K-BOT: butoane, rânduri din arbore, celule din tabel, grafice.
 
 ## Capul arborelui
 <!-- slice: 0027, 0035 -->

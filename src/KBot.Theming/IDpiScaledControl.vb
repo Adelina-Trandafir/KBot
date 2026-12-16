@@ -9,8 +9,9 @@ Option Strict On
 ''' câmp le-a calculat O DATĂ, la scara de atunci; ăla trebuie chemat pe nume. Interfața asta e
 ''' lista celor care trebuie chemați.</para>
 '''
-''' <para>O implementează <c>AdvancedTreeControl</c> și <c>KBotDataView</c> — exact cele două
-''' controale cu perechi logic/scalat (vezi partialele lor <c>.Dpi.vb</c>). Trăiește în
+''' <para>O implementează <c>AdvancedTreeControl</c>, <c>KBotDataView</c>, <c>KBotTableLayoutPanel</c>
+''' și <c>KBotRichTextEditor</c>; primele trei își calculează pixelii prin <see cref="DpiScaler"/>
+''' (vezi partialele lor <c>.Dpi.vb</c>). Trăiește în
 ''' <c>KBot.Theming</c> fiindcă de aici pleacă difuzarea (<see cref="AppScaling.Broadcast"/>), iar
 ''' motorul de teme nu poate referi <c>KBot.Controls</c> — sensul referinței e Controls → Theming
 ''' și numai așa.</para>

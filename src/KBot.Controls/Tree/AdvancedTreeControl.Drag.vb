@@ -248,6 +248,7 @@ Partial Public Class AdvancedTreeControl
         Try
             ' Bucla modală a sistemului. Se întoarce abia la aruncare, la ESC sau la pierderea
             ' ferestrei — toate trei ies pe același drum, prin CancelDrag de mai jos.
+            KBotToolTipClickBlock.Release()   ' slice 0035-03: the «why not here» label of a drag must show
             Me.DoDragDrop(it, DragDropEffects.Move)
         Finally
             _dragOwner = Nothing

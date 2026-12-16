@@ -19,7 +19,15 @@ Imports KBot.Common
 <ToolboxItem(True)>
 Partial Public NotInheritable Class KBotCaptionBar
     Inherits Control
-    Implements IThemedControl, IPopupAnchor
+    Implements IThemedControl, IPopupAnchor, IKBotToolTipZones
+
+    ' Slice 0035-03: the caption button under the point that a host labels. Covered by the Try of the click filter.
+    Private Function ToolTipObjectAt(k_point As Point) As Object Implements IKBotToolTipZones.ToolTipObjectAt
+        If Not ClientRectangle.Contains(k_point) Then Return Nothing
+        If OptionButtonBounds.Contains(k_point) Then Return "option"
+        If HistoryButtonBounds.Contains(k_point) Then Return "history"
+        Return Nothing
+    End Function
 
     ' ── Culori derivate din paletă (setate în ApplyTheme) ─────────────────────
     Private _backColor As Color = SystemColors.Control

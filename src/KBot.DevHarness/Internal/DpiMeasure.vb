@@ -74,14 +74,21 @@ Friend NotInheritable Class DpiMeasure
     End Sub
 
     Private Sub Walk(k_c As Control, k_depth As Integer)
+        ' Only the layout is walked: the insides of a field, a combo or a grid (inner edit boxes,
+        ' scroll bars) belong to that control and are not part of the form's layout. The leaves of a
+        ' table are reported by the table itself, next to its rows.
+        Dim k_inTable As Boolean = TypeOf k_c Is KBotTableLayoutPanel
         For Each k_child As Control In k_c.Controls
             Dim k_t As KBotTableLayoutPanel = TryCast(k_child, KBotTableLayoutPanel)
+            Dim k_container As Boolean = DpiProbeForm.IsLayoutContainer(k_child)
             If k_t IsNot Nothing Then
                 ReportTable(k_t)
-            ElseIf Not (TypeOf k_child Is SplitterPanel) Then
+            ElseIf TypeOf k_child Is KBotNavList Then
+                ReportNav(DirectCast(k_child, KBotNavList))
+            ElseIf Not (TypeOf k_child Is SplitterPanel) AndAlso Not (k_inTable AndAlso Not k_container) Then
                 ReportControl(k_child)
             End If
-            Walk(k_child, k_depth + 1)
+            If k_container Then Walk(k_child, k_depth + 1)
         Next
     End Sub
 
@@ -164,7 +171,16 @@ Friend NotInheritable Class DpiMeasure
         If k_t.Dock = DockStyle.Top OrElse k_t.Dock = DockStyle.Bottom Then
             Dim k_authH As Integer = _probe.AuthoredSize(k_t).Height
             Dim k_wantH As Double = ExpectD(k_authH)
-            Mark(If(Math.Abs(k_t.Height - k_wantH) > 1, "FAIL", "OK"), "BAND-HEIGHT", Pth(k_t) & " height authored " & k_authH & " | live " & k_t.Height & " | expected " & N(k_wantH))
+            ' Shorter than the rule is a defect; longer is the band grown to its rows (FitBand), a
+            ' deliberate WARN: the designer's number was too small for what the rows ask.
+            Dim k_bandText As String = Pth(k_t) & " height authored " & k_authH & " | live " & k_t.Height & " | expected " & N(k_wantH)
+            If k_t.Height < k_wantH - 1 Then
+                Mark("FAIL", "BAND-HEIGHT", k_bandText)
+            ElseIf k_t.Height > k_wantH + 1 Then
+                Mark("WARN", "BAND-GROWN", k_bandText & " -> grown by " & N(k_t.Height - k_wantH) & " px to hold its rows")
+            Else
+                Mark("OK", "BAND-HEIGHT", k_bandText)
+            End If
             If k_allAbsolute Then
                 Dim k_need As Double = k_sumLive + k_livePad.Vertical
                 Dim k_pref As Integer = k_t.GetPreferredSize(Size.Empty).Height
@@ -189,7 +205,35 @@ Friend NotInheritable Class DpiMeasure
             End If
             TextFit(k_child)
         Next
+
+        ReportFieldRows(k_t)
     End Sub
+
+    ' The fields of one row must be as tall as each other, whatever their kind (FieldMetrics): the
+    ' place gives the height. More than 1 px between the lowest and the tallest is a defect.
+    Private Sub ReportFieldRows(k_t As KBotTableLayoutPanel)
+        For k_row As Integer = 0 To k_t.RowStyles.Count - 1
+            Dim k_min As Integer = Integer.MaxValue
+            Dim k_max As Integer = 0
+            Dim k_count As Integer = 0
+            Dim k_sb As New StringBuilder()
+            For Each k_child As Control In k_t.Controls
+                If k_t.GetRow(k_child) <> k_row OrElse k_t.GetRowSpan(k_child) <> 1 OrElse Not IsField(k_child) Then Continue For
+                k_count += 1
+                k_min = Math.Min(k_min, k_child.Height)
+                k_max = Math.Max(k_max, k_child.Height)
+                If k_sb.Length > 0 Then k_sb.Append(", ")
+                k_sb.Append(k_child.Name).Append(" ").Append(k_child.Height)
+            Next
+            If k_count < 2 Then Continue For
+            Mark(If(k_max - k_min > 1, "FAIL", "OK"), "ROW-FIELDS", Pth(k_t) & " row " & k_row & " field heights: " & k_sb.ToString())
+        Next
+    End Sub
+
+    Friend Shared Function IsField(k_c As Control) As Boolean
+        Return TypeOf k_c Is KBotTextBox OrElse TypeOf k_c Is KBotTextField OrElse TypeOf k_c Is KBotComboBox OrElse
+               TypeOf k_c Is KBotDatePicker
+    End Function
 
     ' What each child of a row asks for, in the fit's own terms (its content plus its margins).
     Private Shared Function RowDemand(k_t As KBotTableLayoutPanel, k_row As Integer) As String
@@ -208,6 +252,50 @@ Friend NotInheritable Class DpiMeasure
         Next
         Return k_sb.ToString()
     End Function
+
+    ' ── Navigation bars ──────────────────────────────────────────────────────────
+
+    ' A bar docked Left keeps the width the designer wrote (the platform scaled it); its captions are
+    ' drawn in a font whose width does not scale the same way. The report says, per button, how much
+    ' room the caption has against what it needs, and whether the painter puts «...» on it.
+    Private Sub ReportNav(k_nav As KBotNavList)
+        Dim k_fits As IReadOnlyList(Of KBotNavTextFit) = k_nav.MeasureTextFit()
+        Dim k_scale As Double = _dpi / 96.0 * _zoom
+        _lines.Add("")
+        _lines.Add("[NAV] " & Pth(k_nav) & " " & k_nav.Orientation.ToString() & " dock " & k_nav.Dock.ToString() & " size " & SizeText(k_nav.Size) &
+                   " | itemWidth(logical) " & k_nav.ItemWidth & " | font " & k_nav.Font.Name & " " & N(k_nav.Font.SizeInPoints) & "pt | buttons " & k_fits.Count)
+
+        If _probe.AuthoredSize.ContainsKey(k_nav) Then
+            Dim k_auth As Size = _probe.AuthoredSize(k_nav)
+            If k_nav.Dock = DockStyle.Left Then
+                Dim k_want As Double = ExpectD(k_auth.Width)
+                Mark(If(Math.Abs(k_nav.Width - k_want) > 1, "FAIL", "OK"), "NAV-SIZE", Pth(k_nav) & " width authored " & k_auth.Width & " | live " & k_nav.Width & " | expected " & N(k_want))
+            ElseIf k_nav.Dock = DockStyle.Top Then
+                Dim k_want As Double = ExpectD(k_auth.Height)
+                Mark(If(Math.Abs(k_nav.Height - k_want) > 1, "WARN", "OK"), "NAV-SIZE", Pth(k_nav) & " height authored " & k_auth.Height & " | live " & k_nav.Height & " | expected " & N(k_want))
+            End If
+        End If
+
+        Dim k_spare As Integer = Integer.MaxValue
+        Dim k_requiredSlot As Integer = 0
+        For Each k_f As KBotNavTextFit In k_fits
+            Dim k_needMax As Integer = Math.Max(k_f.NeededWidth, k_f.NeededSemiboldWidth)
+            k_spare = Math.Min(k_spare, k_f.AvailableWidth - k_needMax)
+            k_requiredSlot = Math.Max(k_requiredSlot, k_f.Slot.Width + (k_needMax - k_f.AvailableWidth))
+            Dim k_text As String = Pth(k_nav) & "." & k_f.Key & " (" & k_f.TextLength & " chars" & If(k_f.Selected, ", selected", String.Empty) & ") slot " & SizeText(k_f.Slot.Size) &
+                                   " | room " & k_f.AvailableWidth & " | needs " & k_f.NeededWidth & " (semibold " & k_f.NeededSemiboldWidth & ") | " & k_f.FontName & " | AutoSize would ask " & k_f.ContentWidth
+            If k_f.Truncated Then
+                Mark("FAIL", "NAV-TEXT", k_text & " -> ellipsis, " & (k_f.NeededWidth - k_f.AvailableWidth) & " px missing")
+            ElseIf k_f.TruncatedIfSelected Then
+                Mark("WARN", "NAV-TEXT-SELECTED", k_text & " -> fits now, cut once selected (semibold) by " & (k_f.NeededSemiboldWidth - k_f.AvailableWidth) & " px")
+            Else
+                Mark("OK", "NAV-TEXT", k_text)
+            End If
+        Next
+        If k_fits.Count > 0 Then
+            _lines.Add("  nav " & Pth(k_nav) & ": tightest caption has " & k_spare & " px to spare | a slot wide enough for every caption = " & k_requiredSlot & " px = " & N(k_requiredSlot / k_scale) & " logical (96 dpi)")
+        End If
+    End Sub
 
     ' ── Every other control ──────────────────────────────────────────────────────
 
@@ -232,6 +320,8 @@ Friend NotInheritable Class DpiMeasure
             Dim k_auth As Size = _probe.AuthoredSize(k_c)
             Dim k_wantW As Double = ExpectD(k_auth.Width)
             Dim k_wantH As Double = ExpectD(k_auth.Height)
+            ' A field takes the height its place gives, never under the shared floor (FieldMetrics).
+            If IsField(k_c) Then k_wantH = Math.Max(k_wantH, FieldMetrics.MinimumHeight(k_c))
             Dim k_text As String = k_line & " | authored " & SizeText(k_auth) & " | expected " & N(k_wantW) & "x" & N(k_wantH)
             If Math.Abs(k_c.Width - k_wantW) > 1 OrElse Math.Abs(k_c.Height - k_wantH) > 1 Then
                 Mark("FAIL", "SIZE", k_text)

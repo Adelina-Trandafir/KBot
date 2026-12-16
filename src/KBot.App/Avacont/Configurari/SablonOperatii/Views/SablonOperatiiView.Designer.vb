@@ -133,7 +133,6 @@ Partial Class SablonOperatiiView
         ' 
         ' tlyRight
         ' 
-        tlyRight.AutoFitToTheme = False
         tlyRight.ColumnCount = 1
         tlyRight.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlyRight.Controls.Add(lblExplicatie, 0, 0)
@@ -163,7 +162,6 @@ Partial Class SablonOperatiiView
         tlyRight.RowStyles.Add(New RowStyle(SizeType.Absolute, 33F))
         tlyRight.RowStyles.Add(New RowStyle(SizeType.Absolute, 63F))
         tlyRight.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyRight.ScaleAbsoluteStyles = False
         tlyRight.Size = New Size(960, 789)
         tlyRight.TabIndex = 1
         ' 
