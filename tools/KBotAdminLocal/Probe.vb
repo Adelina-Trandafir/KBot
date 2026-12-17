@@ -1,5 +1,6 @@
 Option Strict On
 Imports System.Collections
+Imports System.Diagnostics
 Imports System.Drawing.Imaging
 Imports System.IO
 Imports System.Reflection
@@ -163,6 +164,29 @@ Friend Module Probe
         DirectCast(Member(k_view, "p_tree"), Control).Invalidate()
         Await Task.Delay(800)
         Shot(_host, "5-tree")
+
+        ' the click itself, on a file with files under it, then on one of its queries
+        Dim k_click As MethodInfo = GetType(ApplicationSqlView).GetMethod("TreeClicked", BindingFlags.Instance Or BindingFlags.NonPublic)
+        Dim k_left As New MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0)
+        Dim k_executor As Object = Member(k_view, "p_executor")
+        Dim k_editor As Object = Member(k_executor, "txtSql")
+        k_click.Invoke(k_view, New Object() {k_ke, k_left})
+        Await Task.Delay(1500)
+        Dim k_text As String = CStr(Member(k_editor, "Text"))
+        Note("file clicked: " & k_text.Length.ToString() & " characters, read only " & CStr(Member(k_editor, "ReadOnly").ToString()) &
+             ", run allowed " & Member(k_executor, "CanRunNow").ToString())
+        Note(k_text.Substring(0, Math.Min(700, k_text.Length)))
+        Shot(_host, "6-file-sql")
+        Dim k_query As AdvancedTreeControl.TreeItem = k_ke.Children.First(Function(k_n) k_n.Caption = "_cote").Children(0)
+        k_click.Invoke(k_view, New Object() {k_query, k_left})
+        Await Task.Delay(500)
+        Note("query clicked after it: read only " & Member(k_editor, "ReadOnly").ToString() & ", run allowed " & Member(k_executor, "CanRunNow").ToString())
+        Note(CStr(Member(k_editor, "Text")))
+        Dim k_clock As Stopwatch = Stopwatch.StartNew()
+        Dim k_biggest = DirectCast(Member(k_view, "_fileNodes"), IDictionary).Keys.Cast(Of AdvancedTreeControl.TreeItem)().
+            OrderByDescending(Function(k_n) CStr(k_n.Tag).EndsWith("/forexe/ddf_edit.py", StringComparison.Ordinal)).First()
+        k_click.Invoke(k_view, New Object() {k_biggest, k_left})
+        Note("biggest file " & k_biggest.Caption & ": " & CStr(Member(k_editor, "Text")).Length.ToString() & " characters in " & k_clock.ElapsedMilliseconds.ToString() & " ms")
     End Function
 
     Private Sub WriteRows(k_node As AdvancedTreeControl.TreeItem, k_depth As Integer, k_limit As Integer)

@@ -187,6 +187,10 @@ Public Class ApplicationSqlView
 
     Private Sub TakeNode(p_node As AdvancedTreeControl.TreeItem)
         If p_loading OrElse p_executor.p_catalogBusy OrElse p_node Is Nothing Then Return
+        If p_node.Key.StartsWith("f:", StringComparison.Ordinal) Then
+            ShowFileSql(p_node)
+            Return
+        End If
         Dim p_id As String = TryCast(p_node.Tag, String)
         Dim p_entry As ApplicationSqlEntry = Nothing
         If p_id IsNot Nothing AndAlso p_entries.TryGetValue(p_id, p_entry) AndAlso p_entry IsNot p_selected Then SelectEntry(p_entry)
@@ -217,6 +221,7 @@ Public Class ApplicationSqlView
     Private Sub SelectEntry(p_entry As ApplicationSqlEntry)
         CloseFileCommand()   ' another entry: its SQL is what must be seen
         p_selected = Nothing
+        _shownFile = Nothing
         Dim p_text As String = String.Empty
         If p_entry IsNot Nothing AndAlso Not p_drafts.TryGetValue(p_entry.p_id, p_text) Then
             p_text = InitialSql(p_entry)

@@ -1,6 +1,7 @@
 Option Strict On
 Imports System.Globalization
 Imports System.IO
+Imports System.Text
 
 ''' <summary>
 ''' SLICE-ME23-17: the tree of the page. Under each application the files are grouped by the «_» in their names (primite, primite_ke, primite_ke_propuneri ->
@@ -25,6 +26,12 @@ Partial Class ApplicationSqlView
         Public ReadOnly Children As New Dictionary(Of String, SqlBranch)(StringComparer.OrdinalIgnoreCase)
     End Class
 
+    ''' <summary>The rows of the tree that are files, with what each file holds.</summary>
+    Private ReadOnly _fileNodes As New Dictionary(Of AdvancedTreeControl.TreeItem, SqlBranch)()
+    Private _fileLines As Dictionary(Of (FilePath As String, Id As String), Integer)
+    ''' <summary>The file whose SQL is in the editor; Nothing when a query or nothing is there.</summary>
+    Private _shownFile As AdvancedTreeControl.TreeItem
+
     ''' <summary>A query as written in the source that reads or changes rows. Calls without their own SQL, transactions and parts of queries are not.</summary>
     Private Shared Function IsRealQuery(k_entry As ApplicationSqlEntry) As Boolean
         If k_entry.p_kind <> "statement" AndAlso k_entry.p_kind <> "report_template" Then Return False
@@ -45,7 +52,10 @@ Partial Class ApplicationSqlView
         p_tree.Clear()
         p_firstNodes.Clear()
         _nodeSources.Clear()
+        _fileNodes.Clear()
+        _shownFile = Nothing
         Dim k_lines As New Dictionary(Of (FilePath As String, Id As String), Integer)()
+        _fileLines = k_lines
         Dim k_rows As New List(Of SqlRow)
         For Each k_entry As ApplicationSqlEntry In p_catalog.p_queries
             k_rows.Add(New SqlRow With {.App = If(k_entry.p_application, "Servicii comune K-BOT"), .FilePath = k_entry.p_source.p_path,
@@ -115,6 +125,7 @@ Partial Class ApplicationSqlView
                 k_node = p_tree.AddItem("f:" & k_key, k_caption, k_parent, pTag:=k_shown.FilePath)
                 k_node.Tooltip = k_shown.FilePath
                 k_node.Bold = k_shown.Rows.Any(Function(k_row) IsRealQuery(k_row.Entry))
+                _fileNodes(k_node) = k_shown
             End If
             AddBranches(k_node, k_shown, k_lines, k_key)
             If k_shown.FilePath IsNot Nothing Then AddFunctions(k_node, k_shown, k_lines, k_key)
@@ -156,6 +167,38 @@ Partial Class ApplicationSqlView
         k_node.Bold = IsRealQuery(k_entry)
         k_node.Italic = IsPartial(k_entry)
         Return k_node
+    End Function
+
+    ''' <summary>A click on a file: all its SQL in the editor, only to be read. One query is run or changed from its own row.</summary>
+    Private Sub ShowFileSql(k_node As AdvancedTreeControl.TreeItem)
+        Dim k_branch As SqlBranch = Nothing
+        If k_node Is _shownFile OrElse Not _fileNodes.TryGetValue(k_node, k_branch) Then Return
+        SelectEntry(Nothing)   ' no query is chosen: the source file, if open, closes too
+        p_executor.EditCatalogSql(FileSql(k_branch), False)
+        _shownFile = k_node
+    End Sub
+
+    ''' <summary>The SQL of one file, each query once, in the order of the source; the parts of queries at the end. Calls without their own SQL are left out.</summary>
+    Private Function FileSql(k_branch As SqlBranch) As String
+        Dim k_text As New StringBuilder()
+        Dim k_count As Integer = 0
+        For Each k_row As SqlRow In k_branch.Rows.GroupBy(Function(k_r) k_r.Entry.p_id).Select(Function(k_g) k_g.First()).
+                 OrderBy(Function(k_r) IsPartial(k_r.Entry)).ThenBy(Function(k_r) _fileLines((k_branch.FilePath, k_r.Entry.p_id)))
+            Dim k_sql As String = Nothing
+            If Not p_drafts.TryGetValue(k_row.Entry.p_id, k_sql) Then k_sql = InitialSql(k_row.Entry)
+            k_sql = k_sql.Trim()
+            If k_sql.Length = 0 Then Continue For
+            k_count += 1
+            k_text.Append("-- ").Append(k_row.Method).Append(" · linia ").
+                Append(_fileLines((k_branch.FilePath, k_row.Entry.p_id)).ToString(CultureInfo.InvariantCulture))
+            If IsPartial(k_row.Entry) Then k_text.Append(" · parte de interogare")
+            k_text.Append(vbLf).Append(k_sql)
+            If Not k_sql.EndsWith(";"c) Then k_text.Append(";"c)
+            k_text.Append(vbLf).Append(vbLf)
+        Next
+        Dim k_head As String = "-- " & k_branch.FilePath & vbLf & If(k_count = 0, "-- Fișierul nu are SQL propriu.",
+            "-- Doar de citit. Ca să rulați sau să schimbați o interogare, alegeți-o din arbore.") & vbLf & vbLf
+        Return k_head & k_text.ToString()
     End Function
 
     ''' <summary>
