@@ -61,43 +61,43 @@ def get_sabloane_salarii():
     conn = None
     try:
         conn = get_kbot_connection(db_name)
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         cursor.execute("SELECT IDS, IdSubunitate, Clasificatie, Explicatie, ContDebit, ContCredit, IdPartDebit, IdPartCredit "
                        "  FROM Sablon_Salarii ORDER BY IdSubunitate, Clasificatie, IDS")
         articole = {}
         for r in cursor.fetchall():
-            articole[int(r[0])] = {
-                "ids": int(r[0]), "idsubunitate": int(r[1]), "clasificatie": r[2], "explicatie": r[3] or "",
-                "contdebit": int(r[4]), "contcredit": int(r[5]),
-                "idpartdebit": int(r[6]) if r[6] is not None else None,
-                "idpartcredit": int(r[7]) if r[7] is not None else None, "linii": []}
+            articole[int(r["IDS"])] = {
+                "ids": int(r["IDS"]), "idsubunitate": int(r["IdSubunitate"]), "clasificatie": r["Clasificatie"], "explicatie": r["Explicatie"] or "",
+                "contdebit": int(r["ContDebit"]), "contcredit": int(r["ContCredit"]),
+                "idpartdebit": int(r["IdPartDebit"]) if r["IdPartDebit"] is not None else None,
+                "idpartcredit": int(r["IdPartCredit"]) if r["IdPartCredit"] is not None else None, "linii": []}
         cursor.execute("SELECT IDL, IDS, Tip, IDLVA, Explicatie, ContDebit, ContCredit, IdPartDebit, IdPartCredit, EsteCM "
                        "  FROM Sablon_SalariiLinie ORDER BY IDS, Tip, Ordine, IDL")
         for r in cursor.fetchall():
-            articol = articole.get(int(r[1]))
+            articol = articole.get(int(r["IDS"]))
             if articol is None:
                 continue
             articol["linii"].append({
-                "idl": int(r[0]), "tip": r[2], "idlva": int(r[3]) if r[3] is not None else None, "explicatie": r[4] or "",
-                "contdebit": int(r[5]), "contcredit": int(r[6]),
-                "idpartdebit": int(r[7]) if r[7] is not None else None,
-                "idpartcredit": int(r[8]) if r[8] is not None else None, "estecm": bool(r[9])})
+                "idl": int(r["IDL"]), "tip": r["Tip"], "idlva": int(r["IDLVA"]) if r["IDLVA"] is not None else None, "explicatie": r["Explicatie"] or "",
+                "contdebit": int(r["ContDebit"]), "contcredit": int(r["ContCredit"]),
+                "idpartdebit": int(r["IdPartDebit"]) if r["IdPartDebit"] is not None else None,
+                "idpartcredit": int(r["IdPartCredit"]) if r["IdPartCredit"] is not None else None, "estecm": bool(r["EsteCM"])})
         cursor.execute("SELECT IdSubunitate, Capitol, SursaSector, Denumire, IdUnitateAccess FROM TZ_Subunitati ORDER BY Capitol, Denumire")
-        subunitati = [{"idsubunitate": int(r[0]), "capitol": r[1], "sursasector": r[2], "denumire": r[3] or "",
-                       "idunitate": int(r[4]) if r[4] is not None else None} for r in cursor.fetchall()]
+        subunitati = [{"idsubunitate": int(r["IdSubunitate"]), "capitol": r["Capitol"], "sursasector": r["SursaSector"], "denumire": r["Denumire"] or "",
+                       "idunitate": int(r["IdUnitateAccess"]) if r["IdUnitateAccess"] is not None else None} for r in cursor.fetchall()]
         cursor.execute("SELECT Simbol, DENUMIRE FROM AVACONT_COMUN.DefaCont ORDER BY Simbol")
-        conturi = [{"simbol": int(r[0]), "denumire": r[1] or ""} for r in cursor.fetchall()]
+        conturi = [{"simbol": int(r["Simbol"]), "denumire": r["DENUMIRE"] or ""} for r in cursor.fetchall()]
         # AV04-02: every partner of every unit. A code is unique only inside its unit, so each one goes with its unit and the unit's sector+source.
         cursor.execute("SELECT p.IdPartener, p.CodPartener, p.DenumirePartener, p.IdUnitate, u.SursaSector "
                        "  FROM Parteneri p LEFT JOIN " + UNITS_SQL + " u ON u.IdUnitate = p.IdUnitate ORDER BY p.CodPartener, p.IdUnitate")
-        parteneri = [{"idpartener": int(r[0]), "cod": r[1], "denumire": r[2] or "", "idunitate": int(r[3]), "sursasector": r[4] or ""}
+        parteneri = [{"idpartener": int(r["IdPartener"]), "cod": r["CodPartener"], "denumire": r["DenumirePartener"] or "", "idunitate": int(r["IdUnitate"]), "sursasector": r["SursaSector"] or ""}
                      for r in cursor.fetchall()]
         cursor.execute("SELECT Clasa, Denumire FROM AVACONT_COMUN.DefaClase ORDER BY Clasa")
-        clase = [{"clasa": int(r[0]), "denumire": r[1] or ""} for r in cursor.fetchall()]
+        clase = [{"clasa": int(r["Clasa"]), "denumire": r["Denumire"] or ""} for r in cursor.fetchall()]
         cursor.execute("SELECT DISTINCT SS, Articol, Alineat FROM Clasificatii WHERE " + not_project("Clasificatii.IdUnitate") + " ORDER BY SS, Articol, Alineat")
-        clasificatii = [{"ss": r[0], "articol": r[1], "alineat": r[2]} for r in cursor.fetchall()]
+        clasificatii = [{"ss": r["SS"], "articol": r["Articol"], "alineat": r["Alineat"]} for r in cursor.fetchall()]
         cursor.execute("SELECT ClsfE, Denumire FROM AVACONT_COMUN.DefaClsfE ORDER BY ClsfE")
-        nume_clsfe = [{"cod": r[0], "denumire": (r[1] or "").strip()} for r in cursor.fetchall()]
+        nume_clsfe = [{"cod": r["ClsfE"], "denumire": (r["Denumire"] or "").strip()} for r in cursor.fetchall()]
         logger.info("[avacont.sablon_salarii] %s: %s articole", db_name, len(articole))
         return json_utf8({"articole": list(articole.values()), "subunitati": subunitati, "conturi": conturi, "parteneri": parteneri,
                           "clase": clase, "clasificatii": clasificatii, "nume_clsfe": nume_clsfe}, 200)
@@ -256,11 +256,11 @@ def _valideaza(corp: dict):
 def _verifica_referinte(cursor, articole):
     """The message for the first subunit / account / partner an article points at that does not exist; None when all exist."""
     cursor.execute("SELECT IdSubunitate FROM TZ_Subunitati")
-    subunitati = {int(r[0]) for r in cursor.fetchall()}
+    subunitati = {int(r["IdSubunitate"]) for r in cursor.fetchall()}
     cursor.execute("SELECT Simbol FROM AVACONT_COMUN.DefaCont")
-    conturi = {int(r[0]) for r in cursor.fetchall()}
+    conturi = {int(r["Simbol"]) for r in cursor.fetchall()}
     cursor.execute("SELECT IdPartener FROM Parteneri")
-    parteneri = {int(r[0]) for r in cursor.fetchall()}
+    parteneri = {int(r["IdPartener"]) for r in cursor.fetchall()}
     for a in articole:
         nume = f"Articolul {a['clasificatie']}"
         if a["idsubunitate"] not in subunitati:
@@ -286,7 +286,7 @@ def _verifica_cm(cursor, articole):
             salvate = set()
             if a["ids"] is not None:
                 cursor.execute("SELECT IDL FROM Sablon_SalariiLinie WHERE IDS = %s AND Tip = %s AND EsteCM = 1", (a["ids"], tip))
-                salvate = {int(r[0]) for r in cursor.fetchall()}
+                salvate = {int(r["IDL"]) for r in cursor.fetchall()}
             if any(l["idl"] not in salvate for l in bifate):
                 nume = ", ".join(f"«{l['explicatie']}»" for l in bifate)
                 return (f"Articolul {a['clasificatie']}: «CM» este bifat la mai multe {fel} ({nume}). "
@@ -309,7 +309,7 @@ def _verifica_debit_retineri(cursor, articole):
                 "SELECT l.IDL, l.ContDebit, l.IdPartDebit FROM Sablon_SalariiLinie l JOIN Sablon_Salarii s ON s.IDS = l.IDS "
                 " WHERE l.IDS = %s AND l.Tip = 'RETINERE' AND NOT (l.ContDebit <=> s.ContCredit AND l.IdPartDebit <=> s.IdPartCredit)",
                 (a["ids"],))
-            salvate = {int(r[0]): (int(r[1]), int(r[2]) if r[2] is not None else None) for r in cursor.fetchall()}
+            salvate = {int(r["IDL"]): (int(r["ContDebit"]), int(r["IdPartDebit"]) if r["IdPartDebit"] is not None else None) for r in cursor.fetchall()}
         for l in diferite:
             if l["idl"] is None or salvate.get(l["idl"]) != (l["contdebit"], l["idpartdebit"]):
                 return (f"Articolul {a['clasificatie']}: reținerea «{l['explicatie']}» are alt debit (cont sau partener) decât "
@@ -335,7 +335,7 @@ def _scrie_articol(cursor, a):
             "IdPartDebit = %s, IdPartCredit = %s WHERE IDS = %s",
             (a["idsubunitate"], a["clasificatie"], a["explicatie"], a["contdebit"], a["contcredit"], a["idpartdebit"], a["idpartcredit"], a["ids"]))
         cursor.execute("SELECT IDL FROM Sablon_SalariiLinie WHERE IDS = %s", (a["ids"],))
-        vechi = {int(r[0]) for r in cursor.fetchall()}
+        vechi = {int(r["IDL"]) for r in cursor.fetchall()}
     pastrate = {l["idl"] for l in a["linii"] if l["idl"] is not None}
     for idl in vechi - pastrate:
         try:
@@ -383,7 +383,7 @@ def post_sabloane_salarii():
     try:
         conn = get_kbot_connection(db_name)
         conn.autocommit = False
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         if not conn.in_transaction:
             conn.start_transaction()
         eroare = _verifica_referinte(cursor, articole) or _verifica_cm(cursor, articole) or _verifica_debit_retineri(cursor, articole)
@@ -400,7 +400,7 @@ def post_sabloane_salarii():
             except mysql.connector.Error as e:
                 if e.errno == errorcode.ER_ROW_IS_REFERENCED_2:
                     rollback(conn)
-                    return json_utf8({"error": f"Articolul {gasit[0]} este folosit de salarii salvate și nu se poate șterge."}, 409)
+                    return json_utf8({"error": f"Articolul {gasit["Clasificatie"]} este folosit de salarii salvate și nu se poate șterge."}, 409)
                 raise
         for a in articole:
             problema = _scrie_articol(cursor, a)

@@ -76,55 +76,55 @@ def get_sabloane_operatii():
     conn = None
     try:
         conn = get_kbot_connection(db_name)
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         cursor.execute("SELECT IdSablon, IdJurnal, Tip, Fel, Explicatie, Compartiment, FelOP, Cheie, IdSubunitate "
                        "  FROM Sablon_Operatii ORDER BY Tip, Fel, Explicatie, IdSablon")
         sabloane = {}
         for r in cursor.fetchall():
-            sabloane[int(r[0])] = {"idsablon": int(r[0]), "idjurnal": int(r[1]), "tip": r[2], "fel": r[3], "explicatie": r[4] or "",
-                                   "compartiment": r[5] or "", "felop": r[6] or "", "cheie": r[7] or "",
-                                   "idsubunitate": int(r[8]) if r[8] is not None else None, "linii": []}
+            sabloane[int(r["IdSablon"])] = {"idsablon": int(r["IdSablon"]), "idjurnal": int(r["IdJurnal"]), "tip": r["Tip"], "fel": r["Fel"], "explicatie": r["Explicatie"] or "",
+                                   "compartiment": r["Compartiment"] or "", "felop": r["FelOP"] or "", "cheie": r["Cheie"] or "",
+                                   "idsubunitate": int(r["IdSubunitate"]) if r["IdSubunitate"] is not None else None, "linii": []}
         cursor.execute("SELECT DISTINCT IdSablonLinie FROM TZ_Oper WHERE IdSablonLinie IS NOT NULL")
-        folosite = {int(r[0]) for r in cursor.fetchall()}
+        folosite = {int(r["IdSablonLinie"]) for r in cursor.fetchall()}
         cursor.execute("SELECT IdLinie, IdSablon, Forma, ContDebit, ContCredit, PartDebitMod, IdPartDebit, PartCreditMod, IdPartCredit, "
                        "       PA, Ordonantare, Chelt, IdClsf, AnaliticDebit, AnaliticCredit "
                        "  FROM Sablon_OperatiiLinie ORDER BY IdSablon, Forma, IdLinie")
         for r in cursor.fetchall():
-            sablon = sabloane.get(int(r[1]))
+            sablon = sabloane.get(int(r["IdSablon"]))
             if sablon is None:
                 continue
             sablon["linii"].append({
-                "idlinie": int(r[0]), "forma": r[2] or "", "contdebit": int(r[3]), "contcredit": int(r[4]),
-                "partdebitmod": r[5], "idpartdebit": int(r[6]) if r[6] is not None else None,
-                "partcreditmod": r[7], "idpartcredit": int(r[8]) if r[8] is not None else None,
-                "pa": bool(r[9]), "ordonantare": bool(r[10]), "chelt": bool(r[11]),
-                "idclsf": int(r[12]) if r[12] is not None else None, "analiticdebit": r[13] or "", "analiticcredit": r[14] or "",
-                "areoperatii": int(r[0]) in folosite})
+                "idlinie": int(r["IdLinie"]), "forma": r["Forma"] or "", "contdebit": int(r["ContDebit"]), "contcredit": int(r["ContCredit"]),
+                "partdebitmod": r["PartDebitMod"], "idpartdebit": int(r["IdPartDebit"]) if r["IdPartDebit"] is not None else None,
+                "partcreditmod": r["PartCreditMod"], "idpartcredit": int(r["IdPartCredit"]) if r["IdPartCredit"] is not None else None,
+                "pa": bool(r["PA"]), "ordonantare": bool(r["Ordonantare"]), "chelt": bool(r["Chelt"]),
+                "idclsf": int(r["IdClsf"]) if r["IdClsf"] is not None else None, "analiticdebit": r["AnaliticDebit"] or "", "analiticcredit": r["AnaliticCredit"] or "",
+                "areoperatii": int(r["IdLinie"]) in folosite})
         cursor.execute("SELECT IdJurnal, Cod, Denumire FROM TZ_Jurnale ORDER BY Cod")
-        jurnale = [{"idjurnal": int(r[0]), "cod": r[1], "denumire": r[2] or ""} for r in cursor.fetchall()]
+        jurnale = [{"idjurnal": int(r["IdJurnal"]), "cod": r["Cod"], "denumire": r["Denumire"] or ""} for r in cursor.fetchall()]
         cursor.execute("SELECT Simbol, DENUMIRE FROM AVACONT_COMUN.DefaCont ORDER BY Simbol")
-        conturi = [{"simbol": int(r[0]), "denumire": r[1] or ""} for r in cursor.fetchall()]
+        conturi = [{"simbol": int(r["Simbol"]), "denumire": r["DENUMIRE"] or ""} for r in cursor.fetchall()]
         # Every concrete classification (one row of Clasificatii): what the classification combo of a line of type A offers, and what IdClsf points at.
         cursor.execute("SELECT IDClsf, Clsf, ClsfF, ClsfE, SS, Capitol, Articol, Alineat, Denumire FROM Clasificatii WHERE " + not_project("Clasificatii.IdUnitate") + " ORDER BY SS, Clsf")
-        clsf_linii = [{"idclsf": int(r[0]), "clsf": r[1], "clsff": r[2] or "", "clsfe": r[3] or "", "ss": r[4], "capitol": r[5], "articol": r[6],
-                       "alineat": r[7], "denumire": r[8] or ""} for r in cursor.fetchall()]
+        clsf_linii = [{"idclsf": int(r["IDClsf"]), "clsf": r["Clsf"], "clsff": r["ClsfF"] or "", "clsfe": r["ClsfE"] or "", "ss": r["SS"], "capitol": r["Capitol"], "articol": r["Articol"],
+                       "alineat": r["Alineat"], "denumire": r["Denumire"] or ""} for r in cursor.fetchall()]
         # The chart of accounts of the unit (every subunit), one row per account symbol and sector+source: the combos of the lines offer these, with the
         # analytic and, when the account is tied to a classification, the functional (ClsfF) and economic (ClsfE) part of it.
-        cursor.execute("SELECT SursaSector, SimbolCont, Cont, Analitic, ClsfF, ClsfE, MIN(Denumire) FROM TZ_PlanCont WHERE Activ = 1 "
+        cursor.execute("SELECT SursaSector, SimbolCont, Cont, Analitic, ClsfF, ClsfE, MIN(Denumire) AS Denumire FROM TZ_PlanCont WHERE Activ = 1 "
                        "GROUP BY SursaSector, SimbolCont, Cont, Analitic, ClsfF, ClsfE ORDER BY SursaSector, SimbolCont")
-        conturi_plan = [{"ss": r[0], "simbol": r[1], "cont": int(r[2]), "analitic": r[3] or "", "clsff": r[4] or "", "clsfe": r[5] or "",
-                         "denumire": r[6] or ""} for r in cursor.fetchall()]
+        conturi_plan = [{"ss": r["SursaSector"], "simbol": r["SimbolCont"], "cont": int(r["Cont"]), "analitic": r["Analitic"] or "", "clsff": r["ClsfF"] or "", "clsfe": r["ClsfE"] or "",
+                         "denumire": r["Denumire"] or ""} for r in cursor.fetchall()]
         cursor.execute("SELECT IdPartener, CodPartener, DenumirePartener FROM Parteneri ORDER BY CodPartener")
-        parteneri = [{"idpartener": int(r[0]), "cod": r[1], "denumire": r[2] or ""} for r in cursor.fetchall()]
+        parteneri = [{"idpartener": int(r["IdPartener"]), "cod": r["CodPartener"], "denumire": r["DenumirePartener"] or ""} for r in cursor.fetchall()]
         # The classifications the tree of type M hangs the templates on: one row per key (ClsfX, subchapter written XX.XX) and sector+source, with its forms.
         cursor.execute("SELECT ClsfX, SS, Subcapitol FROM Clasificatii WHERE " + not_project("Clasificatii.IdUnitate") + " ORDER BY ClsfX, SS, Subcapitol")
         clasificatii = {}
         for r in cursor.fetchall():
-            intrare = clasificatii.setdefault((r[0], r[1]), {"cheie": r[0], "ss": r[1], "forme": []})
-            if r[2] and r[2] not in intrare["forme"]:
-                intrare["forme"].append(r[2])
+            intrare = clasificatii.setdefault((r["ClsfX"], r["SS"]), {"cheie": r["ClsfX"], "ss": r["SS"], "forme": []})
+            if r["Subcapitol"] and r["Subcapitol"] not in intrare["forme"]:
+                intrare["forme"].append(r["Subcapitol"])
         cursor.execute("SELECT ClsfE, Denumire FROM AVACONT_COMUN.DefaClsfE ORDER BY ClsfE")
-        nume_clsfe = [{"cod": r[0], "denumire": (r[1] or "").strip()} for r in cursor.fetchall()]
+        nume_clsfe = [{"cod": r["ClsfE"], "denumire": (r["Denumire"] or "").strip()} for r in cursor.fetchall()]
         logger.info("[avacont.sablon_operatii] %s: %s sabloane", db_name, len(sabloane))
         return json_utf8({"sabloane": list(sabloane.values()), "jurnale": jurnale, "conturi": conturi, "conturi_plan": conturi_plan,
                           "clsf": clsf_linii, "parteneri": parteneri, "clasificatii": list(clasificatii.values()), "nume_clsfe": nume_clsfe}, 200)
@@ -279,17 +279,17 @@ def _valideaza(corp: dict):
 def _verifica_referinte(cursor, sabloane):
     """The error message for the first journal / account / partner a template points at that does not exist; None when all exist."""
     cursor.execute("SELECT IdJurnal FROM TZ_Jurnale")
-    jurnale = {int(r[0]) for r in cursor.fetchall()}
+    jurnale = {int(r["IdJurnal"]) for r in cursor.fetchall()}
     cursor.execute("SELECT IdSubunitate FROM TZ_Subunitati")
-    subunitati = {int(r[0]) for r in cursor.fetchall()}
+    subunitati = {int(r["IdSubunitate"]) for r in cursor.fetchall()}
     cursor.execute("SELECT Simbol FROM AVACONT_COMUN.DefaCont")
-    conturi = {int(r[0]) for r in cursor.fetchall()}
+    conturi = {int(r["Simbol"]) for r in cursor.fetchall()}
     cursor.execute("SELECT IdPartener FROM Parteneri")
-    parteneri = {int(r[0]) for r in cursor.fetchall()}
+    parteneri = {int(r["IdPartener"]) for r in cursor.fetchall()}
     cursor.execute("SELECT IDClsf FROM Clasificatii")
-    clasificatii = {int(r[0]) for r in cursor.fetchall()}
+    clasificatii = {int(r["IDClsf"]) for r in cursor.fetchall()}
     cursor.execute("SELECT DISTINCT Cont, Analitic FROM TZ_PlanCont WHERE Analitic IS NOT NULL AND Analitic <> ''")
-    analitice = {(int(r[0]), r[1]) for r in cursor.fetchall()}
+    analitice = {(int(r["Cont"]), r["Analitic"]) for r in cursor.fetchall()}
     for s in sabloane:
         if s["idjurnal"] not in jurnale:
             return f"Șablonul «{s['explicatie']}»: jurnalul ales nu există."
@@ -309,11 +309,11 @@ def _verifica_referinte(cursor, sabloane):
     return None
 
 
-def _rand_citit(forma, cont_debit, analitic_debit, cont_credit, analitic_credit):
+def _rand_citit(rand):
     """A stored line as the operator reads it, for a message: «debit 4010100 / credit 4620109.01, forma 04.02»."""
-    debit = f"{cont_debit}.{analitic_debit}" if analitic_debit else str(cont_debit)
-    credit = f"{cont_credit}.{analitic_credit}" if analitic_credit else str(cont_credit)
-    return f"debit {debit} / credit {credit}" + (f", forma {forma}" if forma else "")
+    debit = f"{rand['ContDebit']}.{rand['AnaliticDebit']}" if rand["AnaliticDebit"] else str(rand["ContDebit"])
+    credit = f"{rand['ContCredit']}.{rand['AnaliticCredit']}" if rand["AnaliticCredit"] else str(rand["ContCredit"])
+    return f"debit {debit} / credit {credit}" + (f", forma {rand['Forma']}" if rand["Forma"] else "")
 
 
 def _scrie_linii(cursor, s):
@@ -321,7 +321,7 @@ def _scrie_linii(cursor, s):
     updated, a new one is inserted, a stored line the request no longer has is deleted. Returns None or a (message, status) pair."""
     cursor.execute("SELECT IdLinie, Forma, ContDebit, AnaliticDebit, ContCredit, AnaliticCredit FROM Sablon_OperatiiLinie "
                    "WHERE IdSablon = %s FOR UPDATE", (s["idsablon"],))
-    vechi = {int(r[0]): r[1:] for r in cursor.fetchall()}
+    vechi = {int(r["IdLinie"]): r for r in cursor.fetchall()}
     trimise = [l["idlinie"] for l in s["linii"] if l["idlinie"] is not None]
     if len(trimise) != len(set(trimise)) or any(i not in vechi for i in trimise):
         return (f"Șablonul «{s['explicatie']}»: un rând nu mai este în șablon (l-a schimbat altcineva). Reîncărcați șabloanele.", 409)
@@ -330,7 +330,7 @@ def _scrie_linii(cursor, s):
             cursor.execute("DELETE FROM Sablon_OperatiiLinie WHERE IdLinie = %s AND IdSablon = %s", (idlinie, s["idsablon"]))
         except mysql.connector.Error as e:
             if e.errno == errorcode.ER_ROW_IS_REFERENCED_2:
-                return (f"Șablonul «{s['explicatie']}», rândul {_rand_citit(*vechi[idlinie])}: are operații înregistrate și nu se poate șterge.", 409)
+                return (f"Șablonul «{s['explicatie']}», rândul {_rand_citit(vechi[idlinie])}: are operații înregistrate și nu se poate șterge.", 409)
             raise
     for l in s["linii"]:
         if s["tip"] == "M" and s["cheie"] and l["forma"]:
@@ -339,7 +339,7 @@ def _scrie_linii(cursor, s):
                            "AND SS = (SELECT SursaSector FROM TZ_Subunitati WHERE IdSubunitate = %s) AND " + not_project("Clasificatii.IdUnitate") + " ORDER BY IDClsf LIMIT 1",
                            (s["cheie"], l["forma"], s["idsubunitate"]))
             gasit = cursor.fetchone()
-            l["idclsf"] = int(gasit[0]) if gasit else None
+            l["idclsf"] = int(gasit["IDClsf"]) if gasit else None
         valori = (l["forma"], l["contdebit"], l["contcredit"], l["partdebitmod"], l["idpartdebit"], l["partcreditmod"], l["idpartcredit"],
                   int(l["pa"]), int(l["ordonantare"]), int(l["chelt"]), l["idclsf"], l["analiticdebit"], l["analiticcredit"])
         if l["idlinie"] is None:
@@ -371,7 +371,7 @@ def post_sabloane_operatii():
     try:
         conn = get_kbot_connection(db_name)
         conn.autocommit = False
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         if not conn.in_transaction:
             conn.start_transaction()
         eroare = _verifica_referinte(cursor, sabloane)
@@ -388,7 +388,7 @@ def post_sabloane_operatii():
             except mysql.connector.Error as e:
                 if e.errno == errorcode.ER_ROW_IS_REFERENCED_2:
                     rollback(conn)
-                    return json_utf8({"error": f"Șablonul «{gasit[0]}» este folosit de operații și nu se poate șterge."}, 409)
+                    return json_utf8({"error": f"Șablonul «{gasit["Explicatie"]}» este folosit de operații și nu se poate șterge."}, 409)
                 raise
         for s in sabloane:
             if s["idsablon"] is None:
