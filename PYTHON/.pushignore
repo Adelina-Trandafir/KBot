@@ -43,3 +43,6 @@ _push/
 .vs/
 *.bak
 *.tmp
+
+# SLICE-ME01-60: config.py de pe acest PC este fals; cel real exista doar pe server si nu se trimite niciodata.
+/config.py
