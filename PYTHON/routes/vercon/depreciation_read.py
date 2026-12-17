@@ -1,5 +1,6 @@
 """VC08-02: reproducible read contract, exact text amounts and per-asset diagnostics."""
 from . import bu_mf, depreciation, depreciation_source
+from .nomenclatoare import NomError
 from .stock import quantity_text
 
 AMOUNTS = ('value', 'monthly', 'accumulated', 'remaining', 'month_depreciation',

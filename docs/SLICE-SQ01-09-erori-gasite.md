@@ -8,10 +8,10 @@ Cerută de operator (17.12.2026). Toate existau **înainte** de modificări. Nu 
 | # | Ce se întâmplă | Unde | Cum am confirmat |
 |---|---|---|---|
 | 1 | Comanda de **stare a serverului** din unealta de administrare se oprește cu eroare. Există două funcții cu numele `_run`; a doua o înlocuiește pe prima, deci comanda pornește din nou programul cu argumentele lui `ps` și `openssl`. | `routes/admin_cli/admin_cli.py`: `_run` la linia 821 și la linia 1230 | **reparat** (ME01-58); înainte: `invalid choice: 'ps'`, după: merge pe copia locală |
-| 2 | **Modificarea unei facturi storno** în VERCON se oprește cu eroare: se folosește `old_day`, care nu este definit. | `routes/vercon/documents.py`, funcția `edit_storno`, linia 556 | citit în cod; nerulată |
+| 2 | **Modificarea unei facturi storno** în VERCON se oprește cu eroare: se folosește `old_day`, care nu este definit. | `routes/vercon/documents.py`, funcția `edit_storno`, linia 556 | **reparat** (VC09-19); probat pe `000_DEMO` |
 | 3 | Comanda `ensure-role` se oprește cu eroare: `_role_id` nu este importat (e definit în `admin_rights.py`). | `routes/admin_cli/admin_cli.py`, `cmd_ensure_role` | **reparat** (ME01-58); rulată pe copia locală |
-| 4 | Amortizare: când mijlocul fix ales nu aparține gestiunii, în loc de mesajul «Activul nu aparține gestiunii» apare o eroare internă (`NomError` neimportat). | `routes/vercon/depreciation_read.py`, `read` | citit în cod; nerulată |
-| 5 | Actualizarea programului: dacă fișierul cu ultima versiune are o valoare greșită la driver, în loc de mesajul despre ea apare altă eroare. | `routes/update.py`, `_validate_driver`, liniile 172 și 174 (`block[version]` în loc de `block["version"]`) | citit în cod; nerulată |
+| 4 | Amortizare: când mijlocul fix ales nu aparține gestiunii, în loc de mesajul «Activul nu aparține gestiunii» apare o eroare internă (`NomError` neimportat). | `routes/vercon/depreciation_read.py`, `read` | **reparat** (VC19-02); probat cu date forțate |
+| 5 | Actualizarea programului: dacă fișierul cu ultima versiune are o valoare greșită la driver, în loc de mesajul despre ea apare altă eroare. | `routes/update.py`, `_validate_driver`, liniile 172 și 174 (`block[version]` în loc de `block["version"]`) | **reparat** (ME01-59); probat local |
 | 6 | Șase triggere de jurnal folosesc coloane care nu mai există (de ex. `CodProgBug`). Pe copia locală nu se pot crea. | `000_DEMO`: `ORG_BugetCheltuiala` și `ORG_BugetVenit` (câte 3 triggere) | neverificat pe server dacă scrierea dă eroare sau doar nu se jurnalizează; alte baze neverificate |
 
 După «Aplică local» pe un șablon, KBOTADMIN scrie în Python paranteze duble (`cursor.execute((...))`) și notează în catalog
@@ -53,4 +53,4 @@ Rulate pe codul nemodificat, pe copia locală a lui `000_DEMO`.
 | `test_forexe_ddf_director`, `_prelucrare_live`, `_prelucrare_pasi`, `_prelucrare_unitate` | 4 picate | rezultat diferit de cel așteptat; ultimele trei pot depinde de datele din `000_DEMO` | de verificat |
 
 **«De verificat» înseamnă că nu știu încă dacă greșește testul sau programul.**
-Greșelile 1–5 nu sunt prinse de niciun test.
+Greșelile 1–5, acum reparate, nu erau prinse de niciun test.

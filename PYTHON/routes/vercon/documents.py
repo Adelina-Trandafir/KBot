@@ -553,7 +553,7 @@ def edit_storno(cursor, repo, ctx, exercise, doc_id, body, request_id):
         repo.insert('VC_IntrariStorno', {'IdIntrare': doc_id, 'IdProdus': line['variant'], 'Cant': line['Cant'], 'PUTVA': line['PUTVA'], 'DataSalvare': now})
     if repo.update('VC_NIR', cols, {'IdIntrare': doc_id, 'Version': before['Version']}, bump_version=True) != 1:
         raise NomError('CONFLICT', 'Documentul a fost modificat de altcineva. Reîncărcați documentul.', 409)
-    month_start = consumption_timeline.work_month_start(cursor, ctx, cols['Data'], old_day)
+    month_start = consumption_timeline.work_month_start(cursor, ctx, cols['Data'], before['Data'])
     consumption_timeline.require_nonnegative(cursor, ctx, variants, month_start)
     protocol.audit(cursor, ctx, 'storno.update', 'VC_NIR', doc_id, {'Numar': before['Numar'], 'Valoare': before['Valoare']}, {'header': cols, 'lines': len(lines)}, None, request_id)
     return {'id': doc_id, 'number': number}

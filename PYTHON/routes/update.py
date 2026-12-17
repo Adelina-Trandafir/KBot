@@ -169,9 +169,9 @@ def _validate_driver(data):
         if key not in block:
             raise LatestInvalid(f"{where}: missing key {key}")
     if not isinstance(block["version"], str) or not _VERSION_RE.match(block["version"]):
-        raise LatestInvalid(f"{where}: version is not a version: {block[version]!r}")
+        raise LatestInvalid(f"{where}: version is not a version: {block['version']!r}")
     if not isinstance(block["file"], str) or not _SAFE_FILE_RE.match(block["file"]):
-        raise LatestInvalid(f"{where}: file is not a plain file name: {block[file]!r}")
+        raise LatestInvalid(f"{where}: file is not a plain file name: {block['file']!r}")
     if not isinstance(block["size"], int) or block["size"] < 0:
         raise LatestInvalid(f"{where}: size is not a non-negative integer")
     if not isinstance(block["sha256"], str) or len(block["sha256"]) != 64:
