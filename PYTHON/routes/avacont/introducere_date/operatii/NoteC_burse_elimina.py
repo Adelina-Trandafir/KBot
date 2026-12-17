@@ -15,8 +15,9 @@ The delete of a whole payment from «Modificare operatii» stays refused for a p
 import logging
 from decimal import Decimal
 
+from utils.sql_text import sql_marks
 from . import NoteC
-from .NoteC_burse import luna_si_banca, refuz, _marks
+from .NoteC_burse import luna_si_banca, refuz
 
 logger = logging.getLogger(__name__)
 
@@ -25,7 +26,7 @@ def _copii(cursor, c):
     ids = sorted(set(c["ids"]))
     if not ids:
         raise refuz("Nu este nicio bursă de scos din operații.", 400)
-    cursor.execute("SELECT IdBursa, Suma, NumeCopil FROM Burse_Copii WHERE IdLuna = %s AND IdBanca = %s AND IdBursa IN (" + _marks(len(ids)) + ") FOR UPDATE",
+    cursor.execute("SELECT IdBursa, Suma, NumeCopil FROM Burse_Copii WHERE IdLuna = %s AND IdBanca = %s AND IdBursa IN (" + sql_marks(len(ids)) + ") FOR UPDATE",
                    (c["id_luna"], c["id_banca"], *ids))
     randuri = {r["IdBursa"]: r for r in cursor.fetchall()}
     if len(randuri) != len(ids):
@@ -36,7 +37,7 @@ def _copii(cursor, c):
 def _legaturi(cursor, ids):
     """{IdBursa: {'E': IdOper | None, 'P': IdOper | None}} of the rows taken out."""
     out = {i: {"E": None, "P": None} for i in ids}
-    cursor.execute("SELECT IdBursa, IdOper, Tip FROM Burse_Oper WHERE IdBursa IN (" + _marks(len(ids)) + ") ORDER BY IdBursaOper", tuple(ids))
+    cursor.execute("SELECT IdBursa, IdOper, Tip FROM Burse_Oper WHERE IdBursa IN (" + sql_marks(len(ids)) + ") ORDER BY IdBursaOper", tuple(ids))
     for r in cursor.fetchall():
         if r["Tip"] in out[r["IdBursa"]]:
             out[r["IdBursa"]][r["Tip"]] = r["IdOper"]
@@ -95,7 +96,7 @@ def _sterge_plata_completa(cursor, id_oper, doc):
         if motiv:
             raise refuz(motiv + " Plata și ordinul nu se mai pot șterge.")
     if ordine:
-        cursor.execute("DELETE FROM Burse_Opuri WHERE IdOP IN (" + _marks(len(ordine)) + ")", tuple(ordine))
+        cursor.execute("DELETE FROM Burse_Opuri WHERE IdOP IN (" + sql_marks(len(ordine)) + ")", tuple(ordine))
     cursor.execute("DELETE FROM TZ_PlatiFacturi WHERE IdPlata = %s", (id_oper,))
     cursor.execute("DELETE FROM TZ_OPuri WHERE IdOper = %s", (id_oper,))
     cursor.execute("DELETE FROM Burse_Oper WHERE IdOper = %s", (id_oper,))
@@ -126,7 +127,7 @@ def _scoate_din_plata(cursor, id_oper, scoase, suma_scoasa, copii):
     nou = _scade(cursor, id_oper, suma_scoasa)
     cursor.execute("UPDATE TZ_PlatiFacturi SET ValoarePlata = %s WHERE IdPlata = %s", (nou, id_oper))
     cursor.execute("UPDATE TZ_PlatiFacturi SET Diferenta = ValoareFactura - Platit WHERE IdPlata = %s", (id_oper,))
-    cursor.execute("DELETE FROM Burse_Oper WHERE IdOper = %s AND Tip = 'P' AND IdBursa IN (" + _marks(len(scoase)) + ")", (id_oper, *scoase))
+    cursor.execute("DELETE FROM Burse_Oper WHERE IdOper = %s AND Tip = 'P' AND IdBursa IN (" + sql_marks(len(scoase)) + ")", (id_oper, *scoase))
 
 
 def elimina_burse(cursor, user, c):
@@ -165,6 +166,6 @@ def elimina_burse(cursor, user, c):
         else:
             nou = _scade(cursor, id_oper, sum((copii[i]["Suma"] for i in scoase_aici), Decimal(0)))
             cursor.execute("UPDATE TZ_PlatiFacturi SET ValoareFactura = %s, Diferenta = %s - Platit WHERE IdEvidentiere = %s", (nou, nou, id_oper))
-            cursor.execute("DELETE FROM Burse_Oper WHERE IdOper = %s AND Tip = 'E' AND IdBursa IN (" + _marks(len(scoase_aici)) + ")", (id_oper, *scoase_aici))
+            cursor.execute("DELETE FROM Burse_Oper WHERE IdOper = %s AND Tip = 'E' AND IdBursa IN (" + sql_marks(len(scoase_aici)) + ")", (id_oper, *scoase_aici))
     logger.info("[avacont.burse] eliminare: %d burse, %d plati si %d evidente sterse", len(scoase), plati_sterse, evidente_sterse)
     return {"eliminate": len(scoase), "plati_sterse": plati_sterse, "evidente_sterse": evidente_sterse}

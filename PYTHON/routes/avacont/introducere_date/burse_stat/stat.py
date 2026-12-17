@@ -10,6 +10,7 @@ from utils.database import COMMON_DB
 
 from . import editii, evidenta, reguli
 from .reguli import StatEroare
+from utils.sql_text import sql_marks
 
 _ROW_KEYS = ("IdElev", "IdDrept", "IdClasa", "IdEditie", "Cuantum", "NZL", "NZV", "Suma", "Motiv", "NumeElev", "NumeTitular", "CNPTitular", "IBAN", "Plata")
 
@@ -105,7 +106,7 @@ def calculate(cursor, sid, id_stat):
         values = tuple(row[column] for column in _ROW_KEYS)
         existing = old.pop((row["IdElev"], row["IdDrept"]), None)
         if existing is None:
-            cursor.execute(f"INSERT INTO BurseStat_Randuri (IdStat, {', '.join(_ROW_KEYS)}) VALUES (%s, {', '.join(['%s'] * len(_ROW_KEYS))})",
+            cursor.execute(f"INSERT INTO BurseStat_Randuri (IdStat, {', '.join(_ROW_KEYS)}) VALUES (%s, {sql_marks(len(_ROW_KEYS))})",
                            (id_stat,) + values)
         else:
             cursor.execute(f"UPDATE BurseStat_Randuri SET {assignments} WHERE IdRand = %s", values + (existing["IdRand"],))

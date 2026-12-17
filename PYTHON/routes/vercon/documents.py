@@ -25,6 +25,7 @@ from decimal import Decimal, InvalidOperation
 from . import bon_number, consumption_numbering, consumption_period, consumption_timeline, document_order, numeric, protocol, receipt_choices
 from .nomenclatoare import NomError
 from .report_balance import alphabetical
+from utils.sql_text import sql_marks
 
 FAMILIES = ('nir', 'storno', 'bc', 'br')
 _MAX_LINES = 500
@@ -293,7 +294,7 @@ def _bon_number_taken(cursor, ctx, family, number, exclude=None, account=None):
     if number is None:
         return False
     spellings = bon_number.variants(family, number)
-    sql = ('SELECT 1 FROM VC_Iesiri_H WHERE SubunitId=%s AND GestiuneId=%s AND ExercitiuId=%s AND NumarBC IN (' + ','.join(['%s'] * len(spellings))
+    sql = ('SELECT 1 FROM VC_Iesiri_H WHERE SubunitId=%s AND GestiuneId=%s AND ExercitiuId=%s AND NumarBC IN (' + sql_marks(len(spellings))
            + ') AND COALESCE(Retur,0)=%s AND Anulat=0')
     params = list(_scope(ctx)) + spellings + [1 if family == 'br' else 0]
     if account is not None:

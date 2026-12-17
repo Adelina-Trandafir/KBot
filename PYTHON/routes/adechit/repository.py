@@ -10,6 +10,7 @@ from contextlib import contextmanager
 from datetime import date, datetime
 from mysql.connector import Error as DatabaseError
 from .domain import SCHEMA, require
+from utils.sql_text import sql_marks
 
 
 class Repository:
@@ -141,7 +142,7 @@ class Repository:
     def insert(self, table, values):
         require(table in SCHEMA and set(values) <= set(SCHEMA[table]['fields']), 'FIELDS', 'Câmpuri necunoscute.', 400)
         keys = ['SubunitId', *values]
-        self.execute(f'INSERT INTO `AD_{table}` (' + ','.join(f'`{k}`' for k in keys) + ') VALUES (' + ','.join(['%s'] * len(keys)) + ')',
+        self.execute(f'INSERT INTO `AD_{table}` (' + ','.join(f'`{k}`' for k in keys) + ') VALUES (' + sql_marks(len(keys)) + ')',
                      (self.scope(), *(values[k] for k in values)))
         return self.get(table, values.get(SCHEMA[table]['key'], self.cursor.lastrowid))
 

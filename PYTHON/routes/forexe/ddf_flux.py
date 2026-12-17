@@ -25,6 +25,7 @@ from . import forexe_bp
 from .ddf_flux_core import (
     ROLURI_FLUX, ROLURI_RESTRANSE, are_comp_rol, are_de_semnat, json_utf8, rol_sesiune, roluri_vizibile,
 )
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +58,7 @@ def _revizii_din(dc: str, nume_unitate: str, rol: str) -> list:
         cursor = conn.cursor()
         if not are_de_semnat(cursor, dc):
             return []
-        cursor.execute(_SQL_DE_SEMNAT.format(roluri=", ".join(["%s"] * len(vizibile))), vizibile)
+        cursor.execute(_SQL_DE_SEMNAT.format(roluri=sql_marks(len(vizibile))), vizibile)
         rezultat = []
         for (idrev, iddf, cual, cod, obiect, numar_rev, data_rev, desc_scurta, semnatura, de_semnat,
              incarcat, preluat, sha, total) in cursor.fetchall():

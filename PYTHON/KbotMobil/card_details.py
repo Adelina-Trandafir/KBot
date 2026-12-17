@@ -2,6 +2,7 @@
 
 from routes.forexe.ddf_flux_core import _prezent
 from utils.database import COMMON_DB, get_kbot_connection
+from utils.sql_text import sql_marks
 
 
 _BATCH = 250
@@ -22,7 +23,7 @@ def read_commitment_names(v_db, v_codes):
         k_column = "COALESCE(NULLIF(TRIM(Alias), ''), Descriere)" if k_has_alias else "Descriere"
         for k_start in range(0, len(k_codes), _BATCH):
             k_batch = k_codes[k_start:k_start + _BATCH]
-            k_marks = ", ".join(["%s"] * len(k_batch))
+            k_marks = sql_marks(len(k_batch))
             k_cursor.execute(
                 f"SELECT CodAngajament, {k_column} FROM FX_Angajamente "
                 f"WHERE CodAngajament IN ({k_marks})", tuple(k_batch),
@@ -39,7 +40,7 @@ def read_note_authors(v_db, v_note_ids):
     with get_kbot_connection(v_db) as k_connection, k_connection.cursor() as k_cursor:
         for k_start in range(0, len(v_note_ids), _BATCH):
             k_batch = v_note_ids[k_start:k_start + _BATCH]
-            k_marks = ", ".join(["%s"] * len(k_batch))
+            k_marks = sql_marks(len(k_batch))
             k_cursor.execute(
                 f"SELECT n.IDNC, n.UN, u.Rol FROM FX_NoteCAB n "
                 f"LEFT JOIN {COMMON_DB}.Unitati_Utilizatori u ON u.UN = n.UN AND u.DC = %s "

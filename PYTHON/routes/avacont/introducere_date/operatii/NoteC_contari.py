@@ -11,7 +11,7 @@ from routes.efactura.tokens import EfEroare
 from . import NoteC
 from .NoteC_contari_calcul import calcul_contari
 from .NoteC_tranzactie import TREZORERIE_BIC
-from .NoteC_contari_ajutatoare import (CONTARI_SQL, MAX_FACTURI, MODURI, MIN_EXPLICATIE_OP, MAX_EXPLICATIE_OP, _dec, _num, _GEMENI, text_op, numar_document, _iso, _ids, _opt_int, _marks, _facturi, _salvat, _sabloane, _clasificatii, _sugestie, _parti, _linii_sablon, _simbol, _partener_text, _operatie)
+from .NoteC_contari_ajutatoare import (CONTARI_SQL, MAX_FACTURI, MODURI, MIN_EXPLICATIE_OP, MAX_EXPLICATIE_OP, _dec, _num, _GEMENI, text_op, numar_document, _iso, _ids, _opt_int, _facturi, _salvat, _sabloane, _clasificatii, _sugestie, _parti, _linii_sablon, _simbol, _partener_text, _operatie)
 
 logger = logging.getLogger(__name__)
 

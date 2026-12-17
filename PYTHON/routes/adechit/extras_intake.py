@@ -27,6 +27,7 @@ from datetime import date, datetime, timedelta
 
 from .domain import DomainError, require
 from . import extras_mail, extras_pdf
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -247,7 +248,7 @@ def ingest(connection, db_name, files, source, email, after=None):
         try:
             seen = {row['SHA256'] for row in _rows(
                 connection, "SELECT DISTINCT SHA256 FROM AD_EXTRASE_INCARCARI WHERE STARE IN ('importat','duplicat') "
-                            "AND SHA256 IN (" + ','.join(['%s'] * len(hashes)) + ')', tuple(hashes))} if hashes else set()
+                            "AND SHA256 IN (" + sql_marks(len(hashes)) + ')', tuple(hashes))} if hashes else set()
         except Exception as error:
             _schema_error(error)
         for index, item in enumerate(files):

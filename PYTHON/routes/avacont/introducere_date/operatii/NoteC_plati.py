@@ -15,6 +15,7 @@ import logging
 from decimal import Decimal, ROUND_HALF_UP
 
 from . import NoteC
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -38,10 +39,6 @@ def _dec(value):
 
 def cent(value):
     return _dec(value).quantize(CENT, rounding=ROUND_HALF_UP)
-
-
-def _marks(n):
-    return ", ".join(["%s"] * n)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -117,7 +114,7 @@ def operatii_legate(cursor, ids_primita):
         "FROM EF_PrimiteOperatii e LEFT JOIN TZ_Oper o ON o.IdOper = e.IdOperatie LEFT JOIN TZ_Documente d ON d.IdDocument = o.IdDocument "
         "LEFT JOIN TZ_NoteC n ON n.IdNota = d.IdNota LEFT JOIN TZ_Subunitati s ON s.IdSubunitate = n.IdSubunitate "
         "LEFT JOIN Clasificatii c ON c.IDClsf = COALESCE(o.IdClsf, e.IdClsf) "
-        "WHERE e.IdPrimita IN (" + _marks(len(ids_primita)) + ") ORDER BY e.IdPrimita, e.IdOperatiePrimita", tuple(ids_primita))
+        "WHERE e.IdPrimita IN (" + sql_marks(len(ids_primita)) + ") ORDER BY e.IdPrimita, e.IdOperatiePrimita", tuple(ids_primita))
     for r in cursor.fetchall():
         out[r["IdPrimita"]].append({"Legatura": r, "Oper": r if r["IdOper"] is not None else None})
     return out
@@ -142,16 +139,16 @@ def alocat(cursor, ids_primita, fara_plata=None):
     """{IdPrimita: amount already allocated on it}. `fara_plata` = the payment operation to leave out (an edit)."""
     if not ids_primita:
         return {}
-    marks = _marks(len(ids_primita))
+    k_marks = sql_marks(len(ids_primita))
     # Legacy AVACONT allocations may have only IdEvidentiere. Count them by the exact, unique invoice link.
     cursor.execute("SELECT DISTINCT a.IdEvidentiere FROM TZ_PlatiFacturi a JOIN EF_PrimiteOperatii e ON e.IdOperatie = a.IdEvidentiere "
-                   "WHERE a.IdPrimita IS NULL AND e.IdPrimita IN (" + marks + ")", tuple(ids_primita))
+                   "WHERE a.IdPrimita IS NULL AND e.IdPrimita IN (" + k_marks + ")", tuple(ids_primita))
     primite_pe_evidentieri(cursor, [r["IdEvidentiere"] for r in cursor.fetchall()])
     sql = ("SELECT COALESCE(a.IdPrimita, e.IdPrimita) AS IdFactura, SUM(a.Platit) AS S FROM TZ_PlatiFacturi a LEFT JOIN "
            "(SELECT IdOperatie, MIN(IdPrimita) AS IdPrimita FROM EF_PrimiteOperatii "
            "WHERE IdOperatie > 0 GROUP BY IdOperatie HAVING COUNT(DISTINCT IdPrimita) = 1) e "
            "ON a.IdPrimita IS NULL AND e.IdOperatie = a.IdEvidentiere "
-           "WHERE (a.IdPrimita IN (" + marks + ") OR (a.IdPrimita IS NULL AND e.IdPrimita IN (" + marks + ")))")
+           "WHERE (a.IdPrimita IN (" + k_marks + ") OR (a.IdPrimita IS NULL AND e.IdPrimita IN (" + k_marks + ")))")
     params = list(ids_primita) * 2
     if fara_plata is not None:
         sql += " AND a.IdPlata <> %s"
@@ -164,7 +161,7 @@ def primite_pe_evidentieri(cursor, ids_oper, strict=True):
     if not ids_oper:
         return {}
     cursor.execute("SELECT IdOperatie, MIN(IdPrimita) AS IdPrimita, COUNT(DISTINCT IdPrimita) AS N, SUM(Suma) AS Suma "
-                   "FROM EF_PrimiteOperatii WHERE IdOperatie IN (" + _marks(len(ids_oper)) + ") GROUP BY IdOperatie", tuple(ids_oper))
+                   "FROM EF_PrimiteOperatii WHERE IdOperatie IN (" + sql_marks(len(ids_oper)) + ") GROUP BY IdOperatie", tuple(ids_oper))
     rezultat = {}
     for rand in cursor.fetchall():
         if rand["N"] != 1:
@@ -215,7 +212,7 @@ def primite_cu_receptie(cursor, ids_primita, bucata=500):
         parte = ids[start:start + bucata]
         cursor.execute(
             "SELECT DISTINCT l.IdPrimita FROM EF_PrimiteReceptii l JOIN FX_Receptii_R R ON R.IDRR = COALESCE(l.IDRR, (SELECT H.IDRR FROM FX_Receptii_H H WHERE H.IDRH = l.IDRH LIMIT 1)) "
-            "WHERE l.IdPrimita IN (" + _marks(len(parte)) + ") AND COALESCE(R.Sters, 0) = 0", tuple(parte))
+            "WHERE l.IdPrimita IN (" + sql_marks(len(parte)) + ") AND COALESCE(R.Sters, 0) = 0", tuple(parte))
         out.update(int(r["IdPrimita"]) for r in cursor.fetchall())
     return out
 
@@ -285,10 +282,10 @@ def valori_pe_operatii(cursor, ids_oper, id_partener, legaturi=None):
     """{IdOper: (value, allocated directly to this evidence, remaining eligible amount)}."""
     if not ids_oper:
         return {}
-    marks = _marks(len(ids_oper))
-    cursor.execute("SELECT IdOper, SUM(Suma) AS S FROM TZ_Credit WHERE IdPartener = %s AND IdOper IN (" + marks + ") GROUP BY IdOper", (id_partener,) + tuple(ids_oper))
+    k_marks = sql_marks(len(ids_oper))
+    cursor.execute("SELECT IdOper, SUM(Suma) AS S FROM TZ_Credit WHERE IdPartener = %s AND IdOper IN (" + k_marks + ") GROUP BY IdOper", (id_partener,) + tuple(ids_oper))
     total = {r["IdOper"]: cent(r["S"]) for r in cursor.fetchall()}
-    cursor.execute("SELECT IdEvidentiere, SUM(Platit) AS S FROM TZ_PlatiFacturi WHERE IdEvidentiere IN (" + marks + ") GROUP BY IdEvidentiere", tuple(ids_oper))
+    cursor.execute("SELECT IdEvidentiere, SUM(Platit) AS S FROM TZ_PlatiFacturi WHERE IdEvidentiere IN (" + k_marks + ") GROUP BY IdEvidentiere", tuple(ids_oper))
     deja = {r["IdEvidentiere"]: cent(r["S"]) for r in cursor.fetchall()}
     if legaturi is None:
         legaturi = primite_pe_evidentieri(cursor, ids_oper)

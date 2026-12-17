@@ -75,6 +75,7 @@ from utils.database import get_kbot_connection
 from utils import pdf_chunks
 
 from . import ddf_flux_core, forexe_bp
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -331,9 +332,9 @@ def _fetch_chunks(cursor, digests):
     found = {}
     for i in range(0, len(digests), CHUNK_BATCH):
         part = digests[i:i + CHUNK_BATCH]
-        marks = ", ".join(["%s"] * len(part))
+        k_marks = sql_marks(len(part))
         cursor.execute(
-            f"SELECT Sha256, Continut FROM {CHUNK_TABLE} WHERE Sha256 IN ({marks})", tuple(part))
+            f"SELECT Sha256, Continut FROM {CHUNK_TABLE} WHERE Sha256 IN ({k_marks})", tuple(part))
         for digest, blob in cursor.fetchall():
             found[bytes(digest)] = bytes(blob)
     return found
@@ -354,8 +355,8 @@ def _store_chunks(cursor, parts):
     have = set()
     for i in range(0, len(digests), CHUNK_BATCH):
         part = digests[i:i + CHUNK_BATCH]
-        marks = ", ".join(["%s"] * len(part))
-        cursor.execute(f"SELECT Sha256 FROM {CHUNK_TABLE} WHERE Sha256 IN ({marks})", tuple(part))
+        k_marks = sql_marks(len(part))
+        cursor.execute(f"SELECT Sha256 FROM {CHUNK_TABLE} WHERE Sha256 IN ({k_marks})", tuple(part))
         have.update(bytes(r[0]) for r in cursor.fetchall())
     new_count = 0
     new_bytes = 0

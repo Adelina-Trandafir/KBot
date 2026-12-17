@@ -125,6 +125,7 @@ from .marcaj import LOCK_IDREV, consuma_lacatul, id_marcaj_utilizabil, idrev_tin
 from .marcaj_motiv import LUNGIME_DESC_SCURTA, propune_motiv
 from .rezervari_legaturi import cheie_rezervare
 from .tipuri_angajament import TipInvalid, citeste_id_tip, scrie_id_tip
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -1818,10 +1819,10 @@ def _rezolva_clasificatii(cursor, linii_a: list, linii_b: list) -> dict:
     if not id_uri:
         return {}
 
-    sabloane = ", ".join(["%s"] * len(id_uri))
+    k_marks = sql_marks(len(id_uri))
     cursor.execute(
         f"SELECT IDClsf, Clsf, SS, CONCAT(SS, ClsfSal) AS CodSSI, IdUnitate "
-        f"  FROM Clasificatii WHERE IDClsf IN ({sabloane})", tuple(id_uri))
+        f"  FROM Clasificatii WHERE IDClsf IN ({k_marks})", tuple(id_uri))
     gasite = {int(r["IDClsf"]): r for r in cursor.fetchall()}
 
     lipsa = sorted(id_uri - set(gasite.keys()))
@@ -1888,8 +1889,8 @@ def _sterge_absentii(cursor, tabela: str, cheie: str, idrev: int, pastrate: set)
     de_sters = stocate - pastrate
     if not de_sters:
         return 0
-    sabloane = ", ".join(["%s"] * len(de_sters))
-    cursor.execute(f"DELETE FROM {tabela} WHERE {cheie} IN ({sabloane})", tuple(de_sters))
+    k_marks = sql_marks(len(de_sters))
+    cursor.execute(f"DELETE FROM {tabela} WHERE {cheie} IN ({k_marks})", tuple(de_sters))
     return len(de_sters)
 
 
@@ -2243,9 +2244,9 @@ def _scrie_graf(cursor, sarcina: dict, token: str) -> dict:
                 idrz.add(int(bucata))
     rezervari_legate = 0
     if idrz:
-        sabloane = ", ".join(["%s"] * len(idrz))
+        k_marks = sql_marks(len(idrz))
         cursor.execute(
-            f"UPDATE FX_Rezervari SET IDREV = %s, AreDDF = TRUE WHERE IDRZ IN ({sabloane})",
+            f"UPDATE FX_Rezervari SET IDREV = %s, AreDDF = TRUE WHERE IDRZ IN ({k_marks})",
             (idrev,) + tuple(idrz))
         rezervari_legate = cursor.rowcount
 
@@ -2266,9 +2267,9 @@ def _scrie_graf(cursor, sarcina: dict, token: str) -> dict:
             (idrev, cod))
         de_legat = cursor.fetchall() or []
         if de_legat and idrz:
-            sabloane_rz = ", ".join(["%s"] * len(idrz))
+            k_marks_rz = sql_marks(len(idrz))
             cursor.execute(
-                f"SELECT DataRezervare, EInitiala, EMarire FROM FX_Rezervari WHERE IDRZ IN ({sabloane_rz})",
+                f"SELECT DataRezervare, EInitiala, EMarire FROM FX_Rezervari WHERE IDRZ IN ({k_marks_rz})",
                 tuple(idrz))
             chei_revizie = {cheie_rezervare(x) for x in (cursor.fetchall() or [])}
             straine = [x for x in de_legat if cheie_rezervare(x) not in chei_revizie]
@@ -2278,9 +2279,9 @@ def _scrie_graf(cursor, sarcina: dict, token: str) -> dict:
                                idrev, cod, [int(x["IDRZ"]) for x in straine])
             de_legat = [x for x in de_legat if cheie_rezervare(x) in chei_revizie]
         if de_legat:
-            sabloane_lg = ", ".join(["%s"] * len(de_legat))
+            k_marks_lg = sql_marks(len(de_legat))
             cursor.execute(
-                f"UPDATE FX_Rezervari SET IDREV = %s, AreDDF = TRUE WHERE IDRZ IN ({sabloane_lg})",
+                f"UPDATE FX_Rezervari SET IDREV = %s, AreDDF = TRUE WHERE IDRZ IN ({k_marks_lg})",
                 (idrev,) + tuple(int(x["IDRZ"]) for x in de_legat))
             rezervari_legate += cursor.rowcount
 

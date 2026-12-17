@@ -23,6 +23,7 @@ from utils.clock import utc_now
 
 from . import anaf_api, facturi as F, primite_ubl, tokens, trimitere
 from .tokens import EfEroare
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -202,7 +203,7 @@ def _receptii_pe_factura(cursor, ids):
         cursor.execute(
             "SELECT x.IdPrimita, x.IDRR, x.Suma, r.DataR, r.Descriere FROM ("
             "SELECT l.IdPrimita, COALESCE(l.IDRR, (SELECT H.IDRR FROM FX_Receptii_H H WHERE H.IDRH = l.IDRH LIMIT 1)) AS IDRR, "
-            "SUM(l.Suma) AS Suma FROM EF_PrimiteReceptii l WHERE l.IdPrimita IN (" + ", ".join(["%s"] * len(chunk)) + ") "
+            "SUM(l.Suma) AS Suma FROM EF_PrimiteReceptii l WHERE l.IdPrimita IN (" + sql_marks(len(chunk)) + ") "
             "GROUP BY l.IdPrimita, IDRR) x LEFT JOIN FX_Receptii_R r ON r.IDRR = x.IDRR ORDER BY x.IdPrimita, r.DataR, x.IDRR",
             tuple(chunk))
         for row in cursor.fetchall():
@@ -272,7 +273,7 @@ def _explicatii_linii(lines):
         out = {"cpv": {}, "um": {}}
         if cpv:
             # the code of the XML may come without the check digit (45233120 instead of 45233120-6): the first eight digits then decide
-            cursor.execute("SELECT CPV, Expl FROM CPV WHERE CPV IN (%s) OR LEFT(CPV, 8) IN (%s)" % (", ".join(["%s"] * len(cpv)), ", ".join(["%s"] * len(cpv))),
+            cursor.execute("SELECT CPV, Expl FROM CPV WHERE CPV IN (%s) OR LEFT(CPV, 8) IN (%s)" % (sql_marks(len(cpv)), sql_marks(len(cpv))),
                            tuple(cpv) + tuple(c[:8] for c in cpv))
             found = {r["CPV"]: r["Expl"] or "" for r in cursor.fetchall()}
             for code in cpv:
@@ -280,7 +281,7 @@ def _explicatii_linii(lines):
                 if text:
                     out["cpv"][code] = text
         if um:
-            cursor.execute("SELECT Cod, Explicatie FROM EF_UM WHERE Cod IN (%s)" % ", ".join(["%s"] * len(um)), tuple(um))
+            cursor.execute("SELECT Cod, Explicatie FROM EF_UM WHERE Cod IN (%s)" % sql_marks(len(um)), tuple(um))
             out["um"] = {r["Cod"]: r["Explicatie"] for r in cursor.fetchall() if r["Explicatie"]}
         return out
     return F._common(read, {"cpv": {}, "um": {}}, "CPV/EF_UM")

@@ -21,6 +21,7 @@ The typed value is the code; the client asks for a confirmation that names it. S
 import re
 
 from routes.admin_cli.admin_common import COMMON_DB, AdminError, _exec, _journal, _q, _rows
+from utils.sql_text import sql_marks
 
 TITLE = "Stergere angajament"
 _RX_COD = re.compile(r"^[A-Za-z0-9_./-]{1,60}$")
@@ -52,7 +53,7 @@ def _in(column, values):
     """('col IN (%s,%s)', values) or an always-false condition for an empty list."""
     if not values:
         return "0", []
-    return "%s IN (%s)" % (column, ",".join(["%s"] * len(values))), list(values)
+    return "%s IN (%s)" % (column, sql_marks(len(values))), list(values)
 
 
 def _where(*parts):
@@ -167,7 +168,7 @@ def _check_tables(conn, db):
     wanted = list(PLAN_TABLES)
     engines = {(r["db"], r["table"]): str(r["engine"] or "").upper() for r in _rows(
         conn, "SELECT TABLE_SCHEMA AS db,TABLE_NAME AS `table`,ENGINE AS engine FROM information_schema.TABLES "
-              "WHERE (TABLE_SCHEMA=%s AND TABLE_NAME IN (" + ",".join(["%s"] * len(wanted)) + ")) OR (TABLE_SCHEMA=%s AND TABLE_NAME='Jurnal')",
+              "WHERE (TABLE_SCHEMA=%s AND TABLE_NAME IN (" + sql_marks(len(wanted)) + ")) OR (TABLE_SCHEMA=%s AND TABLE_NAME='Jurnal')",
         tuple([db] + wanted + [COMMON_DB]))}
     missing = [t for t in wanted if (db, t) not in engines]
     if missing:

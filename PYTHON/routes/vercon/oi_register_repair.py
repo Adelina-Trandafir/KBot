@@ -13,6 +13,7 @@ from flask import request
 from . import oi_custody, protocol
 from .documents import _all, _int, _money, _name_join
 from .nomenclatoare import NomError
+from utils.sql_text import sql_marks
 
 LINES = {'bp': ('VC_OI_Predare', 'IDBP', 'NRBP'), 'bt': ('VC_OI_Transfer', 'IDBT', 'NRBT')}
 SURE, ORDER, CHOOSE = 'sure', 'order', 'choose'
@@ -40,10 +41,10 @@ def _unresolved(cursor, ctx):
 def _lines(cursor, ctx, family, documents):
     """The active lines of the bons (all exercises of the gestiune), tagged with their family."""
     table, key, number = LINES[family]
-    marks = ','.join(['%s'] * len(documents))
+    k_marks = sql_marks(len(documents))
     sql = ('SELECT l.ID, l.{key} AS document, l.{number} AS number, l.IdProdus, l.Cant, l.PUTVA, pr.DenumireP, pr.UM FROM {table} l '
            .format(key=key, number=number, table=table) + _name_join('l') +
-           ' WHERE l.SubunitId=%s AND l.GestiuneId=%s AND l.Anulat=0 AND l.{key} IN ({marks}) ORDER BY l.ID'.format(key=key, marks=marks))
+           ' WHERE l.SubunitId=%s AND l.GestiuneId=%s AND l.Anulat=0 AND l.{key} IN ({marks}) ORDER BY l.ID'.format(key=key, marks=k_marks))
     return [{**line, 'family': family} for line in _all(cursor, sql, (ctx['subunit'], ctx['gestiune'], *documents))]
 
 

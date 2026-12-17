@@ -30,6 +30,7 @@ from . import facturi as F
 from . import primite, primite_ke
 from .primite_parteneri import activeaza as activeaza_partener, alege as alege_partener, rezolva as rezolva_partener
 from .tokens import EfEroare
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +99,7 @@ def _nir_ale(cursor, ids):
     out = {i: [] for i in ids}
     if not ids:
         return out
-    cursor.execute(_SQL_NIR.format(marks=", ".join(["%s"] * len(ids))), tuple(ids))
+    cursor.execute(_SQL_NIR.format(marks=sql_marks(len(ids))), tuple(ids))
     for row in cursor.fetchall():
         out[row["IdTrimitere"]].append({
             "SubunitId": row["SubunitId"], "GestiuneId": row["GestiuneId"], "Gestiune": row["Gestiune"] or "", "ExercitiuId": row["ExercitiuId"],
@@ -143,7 +144,7 @@ def _duplicate(cursor, partners, nr_fact, data_fact):
     ids = [p["IdPartener"] for p in partners]
     cursor.execute("SELECT v.SubunitId, v.GestiuneId, v.ExercitiuId, v.IdIntrare, v.Numar, v.NumarSub, v.Data, v.Anulat, g.Name AS Gestiune "
                    "FROM VC_NIR v LEFT JOIN VC_Gestiuni g ON g.SubunitId = v.SubunitId AND g.GestiuneId = v.GestiuneId "
-                   "WHERE v.IdPartener IN (" + ", ".join(["%s"] * len(ids)) + ") AND v.NrFact = %s AND DATE(v.DataFc) = %s AND COALESCE(v.Anulat, 0) = 0 "
+                   "WHERE v.IdPartener IN (" + sql_marks(len(ids)) + ") AND v.NrFact = %s AND DATE(v.DataFc) = %s AND COALESCE(v.Anulat, 0) = 0 "
                    "ORDER BY v.Data DESC LIMIT 10", tuple(ids) + (nr_fact, data_fact))
     return [{"Gestiune": r["Gestiune"] or "", "Numar": r["Numar"], "NumarSub": r["NumarSub"], "IdIntrare": r["IdIntrare"],
              "Data": r["Data"].isoformat() if r["Data"] is not None else None} for r in cursor.fetchall()]

@@ -22,6 +22,7 @@ from utils import vercon_suppliers as suppliers
 from . import protocol, efactura_visibility as visibility
 from .documents import _all, _one, _int, _scope
 from .nomenclatoare import NomError
+from utils.sql_text import sql_marks
 
 TABLES = ('EF_Primite', 'EF_PrimiteLinii', 'EF_PrimiteTVA', 'EF_PrimiteVercon', 'EF_PrimiteVerconLinii', 'EF_PrimiteVerconNir')
 MAX_REASON = 500
@@ -177,7 +178,7 @@ def detail(cursor, sending_id):
     wanted = sorted({association.cpv(line['Cpv']) for line in lines} - {None})
     catalogue = {}
     if wanted:
-        cursor.execute('SELECT CPV FROM AVACONT_COMUN.CPV WHERE LEFT(CPV,8) IN (' + ','.join(['%s'] * len(wanted)) + ')', tuple(wanted))
+        cursor.execute('SELECT CPV FROM AVACONT_COMUN.CPV WHERE LEFT(CPV,8) IN (' + sql_marks(len(wanted)) + ')', tuple(wanted))
         for row in cursor.fetchall():
             catalogue.setdefault(association.cpv(row['CPV']), row['CPV'])
     out = []

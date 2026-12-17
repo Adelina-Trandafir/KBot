@@ -10,6 +10,7 @@ who may change what, in which state -- are in facturi.py. Nothing here commits.
 No `%` is ever written inside a statement: patterns travel as parameters (mysql.connector substitutes `%s` only).
 """
 from decimal import Decimal
+from utils.sql_text import sql_marks
 
 # The issuer's data and accounts live in AVACONT_COMUN (slice 00EF-13), one row per unit (key DC); the statements name the
 # schema, so the unit connection reads and locks them in the same transaction as the invoice tables.
@@ -48,9 +49,9 @@ def furnizor_get(cursor, dc, for_update=False):
 def furnizor_save(cursor, dc, values):
     """Insert-or-update of the unit's row. `values` is a dict with every column of FURNIZOR_COLUMNS."""
     columns = ", ".join(FURNIZOR_COLUMNS)
-    marks = ", ".join(["%s"] * len(FURNIZOR_COLUMNS))
+    k_marks = sql_marks(len(FURNIZOR_COLUMNS))
     updates = ", ".join(f"{name} = VALUES({name})" for name in FURNIZOR_COLUMNS)
-    cursor.execute(f"INSERT INTO {FURNIZOR_TABLE} (DC, {columns}) VALUES (%s, {marks}) ON DUPLICATE KEY UPDATE {updates}",
+    cursor.execute(f"INSERT INTO {FURNIZOR_TABLE} (DC, {columns}) VALUES (%s, {k_marks}) ON DUPLICATE KEY UPDATE {updates}",
                    (dc,) + tuple(values[name] for name in FURNIZOR_COLUMNS))
 
 
@@ -115,7 +116,7 @@ def client_get(cursor, id_client):
 
 def client_insert(cursor, values):
     names = [name for name in CLIENT_COLUMNS if name != "IdClient"]
-    cursor.execute(f"INSERT INTO EF_Clienti ({', '.join(names)}) VALUES ({', '.join(['%s'] * len(names))})",
+    cursor.execute(f"INSERT INTO EF_Clienti ({', '.join(names)}) VALUES ({sql_marks(len(names))})",
                    tuple(values[name] for name in names))
     return cursor.lastrowid
 
@@ -252,7 +253,7 @@ def messages_known(cursor, ids):
     """Which of the ANAF message ids (`id_solicitare`) are already in EF_Mesaje."""
     if not ids:
         return set()
-    cursor.execute("SELECT IdSol FROM EF_Mesaje WHERE IdSol IN (" + ", ".join(["%s"] * len(ids)) + ")", tuple(ids))
+    cursor.execute("SELECT IdSol FROM EF_Mesaje WHERE IdSol IN (" + sql_marks(len(ids)) + ")", tuple(ids))
     return {row["IdSol"] for row in cursor.fetchall()}
 
 

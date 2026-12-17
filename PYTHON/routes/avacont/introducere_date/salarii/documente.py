@@ -22,6 +22,7 @@ from decimal import Decimal, InvalidOperation
 from ..operatii import NoteC
 from .stat_incarcare import antet_salvat
 from .stat_model import ANG, PC, PN, TIP_DIN_FEL, VA, ZERO, StatEroare, bani
+from utils.sql_text import sql_marks
 
 FELURI = (ANG, VA, PC, PN)
 TIP_OPERATIE = "10"          # Access Oper.Tip of the salary operations
@@ -192,7 +193,7 @@ def _verifica_conturi(cursor, id_subunitate, randuri):
     """Access messages 80: every account of the chosen rows must be usable; all the missing ones are named at once."""
     ids = sorted({c for r in randuri for c in (r["IdContDebit"], r["IdContCredit"])})
     cursor.execute("SELECT p.IdCont FROM TZ_PlanCont p JOIN TZ_Subunitati s ON s.SursaSector = p.SursaSector WHERE s.IdSubunitate = %s "
-                   "AND p.Activ = 1 AND p.IdCont IN (" + ", ".join(["%s"] * len(ids)) + ")", [id_subunitate] + ids)
+                   "AND p.Activ = 1 AND p.IdCont IN (" + sql_marks(len(ids)) + ")", [id_subunitate] + ids)
     bune = {r["IdCont"] for r in cursor.fetchall()}
     rele = sorted({r[simbol] for r in randuri for cont, simbol in (("IdContDebit", "SimbolDebit"), ("IdContCredit", "SimbolCredit"))
                    if r[cont] not in bune})

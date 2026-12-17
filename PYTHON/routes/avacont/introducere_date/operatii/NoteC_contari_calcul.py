@@ -25,8 +25,9 @@ from routes.efactura import primite_ke
 from routes.efactura.primite_parteneri import rezolva as rezolva_partener
 from routes.efactura.tokens import EfEroare
 
+from utils.sql_text import sql_marks
 from . import NoteC
-from .NoteC_contari_ajutatoare import (CONTARI_SQL, MAX_FACTURI, MODURI, MIN_EXPLICATIE_OP, MAX_EXPLICATIE_OP, _dec, _num, _GEMENI, text_op, numar_document, _iso, _ids, _opt_int, _marks, _facturi, _salvat, _sabloane, _clasificatii, _sugestie, _parti, _linii_sablon, _simbol, _partener_text, _operatie)
+from .NoteC_contari_ajutatoare import (CONTARI_SQL, MAX_FACTURI, MODURI, MIN_EXPLICATIE_OP, MAX_EXPLICATIE_OP, _dec, _num, _GEMENI, text_op, numar_document, _iso, _ids, _opt_int, _facturi, _salvat, _sabloane, _clasificatii, _sugestie, _parti, _linii_sablon, _simbol, _partener_text, _operatie)
 
 logger = logging.getLogger(__name__)
 
@@ -67,7 +68,7 @@ def calcul_contari(dc, body, role, conn=None, interne=None, blocheaza=False, far
         facturi = _facturi(cursor, ids, blocheaza)
         if blocheaza:
             cursor.execute("SELECT o.IdOper FROM TZ_Oper o WHERE o.IdOper IN (SELECT e.IdOperatie FROM EF_PrimiteOperatii e "
-                           "WHERE e.IdPrimita IN (%s)) ORDER BY o.IdOper FOR UPDATE" % _marks(len(ids)), tuple(ids))
+                           "WHERE e.IdPrimita IN (%s)) ORDER BY o.IdOper FOR UPDATE" % sql_marks(len(ids)), tuple(ids))
             cursor.fetchall()
         salvat = _salvat(cursor, ids)
         try:
@@ -141,7 +142,7 @@ def calcul_contari(dc, body, role, conn=None, interne=None, blocheaza=False, far
                 numere.append(numar_document(r["NrFact"]))
         cursor.execute("SELECT a.IdPrimita, COUNT(*) AS N FROM EF_Primite a JOIN EF_Primite b ON b.CuiNormalizat = a.CuiNormalizat AND b.NrFact = a.NrFact "
                        "AND b.DataFact <=> a.DataFact AND b.Total = a.Total AND b.IdPrimita <> a.IdPrimita WHERE a.IdPrimita IN (%s) GROUP BY a.IdPrimita"
-                       % _marks(len(ids)), tuple(ids))
+                       % sql_marks(len(ids)), tuple(ids))
         for r in cursor.fetchall():
             nr = next(f["NrFact"] for f in facturi if f["IdPrimita"] == r["IdPrimita"])
             avertismente.append({"Cod": "DUBLA", "Grav": "confirmare",

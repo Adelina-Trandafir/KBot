@@ -2,6 +2,7 @@
 from decimal import Decimal
 
 from .documents import _all, _scope, _iso
+from utils.sql_text import sql_marks
 
 
 def plain(value):
@@ -72,7 +73,7 @@ def summary_totals(cursor, ctx, summaries):
         'WHERE x.FACTURA_ID=f.ID AND n.Anulat=0)) AS total '
         'FROM VC_NIR_FACTURI nf JOIN VC_FACTURI f ON f.ID=nf.FACTURA_ID '
         'WHERE nf.SUBUNIT_ID=%s AND nf.GESTIUNE_ID=%s AND nf.EXERCITIU_ID=%s '
-        'AND f.LOCALA=0 AND nf.NIR_ID IN (' + ','.join(['%s'] * len(ids)) + ')', (*_scope(ctx), *ids))
+        'AND f.LOCALA=0 AND nf.NIR_ID IN (' + sql_marks(len(ids)) + ')', (*_scope(ctx), *ids))
     totals = {row['id']: plain(row['total']) for row in rows if row['total'] is not None}
     for row in summaries:
         if row['id'] in totals:

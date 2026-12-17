@@ -19,6 +19,7 @@ import json
 from . import bon_number, consumption_numbering
 from .documents import _all, _int, _one, _scope, _sub_text
 from .nomenclatoare import NomError
+from utils.sql_text import sql_marks
 
 ARCHIVE = 'VC_ArhivaAnulate'
 _SC = 'SubunitId=%s AND GestiuneId=%s AND ExercitiuId=%s'
@@ -35,10 +36,6 @@ def _has(cursor, table):
 def ready(cursor):
     """True when the archive table exists. Without it a cancel must fail loudly, not delete without keeping."""
     return _has(cursor, ARCHIVE)
-
-
-def _marks(ids):
-    return ','.join(['%s'] * len(ids))
 
 
 def _by_key(table, column, ctx, doc_id):
@@ -58,7 +55,7 @@ def _plan(cursor, ctx, family, doc_id):
         ids = [r['ID'] for r in _all(cursor, 'SELECT ID FROM VC_Intrari WHERE ' + _SC + ' AND IdIntrare=%s', (*sc, doc_id))]
         steps = []
         if ids:
-            on_lines = _UPPER_SC + ' AND INTRARE_ID IN (%s)' % _marks(ids)
+            on_lines = _UPPER_SC + ' AND INTRARE_ID IN (%s)' % sql_marks(len(ids))
             steps += [('VC_FACTURI_REPARTIZARI', on_lines, (*sc, *ids)), ('VC_NIR_CALCULE', on_lines, (*sc, *ids))]
         steps += [('VC_NIR_FACTURI', _UPPER_SC + ' AND NIR_ID=%s', (*sc, doc_id)), ('EF_VERCON_ALOCARI', _UPPER_SC + ' AND NIR_ID=%s', (*sc, doc_id)),
                   ('EF_PrimiteVerconNir', _SC + ' AND IdIntrare=%s', (*sc, doc_id)),

@@ -36,6 +36,7 @@ from utils.database import get_kbot_connection
 from . import forexe_bp
 from .budget_on_day import BudgetByDay
 from .prelucrare_helpers import fara_receptii_sterse
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -53,12 +54,8 @@ def _num(value):
     return float(value) if value is not None else 0.0
 
 
-def _in_clause(count):
-    return ",".join(["%s"] * count)
-
-
 def _sql_randuri(count):
-    marks = _in_clause(count)
+    k_marks = sql_marks(count)
     return (
         "SELECT I.CodAngajament, I.CodIndicator, I.IdClsf, "
         "(SELECT C.Clsf FROM Clasificatii C WHERE C.IDClsf = I.IdClsf LIMIT 1) AS Clsf, "
@@ -67,19 +64,19 @@ def _sql_randuri(count):
         "COALESCE(aggPlati.TotalPlati, 0)   AS TotalPlati "
         "FROM FX_Indicatori I "
         "LEFT JOIN (SELECT CodAngajament, CodIndicator, SUM(R_Valoare) AS TotalRezervari "
-        f"           FROM FX_Rezervari WHERE CodAngajament IN ({marks}) "
+        f"           FROM FX_Rezervari WHERE CodAngajament IN ({k_marks}) "
         "           GROUP BY CodAngajament, CodIndicator) aggRez "
         "       ON aggRez.CodAngajament = I.CodAngajament AND aggRez.CodIndicator = I.CodIndicator "
         "LEFT JOIN (SELECT FR.CodAngajament, FR.CodIndicator, SUM(FR.DIF) AS TotalReceptii "
         "           FROM FX_Receptii FR LEFT JOIN FX_Receptii_H H ON H.IDRH = FR.IDRH "
-        f"           WHERE FR.CodAngajament IN ({marks}) AND (H.IDRH IS NULL OR " + fara_receptii_sterse("H") + ") "
+        f"           WHERE FR.CodAngajament IN ({k_marks}) AND (H.IDRH IS NULL OR " + fara_receptii_sterse("H") + ") "
         "           GROUP BY FR.CodAngajament, FR.CodIndicator) aggRec "
         "       ON aggRec.CodAngajament = I.CodAngajament AND aggRec.CodIndicator = I.CodIndicator "
         "LEFT JOIN (SELECT CodAngajament, CodIndicator, SUM(Suma) AS TotalPlati "
-        f"           FROM FX_Plati WHERE CodAngajament IN ({marks}) "
+        f"           FROM FX_Plati WHERE CodAngajament IN ({k_marks}) "
         "           GROUP BY CodAngajament, CodIndicator) aggPlati "
         "       ON aggPlati.CodAngajament = I.CodAngajament AND aggPlati.CodIndicator = I.CodIndicator "
-        f"WHERE I.CodAngajament IN ({marks}) "
+        f"WHERE I.CodAngajament IN ({k_marks}) "
         "ORDER BY I.CodAngajament, I.CodIndicator"
     )
 
@@ -111,7 +108,7 @@ def post_sumar_angajamente():
         conn = get_kbot_connection(db_name)
         cursor = conn.cursor()
 
-        cursor.execute(f"SELECT CodAngajament FROM FX_Angajamente WHERE CodAngajament IN ({_in_clause(len(coduri))})",
+        cursor.execute(f"SELECT CodAngajament FROM FX_Angajamente WHERE CodAngajament IN ({sql_marks(len(coduri))})",
                        tuple(coduri))
         gasite = [r[0] for r in cursor.fetchall()]
 

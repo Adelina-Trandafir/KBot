@@ -19,6 +19,7 @@ import re
 from functools import partial
 
 from routes.admin_cli.admin_common import AdminError, _exec, _journal, _rows
+from utils.sql_text import sql_marks
 
 ANALYSIS = 'vercon_oi_analiza_golirii'
 DELETE = 'vercon_oi_golire'
@@ -122,7 +123,7 @@ def _year_in(column, years):
     """(sql, params): true when the year of `column` is one of `years`; always true for every year."""
     if years is None:
         return '1=1', ()
-    return 'COALESCE(YEAR(%s),0) IN (%s)' % (column, ','.join(['%s'] * len(years))), tuple(years)
+    return 'COALESCE(YEAR(%s),0) IN (%s)' % (column, sql_marks(len(years))), tuple(years)
 
 
 def _existing_optional(conn):
@@ -239,10 +240,10 @@ def _blockers(conn, sc, years):
 
 def _deletion_triggers(conn, db, steps):
     tables = sorted({s[2].split(' ')[0] for s in steps})
-    marks = ','.join(['%s'] * len(tables))
+    k_marks = sql_marks(len(tables))
     # JRN1-01: the row journal triggers (trg_jrn_) only copy the row, so they do not stop the deletion.
     rows = _rows(conn, 'SELECT EVENT_OBJECT_TABLE AS t FROM information_schema.TRIGGERS WHERE EVENT_OBJECT_SCHEMA=%s AND EVENT_MANIPULATION=\'DELETE\' '
-                 'AND TRIGGER_NAME NOT LIKE \'trg\\\\_jrn\\\\_%\' AND EVENT_OBJECT_TABLE IN (' + marks + ')', (db, *tables))
+                 'AND TRIGGER_NAME NOT LIKE \'trg\\\\_jrn\\\\_%\' AND EVENT_OBJECT_TABLE IN (' + k_marks + ')', (db, *tables))
     if rows:
         raise AdminError('Există un declanșator de ștergere pe %s. Ștergerea a fost oprită.' % ', '.join(sorted({r['t'] for r in rows})))
 

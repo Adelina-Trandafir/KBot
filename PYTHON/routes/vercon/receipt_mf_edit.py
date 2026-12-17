@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from . import protocol
 from .documents import _int
+from utils.sql_text import sql_marks
 
 
 def annotate(cursor, ctx, lines):
@@ -19,14 +20,14 @@ def annotate(cursor, ctx, lines):
             'JOIN VC_Produse p ON p.SubunitId=pp.SubunitId AND p.GestiuneId=pp.GestiuneId AND p.ID=pp.ID '
             'WHERE o.SubunitId=%s AND o.GestiuneId=%s AND h.IdMasina=p.IdMasina '
             'AND COALESCE(h.Anulat,0)=0 AND COALESCE(h.Retur,0)=0 AND o.Cant>0 '
-            'AND o.IdProdus IN (' + ','.join(['%s'] * len(variants)) + ')',
+            'AND o.IdProdus IN (' + sql_marks(len(variants)) + ')',
             (ctx['subunit'], ctx['gestiune'], *variants))
         issued = {row['IdProdus'] for row in cursor.fetchall()}
         for table in ('VC_OI_Predare', 'VC_OI_Transfer', 'VC_OI_Casare'):
             cursor.execute(
                 'SELECT DISTINCT IdProdus FROM ' + table +
                 ' WHERE SubunitId=%s AND GestiuneId=%s AND Anulat=0 AND IdProdus IN (' +
-                ','.join(['%s'] * len(variants)) + ')', (ctx['subunit'], ctx['gestiune'], *variants))
+                sql_marks(len(variants)) + ')', (ctx['subunit'], ctx['gestiune'], *variants))
             issued.update(row['IdProdus'] for row in cursor.fetchall())
     for line in lines:
         line['has_warehouse_exit'] = line.get('variant') in issued

@@ -19,6 +19,7 @@ import mysql.connector
 
 from routes.admin_cli.admin_common import AdminError, _iso, _journal, _quiet_logger, _resolve_db, _rows
 from routes.schema_sync.schema_common import COMMON_DB, SchemaSyncError, connect
+from utils.sql_text import sql_marks
 
 BACKUP_DIR = "backup"
 BACKUP_PLAN_DIR = "schema_diff"
@@ -46,9 +47,9 @@ def _reasons_by_file(names):
         return {}
     conn = connect()
     try:
-        marks = ",".join(["%s"] * len(names))
+        k_marks = sql_marks(len(names))
         rows = _rows(conn, "SELECT Tinta, Detalii FROM `%s`.`Jurnal` WHERE Actiune = %%s AND Tinta IN (%s) ORDER BY Id"
-                     % (COMMON_DB, marks), [JOURNAL_ACTION] + list(names))
+                     % (COMMON_DB, k_marks), [JOURNAL_ACTION] + list(names))
     finally:
         if conn.is_connected():
             conn.close()

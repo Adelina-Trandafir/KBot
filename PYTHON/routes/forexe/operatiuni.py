@@ -61,6 +61,7 @@ from utils.current_source import UNITS_SQL
 from utils.database import COMMON_DB, get_kbot_connection
 
 from . import forexe_bp
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -339,9 +340,9 @@ def post_operatiuni_omitere():
         conn.autocommit = False
         if not conn.in_transaction:
             conn.start_transaction()
-        semne = ", ".join(["%s"] * len(ids))
+        k_marks = sql_marks(len(ids))
         cursor.execute(
-            f"UPDATE FX_Operatiuni SET Omis = %s WHERE IDFXP IN ({semne}) "
+            f"UPDATE FX_Operatiuni SET Omis = %s WHERE IDFXP IN ({k_marks}) "
             "AND (CodAngajament IS NULL OR CodAngajament = %s)",
             (1 if sarcina["omis"] else 0, *ids, _ERR))
         actualizate = cursor.rowcount

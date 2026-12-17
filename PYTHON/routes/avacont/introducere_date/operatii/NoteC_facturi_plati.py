@@ -7,6 +7,7 @@ from . import NoteC
 from .NoteC_contari import date_unitate
 from .NoteC_contari_ajutatoare import MAX_EXPLICATIE_OP, MIN_EXPLICATIE_OP, _clasificatii, _iso, _sabloane, text_op
 from .NoteC_tranzactie import TREZORERIE_BIC, NoteCEroare
+from utils.sql_text import sql_marks
 
 
 def _refuz(mesaj, status=400):
@@ -47,7 +48,7 @@ def salveaza_facturi_plati(cursor, db_name, user, rol, c):
     if ids_oper:
         cursor.execute(
             "SELECT o.IdOper, d.NumarDocument, d.DataDocument FROM TZ_Oper o JOIN TZ_Documente d ON d.IdDocument = o.IdDocument JOIN TZ_NoteC n ON n.IdNota = d.IdNota "
-            "WHERE o.IdOper IN (" + ", ".join(["%s"] * len(ids_oper)) + ") AND o.Tip = 'E' AND n.IdSubunitate = %s AND n.An IN (%s, %s) FOR UPDATE",
+            "WHERE o.IdOper IN (" + sql_marks(len(ids_oper)) + ") AND o.Tip = 'E' AND n.IdSubunitate = %s AND n.An IN (%s, %s) FOR UPDATE",
             (*ids_oper, sid, an, an - 1))
         existente = {r["IdOper"]: r for r in cursor.fetchall()}
         if len(existente) != len(ids_oper):

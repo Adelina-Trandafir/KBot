@@ -40,6 +40,7 @@ from routes.auth.guard import require_session
 from utils.database import get_kbot_connection
 
 from . import forexe_bp
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -248,7 +249,7 @@ def post_sumar_versiune():
         if linii:
             cursor.executemany(
                 "INSERT INTO FX_SumarAng_Linii (IdVersiune, " + ", ".join(_COLOANE) + ") VALUES (%s, "
-                + ", ".join(["%s"] * len(_COLOANE)) + ")",
+                + sql_marks(len(_COLOANE)) + ")",
                 [(id_versiune,) + tuple(l[c] for c in _COLOANE) for l in linii])
         cursor.execute(_SELECT_VERSIUNE + "WHERE IdVersiune = %s", (id_versiune,))
         versiune = _versiune_json(cursor.fetchone())

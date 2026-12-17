@@ -29,6 +29,7 @@ from utils import timing                         # cronometrul, forexe_timing.lo
 from utils.dbname import validate_db_name as _validate_db_name
 
 from . import forexe_bp
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -235,10 +236,10 @@ def upsert_angajamente():
             # exacte. Lista de coduri e cea a randurilor primite, deci IN (...) e
             # marginit de dimensiunea listei descarcate din FOREXE, nu de tabel.
             coduri = [v[0] for v in values]
-            marcaje = ", ".join(["%s"] * len(coduri))
+            k_marks = sql_marks(len(coduri))
             cursor.execute(
                 "SELECT CodAngajament FROM FX_Angajamente "
-                f"WHERE CodAngajament IN ({marcaje})",
+                f"WHERE CodAngajament IN ({k_marks})",
                 tuple(coduri),
             )
             existente = {r[0] for r in cursor.fetchall()}

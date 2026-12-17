@@ -44,6 +44,7 @@ from typing import Dict, List, Optional, Set, Tuple
 from utils import asociere_log as journal
 
 from .prelucrare_helpers import SNAPSHOT_COUNTS_SQL, fx_receptii_h_get_hash_ident
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -1237,8 +1238,8 @@ def marcheaza_reconstituirile_nesigure(cursor, cod: str,
     if not de_marcat:
         return 0
 
-    locuri = ", ".join(["%s"] * len(de_marcat))
-    cursor.execute(_MARCHEAZA_NESIGUR_SQL.format(locuri), tuple(de_marcat))
+    k_marks = sql_marks(len(de_marcat))
+    cursor.execute(_MARCHEAZA_NESIGUR_SQL.format(k_marks), tuple(de_marcat))
 
     warnings.append(
         "Pe acest angajament sunt acum " + str(len(de_marcat)) + " recepții "

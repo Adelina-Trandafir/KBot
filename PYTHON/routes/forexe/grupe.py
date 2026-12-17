@@ -45,6 +45,7 @@ from routes.auth.guard import require_session
 from utils.database import get_kbot_connection
 
 from . import forexe_bp
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -181,8 +182,8 @@ def post_grupa():
             conn.start_transaction()
 
         # Every code must be an angajament that exists (the table's FK would say it as a bare error).
-        marcaje = ", ".join(["%s"] * len(v["coduri"]))
-        cursor.execute(f"SELECT CodAngajament FROM FX_Angajamente WHERE CodAngajament IN ({marcaje})",
+        k_marks = sql_marks(len(v["coduri"]))
+        cursor.execute(f"SELECT CodAngajament FROM FX_Angajamente WHERE CodAngajament IN ({k_marks})",
                        tuple(v["coduri"]))
         gasite = {r[0] for r in cursor.fetchall()}
         lipsa = [c for c in v["coduri"] if c not in gasite]
@@ -207,7 +208,7 @@ def post_grupa():
                 conn.rollback()
                 return _json_utf8({"error": "Grupa nu mai există."}, 404)
             cursor.execute(f"DELETE FROM FX_Angajamente_Grupe WHERE IDGR = %s "
-                           f"AND CodAngajament NOT IN ({marcaje})", (idgr, *v["coduri"]))
+                           f"AND CodAngajament NOT IN ({k_marks})", (idgr, *v["coduri"]))
             cursor.execute("UPDATE FX_Angajamente_Grupe SET DenumireGrupa = %s, CuloareGrupa = %s "
                            "WHERE IDGR = %s", (v["denumire"], v["culoare"], idgr))
 

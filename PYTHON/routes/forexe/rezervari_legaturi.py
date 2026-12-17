@@ -41,6 +41,7 @@ from routes.auth.guard import require_session
 from utils.database import get_kbot_connection
 
 from . import forexe_bp
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -192,17 +193,17 @@ def _desprinde_capturi(cursor, idrz: int, idrev: int) -> int:
             ramase.append(n)
     if not ramase:
         return 0
-    sabloane = ", ".join(["%s"] * len(ramase))
+    k_marks = sql_marks(len(ramase))
     cursor.execute(
-        f"SELECT IdRevAtt FROM FX_DDF_REV_ATT WHERE IDREV = %s AND PrtScr = 1 AND CaleFisier IN ({sabloane})",
+        f"SELECT IdRevAtt FROM FX_DDF_REV_ATT WHERE IDREV = %s AND PrtScr = 1 AND CaleFisier IN ({k_marks})",
         (idrev,) + tuple(ramase))
     ids = [int(r["IdRevAtt"]) for r in cursor.fetchall()]
     if not ids:
         return 0
-    s2 = ", ".join(["%s"] * len(ids))
+    k_marks_2 = sql_marks(len(ids))
     if _tabela_exista(cursor, "FX_DDF_REV_ATT_IMG"):
-        cursor.execute(f"DELETE FROM FX_DDF_REV_ATT_IMG WHERE IdRevAtt IN ({s2})", tuple(ids))
-    cursor.execute(f"DELETE FROM FX_DDF_REV_ATT WHERE IdRevAtt IN ({s2})", tuple(ids))
+        cursor.execute(f"DELETE FROM FX_DDF_REV_ATT_IMG WHERE IdRevAtt IN ({k_marks_2})", tuple(ids))
+    cursor.execute(f"DELETE FROM FX_DDF_REV_ATT WHERE IdRevAtt IN ({k_marks_2})", tuple(ids))
     return len(ids)
 
 

@@ -25,6 +25,7 @@ from . import stat_incarcare
 from .stat_calcul import MESAJ_MAI_MULTE_OPERATII
 from .stat_intrebari import cod_modificare, cod_stergere, difera, text_intrebare, text_modificare, text_stergere
 from .stat_model import PC, PN, TIP_DIN_FEL, VA, Antet, StatEroare, bani, nz, versiune
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -107,7 +108,7 @@ def _verifica_edusal(cursor, stat, ramane):
     pleaca = {r.id_linie: (a, r) for a in stat.articole for r in a.linii if r.id_linie is not None and not ramane[r.cheie]}
     if not pleaca:
         return
-    cursor.execute("SELECT IdSalariiLinie, COUNT(*) AS N FROM Salarii_Edusal WHERE IdSalariiLinie IN (" + ", ".join(["%s"] * len(pleaca)) + ") "
+    cursor.execute("SELECT IdSalariiLinie, COUNT(*) AS N FROM Salarii_Edusal WHERE IdSalariiLinie IN (" + sql_marks(len(pleaca)) + ") "
                    "GROUP BY IdSalariiLinie", list(pleaca))
     for gasit in cursor.fetchall():
         art, rand = pleaca[gasit["IdSalariiLinie"]]

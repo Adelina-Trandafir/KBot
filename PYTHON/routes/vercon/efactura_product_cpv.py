@@ -4,6 +4,7 @@ from utils import vercon_efactura as shared
 
 from . import protocol
 from .nomenclatoare import NomError
+from utils.sql_text import sql_marks
 
 
 def apply(cursor, ctx, sending_id, nir_id, source, target, allocations, request_key, request_id):
@@ -27,7 +28,7 @@ def apply(cursor, ctx, sending_id, nir_id, source, target, allocations, request_
     # Products use the catalogue's complete code, including the check digit.
     # UBL may supply only eight digits or omit the separator before the check digit.
     cursor.execute('SELECT CPV FROM AVACONT_COMUN.CPV WHERE LEFT(CPV,8) IN ('
-                   + ','.join(['%s'] * len(prefixes)) + ')', tuple(sorted(prefixes)))
+                   + sql_marks(len(prefixes)) + ')', tuple(sorted(prefixes)))
     codes = {}
     for row in cursor.fetchall():
         prefix = shared.cpv(row['CPV'])

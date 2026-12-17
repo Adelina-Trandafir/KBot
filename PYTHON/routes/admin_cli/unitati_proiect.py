@@ -20,6 +20,7 @@ from utils.current_source import UNITS_SQL
 from routes.admin_cli.admin_common import AdminError, _exec, _journal, _q, _rows
 from routes.admin_cli.clasificatii_dubluri import _link_columns
 from utils import clsf_pair
+from utils.sql_text import sql_marks
 
 TITLE = 'Unitati proiect'
 LIST_TITLE = TITLE + ' - lista'
@@ -157,10 +158,6 @@ def _chunks(values):
         yield values[i:i + CHUNK]
 
 
-def _marks(values):
-    return ','.join(['%s'] * len(values))
-
-
 def _links(conn, db):
     """(schema, table, column) of the classification links that move."""
     return [(s, t, c) for s, t, c in _link_columns(conn, db) if t.casefold() not in KEPT_TABLES]
@@ -173,7 +170,7 @@ def _held(conn, links, ids):
         full = _q(schema) + '.' + _q(table)
         for part in _chunks(ids):
             for r in _rows(conn, 'SELECT %s AS id, COUNT(*) AS n FROM %s WHERE %s IN (%s) GROUP BY %s'
-                                 % (_q(col), full, _q(col), _marks(part), _q(col)), tuple(part)):
+                                 % (_q(col), full, _q(col), sql_marks(len(part)), _q(col)), tuple(part)):
                 out.setdefault(int(r['id']), {})[table] = int(r['n'])
     return out
 

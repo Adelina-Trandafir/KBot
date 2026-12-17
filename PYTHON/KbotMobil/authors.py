@@ -2,6 +2,7 @@
 
 from routes.forexe.ddf_flux_core import _prezent
 from utils.database import get_kbot_connection
+from utils.sql_text import sql_marks
 
 
 def _are_autori(v_cursor, v_unitate):
@@ -36,10 +37,10 @@ def citeste_metadate(v_unitate, v_revizii):
         legatura = "LEFT JOIN KBOT_MOBIL_DDF_AUTORI a ON a.IDREV = r.IDREV" if are_autori else ""
         for inceput in range(0, len(v_revizii), 250):
             lot = v_revizii[inceput:inceput + 250]
-            parametri = ", ".join(["%s"] * len(lot))
+            k_marks = sql_marks(len(lot))
             cursor.execute(
                 f"SELECT r.IDREV, {data}, {campuri_autor} FROM FX_DDF_REV r {legatura} "
-                f"WHERE r.IDREV IN ({parametri})", tuple(lot),
+                f"WHERE r.IDREV IN ({k_marks})", tuple(lot),
             )
             for idrev, data_inregistrarii, rol, k_email, data_crearii in cursor.fetchall():
                 rezultat[idrev] = {

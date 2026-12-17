@@ -6,6 +6,7 @@ from datetime import date, timedelta
 
 from . import NoteC
 from .NoteC_tranzactie import CENT, FEL_INCHIDERE, JURNAL_INCHIDERE, SQL_UNITATI_SURSEI, NoteCEroare
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -152,7 +153,7 @@ def conturi_nepotrivite(cursor, ids_cont, clsf_f, clsf_e):
     ids = sorted({int(i) for i in ids_cont})
     if not ids:
         return set()
-    cursor.execute("SELECT IdCont FROM TZ_PlanCont WHERE IdCont IN (" + ", ".join(["%s"] * len(ids)) + ") "
+    cursor.execute("SELECT IdCont FROM TZ_PlanCont WHERE IdCont IN (" + sql_marks(len(ids)) + ") "
                    "AND NOT ((ClsfF IS NULL OR ClsfF = %s) AND (ClsfE IS NULL OR ClsfE = %s))", (*ids, clsf_f, clsf_e))
     return {r["IdCont"] for r in cursor.fetchall()}
 

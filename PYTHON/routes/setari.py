@@ -29,6 +29,7 @@ from flask import Blueprint, g, current_app
 
 from routes.auth.guard import require_session
 from utils.database import get_kbot_connection
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +57,7 @@ def _data_rows(cursor, db_name):
     """The computed rows AdechitDate / VerconDate (Valoare 1 or 0, Tip int). A read error is raised, not turned into 0."""
     names = [name for _, _, tables in _DATA_TABLES for name in tables]
     cursor.execute("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = %s AND TABLE_NAME IN ("
-                   + ", ".join(["%s"] * len(names)) + ")", (db_name, *names))
+                   + sql_marks(len(names)) + ")", (db_name, *names))
     existing = {row[0] for row in cursor.fetchall()}
     rows = []
     for key, text, tables in _DATA_TABLES:

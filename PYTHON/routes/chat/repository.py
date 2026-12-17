@@ -8,6 +8,7 @@ import secrets
 
 from utils.database import get_kbot_connection
 from .contract import APPS, ChatError, public_message
+from utils.sql_text import sql_marks
 
 MESSAGE_SELECT = """
 SELECT M.*, U.PSEUDONIM,
@@ -98,8 +99,8 @@ class Repository:
 
     def messages(self, before=None, after=None, limit=50):
         apps = list(self.preferences["FILTRU_APLICATII"])
-        marks = ",".join(["%s"] * len(apps))
-        where = f" WHERE M.ID_CONVERSATIE = %s AND M.APLICATIE IN ({marks})"
+        k_marks = sql_marks(len(apps))
+        where = f" WHERE M.ID_CONVERSATIE = %s AND M.APLICATIE IN ({k_marks})"
         values = [self.cid, *apps]
         if before is not None:
             where += " AND M.ID_MESAJ < %s"

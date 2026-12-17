@@ -15,6 +15,7 @@ from datetime import date
 from utils.database import COMMON_DB
 
 from . import catalog, tarife_pdf, tarife_site
+from utils.sql_text import sql_marks
 
 # Product types stored, and the short name each has in the catalog (the same as the SQL generator).
 PRODUCT_TYPES = {"bilet": "bilet", "abonamentLunar": "lunar", "abonamentSaptamanal": "saptamanal"}
@@ -137,8 +138,8 @@ def _previous(p_cursor, p_month):
 
 def _insert(p_cursor, p_table, p_columns, p_values):
     names = ", ".join(p_columns)
-    marks = ", ".join(["%s"] * len(p_columns))
-    p_cursor.execute(f"INSERT INTO {COMMON_DB}.{p_table} ({names}) VALUES ({marks}) "
+    k_marks = sql_marks(len(p_columns))
+    p_cursor.execute(f"INSERT INTO {COMMON_DB}.{p_table} ({names}) VALUES ({k_marks}) "
                      f"ON DUPLICATE KEY UPDATE {p_columns[0]} = {p_columns[0]}", p_values)
 
 

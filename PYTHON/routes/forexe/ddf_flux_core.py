@@ -29,6 +29,7 @@ from flask import current_app, g, request
 from mysql.connector import errorcode
 
 from utils.database import get_kbot_connection
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -298,7 +299,7 @@ def _ords_with_fields_signed(k_db_name: str, k_ids: list) -> set:
     try:
         k_connection = get_kbot_connection(k_db_name)
         k_cursor = k_connection.cursor()
-        k_marks = ", ".join(["%s"] * len(k_ids))
+        k_marks = sql_marks(len(k_ids))
         k_cursor.execute(
             f"SELECT o.IDORDP FROM FX_ORD o WHERE o.IDORDP IN ({k_marks})" + ord_fields_signed_sql("o"),
             tuple(k_ids))

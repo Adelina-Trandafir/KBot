@@ -9,6 +9,7 @@ from utils import vercon_suppliers as suppliers
 
 from .documents import _all, _iso, _money, _scope
 from .nomenclatoare import NomError
+from utils.sql_text import sql_marks
 
 # The supplier as the tree shows it: the registered partner, else the free-text name, else '' (opening stock).
 _PARTY = "COALESCE(NULLIF(p.DenumirePartener,''), NULLIF(n.FurnizorV,''), '')"
@@ -40,7 +41,7 @@ def documents(cursor, ctx, party=None, month=None, ids=None):
         raise NomError('INVALID', 'Alegeți furnizorul sau luna.', 400)
     where, params = '', _scope(ctx)
     if ids is not None:
-        where += ' AND n.IdIntrare IN (%s)' % ','.join(['%s'] * len(ids))
+        where += ' AND n.IdIntrare IN (%s)' % sql_marks(len(ids))
         params += tuple(ids)
     if party is not None:
         where += " AND COALESCE(n.CodPartener,'')=%s"

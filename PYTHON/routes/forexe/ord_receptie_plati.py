@@ -31,6 +31,7 @@ from routes.auth.guard import require_session
 from utils.database import get_kbot_connection
 
 from . import forexe_bp, partner_links
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -121,8 +122,8 @@ def leaga_automat(cursor, cod=None) -> dict:
     coduri = sorted({r["CodAngajament"] for r in randuri if r["CodAngajament"]})
     if not coduri:
         return {"legate": [], "ramase": 0}
-    locuri = ", ".join(["%s"] * len(coduri))
-    cursor.execute(_SQL_PLATI_LIBERE.format(locuri=locuri, filtru=""), tuple(coduri))
+    k_marks = sql_marks(len(coduri))
+    cursor.execute(_SQL_PLATI_LIBERE.format(locuri=k_marks, filtru=""), tuple(coduri))
     plati = list(cursor.fetchall() or [])
 
     legate = []

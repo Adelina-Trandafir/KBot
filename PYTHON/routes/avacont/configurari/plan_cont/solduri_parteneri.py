@@ -33,6 +33,7 @@ from utils.database import get_kbot_connection
 from ... import avacont_bp
 from ...common import json_utf8, rollback
 from .solduri import _CAMPURI, _suma
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -193,9 +194,9 @@ def post_solduri_partener():
                  valori["rulaj_debitor"], valori["rulaj_creditor"]))
         # The rows the window no longer lists are removed (only this partner, only this year).
         if de_scris:
-            marcaje = ", ".join(["%s"] * len(de_scris))
+            k_marks = sql_marks(len(de_scris))
             cursor.execute(
-                f"DELETE FROM TZ_Solduri_Parteneri WHERE IdPartener = %s AND An = %s AND IdCont NOT IN ({marcaje})",
+                f"DELETE FROM TZ_Solduri_Parteneri WHERE IdPartener = %s AND An = %s AND IdCont NOT IN ({k_marks})",
                 (partener, an, *[c for c, _ in de_scris]))
         else:
             cursor.execute("DELETE FROM TZ_Solduri_Parteneri WHERE IdPartener = %s AND An = %s", (partener, an))

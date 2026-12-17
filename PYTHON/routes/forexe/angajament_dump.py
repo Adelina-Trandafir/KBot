@@ -49,6 +49,7 @@ from utils.database import get_kbot_connection
 from utils.dbname import validate_db_name as _validate_db_name
 
 from . import forexe_bp, partner_links
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -168,12 +169,12 @@ def build_select(table, entry, key_column, key_count):
             skipped.append(name)
         else:
             parts.append(f"`{name}`")
-    placeholders = ", ".join(["%s"] * key_count)
+    k_marks = sql_marks(key_count)
     order = ""
     if entry["pk"]:
         order = " ORDER BY " + ", ".join(f"`{c}`" for c in entry["pk"])
     sql = (f"SELECT {', '.join(parts)} FROM `{table}` "
-           f"WHERE `{key_column}` IN ({placeholders}){order}")
+           f"WHERE `{key_column}` IN ({k_marks}){order}")
     return sql, skipped
 
 

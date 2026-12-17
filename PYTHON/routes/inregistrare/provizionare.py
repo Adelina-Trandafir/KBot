@@ -50,6 +50,7 @@ from routes.inregistrare import nume, randuri
 from routes.inregistrare import provizionare_drepturi as drepturi
 from utils.current_source import program_for_source
 from utils.database import get_kbot_provisioning_connection
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -638,7 +639,7 @@ def _register_unit(conn, dc, p, undo, say) -> dict:
         _release_lock(conn, _ID_LOCK)
 
     undo.append((f"CAI IdCai {id_cai}", lambda: _delete_where(
-        "DELETE FROM CAI WHERE DbName = %s AND IdCai IN (" + ", ".join(["%s"] * len(id_cai)) + ")",
+        "DELETE FROM CAI WHERE DbName = %s AND IdCai IN (" + sql_marks(len(id_cai)) + ")",
         (dc, *id_cai))))
     undo.append((f"Unitati {dc}", lambda: _delete_where(
         "DELETE FROM Unitati WHERE DC = %s", (dc,))))

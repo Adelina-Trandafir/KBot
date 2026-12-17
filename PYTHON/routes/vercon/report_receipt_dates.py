@@ -2,6 +2,7 @@
 import re
 
 from .nomenclatoare import NomError
+from utils.sql_text import sql_marks
 
 VERSION = 1
 _STRINGS = re.compile(r"'(?:''|\\.|[^'\\])*'")
@@ -46,7 +47,7 @@ def rows(cursor, ctx, items):
         cursor.execute(
             'SELECT IdIntrare AS document,DATE(Data) AS date,DATE(DataFc) AS invoice_date '
             'FROM VC_NIR WHERE SubunitId=%s AND GestiuneId=%s AND ExercitiuId=%s '
-            'AND IdIntrare IN (' + ','.join(['%s'] * len(batch)) + ')',
+            'AND IdIntrare IN (' + sql_marks(len(batch)) + ')',
             (ctx['subunit'], ctx['gestiune'], ctx['exercitiu'], *batch))
         headers.update({row['document']: row for row in cursor.fetchall()})
     result = []

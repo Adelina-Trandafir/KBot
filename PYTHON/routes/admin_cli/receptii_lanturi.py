@@ -19,6 +19,7 @@ from collections import OrderedDict, defaultdict
 from datetime import datetime
 
 from routes.admin_cli.admin_common import COMMON_DB, AdminError, _exec, _journal, _rows
+from utils.sql_text import sql_marks
 
 SUMMARY_TITLE = 'Lanturi de receptii (instantanee) - sumar'
 DETAIL_TITLE = 'Lanturi de receptii (instantanee) - detalii'
@@ -328,7 +329,7 @@ def repair(conn, db, param, block):
     wanted = list(REQUIRED)
     engines = {(r['db'], r['table']): str(r['engine'] or '').upper() for r in _rows(conn,
         'SELECT TABLE_SCHEMA AS db,TABLE_NAME AS `table`,ENGINE AS engine FROM information_schema.TABLES '
-        'WHERE (TABLE_SCHEMA=%s AND TABLE_NAME IN (' + ','.join(['%s'] * len(wanted)) + ')) '
+        'WHERE (TABLE_SCHEMA=%s AND TABLE_NAME IN (' + sql_marks(len(wanted)) + ')) '
         "OR (TABLE_SCHEMA=%s AND TABLE_NAME='Jurnal')", tuple([db] + wanted + [COMMON_DB]))}
     if any(engines.get(target) != 'INNODB' for target in [(db, t) for t in wanted] + [(COMMON_DB, 'Jurnal')]):
         raise AdminError('Repararea cere tabele InnoDB (receptii, instantanee, ordonantari si Jurnal), ca totul sa se aplice intr-o singura '
@@ -366,7 +367,7 @@ def repair(conn, db, param, block):
         touched = []
         for plan in moves:
             saved.append('instantanee %s erau pe receptia %s' % (plan['idrhs'], plan['from']))
-            if _exec(conn, 'UPDATE FX_Receptii_H SET IDRR=%s WHERE CodAngajament=%s AND IDRR=%s AND IDRH IN (' + ','.join(['%s'] * len(plan['idrhs'])) + ')',
+            if _exec(conn, 'UPDATE FX_Receptii_H SET IDRR=%s WHERE CodAngajament=%s AND IDRR=%s AND IDRH IN (' + sql_marks(len(plan['idrhs'])) + ')',
                      tuple([plan['to'], cod, plan['from']] + plan['idrhs'])) != len(plan['idrhs']):
                 raise AdminError('Datele s-au schimbat in timpul repararii. Nu s-a aplicat nimic; reluati verificarea.')
             done.append('instantaneele %s mutate de pe receptia %s pe receptia %s' % (', '.join(map(str, plan['idrhs'])), plan['from'], plan['to']))

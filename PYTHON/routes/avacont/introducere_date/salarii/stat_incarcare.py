@@ -14,12 +14,9 @@ import logging
 
 from ..operatii import NoteC
 from .stat_model import ANG, FEL_DIN_TIP, ORDINE_FEL, PC, VA, Antet, Articol, Rand, Stat, StatEroare
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
-
-
-def _marcaje(valori):
-    return ", ".join(["%s"] * len(valori))
 
 
 def antet_salvat(cursor, id_stat, blocheaza=False):
@@ -73,14 +70,14 @@ def _sablon(cursor, id_subunitate, ids_salvate):
     """{IDS: article with "linii"}: the template of the subunit, plus the articles a saved pay roll uses."""
     conditie, valori = "IdSubunitate = %s", [id_subunitate]
     if ids_salvate:
-        conditie = "(" + conditie + " OR IDS IN (" + _marcaje(ids_salvate) + "))"
+        conditie = "(" + conditie + " OR IDS IN (" + sql_marks(len(ids_salvate)) + "))"
         valori += sorted(ids_salvate)
     cursor.execute("SELECT IDS, IdSubunitate, Clasificatie, Explicatie, ContDebit, ContCredit, IdPartDebit, IdPartCredit FROM Sablon_Salarii "
                    "WHERE " + conditie + " ORDER BY Clasificatie, IDS", valori)
     articole = {r["IDS"]: dict(r, linii=[]) for r in cursor.fetchall()}
     if articole:
         cursor.execute("SELECT IDL, IDS, Tip, IDLVA, Ordine, Explicatie, ContDebit, ContCredit, IdPartDebit, IdPartCredit, EsteCM FROM Sablon_SalariiLinie "
-                       "WHERE IDS IN (" + _marcaje(articole) + ") ORDER BY IDS, Tip, Ordine, IDL", list(articole))
+                       "WHERE IDS IN (" + sql_marks(len(articole)) + ") ORDER BY IDS, Tip, Ordine, IDL", list(articole))
         for r in cursor.fetchall():
             articole[r["IDS"]]["linii"].append(r)
     return articole
@@ -170,7 +167,7 @@ def _operatii(cursor, stat):
         if not randuri:
             continue
         cursor.execute("SELECT o." + coloana + " AS Cheie, o.IdOper, (SELECT SUM(x.Suma) FROM TZ_Debit x WHERE x.IdOper = o.IdOper) AS Suma "
-                       "FROM TZ_Oper o WHERE o." + coloana + " IN (" + _marcaje(randuri) + ") ORDER BY o.IdOper", list(randuri))
+                       "FROM TZ_Oper o WHERE o." + coloana + " IN (" + sql_marks(len(randuri)) + ") ORDER BY o.IdOper", list(randuri))
         for r in cursor.fetchall():
             randuri[r["Cheie"]].operatii.append((r["IdOper"], r["Suma"]))
 
@@ -178,7 +175,7 @@ def _operatii(cursor, stat):
 def _parteneri(cursor, stat):
     ids = {p for a in stat.articole for r in a.randuri() for p in (r.part_debit, r.part_credit) if p is not None}
     if ids:
-        cursor.execute("SELECT IdPartener, CodPartener, DenumirePartener FROM Parteneri WHERE IdPartener IN (" + _marcaje(ids) + ")", sorted(ids))
+        cursor.execute("SELECT IdPartener, CodPartener, DenumirePartener FROM Parteneri WHERE IdPartener IN (" + sql_marks(len(ids)) + ")", sorted(ids))
         stat.parteneri = {r["IdPartener"]: (r["CodPartener"] or "", r["DenumirePartener"] or "") for r in cursor.fetchall()}
 
 
@@ -186,7 +183,7 @@ def _nume_conturi(cursor, stat):
     """The names of the accounts of the rows, for the window (slice AV03-06)."""
     ids = {c for a in stat.articole for r in a.randuri() for c in (r.cont_debit, r.cont_credit) if c is not None}
     if ids:
-        cursor.execute("SELECT IdCont, Denumire FROM TZ_PlanCont WHERE IdCont IN (" + _marcaje(ids) + ")", sorted(ids))
+        cursor.execute("SELECT IdCont, Denumire FROM TZ_PlanCont WHERE IdCont IN (" + sql_marks(len(ids)) + ")", sorted(ids))
         stat.conturi = {r["IdCont"]: r["Denumire"] or "" for r in cursor.fetchall()}
 
 

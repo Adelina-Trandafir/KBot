@@ -16,6 +16,7 @@ row written to the Jurnal, and the transaction refused if any other linked table
 from collections import defaultdict
 
 from routes.admin_cli.admin_common import COMMON_DB, AdminError, _exec, _journal, _q, _rows
+from utils.sql_text import sql_marks
 
 TITLE = 'Clasificatii dublate'
 SUMMARY_TITLE = TITLE + ' - sumar'
@@ -70,7 +71,7 @@ def _links(conn, link_columns, ids):
         full = _q(schema) + '.' + _q(table)
         for part in _chunks(ids):
             sql = ('SELECT ' + _q(col) + ' AS id, COUNT(*) AS n FROM ' + full + ' WHERE ' + _q(col) + ' IN (' +
-                   ','.join(['%s'] * len(part)) + ') GROUP BY ' + _q(col))
+                   sql_marks(len(part)) + ') GROUP BY ' + _q(col))
             for r in _rows(conn, sql, tuple(part)):
                 held[int(r['id'])].append((table, int(r['n'])))
     return held
@@ -189,7 +190,7 @@ def repair(conn, db, block):
         # Lock every row of the groups: a new row pointing at one of them waits, and finds it gone after the commit.
         ids = [int(p['row']['IDClsf']) for p in plan]
         for part in _chunks(ids):
-            _rows(conn, 'SELECT IDClsf FROM Clasificatii WHERE IDClsf IN (' + ','.join(['%s'] * len(part)) + ') FOR UPDATE', tuple(part))
+            _rows(conn, 'SELECT IDClsf FROM Clasificatii WHERE IDClsf IN (' + sql_marks(len(part)) + ') FOR UPDATE', tuple(part))
         plan, link_columns = _plan(conn, db)          # the links are read again under the lock
         doomed = [p for p in plan if p['delete']]
         if not doomed:

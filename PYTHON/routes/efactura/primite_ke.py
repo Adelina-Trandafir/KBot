@@ -26,6 +26,7 @@ from utils import furnizori
 from . import facturi as F
 from . import primite, primite_ubl
 from .tokens import EfEroare
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -242,7 +243,7 @@ def _legaturi(cursor, id_primita):
     info = {}
     if ids:
         cursor.execute("SELECT IDRR, DataR, TipReceptie, Descriere, COALESCE(Sters, 0) AS Sters FROM FX_Receptii_R WHERE IDRR IN ("
-                       + ", ".join(["%s"] * len(ids)) + ")", tuple(ids))
+                       + sql_marks(len(ids)) + ")", tuple(ids))
         info = {r["IDRR"]: r for r in cursor.fetchall()}
     out = []
     for row in rows:
@@ -294,7 +295,7 @@ def _angajamente_candidate(cursor, row, links):
         return []
     codes = sorted(found)
     cursor.execute("SELECT CodAngajament, Descriere, Alias, Stare FROM FX_Angajamente WHERE CodAngajament IN ("
-                   + ", ".join(["%s"] * len(codes)) + ")", tuple(codes))
+                   + sql_marks(len(codes)) + ")", tuple(codes))
     info = {r["CodAngajament"]: r for r in cursor.fetchall()}
     def _name(code):
         # alias (the short name given in K-BOT) and description (the one the site shows): both, so the accountant recognises it

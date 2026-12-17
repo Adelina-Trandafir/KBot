@@ -6,6 +6,7 @@ Un decont legat de o operație contabilă, de un ordin de plată sau de un extra
 
 from . import calendar_work, decont
 from .catalog import NavetaError
+from utils.sql_text import sql_marks
 
 
 # The values the user types; a locked settlement must come back with all of them unchanged.
@@ -76,11 +77,11 @@ def _check_other_subunits(p_cursor, p_month, p_month_id, p_people, p_expenses):
     people = sorted({item["idOm"] for item in p_expenses if decont.is_monthly(item)})
     if not people:
         return
-    marks = ",".join(["%s"] * len(people))
+    k_marks = sql_marks(len(people))
     p_cursor.execute(
         "SELECT p.IdOm FROM NavetaCadre_Deconturi d JOIN NavetaCadre_Pontaj p ON p.IdPontaj = d.IdPontaj "
         "JOIN NavetaCadre_Luni l ON l.IdLuna = p.IdLuna "
-        f"WHERE l.Luna = %s AND l.IdLuna <> %s AND p.IdOm IN ({marks}) AND (d.Fel = 'auto' OR d.Perioada = 'L') LIMIT 1",
+        f"WHERE l.Luna = %s AND l.IdLuna <> %s AND p.IdOm IN ({k_marks}) AND (d.Fel = 'auto' OR d.Perioada = 'L') LIMIT 1",
         (p_month, p_month_id, *people))
     row = p_cursor.fetchone()
     if row is not None:
@@ -134,13 +135,13 @@ def _write(p_cursor, p_month_id, p_old_people, p_old_expenses, p_people, p_expen
                              "ZileSuspendate = %s WHERE IdPontaj = %s", (*days, old["idPontaj"]))
 
     assignments = ", ".join(f"{column} = %s" for column in COLUMNS)
-    marks = ", ".join(["%s"] * len(COLUMNS))
+    k_marks = sql_marks(len(COLUMNS))
     for item in p_expenses:
         values = _values(presence_ids[item["idOm"]], item)
         if item["idDecont"]:
             p_cursor.execute(f"UPDATE NavetaCadre_Deconturi SET {assignments} WHERE IdDecont = %s", (*values, item["idDecont"]))
         else:
-            p_cursor.execute(f"INSERT INTO NavetaCadre_Deconturi ({', '.join(COLUMNS)}) VALUES ({marks})", values)
+            p_cursor.execute(f"INSERT INTO NavetaCadre_Deconturi ({', '.join(COLUMNS)}) VALUES ({k_marks})", values)
 
     # Last: a settlement may have moved from a removed person to another one.
     for person_id, old in p_old_people.items():

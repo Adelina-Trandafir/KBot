@@ -13,6 +13,7 @@ import re
 from collections import OrderedDict, defaultdict
 
 from routes.admin_cli.admin_common import COMMON_DB, AdminError, _exec, _journal, _rows
+from utils.sql_text import sql_marks
 
 SUMMARY_TITLE = 'Documente de fundamentare (FX_DDF) - sumar'
 DETAIL_TITLE = 'Documente de fundamentare (FX_DDF) - detalii'
@@ -172,15 +173,15 @@ def _count(conn, columns, table, iddf, idrevs):
     if table == 'FX_DDF_REV_ATT_IMG':
         if not idrevs:
             return 0
-        marks = ','.join(['%s'] * len(idrevs))
+        k_marks = sql_marks(len(idrevs))
         return _rows(conn, 'SELECT COUNT(*) AS n FROM FX_DDF_REV_ATT_IMG i JOIN FX_DDF_REV_ATT a ON a.IdRevAtt=i.IdRevAtt '
-                           'WHERE a.IDREV IN (' + marks + ')', tuple(idrevs))[0]['n']
+                           'WHERE a.IDREV IN (' + k_marks + ')', tuple(idrevs))[0]['n']
     where, params = [], []
     if 'IDDF' in cols:
         where.append('IDDF=%s')
         params.append(iddf)
     if 'IDREV' in cols and idrevs:
-        where.append('IDREV IN (' + ','.join(['%s'] * len(idrevs)) + ')')
+        where.append('IDREV IN (' + sql_marks(len(idrevs)) + ')')
         params.extend(idrevs)
     if not where:
         return 0 if 'IDREV' in cols else None
@@ -447,7 +448,7 @@ def repair(conn, db, param, block):
     wanted = [t for t in ('FX_DDF', 'FX_DDF_REV') + MOVE_WITH_REVISION if t in columns]
     engines = {(r['db'], r['table']): str(r['engine'] or '').upper() for r in _rows(conn,
         'SELECT TABLE_SCHEMA AS db,TABLE_NAME AS `table`,ENGINE AS engine FROM information_schema.TABLES '
-        'WHERE (TABLE_SCHEMA=%s AND TABLE_NAME IN (' + ','.join(['%s'] * len(wanted)) + ')) '
+        'WHERE (TABLE_SCHEMA=%s AND TABLE_NAME IN (' + sql_marks(len(wanted)) + ')) '
         "OR (TABLE_SCHEMA=%s AND TABLE_NAME='Jurnal')", tuple([db] + wanted + [COMMON_DB]))}
     if any(engines.get(target) != 'INNODB' for target in [(db, t) for t in wanted] + [(COMMON_DB, 'Jurnal')]):
         raise AdminError('Repararea cere tabele InnoDB (documente, revizii, linii si Jurnal), ca totul sa se aplice intr-o singura '
@@ -482,14 +483,14 @@ def repair(conn, db, param, block):
             # 2: the others move under the main header, together with the lines that carry their IDDF.
             idrevs = [x['IDREV'] for x in plan['move'] if x['IDDF'] == iddf]
             if idrevs and _exec(conn, 'UPDATE FX_DDF_REV SET IDDF=%s WHERE IDDF=%s AND IDREV IN (' +
-                                ','.join(['%s'] * len(idrevs)) + ')', tuple([main, iddf] + idrevs)) != len(idrevs):
+                                sql_marks(len(idrevs)) + ')', tuple([main, iddf] + idrevs)) != len(idrevs):
                 raise AdminError('Datele s-au schimbat in timpul repararii. Nu s-a aplicat nimic; reluati verificarea.')
             for table in MOVE_WITH_REVISION:
                 if table not in columns:
                     continue
                 where, params = 'IDDF=%s', [main, iddf]
                 if idrevs and 'IDREV' in columns[table]:
-                    where += ' OR IDREV IN (' + ','.join(['%s'] * len(idrevs)) + ')'
+                    where += ' OR IDREV IN (' + sql_marks(len(idrevs)) + ')'
                     params.extend(idrevs)
                 _exec(conn, 'UPDATE ' + table + ' SET IDDF=%s WHERE ' + where, tuple(params))
             left = []

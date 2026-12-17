@@ -42,6 +42,7 @@ from utils.partner_accounts import normalize_cui, unit_cui
 from . import forexe_bp
 from .ddf_flux_core import json_utf8
 from .finantare_cont import _refuza_rol
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -353,7 +354,7 @@ def post_finantare_buget_trim():
             id_linie = plan.get((venit, cheie))
             if id_linie is None:
                 coloane = ["IdOrgBuget", coloana] + list(_COLOANE_SUME)
-                cursor.execute("INSERT INTO %s (%s) VALUES (%s)" % (tabela, ", ".join(coloane), ", ".join(["%s"] * len(coloane))),
+                cursor.execute("INSERT INTO %s (%s) VALUES (%s)" % (tabela, ", ".join(coloane), sql_marks(len(coloane))),
                                [id_buget, cheie] + valori)
             else:
                 cursor.execute("UPDATE %s SET %s WHERE IdLinie = %%s" % (tabela, ", ".join("%s = %%s" % c for c in _COLOANE_SUME)),

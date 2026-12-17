@@ -19,6 +19,7 @@ from ... import avacont_bp
 from ...common import json_utf8
 from . import NoteC
 from .op9 import OpEroare, _intreg
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -54,12 +55,12 @@ def _context(cursor, sid, an, id_oper):
     linii = detalii["Debit"] + detalii["Credit"] if detalii else []
     conturi_istorice = sorted({r["IdCont"] for r in linii})
     parteneri_istorici = sorted({r["IdPartener"] for r in linii if r["IdPartener"] is not None})
-    conditie_cont = " OR IdCont IN (" + ", ".join(["%s"] * len(conturi_istorice)) + ")" if conturi_istorice else ""
+    conditie_cont = " OR IdCont IN (" + sql_marks(len(conturi_istorice)) + ")" if conturi_istorice else ""
     cursor.execute("SELECT IdCont AS Id, SimbolCont AS Cod, Denumire, Cont, Analitic, ClsfF, ClsfE, Activ FROM TZ_PlanCont "
                    "WHERE (SursaSector = %s AND Activ = 1)" + conditie_cont,
                    (ss, *conturi_istorice))
     conturi = cursor.fetchall()
-    conditie_partener = " OR IdPartener IN (" + ", ".join(["%s"] * len(parteneri_istorici)) + ")" if parteneri_istorici else ""
+    conditie_partener = " OR IdPartener IN (" + sql_marks(len(parteneri_istorici)) + ")" if parteneri_istorici else ""
     cursor.execute("SELECT IdPartener AS Id, CodPartener AS Cod, DenumirePartener AS Denumire FROM Parteneri "
                    "WHERE (COALESCE(Ascuns, 0) = 0 AND IdUnitate IN (" + NoteC.SQL_UNITATI_SURSEI + "))" + conditie_partener,
                    (ss, an, *parteneri_istorici))

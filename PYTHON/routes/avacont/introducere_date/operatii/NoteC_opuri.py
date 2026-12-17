@@ -27,6 +27,7 @@ from . import NoteC
 from .NoteC_contari import date_unitate
 from .NoteC_contari_ajutatoare import MAX_EXPLICATIE_OP, MIN_EXPLICATIE_OP, text_op
 from .NoteC_tranzactie import TREZORERIE_BIC, NoteCEroare
+from utils.sql_text import sql_marks
 
 FARA_COD_ANGAJAMENT = "FARA_COD_ANGAJAMENT"
 
@@ -69,9 +70,9 @@ def _evidente(cursor, ids, sid, an):
     """{IdOper: (NumarDocument, DataDocument)} of the evidence operations (Tip E) of the subunit, of the year and of the PREVIOUS year (the same database after the port of 2027), among `ids`."""
     if not ids:
         return {}
-    marks = ", ".join(["%s"] * len(ids))
+    k_marks = sql_marks(len(ids))
     cursor.execute("SELECT o.IdOper, d.NumarDocument, d.DataDocument FROM TZ_Oper o JOIN TZ_Documente d ON d.IdDocument = o.IdDocument "
-                   "JOIN TZ_NoteC n ON n.IdNota = d.IdNota WHERE o.IdOper IN (" + marks + ") AND o.Tip = 'E' AND n.IdSubunitate = %s AND n.An IN (%s, %s)",
+                   "JOIN TZ_NoteC n ON n.IdNota = d.IdNota WHERE o.IdOper IN (" + k_marks + ") AND o.Tip = 'E' AND n.IdSubunitate = %s AND n.An IN (%s, %s)",
                    tuple(ids) + (sid, an, an - 1))
     return {r["IdOper"]: (r["NumarDocument"], r["DataDocument"]) for r in cursor.fetchall()}
 

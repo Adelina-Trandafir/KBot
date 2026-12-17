@@ -9,6 +9,7 @@ always parameters. Writes are NOT retried here (a lost answer is handled by the 
 import re
 
 from .tables import EXERCITIU_TABLES, GESTIUNE_TABLES
+from utils.sql_text import sql_marks
 
 _IDENT = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
 
@@ -59,7 +60,7 @@ class ScopedRepository:
         if any(c in ctx_cols for c in cols):
             raise ScopeError('Contextul nu se trimite in valori: il pune serverul.')
         names = ctx_cols + cols
-        self.cursor.execute('INSERT INTO `%s` (%s) VALUES (%s)' % (table, ', '.join('`%s`' % c for c in names), ', '.join(['%s'] * len(names))),
+        self.cursor.execute('INSERT INTO `%s` (%s) VALUES (%s)' % (table, ', '.join('`%s`' % c for c in names), sql_marks(len(names))),
                             params + [values[c] for c in cols])
         return self.cursor.lastrowid
 

@@ -8,6 +8,7 @@ the same sector+source that are neither a project nor a child. The sector+source
 """
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
+from utils.sql_text import sql_marks
 
 CENT = Decimal("0.01")
 _LIMITA = Decimal("10000000000000000")      # decimal(18,2)
@@ -125,8 +126,8 @@ def clasificatii(cursor, unitati: list, ccb: str) -> dict:
     """{IDClsf: row} of the classifications of those units on that sector+source, without title 85."""
     if not unitati:
         return {}
-    semne = ", ".join(["%s"] * len(unitati))
-    cursor.execute("SELECT IDClsf, Clsf, Capitol, Titlu, Denumire FROM Clasificatii WHERE IdUnitate IN (" + semne + ") AND SS = %s AND Titlu <> %s "
+    k_marks = sql_marks(len(unitati))
+    cursor.execute("SELECT IDClsf, Clsf, Capitol, Titlu, Denumire FROM Clasificatii WHERE IdUnitate IN (" + k_marks + ") AND SS = %s AND Titlu <> %s "
                    "ORDER BY Clsf, IDClsf", tuple(unitati) + (ccb, TITLU_EXCLUS))
     return {int(r["IDClsf"]): r for r in cursor.fetchall()}
 

@@ -26,6 +26,7 @@ from decimal import Decimal
 
 from routes.admin_cli.admin_common import AdminError, _rows
 from routes.schema_sync.schema_common import COMMON_DB
+from utils.sql_text import sql_marks
 
 ROW_LIMIT = 2000
 INTERNAL_TIP = "2"      # Parteneri.Tip 2 = an internal partner (burse, fonduri...), not a firm (CUI) and not a person (CNP)
@@ -133,14 +134,14 @@ def check(conn, db, param, block):
         return blocks
 
     ids = tuple(p["IdPartener"] for p in partners)
-    marks = ", ".join(["%s"] * len(ids))
+    k_marks = sql_marks(len(ids))
     operations = _rows(conn,
                        "SELECT n.IdSubunitate, s.Denumire AS Subunitate, s.SursaSector, n.An, n.NumarNC, o.IdOper, o.Tip, d.NumarDocument, d.DataDocument, d.FelDocument, "
                        "o.DataOperatie, o.Explicatie, COALESCE(cr.S, 0) AS Credit, COALESCE(db.S, 0) AS Debit, COALESCE(al.S, 0) AS Alocat, op.NrOP "
                        "FROM TZ_Oper o JOIN TZ_Documente d ON d.IdDocument = o.IdDocument JOIN TZ_NoteC n ON n.IdNota = d.IdNota "
                        "JOIN TZ_Subunitati s ON s.IdSubunitate = n.IdSubunitate "
-                       "LEFT JOIN (SELECT IdOper, SUM(Suma) AS S FROM TZ_Credit WHERE IdPartener IN (" + marks + ") GROUP BY IdOper) cr ON cr.IdOper = o.IdOper "
-                       "LEFT JOIN (SELECT IdOper, SUM(Suma) AS S FROM TZ_Debit WHERE IdPartener IN (" + marks + ") GROUP BY IdOper) db ON db.IdOper = o.IdOper "
+                       "LEFT JOIN (SELECT IdOper, SUM(Suma) AS S FROM TZ_Credit WHERE IdPartener IN (" + k_marks + ") GROUP BY IdOper) cr ON cr.IdOper = o.IdOper "
+                       "LEFT JOIN (SELECT IdOper, SUM(Suma) AS S FROM TZ_Debit WHERE IdPartener IN (" + k_marks + ") GROUP BY IdOper) db ON db.IdOper = o.IdOper "
                        "LEFT JOIN (SELECT IdEvidentiere, SUM(Platit) AS S FROM TZ_PlatiFacturi WHERE IdEvidentiere IS NOT NULL GROUP BY IdEvidentiere) al ON al.IdEvidentiere = o.IdOper "
                        "LEFT JOIN (SELECT IdOper, MIN(NrOP) AS NrOP FROM TZ_OPuri GROUP BY IdOper) op ON op.IdOper = o.IdOper "   # AV20-04: one row per operation
                        "WHERE cr.IdOper IS NOT NULL OR db.IdOper IS NOT NULL "

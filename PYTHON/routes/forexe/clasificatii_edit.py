@@ -87,6 +87,7 @@ from utils.unitati_proiect import not_project
 from . import forexe_bp
 from .finantare_valori import cantitati, normalizeaza_document, valori_finantare
 from .budget_on_day import as_day, budget_on_day
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -486,7 +487,7 @@ def _read_angajamente(cursor, ids) -> list:
     else:
         if not ids:
             return []
-        cursor.execute(_SQL_ANGAJAMENTE.format(filter="I.IdClsf IN (" + ", ".join(["%s"] * len(ids)) + ")"), tuple(ids))
+        cursor.execute(_SQL_ANGAJAMENTE.format(filter="I.IdClsf IN (" + sql_marks(len(ids)) + ")"), tuple(ids))
     return [{
         "id_clsf": int(r["IdClsf"]),
         "cod_angajament": _text(r["CodAngajament"]),

@@ -4,6 +4,7 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from . import calendar_work, catalog
 from .catalog import NavetaError
+from utils.sql_text import sql_marks
 
 
 MODES = {"abonament", "tren", "tren-alternativ", "bilet", "auto"}
@@ -44,8 +45,8 @@ def presence(p_cursor, p_month, p_rows):
     people = {}
     if not ids:
         return people
-    marks = ",".join(["%s"] * len(ids))
-    p_cursor.execute(f"SELECT IdOm, Nume, CNP FROM Persoane WHERE IdOm IN ({marks})", tuple(ids))
+    k_marks = sql_marks(len(ids))
+    p_cursor.execute(f"SELECT IdOm, Nume, CNP FROM Persoane WHERE IdOm IN ({k_marks})", tuple(ids))
     found = {row["IdOm"]: row for row in p_cursor.fetchall()}
     if len(found) != len(ids):
         raise NavetaError("O persoană din pontaj nu mai există în nomenclator.", 409)

@@ -19,6 +19,7 @@ import logging
 from decimal import Decimal, ROUND_HALF_UP
 
 from . import primite_ubl
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +46,7 @@ _SQL_ALOCAT = (
 
 def _tables_missing(cursor):
     cursor.execute("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (%s)"
-                   % ", ".join(["%s"] * len(TABELE)), TABELE)
+                   % sql_marks(len(TABELE)), TABELE)
     have = {row["TABLE_NAME"] for row in cursor.fetchall()}
     missing = [name for name in TABELE if name not in have]
     if not missing:
@@ -119,7 +120,7 @@ def lega_automat(cursor, id_primite):
     for start in range(0, len(id_primite), 500):
         chunk = id_primite[start:start + 500]
         cursor.execute("SELECT IdPrimita, NrFact, CuiNormalizat, Total, Semn, DataFact FROM EF_Primite WHERE IdPrimita IN (%s)"
-                       % ", ".join(["%s"] * len(chunk)), tuple(chunk))
+                       % sql_marks(len(chunk)), tuple(chunk))
         invoices += cursor.fetchall()
     invoices.sort(key=lambda row: (row["DataFact"] is None, row["DataFact"], row["IdPrimita"]))
 

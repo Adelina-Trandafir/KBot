@@ -5,6 +5,7 @@ from flask import send_file
 
 from utils import vercon_efactura as shared
 from .nomenclatoare import NomError
+from utils.sql_text import sql_marks
 
 LOCK_MESSAGE = 'Documentul este asociat unei eFacturi și nu poate fi modificat. Eliminați asocierile înainte de editare.'
 
@@ -17,7 +18,7 @@ def linked(cursor, ctx, identities):
     if len(tables) != 3:
         return {}
     scope = (ctx['subunit'], ctx['gestiune'], ctx['exercitiu'])
-    marks = ','.join(['%s'] * len(identities))
+    k_marks = sql_marks(len(identities))
     candidates = shared.rows(cursor,
         'SELECT r.IdTrimitere,r.IdIntrare,p.IdPrimita,p.NrFact,p.DataFact,p.DenumireP '
         'FROM EF_PrimiteVerconNir r JOIN EF_PrimiteVercon t ON t.IdTrimitere=r.IdTrimitere '
@@ -25,13 +26,13 @@ def linked(cursor, ctx, identities):
         'JOIN VC_NIR n ON n.SubunitId=r.SubunitId AND n.GestiuneId=r.GestiuneId '
         'AND n.ExercitiuId=r.ExercitiuId AND n.IdIntrare=r.IdIntrare '
         "WHERE t.Stare IN ('TRIMISA','PRELUATA') AND COALESCE(n.Anulat,0)=0 "   # VC14-05: a storno invoice (FCS) can be tied to an e-invoice too
-        'AND r.SubunitId=%s AND r.GestiuneId=%s AND r.ExercitiuId=%s AND r.IdIntrare IN (' + marks + ') '
+        'AND r.SubunitId=%s AND r.GestiuneId=%s AND r.ExercitiuId=%s AND r.IdIntrare IN (' + k_marks + ') '
         'ORDER BY p.DenumireP,p.DataFact,p.NrFact', (*scope, *identities))
     manual, valid = set(), set()
     if candidates and shared.ready(cursor):
         sending_ids = sorted({row['IdTrimitere'] for row in candidates})
         manual = {row['ID_TRIMITERE'] for row in shared.rows(cursor,
-                  'SELECT ID_TRIMITERE FROM EF_VERCON_ASOCIERI WHERE ID_TRIMITERE IN (' + ','.join(['%s'] * len(sending_ids)) + ')', tuple(sending_ids))}
+                  'SELECT ID_TRIMITERE FROM EF_VERCON_ASOCIERI WHERE ID_TRIMITERE IN (' + sql_marks(len(sending_ids)) + ')', tuple(sending_ids))}
         if manual:
             valid = {(row['ID_TRIMITERE'], row['NIR_ID']) for row in shared.allocations(cursor, receipt_scope=scope) if row['VALID']}
     result = {}
@@ -68,8 +69,8 @@ def advance_allocation_versions(p_cursor, p_scope, p_nir_id, p_version):
                       if row['VALID']]
     if not allocation_ids:
         return
-    marks = ','.join(['%s'] * len(allocation_ids))
-    p_cursor.execute('UPDATE EF_VERCON_ALOCARI SET NIR_VERSION=%s WHERE NIR_VERSION=%s AND ID IN (' + marks + ')',
+    k_marks = sql_marks(len(allocation_ids))
+    p_cursor.execute('UPDATE EF_VERCON_ALOCARI SET NIR_VERSION=%s WHERE NIR_VERSION=%s AND ID IN (' + k_marks + ')',
                      (p_version + 1, p_version, *allocation_ids))
     if p_cursor.rowcount != len(allocation_ids):
         raise NomError('CONFLICT', 'Asocierile cu e-Factura s-au modificat. Reîncărcați documentul.', 409)

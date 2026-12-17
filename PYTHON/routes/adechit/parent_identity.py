@@ -2,6 +2,7 @@
 import re
 import secrets
 from .domain import require
+from utils.sql_text import sql_marks
 
 
 def normalize_email(value):
@@ -119,8 +120,8 @@ def similar_contacts(repo, cnp, email, exclude_id):
     result = {'cnp': [], 'email': []}
     if not opened:
         return result
-    marks = ','.join(['%s'] * len(opened))
-    base = PERSON_SELECT + f'WHERE p.IDS<>%s AND p.SubunitId IN ({marks}) AND '
+    k_marks = sql_marks(len(opened))
+    base = PERSON_SELECT + f'WHERE p.IDS<>%s AND p.SubunitId IN ({k_marks}) AND '
     if re.fullmatch(r'[0-9]{13}', cnp):
         result['cnp'] = [person_detail(repo, r) for r in repo.query(base + 'TRIM(p.CNP_Platitor)=%s', (exclude_id, *opened, cnp))]
     if email:

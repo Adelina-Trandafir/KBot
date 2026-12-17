@@ -11,6 +11,7 @@ from routes.efactura.tokens import EfEroare
 from utils.unitati_proiect import not_project
 
 from . import NoteC
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -76,16 +77,12 @@ def _opt_int(body, key):
     return value
 
 
-def _marks(n):
-    return ", ".join(["%s"] * n)
-
-
 # ---------------------------------------------------------------------------------------------
 # reading
 # ---------------------------------------------------------------------------------------------
 def _facturi(cursor, ids, blocheaza=False):
     cursor.execute("SELECT IdPrimita, NrFact, DataFact, Total, Semn, Tip, CuiNormalizat, CUI, DenumireP FROM EF_Primite "
-                   "WHERE IdPrimita IN (%s) ORDER BY DataFact, IdPrimita%s" % (_marks(len(ids)), " FOR UPDATE" if blocheaza else ""), tuple(ids))
+                   "WHERE IdPrimita IN (%s) ORDER BY DataFact, IdPrimita%s" % (sql_marks(len(ids)), " FOR UPDATE" if blocheaza else ""), tuple(ids))
     rows = cursor.fetchall()
     if len(rows) != len(ids):
         raise EfEroare("Una dintre facturi nu mai există.", "FACTURA_INEXISTENTA", 404)
@@ -143,7 +140,7 @@ def _parti(cursor, linii):
     ids = {l["IdPartDebit"] for l in linii if l["IdPartDebit"]} | {l["IdPartCredit"] for l in linii if l["IdPartCredit"]}
     if not ids:
         return {}
-    cursor.execute("SELECT IdPartener, DenumirePartener FROM Parteneri WHERE IdPartener IN (%s)" % _marks(len(ids)), tuple(ids))
+    cursor.execute("SELECT IdPartener, DenumirePartener FROM Parteneri WHERE IdPartener IN (%s)" % sql_marks(len(ids)), tuple(ids))
     return {r["IdPartener"]: r["DenumirePartener"] or "" for r in cursor.fetchall()}
 
 

@@ -14,6 +14,7 @@ from utils import vercon_suppliers as suppliers
 
 from .documents import _all, _iso, _scope, _sub_text
 from .nomenclatoare import NomError
+from utils.sql_text import sql_marks
 
 _LIMIT = 6
 
@@ -36,7 +37,7 @@ def find(cursor, ctx, fiscal_code, number, exclude=None, ignore=()):
     params = [ctx['subunit'], ctx['gestiune'], code, wanted]
     skip = [int(item) for item in (exclude, *ignore) if item]
     if skip:
-        sql += ' AND n.IdIntrare NOT IN (' + ','.join(['%s'] * len(skip)) + ')'
+        sql += ' AND n.IdIntrare NOT IN (' + sql_marks(len(skip)) + ')'
         params.extend(skip)
     rows = _all(cursor, sql + ' ORDER BY n.Data DESC, n.IdIntrare DESC LIMIT %d' % _LIMIT, params)
     return [{'id': r['IdIntrare'], 'family': 'storno' if r['storno'] else 'nir', 'number': abs(r['Numar'] or 0),

@@ -117,6 +117,7 @@ from .prelucrare_helpers import (
 )
 
 from . import forexe_bp
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -651,7 +652,7 @@ def _linii_db_noi(cursor, idexf: list, avertismente: list) -> list:
     try:
         cursor.execute(
             "SELECT e.IDFXE FROM FX_Extrase e JOIN FX_Extrase_H h ON h.IDEXH = e.IDFXH "
-            "WHERE h.IDEXF IN (" + ", ".join(["%s"] * len(idexf)) + ") AND e.NrDoc REGEXP '^DB[0-9]' ORDER BY e.IDFXE",
+            "WHERE h.IDEXF IN (" + sql_marks(len(idexf)) + ") AND e.NrDoc REGEXP '^DB[0-9]' ORDER BY e.IDFXE",
             tuple(idexf))
         return [int(r[0]) for r in cursor.fetchall()]
     except Exception as err:

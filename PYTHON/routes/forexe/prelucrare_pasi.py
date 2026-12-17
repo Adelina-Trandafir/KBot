@@ -63,6 +63,7 @@ from .prelucrare_helpers import (
     parse_english_date,
     parse_timp_istoric,
 )
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -1735,9 +1736,9 @@ def step7_actualizeaza_rezolvat(cursor, ids: List[int]) -> int:
         return 0
     # `IN (%s, %s, ...)` construit din numarul de id-uri. Nu e f-string peste VALORI:
     # sunt tot atatea `%s` cate id-uri, iar valorile trec prin driver ca oriunde.
-    locuri = ", ".join(["%s"] * len(ids))
+    k_marks = sql_marks(len(ids))
     cursor.execute(
-        f"UPDATE FX_Istoric SET Prelucrat = 1 WHERE ID IN ({locuri})",
+        f"UPDATE FX_Istoric SET Prelucrat = 1 WHERE ID IN ({k_marks})",
         tuple(int(x) for x in ids))
     return len(ids)
 

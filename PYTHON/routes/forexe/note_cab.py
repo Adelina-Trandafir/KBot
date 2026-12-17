@@ -64,6 +64,7 @@ from routes.auth.guard import require_session
 from utils.database import COMMON_DB, get_kbot_connection
 
 from . import forexe_bp
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -569,7 +570,7 @@ def get_note_cab():
             dupa_id[r["IDNC"]] = n
         if dupa_id:
             ids = list(dupa_id)
-            cursor.execute(_SQL_CORECTII.format(marks=", ".join(["%s"] * len(ids))), tuple(ids))
+            cursor.execute(_SQL_CORECTII.format(marks=sql_marks(len(ids))), tuple(ids))
             for r in cursor.fetchall():
                 dupa_id[r["IDNC"]]["corectii"].append({
                     "idfxp": r["IDFXP"], "referinta_trezor": r["ReferintaTrezor"],

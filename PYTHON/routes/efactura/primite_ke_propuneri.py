@@ -30,6 +30,7 @@ from . import primite
 from .primite_ke import (KE_SQL, TOLERANTA, _SQL_INDICATORI, _alocat_receptii, _angajamente_candidate, _cent, _dec, _factura_si_linii, _legaturi, _num,
                          _sign, _valori_receptii, cere_contabil)
 from .tokens import EfEroare
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -110,7 +111,7 @@ def _cods_existente(cursor, cods):
         clean.append(cod.strip())
     if not clean:
         return []
-    cursor.execute("SELECT CodAngajament FROM FX_Angajamente WHERE CodAngajament IN (" + ", ".join(["%s"] * len(clean)) + ")", tuple(clean))
+    cursor.execute("SELECT CodAngajament FROM FX_Angajamente WHERE CodAngajament IN (" + sql_marks(len(clean)) + ")", tuple(clean))
     return [r["CodAngajament"] for r in cursor.fetchall()]
 
 
@@ -118,7 +119,7 @@ def _etichete(cursor, cods):
     """{cod: the name the accountant recognises} -- the alias given in K-BOT and the description of the site, as the page of the receptions shows them."""
     if not cods:
         return {}
-    cursor.execute("SELECT CodAngajament, Descriere, Alias FROM FX_Angajamente WHERE CodAngajament IN (" + ", ".join(["%s"] * len(cods)) + ")", tuple(cods))
+    cursor.execute("SELECT CodAngajament, Descriere, Alias FROM FX_Angajamente WHERE CodAngajament IN (" + sql_marks(len(cods)) + ")", tuple(cods))
     names = {}
     for item in cursor.fetchall():
         alias, desc = (item["Alias"] or "").strip(), (item["Descriere"] or "").strip()

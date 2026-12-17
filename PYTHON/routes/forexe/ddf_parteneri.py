@@ -43,6 +43,7 @@ from routes.inregistrare import anaf
 from utils.database import get_kbot_connection
 
 from . import forexe_bp, partner_links
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -214,8 +215,8 @@ def sincronizeaza_parteneri(cursor, db_name: str, iddf: int, parteneri,
         if cheie not in dorite_chei:
             de_sters.append(int(r["IdDdfPartener"]))
     if de_sters:
-        sabloane = ", ".join(["%s"] * len(de_sters))
-        cursor.execute(f"DELETE FROM FX_DDF_Parteneri WHERE IdDdfPartener IN ({sabloane})",
+        k_marks = sql_marks(len(de_sters))
+        cursor.execute(f"DELETE FROM FX_DDF_Parteneri WHERE IdDdfPartener IN ({k_marks})",
                        tuple(de_sters))
 
     adaugati = actualizati = 0

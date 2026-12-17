@@ -36,6 +36,7 @@ from utils.database import COMMON_DB, get_kbot_connection
 from . import anaf_api, facturi as F, primite_ubl, token_store
 from .primite_access_legare import lega_automat
 from .tokens import EfEroare
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -113,7 +114,7 @@ def _blob(value):
 
 def _unit_cursor_tables(cursor, names):
     cursor.execute("SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN (%s)"
-                   % ", ".join(["%s"] * len(names)), tuple(names))
+                   % sql_marks(len(names)), tuple(names))
     return {row["TABLE_NAME"] for row in cursor.fetchall()}
 
 

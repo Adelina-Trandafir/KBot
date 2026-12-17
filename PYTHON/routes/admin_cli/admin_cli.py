@@ -73,6 +73,7 @@ Nothing prints secrets. Identifiers coming from the command line are checked aga
 before they reach SQL, and quoted.
 """
 import time as _boot_time
+from utils.sql_text import sql_marks
 
 _T0 = _boot_time.perf_counter()     # SLICE-ME02-09: start of this module, before the heavy imports below
 
@@ -139,13 +140,13 @@ def _sizes(conn, listed):
     """{db casefolded: tables, bytes, rows, last write} -- reads the statistics of every table of every unit database (seconds)."""
     sizes = {}
     if listed:
-        marks = ",".join(["%s"] * len(listed))
+        k_marks = sql_marks(len(listed))
         for r in _rows(conn,
                        "SELECT TABLE_SCHEMA AS db, COUNT(*) AS tables_n, "
                        "SUM(COALESCE(DATA_LENGTH,0)+COALESCE(INDEX_LENGTH,0)) AS bytes_n, "
                        "SUM(COALESCE(TABLE_ROWS,0)) AS rows_n, MAX(UPDATE_TIME) AS last_write "
                        "FROM information_schema.TABLES WHERE TABLE_SCHEMA IN (%s) AND TABLE_TYPE='BASE TABLE' "
-                       "GROUP BY TABLE_SCHEMA" % marks, [d["name"] for d in listed]):
+                       "GROUP BY TABLE_SCHEMA" % k_marks, [d["name"] for d in listed]):
             sizes[r["db"].casefold()] = r
     return sizes
 
@@ -890,7 +891,7 @@ def cmd_audit(args):
         params.append("%" + args.un + "%")
     if args.actions:
         wanted = [a for a in args.actions.split(",") if a.strip()]
-        where.append("Actiune IN (%s)" % ",".join(["%s"] * len(wanted)))
+        where.append("Actiune IN (%s)" % sql_marks(len(wanted)))
         params.extend(wanted)
     limit = max(1, min(args.limit, 5000))
     conn = connect()

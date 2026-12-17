@@ -19,12 +19,9 @@ from utils import vercon_suppliers as suppliers
 from . import protocol
 from .documents import _all, _one
 from .nomenclatoare import NomError
+from utils.sql_text import sql_marks
 
 MAX_SOURCES = 50
-
-
-def _marks(values):
-    return ','.join(['%s'] * len(values))
 
 
 def has_einvoices(cursor):
@@ -33,12 +30,12 @@ def has_einvoices(cursor):
 
 def usage(cursor, codes):
     """{fiscal code: [receipts, common invoices, received e-invoices]} of the DC; annulled receipts and absorbed invoices left out."""
-    marks = _marks(codes)
+    k_marks = sql_marks(len(codes))
     out = {code: [0, 0, 0] for code in codes}
-    queries = [(0, 'SELECT CodPartener AS cf, COUNT(*) AS n FROM VC_NIR WHERE CodPartener IN (' + marks + ') AND COALESCE(Anulat,0)=0 GROUP BY CodPartener'),
-               (1, 'SELECT CodPartener AS cf, COUNT(*) AS n FROM VC_FACTURI WHERE CodPartener IN (' + marks + ') AND REUNITA_IN IS NULL GROUP BY CodPartener')]
+    queries = [(0, 'SELECT CodPartener AS cf, COUNT(*) AS n FROM VC_NIR WHERE CodPartener IN (' + k_marks + ') AND COALESCE(Anulat,0)=0 GROUP BY CodPartener'),
+               (1, 'SELECT CodPartener AS cf, COUNT(*) AS n FROM VC_FACTURI WHERE CodPartener IN (' + k_marks + ') AND REUNITA_IN IS NULL GROUP BY CodPartener')]
     if has_einvoices(cursor):
-        queries.append((2, 'SELECT CuiNormalizat AS cf, COUNT(*) AS n FROM EF_Primite WHERE CuiNormalizat IN (' + marks + ') GROUP BY CuiNormalizat'))
+        queries.append((2, 'SELECT CuiNormalizat AS cf, COUNT(*) AS n FROM EF_Primite WHERE CuiNormalizat IN (' + k_marks + ') GROUP BY CuiNormalizat'))
     for slot, sql in queries:
         for row in _all(cursor, sql, codes):
             out.setdefault(suppliers.code(row['cf']), [0, 0, 0])[slot] += row['n']
@@ -110,14 +107,14 @@ def merge(cursor, ctx, raw, request_id=None):
     survivor = suppliers.find(cursor, keep, active_only=True)
     if not survivor:
         raise NomError('SUPPLIER_NO_PARTNER', 'Furnizorul păstrat nu există în Parteneri. Adăugați-l mai întâi în nomenclatorul Parteneri sau păstrați alt cod fiscal.', 422)
-    marks = _marks(losers)
+    k_marks = sql_marks(len(losers))
     before = usage(cursor, [keep, *losers])
-    cursor.execute('UPDATE VC_NIR SET CodPartener=%s, FurnizorV=%s, Version=Version+1 WHERE CodPartener IN (' + marks + ')',
+    cursor.execute('UPDATE VC_NIR SET CodPartener=%s, FurnizorV=%s, Version=Version+1 WHERE CodPartener IN (' + k_marks + ')',
                    (keep, survivor['DenumirePartener'], *losers))
     receipts = cursor.rowcount
-    cursor.execute('UPDATE VC_FACTURI SET CodPartener=%s, VERSION=VERSION+1 WHERE CodPartener IN (' + marks + ')', (keep, *losers))
+    cursor.execute('UPDATE VC_FACTURI SET CodPartener=%s, VERSION=VERSION+1 WHERE CodPartener IN (' + k_marks + ')', (keep, *losers))
     invoices = cursor.rowcount
-    cursor.execute('UPDATE Parteneri SET Ascuns=1 WHERE ' + suppliers.sql('CodFiscal') + ' IN (' + marks + ')', losers)
+    cursor.execute('UPDATE Parteneri SET Ascuns=1 WHERE ' + suppliers.sql('CodFiscal') + ' IN (' + k_marks + ')', losers)
     twins = _one(cursor, 'SELECT COUNT(*) AS n FROM (SELECT 1 FROM VC_FACTURI WHERE CodPartener=%s AND REUNITA_IN IS NULL '
                  'GROUP BY NUMAR, DATA HAVING COUNT(*)>1) t', (keep,))['n']
     result = {'keep': keep, 'merged': losers, 'receipts': receipts, 'invoices': invoices, 'invoice_twins': twins}

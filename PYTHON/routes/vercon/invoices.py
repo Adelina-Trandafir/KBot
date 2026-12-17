@@ -9,6 +9,7 @@ import json
 from . import numeric, protocol
 from .documents import _all, _one, _int, _dec, _text, _fail, _scope, _iso
 from .nomenclatoare import NomError
+from utils.sql_text import sql_marks
 
 TABLES = ('VC_FACTURI', 'VC_FACTURI_LINII', 'VC_NIR_FACTURI', 'VC_FACTURI_REPARTIZARI', 'VC_NIR_CALCULE')
 
@@ -273,7 +274,7 @@ def receipt_saved(cursor, ctx, nir_id, parsed, invoice_id, current, request_id=N
                    (str(invoice_id),)))
     if managed and owned:
         shared = _one(cursor, 'SELECT 1 FROM VC_FACTURI_REPARTIZARI WHERE FACTURA_LINIE_ID IN (' +
-                      ','.join(['%s'] * len(owned)) + ') AND NIR_FACTURA_ID<>%s LIMIT 1', (*sorted(owned), current['ID']))
+                      sql_marks(len(owned)) + ') AND NIR_FACTURA_ID<>%s LIMIT 1', (*sorted(owned), current['ID']))
         if shared:
             raise NomError('INVOICE_LINE_SHARED', 'O linie a facturii este împărțită cu altă recepție. Repartizarea trebuie corectată împreună.', 409)
     if new_invoice:

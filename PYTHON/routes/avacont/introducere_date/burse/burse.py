@@ -34,6 +34,7 @@ from ...common import json_utf8
 from ..operatii import NoteC
 from ..operatii.op9 import OpEroare, _intreg
 from . import burse_import
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -179,7 +180,7 @@ def get_burse_operatii():
         ids_plata = [r["IdOper"] for r in randuri if r["Tip"] == "P"]
         if ids_plata:
             cursor.execute("SELECT IdOper, MIN(NrOP) AS Minim, MAX(NrOP) AS Maxim, COUNT(*) AS N, MIN(Explicatie) AS Explicatie FROM TZ_OPuri WHERE IdOper IN (" +
-                           ", ".join(["%s"] * len(ids_plata)) + ") GROUP BY IdOper", tuple(ids_plata))
+                           sql_marks(len(ids_plata)) + ") GROUP BY IdOper", tuple(ids_plata))
             ordine = {r["IdOper"]: r for r in cursor.fetchall()}
         operatii = []
         for r in randuri:

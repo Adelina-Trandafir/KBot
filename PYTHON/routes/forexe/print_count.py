@@ -39,6 +39,7 @@ from utils.database import get_kbot_connection
 
 from . import forexe_bp
 from .pdf import _DDF, _ORD, _NC
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -62,11 +63,11 @@ def _json_utf8(payload, status):
 def _columns_present(cursor, tables) -> bool:
     """Has sql/0099 reached every one of `tables` on this database? Probed per request, like the
     chunk store in pdf.py: a database the DDL has not reached answers 409, not error 1054."""
-    marks = ", ".join(["%s"] * len(tables))
+    k_marks = sql_marks(len(tables))
     cursor.execute(
         "SELECT COUNT(*) FROM information_schema.COLUMNS "
         " WHERE TABLE_SCHEMA = DATABASE() AND COLUMN_NAME = %s "
-        f"   AND TABLE_NAME IN ({marks})", (COLUMN, *tables))
+        f"   AND TABLE_NAME IN ({k_marks})", (COLUMN, *tables))
     row = cursor.fetchone()
     return bool(row) and int(row[0]) == len(tables)
 

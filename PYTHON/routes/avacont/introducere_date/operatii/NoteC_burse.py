@@ -32,6 +32,7 @@ from . import NoteC
 from .NoteC_contari import date_unitate
 from .NoteC_contari_ajutatoare import MAX_EXPLICATIE_OP, _clasificatii, _sabloane, text_op
 from .NoteC_tranzactie import TREZORERIE_BIC, NoteCEroare
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -54,10 +55,6 @@ def mod_de_lucru(c):
     return ("C" if c["oper_pe"] else "B") if c["op_pe"] else "A"
 
 
-def _marks(n):
-    return ", ".join(["%s"] * n)
-
-
 # ---------------------------------------------------------------------------------------------
 # what is read before anything is written
 # ---------------------------------------------------------------------------------------------
@@ -77,11 +74,11 @@ def copii_de_operat(cursor, c):
     if not ids:
         raise refuz("Nu este nicio bursă bifată.")
     cursor.execute("SELECT IdBursa, NrCrt, NumeCopil, NumeTitular, ContIBAN, CNP, Suma, Explicatie FROM Burse_Copii WHERE IdLuna = %s AND IdBanca = %s "
-                   "AND IdBursa IN (" + _marks(len(ids)) + ") ORDER BY NrCrt, IdBursa FOR UPDATE", (c["id_luna"], c["id_banca"], *ids))
+                   "AND IdBursa IN (" + sql_marks(len(ids)) + ") ORDER BY NrCrt, IdBursa FOR UPDATE", (c["id_luna"], c["id_banca"], *ids))
     randuri = cursor.fetchall()
     if len(randuri) != len(ids):
         raise refuz("Una dintre bursele bifate nu mai există în banca și luna alese. Reîncărcați lista.")
-    cursor.execute("SELECT DISTINCT IdBursa FROM Burse_Oper WHERE IdBursa IN (" + _marks(len(ids)) + ")", tuple(ids))
+    cursor.execute("SELECT DISTINCT IdBursa FROM Burse_Oper WHERE IdBursa IN (" + sql_marks(len(ids)) + ")", tuple(ids))
     if cursor.fetchone() is not None:
         raise refuz("Una dintre bursele bifate are deja operații contabile. Reîncărcați lista.")
     for r in randuri:

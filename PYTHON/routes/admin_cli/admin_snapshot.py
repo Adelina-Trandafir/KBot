@@ -52,6 +52,7 @@ import mysql.connector
 from routes.admin_cli.admin_backup import BACKUP_DIR
 from routes.admin_cli.admin_common import AdminError, _iso, _q, _resolve_db, _rows
 from routes.schema_sync.schema_common import SchemaSyncError, connect
+from utils.sql_text import sql_marks
 
 PAGE_ROWS_DEFAULT = 500
 PAGE_BYTES_DEFAULT = 4 * 1024 * 1024
@@ -130,7 +131,7 @@ def _range_where(pk, lo, hi, after=None):
     if not pk:
         return "", []
     tup = "(" + ",".join(_q(c) for c in pk) + ")"
-    ph = "(" + ",".join(["%s"] * len(pk)) + ")"
+    ph = "(" + sql_marks(len(pk)) + ")"
     conds, params = [], []
     start = after if after is not None else lo
     if start is not None:

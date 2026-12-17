@@ -97,6 +97,7 @@ from utils.database import get_kbot_connection, COMMON_DB
 
 from . import forexe_bp, partner_links
 from .prelucrare_helpers import fara_receptii_sterse
+from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -1633,10 +1634,10 @@ def _verifica_existenta(cursor, tabela: str, coloana: str, valori, sablon: str) 
     """Care dintre valorile cerute NU exista in tabela-parinte? O singura interogare."""
     if not valori:
         return []
-    locuri = ", ".join(["%s"] * len(valori))
+    k_marks = sql_marks(len(valori))
     lista = list(valori)
     # Numele tabelei si al coloanei sunt LITERALE alese de server, nu date de la client.
-    cursor.execute(f"SELECT {coloana} FROM {tabela} WHERE {coloana} IN ({locuri})", tuple(lista))
+    cursor.execute(f"SELECT {coloana} FROM {tabela} WHERE {coloana} IN ({k_marks})", tuple(lista))
     gasite = {r[coloana] for r in cursor.fetchall()}
     return [sablon.format(v) for v in lista if v not in gasite]
 
@@ -1760,9 +1761,9 @@ def _sterge_absentii(cursor, tabela: str, cheie: str, idordp: int, pastrate: set
     «sterge-l», nu «las-o cum e» — asa se comporta si formularul Access.
     """
     if pastrate:
-        locuri = ", ".join(["%s"] * len(pastrate))
+        k_marks = sql_marks(len(pastrate))
         cursor.execute(
-            f"DELETE FROM {tabela} WHERE IDORDP = %s AND {cheie} NOT IN ({locuri})",
+            f"DELETE FROM {tabela} WHERE IDORDP = %s AND {cheie} NOT IN ({k_marks})",
             tuple([idordp] + list(pastrate)))
     else:
         cursor.execute(f"DELETE FROM {tabela} WHERE IDORDP = %s", (idordp,))
