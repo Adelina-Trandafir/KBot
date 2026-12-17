@@ -20,6 +20,7 @@
 | ME23-14 | 16.12.2026: pagina PYTHON: dublu-clic pe o frunza = fisierul ei in Monaco (WebView2), la linia interogarii; «Închide fișierul» in ribbon | Build 0 erori, nerulat, nevazut | [SLICE-ME23-14](../SLICE-ME23-14-kbotadmin-fisierul-sursa-in-monaco.md) |
 | ME23-15 | 17.12.2026: fereastra de parametri e o grila (Nume, Tip MariaDB, Valoare, Explicatie); explicatii noi, calendar pe date | Probat pe baza locala; **nepublicat** | [SLICE-ME23-15](../SLICE-ME23-15-fereastra-de-parametri-in-grila.md) |
 | ME23-16 | 17.12.2026: tabel cu marcatorii `{{...}}` in fereastra de proba, cu explicatie si inlocuire calculata din cod (`tools/SqlReplacements`) | Probat pe baza locala; **nepublicat** | [SLICE-ME23-16](../SLICE-ME23-16-tabelul-marcatorilor-in-fereastra-de-proba.md) |
+| ME23-17 | 17.12.2026: arborele SQL grupat pe «_» din numele fisierelor, interogarile reale bold, partile italic la urma, arbore mai ingust | Probat pe baza locala; **nepublicat** | [SLICE-ME23-17](../SLICE-ME23-17-arborele-sql-grupat-pe-nume.md) |
 
 ## Open threads
 

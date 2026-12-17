@@ -175,59 +175,10 @@ Public Class ApplicationSqlView
         p_catalogHash = p_hash
     End Sub
 
-    Private Sub FillTree()
-        p_tree.Clear()
-        p_firstNodes.Clear()
-        _nodeSources.Clear()
-        Dim k_lines As New Dictionary(Of (FilePath As String, Id As String), Integer)()
-        Dim p_items As New List(Of (App As String, File As String, Method As String, Entry As ApplicationSqlEntry))
-        For Each p_entry As ApplicationSqlEntry In p_catalog.p_queries
-            p_items.Add((If(p_entry.p_application, "Servicii comune K-BOT"), p_entry.p_source.p_path, If(p_entry.p_function, "(modul)"), p_entry))
-            k_lines.TryAdd((p_entry.p_source.p_path, p_entry.p_id), p_entry.p_source.p_line)
-            For Each p_use As ApplicationSqlUse In p_entry.p_uses
-                If p_use.p_location Is Nothing OrElse String.IsNullOrWhiteSpace(p_use.p_location.p_path) Then Continue For
-                p_items.Add((If(p_use.p_application, If(p_entry.p_application, "Servicii comune K-BOT")),
-                             p_use.p_location.p_path, If(p_use.p_function, "(modul)"), p_entry))
-                k_lines.TryAdd((p_use.p_location.p_path, p_entry.p_id), p_use.p_location.p_line)
-            Next
-        Next
-        Dim p_sort As StringComparer = AdminDataView.RomanianText
-        Dim p_key As Integer = 0
-        For Each p_appGroup In p_items.Distinct().GroupBy(Function(p_item) p_item.App).OrderBy(Function(p_group) p_group.Key, p_sort)
-            Dim p_appNode As AdvancedTreeControl.TreeItem = p_tree.AddItem("app:" & p_appGroup.Key, p_appGroup.Key)
-            For Each p_fileGroup In p_appGroup.GroupBy(Function(p_item) p_item.File).
-                     OrderBy(Function(p_group) Path.GetFileName(p_group.Key), p_sort).ThenBy(Function(p_group) p_group.Key, p_sort)
-                p_key += 1
-                Dim p_fileNode As AdvancedTreeControl.TreeItem = p_tree.AddItem("f:" & p_key, Path.GetFileName(p_fileGroup.Key), p_appNode, pTag:=p_fileGroup.Key)
-                p_fileNode.Tooltip = p_fileGroup.Key
-                For Each p_methodGroup In p_fileGroup.GroupBy(Function(p_item) p_item.Method).OrderBy(Function(p_group) p_group.Key, p_sort)
-                    p_key += 1
-                    Dim p_methodNode As AdvancedTreeControl.TreeItem = p_tree.AddItem("m:" & p_key, p_methodGroup.Key, p_fileNode)
-                    For Each p_item In p_methodGroup.OrderBy(Function(p_row) p_row.Entry.p_caption, p_sort).ThenBy(Function(p_row) p_row.Entry.p_source.p_line)
-                        p_key += 1
-                        Dim p_entry As ApplicationSqlEntry = p_item.Entry
-                        Dim p_node As AdvancedTreeControl.TreeItem = p_tree.AddItem("q:" & p_key, p_entry.p_caption & " · " &
-                            p_entry.p_source.p_line.ToString(CultureInfo.InvariantCulture), p_methodNode, pTag:=p_entry.p_id)
-                        p_node.Tooltip = p_entry.p_source.p_path
-                        p_firstNodes.TryAdd(p_entry.p_id, p_node)
-                        _nodeSources(p_node) = (p_fileGroup.Key, k_lines((p_fileGroup.Key, p_entry.p_id)))
-                        If p_entry.p_relatedIds.Count <= 1 Then Continue For
-                        For Each p_related As ApplicationSqlEntry In p_entry.p_relatedIds.Where(Function(p_id) p_entries.ContainsKey(p_id)).
-                                 Select(Function(p_id) p_entries(p_id)).OrderBy(Function(p_row) p_row.p_caption, p_sort).ThenBy(Function(p_row) p_row.p_source.p_line)
-                            p_key += 1
-                            Dim k_child As AdvancedTreeControl.TreeItem = p_tree.AddItem("d:" & p_key, p_related.p_caption & " · " &
-                                p_related.p_source.p_line.ToString(CultureInfo.InvariantCulture), p_node, pTag:=p_related.p_id)
-                            k_child.Tooltip = p_related.p_source.p_path
-                            _nodeSources(k_child) = (p_related.p_source.p_path, p_related.p_source.p_line)
-                        Next
-                    Next
-                Next
-            Next
-        Next
-    End Sub
-
     Private Sub TreeClicked(p_node As AdvancedTreeControl.TreeItem, p_event As MouseEventArgs) Handles p_tree.NodeMouseUp
-        If p_event.Button = MouseButtons.Left Then TakeNode(p_node)
+        If p_event.Button <> MouseButtons.Left Then Return
+        TakeNode(p_node)
+        OpenFileNode(p_node)
     End Sub
 
     Private Sub TreeKeyUp(p_sender As Object, p_event As KeyEventArgs) Handles p_tree.KeyUp
@@ -244,6 +195,8 @@ Public Class ApplicationSqlView
     ''' <summary>SLICE-ME23-14: a double click on a leaf opens its file at its line, in place of the SQL and its answers.</summary>
     Private Async Sub TreeDoubleClicked(k_node As AdvancedTreeControl.TreeItem, e As MouseEventArgs) Handles p_tree.NodeDoubleClicked
         Try
+            ' Two clicks on a file leave it open: the tree has just toggled the row.
+            If e.Button = MouseButtons.Left Then OpenFileNode(k_node)
             Dim k_source As (FilePath As String, Line As Integer) = Nothing
             If e.Button <> MouseButtons.Left OrElse p_loading OrElse p_executor.p_catalogBusy OrElse k_node Is Nothing OrElse
                k_node.Children.Count > 0 OrElse Not _nodeSources.TryGetValue(k_node, k_source) Then Return

@@ -1,0 +1,180 @@
+Option Strict On
+Imports System.Globalization
+Imports System.IO
+
+''' <summary>
+''' SLICE-ME23-17: the tree of the page. Under each application the files are grouped by the «_» in their names (primite, primite_ke, primite_ke_propuneri ->
+''' primite / ke / propuneri), so a file can have its own SQL and other files under it. Under a file: its sub-files, then its functions, then the functions that
+''' only hold parts of queries. Real queries (SELECT, UPDATE, INSERT, DELETE) are bold, parts of queries are italic and last.
+''' </summary>
+Partial Class ApplicationSqlView
+
+    ''' <summary>One place where a catalog entry is shown: the application, the file, the function and the entry itself.</summary>
+    Private Structure SqlRow
+        Public App As String
+        Public FilePath As String
+        Public Method As String
+        Public Entry As ApplicationSqlEntry
+    End Structure
+
+    ''' <summary>One level of the file grouping: a part of a file name, the file that ends here (if any) and the levels under it.</summary>
+    Private NotInheritable Class SqlBranch
+        Public Name As String
+        Public FilePath As String
+        Public Rows As List(Of SqlRow)
+        Public ReadOnly Children As New Dictionary(Of String, SqlBranch)(StringComparer.OrdinalIgnoreCase)
+    End Class
+
+    ''' <summary>A query as written in the source that reads or changes rows. Calls without their own SQL, transactions and parts of queries are not.</summary>
+    Private Shared Function IsRealQuery(k_entry As ApplicationSqlEntry) As Boolean
+        If k_entry.p_kind <> "statement" AndAlso k_entry.p_kind <> "report_template" Then Return False
+        Select Case k_entry.p_operation
+            Case "SELECT", "UPDATE", "INSERT", "DELETE", "WITH"
+                Return True
+            Case Else
+                Return False
+        End Select
+    End Function
+
+    ''' <summary>A part of a query (a condition, a WHERE, an ORDER BY...), completed by the program before it runs.</summary>
+    Private Shared Function IsPartial(k_entry As ApplicationSqlEntry) As Boolean
+        Return k_entry.p_kind = "fragment"
+    End Function
+
+    Private Sub FillTree()
+        p_tree.Clear()
+        p_firstNodes.Clear()
+        _nodeSources.Clear()
+        Dim k_lines As New Dictionary(Of (FilePath As String, Id As String), Integer)()
+        Dim k_rows As New List(Of SqlRow)
+        For Each k_entry As ApplicationSqlEntry In p_catalog.p_queries
+            k_rows.Add(New SqlRow With {.App = If(k_entry.p_application, "Servicii comune K-BOT"), .FilePath = k_entry.p_source.p_path,
+                                        .Method = If(k_entry.p_function, "(modul)"), .Entry = k_entry})
+            k_lines.TryAdd((k_entry.p_source.p_path, k_entry.p_id), k_entry.p_source.p_line)
+            For Each k_use As ApplicationSqlUse In k_entry.p_uses
+                If k_use.p_location Is Nothing OrElse String.IsNullOrWhiteSpace(k_use.p_location.p_path) Then Continue For
+                k_rows.Add(New SqlRow With {.App = If(k_use.p_application, If(k_entry.p_application, "Servicii comune K-BOT")),
+                                            .FilePath = k_use.p_location.p_path, .Method = If(k_use.p_function, "(modul)"), .Entry = k_entry})
+                k_lines.TryAdd((k_use.p_location.p_path, k_entry.p_id), k_use.p_location.p_line)
+            Next
+        Next
+        Dim k_key As Integer = 0
+        For Each k_app In k_rows.Distinct().GroupBy(Function(k_row) k_row.App).OrderBy(Function(k_g) k_g.Key, AdminDataView.RomanianText)
+            Dim k_appNode As AdvancedTreeControl.TreeItem = p_tree.AddItem("app:" & k_app.Key, k_app.Key)
+            AddBranches(k_appNode, GroupByName(k_app), k_lines, k_key)
+        Next
+    End Sub
+
+    ''' <summary>The files of one application, one level for each part of their names between «_». __init__ and the like stay whole.</summary>
+    Private Shared Function GroupByName(k_rows As IEnumerable(Of SqlRow)) As SqlBranch
+        Dim k_root As New SqlBranch()
+        Dim k_files = k_rows.GroupBy(Function(k_row) k_row.FilePath).ToList()
+        Dim k_repeated As New HashSet(Of String)(k_files.GroupBy(Function(k_f) Path.GetFileNameWithoutExtension(k_f.Key), StringComparer.OrdinalIgnoreCase).
+                                                        Where(Function(k_g) k_g.Count() > 1).Select(Function(k_g) k_g.Key), StringComparer.OrdinalIgnoreCase)
+        For Each k_file In k_files
+            Dim k_stem As String = Path.GetFileNameWithoutExtension(k_file.Key)
+            Dim k_parts As String() = If(k_stem.StartsWith("_"c), New String() {k_stem}, k_stem.Split("_"c, StringSplitOptions.RemoveEmptyEntries))
+            ' Two files with one name (routes.py in several folders) stay apart, told by their folder.
+            If k_repeated.Contains(k_stem) Then k_parts(k_parts.Length - 1) &= " (" & Path.GetFileName(Path.GetDirectoryName(k_file.Key)) & ")"
+            Dim k_branch As SqlBranch = k_root
+            For Each k_part As String In k_parts
+                Dim k_next As SqlBranch = Nothing
+                If Not k_branch.Children.TryGetValue(k_part, k_next) Then
+                    k_next = New SqlBranch With {.Name = k_part}
+                    k_branch.Children.Add(k_part, k_next)
+                End If
+                k_branch = k_next
+            Next
+            ' Same name in the same folder (x.py and x.sql): the second one gets its whole file name.
+            If k_branch.FilePath IsNot Nothing Then
+                Dim k_extra As New SqlBranch With {.Name = Path.GetFileName(k_file.Key)}
+                k_branch.Children.Add(k_extra.Name, k_extra)
+                k_branch = k_extra
+            End If
+            k_branch.FilePath = k_file.Key
+            k_branch.Rows = k_file.ToList()
+        Next
+        Return k_root
+    End Function
+
+    Private Sub AddBranches(k_parent As AdvancedTreeControl.TreeItem, k_branch As SqlBranch,
+                            k_lines As Dictionary(Of (FilePath As String, Id As String), Integer), ByRef k_key As Integer)
+        For Each k_item As SqlBranch In k_branch.Children.Values.OrderBy(Function(k_b) k_b.Name, AdminDataView.RomanianText)
+            Dim k_shown As SqlBranch = k_item
+            Dim k_caption As String = k_shown.Name
+            ' A level with no file of its own and one thing under it is not a level: facturi / store stays «facturi_store».
+            While k_shown.FilePath Is Nothing AndAlso k_shown.Children.Count = 1
+                k_shown = k_shown.Children.Values.First()
+                k_caption &= "_" & k_shown.Name
+            End While
+            k_key += 1
+            Dim k_node As AdvancedTreeControl.TreeItem
+            If k_shown.FilePath Is Nothing Then
+                k_node = p_tree.AddItem("g:" & k_key, k_caption, k_parent)
+            Else
+                k_node = p_tree.AddItem("f:" & k_key, k_caption, k_parent, pTag:=k_shown.FilePath)
+                k_node.Tooltip = k_shown.FilePath
+                k_node.Bold = k_shown.Rows.Any(Function(k_row) IsRealQuery(k_row.Entry))
+            End If
+            AddBranches(k_node, k_shown, k_lines, k_key)
+            If k_shown.FilePath IsNot Nothing Then AddFunctions(k_node, k_shown, k_lines, k_key)
+        Next
+    End Sub
+
+    ''' <summary>The functions of one file and, under each, its queries; what holds only parts of queries comes last.</summary>
+    Private Sub AddFunctions(k_fileNode As AdvancedTreeControl.TreeItem, k_branch As SqlBranch,
+                             k_lines As Dictionary(Of (FilePath As String, Id As String), Integer), ByRef k_key As Integer)
+        Dim k_sort As StringComparer = AdminDataView.RomanianText
+        For Each k_method In k_branch.Rows.GroupBy(Function(k_row) k_row.Method).
+                 OrderBy(Function(k_g) k_g.All(Function(k_row) IsPartial(k_row.Entry))).ThenBy(Function(k_g) k_g.Key, k_sort)
+            k_key += 1
+            Dim k_methodNode As AdvancedTreeControl.TreeItem = p_tree.AddItem("m:" & k_key, k_method.Key, k_fileNode)
+            k_methodNode.Italic = k_method.All(Function(k_row) IsPartial(k_row.Entry))
+            For Each k_row As SqlRow In k_method.OrderBy(Function(k_r) IsPartial(k_r.Entry)).
+                     ThenBy(Function(k_r) k_r.Entry.p_caption, k_sort).ThenBy(Function(k_r) k_r.Entry.p_source.p_line)
+                Dim k_entry As ApplicationSqlEntry = k_row.Entry
+                Dim k_node As AdvancedTreeControl.TreeItem = AddQuery("q:", k_entry, k_methodNode, k_key)
+                p_firstNodes.TryAdd(k_entry.p_id, k_node)
+                _nodeSources(k_node) = (k_branch.FilePath, k_lines((k_branch.FilePath, k_entry.p_id)))
+                If k_entry.p_relatedIds.Count <= 1 Then Continue For
+                For Each k_related As ApplicationSqlEntry In k_entry.p_relatedIds.Where(Function(k_id) p_entries.ContainsKey(k_id)).
+                         Select(Function(k_id) p_entries(k_id)).OrderBy(Function(k_e) IsPartial(k_e)).
+                         ThenBy(Function(k_e) k_e.p_caption, k_sort).ThenBy(Function(k_e) k_e.p_source.p_line)
+                    Dim k_child As AdvancedTreeControl.TreeItem = AddQuery("d:", k_related, k_node, k_key)
+                    _nodeSources(k_child) = (k_related.p_source.p_path, k_related.p_source.p_line)
+                Next
+            Next
+        Next
+    End Sub
+
+    Private Function AddQuery(k_prefix As String, k_entry As ApplicationSqlEntry, k_parent As AdvancedTreeControl.TreeItem,
+                              ByRef k_key As Integer) As AdvancedTreeControl.TreeItem
+        k_key += 1
+        Dim k_node As AdvancedTreeControl.TreeItem = p_tree.AddItem(k_prefix & k_key, k_entry.p_caption & " · " &
+            k_entry.p_source.p_line.ToString(CultureInfo.InvariantCulture), k_parent, pTag:=k_entry.p_id)
+        k_node.Tooltip = k_entry.p_source.p_path
+        k_node.Bold = IsRealQuery(k_entry)
+        k_node.Italic = IsPartial(k_entry)
+        Return k_node
+    End Function
+
+    ''' <summary>
+    ''' A click on a file opens it, so that its own queries and the files under it show. It waits for the tree to finish the click: when the click was on
+    ''' the arrow, the tree has opened or closed the row by itself and nothing more is done.
+    ''' </summary>
+    Private Sub OpenFileNode(k_node As AdvancedTreeControl.TreeItem)
+        If k_node Is Nothing OrElse k_node.Children.Count = 0 OrElse Not k_node.Key.StartsWith("f:", StringComparison.Ordinal) Then Return
+        Dim k_wasOpen As Boolean = k_node.Expanded
+        BeginInvoke(Sub()
+                        Try
+                            If k_wasOpen OrElse k_node.Expanded Then Return
+                            k_node.Expanded = True
+                            p_tree.Invalidate()
+                        Catch ex As Exception
+                            ' UI boundary.
+                            GlobalErrorLog.Write("ApplicationSqlView.OpenFileNode", ex)
+                        End Try
+                    End Sub)
+    End Sub
+
+End Class

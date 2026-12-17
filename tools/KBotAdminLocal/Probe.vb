@@ -75,6 +75,12 @@ Friend Module Probe
             Await SettleAsync(k_view)
             Shot(_host, "1-catalog")
 
+            If Environment.GetCommandLineArgs().Contains("--tree") Then
+                _step = "tree"
+                Await TreeAsync(k_view)
+                Return
+            End If
+
             _step = "2-run-no-values"
             SelectEntry(k_view, EntryNoValues)
             _replacements.Clear()
@@ -127,6 +133,45 @@ Friend Module Probe
             Note("editor after apply: " & CStr(Member(k_editor, "Text")))
         End Using
     End Function
+
+    ''' <summary>--probe --tree: opens e-Factura down to primite_ke (by the same code a click runs) and writes the rows it finds.</summary>
+    Private Async Function TreeAsync(k_view As ApplicationSqlView) As Task
+        Dim k_nodes = DirectCast(Member(k_view, "p_firstNodes"), Dictionary(Of String, AdvancedTreeControl.TreeItem))
+        Dim k_all As New HashSet(Of AdvancedTreeControl.TreeItem)()
+        For Each k_node As AdvancedTreeControl.TreeItem In k_nodes.Values
+            Dim k_up As AdvancedTreeControl.TreeItem = k_node
+            While k_up IsNot Nothing AndAlso k_all.Add(k_up)
+                k_up = k_up.Parent
+            End While
+        Next
+        Note("catalog entries: " & DirectCast(Member(k_view, "p_entries"), ICollection).Count.ToString() & ", with a row: " & k_nodes.Count.ToString())
+        For Each k_app As AdvancedTreeControl.TreeItem In k_all.Where(Function(k_n) k_n.Parent Is Nothing).OrderBy(Function(k_n) k_n.Caption)
+            Note("APP " & k_app.Caption)
+            WriteRows(k_app, 1, If(k_app.Caption = "e-Factura", 9, 1))
+        Next
+        Dim k_efactura = k_all.First(Function(k_n) k_n.Parent Is Nothing AndAlso k_n.Caption = "e-Factura")
+        Dim k_primite = k_efactura.Children.First(Function(k_n) k_n.Caption = "primite")
+        Dim k_ke = k_primite.Children.First(Function(k_n) k_n.Caption = "ke")
+        k_efactura.Expanded = True
+        k_primite.Expanded = True
+        GetType(ApplicationSqlView).GetMethod("OpenFileNode", BindingFlags.Instance Or BindingFlags.NonPublic).Invoke(k_view, New Object() {k_ke})
+        Await Task.Delay(500)
+        Note("ke open after the click code: " & k_ke.Expanded.ToString())
+        For Each k_child As AdvancedTreeControl.TreeItem In k_ke.Children
+            If k_child.Caption = "_cond_h" OrElse k_child.Caption = "_cote" OrElse k_child.Caption = "angajamente" Then k_child.Expanded = True
+        Next
+        DirectCast(Member(k_view, "p_tree"), Control).Invalidate()
+        Await Task.Delay(800)
+        Shot(_host, "5-tree")
+    End Function
+
+    Private Sub WriteRows(k_node As AdvancedTreeControl.TreeItem, k_depth As Integer, k_limit As Integer)
+        If k_depth > k_limit Then Return
+        For Each k_child As AdvancedTreeControl.TreeItem In k_node.Children
+            Note(New String(" "c, k_depth * 3) & k_child.Caption & If(k_child.Bold, "  [bold]", "") & If(k_child.Italic, "  [italic]", ""))
+            WriteRows(k_child, k_depth + 1, k_limit)
+        Next
+    End Sub
 
     ''' <summary>More queries to try, one id per line in run-probe\probe-ids.txt (none when the file is absent).</summary>
     Private Function Extra() As String()

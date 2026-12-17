@@ -38,7 +38,7 @@ Partial Class ApplicationSqlView
         p_split.Panel2.Controls.Add(p_executor)
         p_split.Panel2.Controls.Add(viewFile)
         p_split.Size = New Size(1000, 540)
-        p_split.SplitterDistance = 300
+        p_split.SplitterDistance = 225
         p_split.Panel1MinSize = 140
         p_split.Panel2MinSize = 300
         p_split.TabIndex = 3
