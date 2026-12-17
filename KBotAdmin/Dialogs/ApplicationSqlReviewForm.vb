@@ -32,6 +32,7 @@ Friend Class ApplicationSqlReviewForm
                 p_form.p_split.Panel1Collapsed = True
             Else
                 p_form.p_beforeTitle.Text = "Etichete și expresia din Python"
+                p_form.p_beforeBox.WordWrap = True   ' a long expression stays readable in the narrow side
                 p_form.p_beforeBox.Text = k_legend
                 AddHandler p_form.Shown, Sub(p_sender As Object, p_event As EventArgs) p_form.p_split.SplitterDistance = p_form.p_split.Width \ 3
             End If

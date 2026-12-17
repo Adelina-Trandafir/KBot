@@ -14,6 +14,9 @@ Cerută de operator (17.12.2026). Toate existau **înainte** de modificări. **N
 | 5 | Actualizarea programului: dacă fișierul cu ultima versiune are o valoare greșită la driver, în loc de mesajul despre ea apare altă eroare. | `routes/update.py`, `_validate_driver`, liniile 172 și 174 (`block[version]` în loc de `block["version"]`) | citit în cod; nerulată |
 | 6 | Șase triggere de jurnal folosesc coloane care nu mai există (de ex. `CodProgBug`). Pe copia locală nu se pot crea. | `000_DEMO`: `ORG_BugetCheltuiala` și `ORG_BugetVenit` (câte 3 triggere) | neverificat pe server dacă scrierea dă eroare sau doar nu se jurnalizează; alte baze neverificate |
 
+După «Aplică local» pe un șablon, KBOTADMIN scrie în Python paranteze duble (`cursor.execute((...))`) și notează în catalog
+și parantezele din afară. Programul merge; este doar urât. (Văzut în proba pe copia locală; cod neschimbat de acest slice.)
+
 ## Lucruri scrise de mai multe ori
 
 | # | Problema | Unde | Stare |

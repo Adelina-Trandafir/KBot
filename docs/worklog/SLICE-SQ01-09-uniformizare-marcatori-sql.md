@@ -68,7 +68,11 @@ numiți `%(k0)s` din `routes/forexe/ord_edit.py`.
 - Catalog: fiecare poziție, text și amprentă se potrivește cu fișierul; 0 nepotriviri.
 - «Aplică local»: codul din KBOTADMIN a pregătit scrierea pentru fiecare interogare, fără să scrie; sursele rezultate
   sunt Python valid. Refuză exact aceleași 92 de cazuri ca înainte.
-- `KBotAdmin` compilează (două avertismente vechi). Fereastra de probă **nu a fost deschisă pe ecran**.
+- `KBotAdmin` compilează (două avertismente vechi).
+- **Probă în KBOTADMIN pe baza locală** (`tools/KBotAdminLocal`, o copie care se leagă numai de `127.0.0.1`): catalogul
+  se deschide cu 3156 de poziții; o interogare cu etichetă rulează pe `000_DEMO` (147 de rânduri); una cu `FOR UPDATE`
+  și doi parametri rulează; «Aplică local» scrie în copie sursa și catalogul. Legenda tăia expresiile lungi: reparat
+  (rândurile se întorc). Fereastra a fost condusă din cod, în afara ecranului.
 
 ## Rămas
 
