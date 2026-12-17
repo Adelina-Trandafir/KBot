@@ -11,6 +11,7 @@ from decimal import Decimal
 from ..burse import burse_import, burse_reguli
 from . import reguli, stat
 from .reguli import StatEroare
+from utils.sql_text import lock_sql
 
 _EXPLANATIONS = {reguli.MERIT: "merit", reguli.TEHNOLOGICA: "tehnologica", reguli.MAME: "mame minore"}
 
@@ -29,7 +30,7 @@ def _positions(cursor, sid, ids, lock):
         cursor.execute("SELECT r.*, d.Tip, d.Criteriu, d.SumaSupliment, e.IdBanca, b.Banca FROM BurseStat_Randuri r "
                        "JOIN BurseStat_Drepturi d ON d.IdDrept = r.IdDrept JOIN BurseStat_Elevi e ON e.IdElev = r.IdElev "
                        "LEFT JOIN Burse_Banci b ON b.IdBanca = e.IdBanca WHERE r.IdStat = %s ORDER BY r.NumeElev, r.IdRand"
-                       + (" FOR UPDATE" if lock else ""), (id_stat,))
+                       + lock_sql(lock), (id_stat,))
         for row in cursor.fetchall():
             row["An"], row["Luna"] = head["An"], head["Luna"]
             result.append(row)

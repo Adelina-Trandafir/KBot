@@ -40,7 +40,7 @@ def calendar_day(value):
 
 def _bon(repo, bon_id):
     rows = repo.select('VC_Iesiri_H', {'IdBonConsum': bon_id},
-                       ('NumarBC', 'DataBC', 'Anulat', 'Retur'), for_update=True)
+                       ('NumarBC', 'DataBC', 'Anulat', 'Retur'), lock=True)
     if not rows:
         raise ListaBcError('Bonul de consum %s nu există în această gestiune.' % bon_id)
     return rows[0]
@@ -66,7 +66,7 @@ def require_dates(repo, bon_ids, list_day):
 def set_bonuri(repo, id_lista, bon_ids, list_day, *, validate_retained=False):
     """Make the BC set of `id_lista` exactly `bon_ids`. Returns {'added': [...], 'removed': [...]}. Caller commits/rolls back."""
     wanted = _ids(bon_ids)
-    if not repo.select('VC_LABC', {'IdLista': id_lista}, ('IdLista',), for_update=True):
+    if not repo.select('VC_LABC', {'IdLista': id_lista}, ('IdLista',), lock=True):
         raise ListaBcError('Lista nu exista.')
     have = set(current(repo, id_lista))
     added = [b for b in wanted if b not in have]

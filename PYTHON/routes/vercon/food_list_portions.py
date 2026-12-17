@@ -39,7 +39,7 @@ def update(cursor, repo, ctx, doc_id, body, request_id):
     from .lista import MEALS, _bons_total
     from . import recalculation_audit
 
-    heads = repo.select('VC_LABC', {'IdLista': doc_id}, for_update=True)
+    heads = repo.select('VC_LABC', {'IdLista': doc_id}, lock=True)
     if not heads:
         raise NomError('NOT_FOUND', 'Lista nu mai există.', 404)
     before = heads[0]
@@ -62,7 +62,7 @@ def update(cursor, repo, ctx, doc_id, body, request_id):
     raw = body.get('portions')
     if not isinstance(raw, dict) or set(raw) != set(MEALS):
         raise NomError('INVALID', 'Completați numărul copiilor pentru fiecare masă.', 422)
-    summaries = repo.select('VC_ListaAlimente', {'IDLISTA': doc_id}, for_update=True)
+    summaries = repo.select('VC_ListaAlimente', {'IDLISTA': doc_id}, lock=True)
     if len(summaries) != 1:
         raise NomError('LIST_SUMMARY', 'Lista nu are un rezumat unic al meselor.', 409)
     summary, values, previous, total = summaries[0], {}, {}, Decimal(0)

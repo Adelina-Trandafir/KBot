@@ -166,11 +166,11 @@ def _links(conn, db):
 def _held(conn, links, ids):
     """{IDClsf: {table: rows}}."""
     out = {}
-    for schema, table, col in links:
+    for schema, table, column in links:
         full = _q(schema) + '.' + _q(table)
         for part in _chunks(ids):
             for r in _rows(conn, 'SELECT %s AS id, COUNT(*) AS n FROM %s WHERE %s IN (%s) GROUP BY %s'
-                                 % (_q(col), full, _q(col), sql_marks(len(part)), _q(col)), tuple(part)):
+                                 % (_q(column), full, _q(column), sql_marks(len(part)), _q(column)), tuple(part)):
                 out.setdefault(int(r['id']), {})[table] = int(r['n'])
     return out
 
@@ -349,20 +349,20 @@ def _move(conn, db, columns, block):
         if not held.get(old):
             continue
         pairs.append('%d->%d' % (old, new))
-        for schema, table, col in links:
+        for schema, table, column in links:
             if table not in held[old]:
                 continue
-            sets, params = [_q(col) + '=%s'], [new]
+            assignments, params = [_q(column) + '=%s'], [new]
             unit_column = columns.get(table.casefold(), {}).get('idunitate') if schema.casefold() == db.casefold() else None
             if unit_column and table in UNIT_TABLES:
-                sets.append(_q(unit_column) + '=%s')
+                assignments.append(_q(unit_column) + '=%s')
                 params.append(base)
             full = _q(schema) + '.' + _q(table)
             # IGNORE: a row whose twin already sits on the base classification (unique key) stays, and is counted below.
-            n = _exec(conn, 'UPDATE IGNORE %s SET %s WHERE %s=%%s' % (full, ', '.join(sets), _q(col)), tuple(params + [old]))
+            n = _exec(conn, 'UPDATE IGNORE %s SET %s WHERE %s=%%s' % (full, ', '.join(assignments), _q(column)), tuple(params + [old]))
             if n:
                 moved[table] = moved.get(table, 0) + n
-            remaining = int(_rows(conn, 'SELECT COUNT(*) AS n FROM %s WHERE %s=%%s' % (full, _q(col)), (old,))[0]['n'])
+            remaining = int(_rows(conn, 'SELECT COUNT(*) AS n FROM %s WHERE %s=%%s' % (full, _q(column)), (old,))[0]['n'])
             if remaining:
                 left[table] = left.get(table, 0) + remaining
 

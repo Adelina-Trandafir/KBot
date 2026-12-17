@@ -857,13 +857,13 @@ def capturi_receptiilor(cursor, cod: str, parteneri: list, idrh=None) -> list:
         return []
     # Slice 02EF-11: an ordonantare made from ONE reception takes the pictures of THAT snapshot only
     # (the newest pair of the angajament could belong to another reception).
-    filtru_idrh = "" if idrh is None else " AND I.IDRH = %s "
+    idrh_filter = "" if idrh is None else " AND I.IDRH = %s "
     parametri = (cod,) + (() if idrh is None else (int(idrh),)) + (CAPTURI_ORD_MAX,)
     cursor.execute(
         "SELECT I.IDRDC AS id, I.Nume AS nume, I.IMG AS img "
         "  FROM FX_Receptii_IMG I "
         " INNER JOIN FX_Receptii_R R ON R.IDRR = I.IDRR "
-        " WHERE R.CodAngajament = %s AND I.IMG IS NOT NULL AND I.IMG <> '' " + filtru_idrh +
+        " WHERE R.CodAngajament = %s AND I.IMG IS NOT NULL AND I.IMG <> '' " + idrh_filter +
         " ORDER BY I.IDRDC DESC LIMIT %s",
         parametri)
     randuri = list(cursor.fetchall() or [])
@@ -1630,15 +1630,15 @@ def valideaza_graf(cursor, sarcina: dict) -> None:
         raise DateInvalide("Nu se poate salva din următoarele motive:\n- " + "\n- ".join(motive))
 
 
-def _verifica_existenta(cursor, tabela: str, coloana: str, valori, sablon: str) -> list:
+def _verifica_existenta(cursor, table: str, column: str, valori, sablon: str) -> list:
     """Care dintre valorile cerute NU exista in tabela-parinte? O singura interogare."""
     if not valori:
         return []
     k_marks = sql_marks(len(valori))
     lista = list(valori)
     # Numele tabelei si al coloanei sunt LITERALE alese de server, nu date de la client.
-    cursor.execute(f"SELECT {coloana} FROM {tabela} WHERE {coloana} IN ({k_marks})", tuple(lista))
-    gasite = {r[coloana] for r in cursor.fetchall()}
+    cursor.execute(f"SELECT {column} FROM {table} WHERE {column} IN ({k_marks})", tuple(lista))
+    gasite = {r[column] for r in cursor.fetchall()}
     return [sablon.format(v) for v in lista if v not in gasite]
 
 
@@ -1754,7 +1754,7 @@ def _fara_duplicate_doc(documente: list) -> list:
     return pastrate
 
 
-def _sterge_absentii(cursor, tabela: str, cheie: str, idordp: int, pastrate: set) -> int:
+def _sterge_absentii(cursor, table: str, key: str, idordp: int, pastrate: set) -> int:
     """Randurile din baza pentru acest IDORDP care LIPSESC din sarcina se sterg.
 
     Semantica pasului `colDelete` din `Save_FX_ORD_*_Update`, fara DAO. Tacerea inseamna
@@ -1763,10 +1763,10 @@ def _sterge_absentii(cursor, tabela: str, cheie: str, idordp: int, pastrate: set
     if pastrate:
         k_marks = sql_marks(len(pastrate))
         cursor.execute(
-            f"DELETE FROM {tabela} WHERE IDORDP = %s AND {cheie} NOT IN ({k_marks})",
+            f"DELETE FROM {table} WHERE IDORDP = %s AND {key} NOT IN ({k_marks})",
             tuple([idordp] + list(pastrate)))
     else:
-        cursor.execute(f"DELETE FROM {tabela} WHERE IDORDP = %s", (idordp,))
+        cursor.execute(f"DELETE FROM {table} WHERE IDORDP = %s", (idordp,))
     return cursor.rowcount
 
 

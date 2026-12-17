@@ -10,6 +10,7 @@ import mysql.connector
 
 from .token_store import START_LIFETIME_MINUTES, utc_now
 from .tokens import EfEroare
+from utils.sql_text import lock_sql
 
 SESSION_SECONDS = 30 * 60
 SQL_FILE = "sql/SLICE-FS02-01_fiscolino_efactura.sql"
@@ -169,11 +170,11 @@ _TOKEN_FIELDS = (
 )
 
 
-def token_row(cur, cif, for_update=False):
+def token_row(cur, cif, lock=False):
     cur.execute(
         "SELECT CIF, ACCES_CRYPT, REFRESH_CRYPT, ACCES_EXPIRA_LA, REFRESH_EXPIRA_LA, AUTORIZAT_LA, "
         "REFRESH_LA, CERT_ETICHETA, ULTIMA_EROARE FROM EF_TOKEN WHERE CIF = %s"
-        + (" FOR UPDATE" if for_update else ""), (cif,),
+        + lock_sql(lock), (cif,),
     )
     row = cur.fetchone()
     return dict(zip(_TOKEN_FIELDS, row)) if row else None

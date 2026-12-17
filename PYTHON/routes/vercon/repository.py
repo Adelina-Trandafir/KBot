@@ -9,7 +9,7 @@ always parameters. Writes are NOT retried here (a lost answer is handled by the 
 import re
 
 from .tables import EXERCITIU_TABLES, GESTIUNE_TABLES
-from utils.sql_text import sql_marks
+from utils.sql_text import lock_sql, sql_marks
 
 _IDENT = re.compile(r'^[A-Za-z_][A-Za-z0-9_]*$')
 
@@ -47,10 +47,10 @@ class ScopedRepository:
             params.append(where[col])
         return sql, params
 
-    def select(self, table, where=None, columns=('*',), for_update=False):
+    def select(self, table, where=None, columns=('*',), lock=False):
         cols = '*' if tuple(columns) == ('*',) else ', '.join('`%s`' % c for c in self._cols(columns))
         sql, params = self._where(table, where or {})
-        self.cursor.execute('SELECT %s FROM `%s` WHERE %s%s' % (cols, table, sql, ' FOR UPDATE' if for_update else ''), params)
+        self.cursor.execute('SELECT %s FROM `%s` WHERE %s%s' % (cols, table, sql, lock_sql(lock)), params)
         return self.cursor.fetchall()
 
     def insert(self, table, values):

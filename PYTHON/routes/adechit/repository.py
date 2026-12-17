@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from datetime import date, datetime
 from mysql.connector import Error as DatabaseError
 from .domain import SCHEMA, require
-from utils.sql_text import sql_marks
+from utils.sql_text import lock_sql, sql_marks
 
 
 class Repository:
@@ -168,7 +168,7 @@ class Repository:
 
     def receipt_config(self, lock=False):
         """The receipt series of the current subunit; None when the subunit has none yet."""
-        rows = self.query('SELECT * FROM AD_ReceiptConfig WHERE SubunitId=%s' + (' FOR UPDATE' if lock else ''), (self.scope(),))
+        rows = self.query('SELECT * FROM AD_ReceiptConfig WHERE SubunitId=%s' + lock_sql(lock), (self.scope(),))
         return rows[0] if rows else None
 
     def data(self):

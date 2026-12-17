@@ -337,7 +337,7 @@ def _load_for_write(repo, ctx, family, doc_id, base_version):
         table, pk = 'VC_NIR', 'IdIntrare'
     else:
         table, pk = 'VC_Iesiri_H', 'IdBonConsum'
-    rows = repo.select(table, {pk: doc_id}, for_update=True)
+    rows = repo.select(table, {pk: doc_id}, lock=True)
     if not rows:
         raise NomError('NOT_FOUND', 'Documentul nu mai există.', 404)
     row = rows[0]

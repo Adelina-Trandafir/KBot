@@ -15,7 +15,7 @@ import logging
 from decimal import Decimal, ROUND_HALF_UP
 
 from . import NoteC
-from utils.sql_text import sql_marks
+from utils.sql_text import lock_sql, sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -71,11 +71,11 @@ def scrie_setare(cursor, cheie, id_subunitate, valoare):
 # ---------------------------------------------------------------------------------------------
 # numbering
 # ---------------------------------------------------------------------------------------------
-def numar_op_urmator(cursor, id_subunitate, blocheaza=False):
-    """Highest NrOP + 1 by PlajaComunaOPuri. With `blocheaza` the rows read are locked (the real number, inside the save); without, it is only a provisional number."""
+def numar_op_urmator(cursor, id_subunitate, lock=False):
+    """Highest NrOP + 1 by PlajaComunaOPuri. With `lock` the rows read are locked (the real number, inside the save); without, it is only a provisional number."""
     comuna = plaja_comuna(cursor, id_subunitate)
     sql = "SELECT COALESCE(MAX(NrOP), 0) + 1 AS N FROM TZ_OPuri" + ("" if comuna else " WHERE IdSubunitate = %s")
-    cursor.execute(sql + (" FOR UPDATE" if blocheaza else ""), () if comuna else (id_subunitate,))
+    cursor.execute(sql + lock_sql(lock), () if comuna else (id_subunitate,))
     return int(cursor.fetchone()["N"])
 
 
@@ -226,7 +226,7 @@ def creeaza_op(cursor, antet, user, numar=None):
     CFPartener, ContBeneficiar, bBIC, DenUnitate, CFUnitate, ContUnitate, pBIC, CodAngajament, CodIndicator, CodProgram, and (slice OP01-01) Tip: the kind of
     beneficiary, F suppliers (the default), B scholarships, S salaries, T transport."""
     if numar is None:
-        numar = numar_op_urmator(cursor, antet["IdSubunitate"], blocheaza=True)
+        numar = numar_op_urmator(cursor, antet["IdSubunitate"], lock=True)
     cursor.execute(
         "INSERT INTO TZ_OPuri (IdOper, IdSubunitate, NrOP, DataOP, Valoare, Explicatie, Documente, IdPartener, DenPartener, CFPartener, ContBeneficiar, bBIC, "
         "DenUnitate, CFUnitate, ContUnitate, pBIC, CodAngajament, CodIndicator, CodProgram, Auto, Tip, DataIN, UN) "
@@ -315,7 +315,7 @@ def posteaza_ordin(cursor, c):
     id_partener, total, header (the extra columns of TZ_OPuri: Explicatie, Documente, DenPartener, CFPartener, ContBeneficiar, DenUnitate, CFUnitate, pBIC, CodAngajament,
     CodIndicator, CodProgram). Returns (IdOper, IdOP, NrOP, IdDocument). The number is read under lock HERE: it is the real one."""
     sid, linie, sablon, clsf = c["sid"], c["linie"], c["sablon"], c["clsf"]
-    numar = numar_op_urmator(cursor, sid, blocheaza=True)
+    numar = numar_op_urmator(cursor, sid, lock=True)
     id_doc = NoteC.creeaza_document(cursor, c["id_nota"], str(numar), c["data_op"], "OP", "P", True, c["user"])
     total = c["total"]
     antet, debit, credit = NoteC.operatie_din_sablon(cursor, sid, dict(sablon, IdSablon=c["id_p"]), linie, clsf, "P", c["data_op"], c["id_partener"], total)

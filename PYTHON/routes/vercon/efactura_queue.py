@@ -22,7 +22,7 @@ from utils import vercon_suppliers as suppliers
 from . import protocol, efactura_visibility as visibility
 from .documents import _all, _one, _int, _scope
 from .nomenclatoare import NomError
-from utils.sql_text import sql_marks
+from utils.sql_text import lock_sql, sql_marks
 
 TABLES = ('EF_Primite', 'EF_PrimiteLinii', 'EF_PrimiteTVA', 'EF_PrimiteVercon', 'EF_PrimiteVerconLinii', 'EF_PrimiteVerconNir')
 MAX_REASON = 500
@@ -74,7 +74,7 @@ def listing(cursor, summary=False, ctx=None):
     mode = 'active' if summary else request.args.get('visibility', 'active')
     if mode not in ('active', 'inactive', 'all'):
         raise NomError('INVALID', 'Alegeți facturi Active, Inactive sau Toate.', 422)
-    filters, params = [], []
+    clauses, params = [], []
     association_mode = not summary and ('nir' in request.args or request.args.get('include_completed') == '1')
     if association_mode:
         nir_id = _int(request.args.get('nir'))
@@ -91,23 +91,23 @@ def listing(cursor, summary=False, ctx=None):
                            'Lista nu poate fi deschisă pentru toți furnizorii.', 422)
         if not nir['DataFc']:
             raise NomError('INVOICE_DATE', 'NIR-ul nu are Data facturii completată.', 422)
-        filters.extend((association.fiscal_sql('p.CuiNormalizat') + '=%s', 'DATE(p.DataFact)=%s'))
+        clauses.extend((association.fiscal_sql('p.CuiNormalizat') + '=%s', 'DATE(p.DataFact)=%s'))
         params.extend((nir['EF_CUI'], _iso(nir['DataFc'])[:10]))
     if not summary and not association_mode:
         # VC14-05: a credit note is only tied to a storno receipt (association); it never starts a NIR from the «Adaugare NIR» list
-        filters.append('COALESCE(p.Semn,1)=1')
+        clauses.append('COALESCE(p.Semn,1)=1')
     if not summary and not association_mode and request.args.get('date'):
-        filters.append('p.DataFact=%s')
+        clauses.append('p.DataFact=%s')
         params.append(request.args['date'])
     if not summary and not association_mode and request.args.get('fiscal_code'):
-        filters.append(association.fiscal_sql('p.CuiNormalizat') + '=%s')
+        clauses.append(association.fiscal_sql('p.CuiNormalizat') + '=%s')
         params.append(suppliers.code(request.args['fiscal_code']))
     rows = _all(cursor,
                 "SELECT t.IdTrimitere, t.IdPrimita, t.Stare, t.Observatie, t.UnTrimis, t.DataTrimis, p.NrFact, p.DataFact, p.DenumireP, p.CuiNormalizat, p.Total, p.Semn, "
                 "(SELECT COUNT(*) FROM EF_PrimiteVerconLinii l WHERE l.IdTrimitere = t.IdTrimitere AND l.NuSeTrimite = 0) AS Linii, "
                 + _PENDING + ' AS PendingLegacy '
                 + "FROM EF_PrimiteVercon t JOIN EF_Primite p ON p.IdPrimita = t.IdPrimita WHERE t.Stare IN ('TRIMISA','PRELUATA') "
-                + ('AND ' + ' AND '.join(filters) + ' ' if filters else '')
+                + ('AND ' + ' AND '.join(clauses) + ' ' if clauses else '')
                 + "ORDER BY t.DataTrimis DESC, p.DenumireP, p.NrFact", tuple(params))
     rows = [r for r in rows if mode == 'all' or (r['IdTrimitere'] in hidden) == (mode == 'inactive')]
     states = association.progress_states(cursor) if rows else {}
@@ -137,7 +137,7 @@ def _pending(cursor, sending_id, lock=False):
         _one(cursor, 'SELECT p.IdPrimita FROM EF_Primite p JOIN EF_PrimiteVercon t ON t.IdPrimita=p.IdPrimita WHERE t.IdTrimitere=%s FOR UPDATE', (sending_id,))
     row = _one(cursor,
                "SELECT t.IdTrimitere, t.IdPrimita, t.Stare, t.Observatie, t.UnTrimis, t.DataTrimis FROM EF_PrimiteVercon t WHERE t.IdTrimitere = %s AND t.Stare IN ('TRIMISA','PRELUATA')"
-               + (' FOR UPDATE' if lock else ''), (sending_id,))
+               + lock_sql(lock), (sending_id,))
     if row:
         progress = association.progress(cursor, sending_id)
         if progress is not None:

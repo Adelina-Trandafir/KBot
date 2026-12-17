@@ -195,7 +195,7 @@ def cancel(cursor, repo, target_repo, ctx, target, row, data, request_id):
         raise NomError('CANCELLED', 'Bonul BU este deja anulat.', 409)
     bp_id, nir_id = row['DEST_BP'], row['DEST_NIR']
     bp_rows = oi._rows(cursor, target, 'bp', bp_id) if bp_id is not None else []
-    nir_rows = target_repo.select('VC_NIR', {'IdIntrare': nir_id}, for_update=True)
+    nir_rows = target_repo.select('VC_NIR', {'IdIntrare': nir_id}, lock=True)
     if not nir_rows or (row['PRIMITOR'] is not None and not bp_rows) or any(
             item['Anulat'] for item in (*bp_rows, *nir_rows)):
         raise NomError('BU_LINKED', 'Documentele din destinație nu mai corespund bonului BU.', 409)
@@ -225,7 +225,7 @@ def cancel(cursor, repo, target_repo, ctx, target, row, data, request_id):
     bcs = [(target, target_repo, bp_rows[0]['IdBonConsum'])] if bp_rows else []
     bcs.extend((ctx, repo, item['SURSA_BC']) for item in source_bcs)
     for local_ctx, local, bc_id in bcs:
-        bc = local.select('VC_Iesiri_H', {'IdBonConsum': bc_id}, for_update=True)
+        bc = local.select('VC_Iesiri_H', {'IdBonConsum': bc_id}, lock=True)
         if len(bc) != 1 or bc[0]['Anulat']:
             raise NomError('BU_LINKED', 'Un bon de descărcare din magazie lipsește sau a fost anulat.', 409)
         if _one(cursor, 'SELECT 1 FROM VC_Iesiri_H WHERE SubunitId=%s AND GestiuneId=%s AND ExercitiuId=%s '

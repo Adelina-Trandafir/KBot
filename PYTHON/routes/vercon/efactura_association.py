@@ -12,6 +12,7 @@ from utils import vercon_efactura as shared
 from . import efactura_queue as queue, efactura_product_cpv, efactura_receipts, invoice_twins, protocol
 from .documents import _one, _all, _int, _scope
 from .nomenclatoare import NomError
+from utils.sql_text import lock_sql
 
 
 def require(cursor):
@@ -23,7 +24,7 @@ def receipt(cursor, ctx, identity, lock=False, *, allow_initial=False):
     supplier = shared.receipt_supplier_sql(cursor)
     row = _one(cursor, 'SELECT n.*,' + supplier + ' AS EF_CUI FROM VC_NIR n '
                'WHERE n.SubunitId=%s AND n.GestiuneId=%s AND n.ExercitiuId=%s AND n.IdIntrare=%s'
-               + (' FOR UPDATE' if lock else ''), (*_scope(ctx), identity))
+               + lock_sql(lock), (*_scope(ctx), identity))
     if not row or row['Anulat'] or (not allow_initial and row.get('TipDoc') == 'STOC_INITIAL'):
         raise NomError('INVALID', 'Alegeți un NIR de cumpărare sau o factură storno (FCS) salvată, neanulată.', 422)
     return row
@@ -31,8 +32,8 @@ def receipt(cursor, ctx, identity, lock=False, *, allow_initial=False):
 
 def invoice(cursor, sending_id, lock=False):
     row = _one(cursor, 'SELECT * FROM EF_Primite WHERE IdPrimita=(SELECT IdPrimita FROM EF_PrimiteVercon WHERE IdTrimitere=%s)'
-               + (' FOR UPDATE' if lock else ''), (sending_id,))
-    sending = _one(cursor, 'SELECT * FROM EF_PrimiteVercon WHERE IdTrimitere=%s' + (' FOR UPDATE' if lock else ''), (sending_id,))
+               + lock_sql(lock), (sending_id,))
+    sending = _one(cursor, 'SELECT * FROM EF_PrimiteVercon WHERE IdTrimitere=%s' + lock_sql(lock), (sending_id,))
     if not row or not sending or sending['Stare'] not in ('TRIMISA', 'PRELUATA'):
         raise NomError('CONFLICT', 'Factura a fost retrasă sau returnată contabilului.', 409)
     return row

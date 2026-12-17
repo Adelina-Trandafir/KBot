@@ -269,7 +269,7 @@ def access_token(dc):
     cfg = _config()
     with _connection() as conn:
         cursor = conn.cursor()
-        row = token_store.read_row(cursor, dc, for_update=True)
+        row = token_store.read_row(cursor, dc, lock=True)
         now = token_store.utc_now()
         if row is None or not row["RefreshTokenCrypt"] or row["RefreshExpiraLa"] is None \
                 or row["RefreshExpiraLa"] <= now:

@@ -133,7 +133,7 @@ def mesaj_blocaj_rezervari(cursor, dc: str, cod: str):
 
 def _avanseaza_contorul(cursor, tip: str, cod: str) -> int:
     """Advance the table's AUTO_INCREMENT by one and return the number it gave."""
-    tabela, cheie, insert_sql = _CONTOARE[tip]
+    table, key, insert_sql = _CONTOARE[tip]
     if tip == LOCK_IDREV:
         cursor.execute(insert_sql, (cod,))
     else:
@@ -141,8 +141,8 @@ def _avanseaza_contorul(cursor, tip: str, cod: str) -> int:
     valoare = int(cursor.lastrowid or 0)
     if valoare <= 0:
         # AUTO_INCREMENT is gone from the key. Loud, never a silent zero.
-        raise RuntimeError(f"{tabela}.{cheie} nu a întors o cheie (AUTO_INCREMENT lipsă?)")
-    cursor.execute(f"DELETE FROM {tabela} WHERE {cheie} = %s", (valoare,))
+        raise RuntimeError(f"{table}.{key} nu a întors o cheie (AUTO_INCREMENT lipsă?)")
+    cursor.execute(f"DELETE FROM {table} WHERE {key} = %s", (valoare,))
     return valoare
 
 
@@ -265,11 +265,11 @@ def id_marcaj_utilizabil(cursor, tip: str, valoare) -> bool:
     valoare = int(valoare)
     if valoare <= 0:
         return False
-    tabela, cheie, _ = _CONTOARE[tip]
-    cursor.execute(f"SELECT 1 FROM {tabela} WHERE {cheie} = %s LIMIT 1", (valoare,))
+    table, key, _ = _CONTOARE[tip]
+    cursor.execute(f"SELECT 1 FROM {table} WHERE {key} = %s LIMIT 1", (valoare,))
     if cursor.fetchone() is not None:
         return False
-    cursor.execute(_SQL_CONTOR, (tabela,))
+    cursor.execute(_SQL_CONTOR, (table,))
     rand = cursor.fetchone()
     contor = int((rand or {}).get("ai") or 0)
     return 0 < valoare < contor

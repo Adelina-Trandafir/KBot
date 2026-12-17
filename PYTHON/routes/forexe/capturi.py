@@ -141,15 +141,15 @@ def _base64(octeti: bytes) -> str:
     return base64.b64encode(octeti).decode("ascii")
 
 
-def _exista_deja(cursor, tabela: str, cheie: str, valoare: int, continut: str) -> int:
+def _exista_deja(cursor, table: str, key: str, valoare: int, continut: str) -> int:
     """The id of a picture of the same record with the SAME bytes, or 0.
 
     A download repeated after a failure brings its pictures a second time; stored twice,
     they would show twice in the document.
     """
-    id_col = "IDRZC" if tabela == "FX_Rezervarii_IMG" else "IDRDC"
+    id_col = "IDRZC" if table == "FX_Rezervarii_IMG" else "IDRDC"
     cursor.execute(
-        f"SELECT {id_col} AS id FROM {tabela} WHERE {cheie} = %s AND IMG = %s LIMIT 1",
+        f"SELECT {id_col} AS id FROM {table} WHERE {key} = %s AND IMG = %s LIMIT 1",
         (valoare, continut))
     row = cursor.fetchone() or {}
     return int(row.get("id") or 0)

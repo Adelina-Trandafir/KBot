@@ -139,29 +139,29 @@ def _plain(row):
 def lista(dc, year=None, month=None, q=None, iddf=None, cui=None):
     """The received invoices, newest first. `iddf` = those linked to that DDF (automatic or manual, with `legatura`);
     `cui` = one supplier; `q` = text in number / supplier name / CUI."""
-    where, params, link = ["1 = 1"], [], ""
+    clauses, params, join = ["1 = 1"], [], ""
     select = _LIST_COLUMNS
     if iddf is not None:
         select += ", CASE WHEN a.IdAsociere IS NOT NULL THEN 'manual' ELSE 'auto' END AS legatura"
-        link = " LEFT JOIN EF_PrimiteAsocieri a ON a.IdPrimita = p.IdPrimita AND a.IDDF = %s"
+        join = " LEFT JOIN EF_PrimiteAsocieri a ON a.IdPrimita = p.IdPrimita AND a.IDDF = %s"
         params.append(iddf)
-        where.append("(a.IdAsociere IS NOT NULL OR EXISTS (SELECT 1 FROM FX_DDF_Parteneri dp WHERE dp.IDDF = %s AND "
+        clauses.append("(a.IdAsociere IS NOT NULL OR EXISTS (SELECT 1 FROM FX_DDF_Parteneri dp WHERE dp.IDDF = %s AND "
                      + _PARTNER_CUI.replace("p.CodFiscal", "dp.CodFiscal") + " = p.CuiNormalizat))")
         params.append(iddf)
     if year is not None:
-        where.append("YEAR(p.DataFact) = %s")
+        clauses.append("YEAR(p.DataFact) = %s")
         params.append(year)
     if month is not None:
-        where.append("MONTH(p.DataFact) = %s")
+        clauses.append("MONTH(p.DataFact) = %s")
         params.append(month)
     if cui:
-        where.append("p.CuiNormalizat = %s")
+        clauses.append("p.CuiNormalizat = %s")
         params.append(primite_ubl.normalize_cui(cui))
     if q:
         like = "%" + re.sub(r"([\\%_])", r"\\\1", q) + "%"
-        where.append("(p.NrFact LIKE %s OR p.DenumireP LIKE %s OR p.CUI LIKE %s)")
+        clauses.append("(p.NrFact LIKE %s OR p.DenumireP LIKE %s OR p.CUI LIKE %s)")
         params += [like, like, like]
-    sql = (f"SELECT {select} FROM EF_Primite p JOIN EF_Mesaje m ON m.IdSol = p.IdSol{link} WHERE " + " AND ".join(where)
+    sql = (f"SELECT {select} FROM EF_Primite p JOIN EF_Mesaje m ON m.IdSol = p.IdSol{join} WHERE " + " AND ".join(clauses)
            + f" ORDER BY p.DataFact DESC, p.IdPrimita DESC LIMIT {MAX_LIST}")
     with F._unit(dc, SQL_FILES) as conn:
         cursor = conn.cursor(dictionary=True)

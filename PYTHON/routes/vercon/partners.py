@@ -18,6 +18,7 @@ from utils.database import get_kbot_comun_connection
 
 from .capabilities import FormUnavailable
 from .nomenclatoare import NomError, audit
+from utils.sql_text import lock_sql
 
 OPERATION = 'parteneri_anaf'
 _COLUMNS = ('IdPartener', 'IdUnitate', 'CodPartener', 'DenumirePartener', 'CodFiscal',
@@ -70,8 +71,8 @@ def _display_rows(rows):
         suppliers.name_key(suppliers.code(row['CodFiscal']))))
 
 
-def _one(cursor, row_id, version, locked=False):
-    cursor.execute(_SELECT + ' WHERE IdPartener=%s AND ' + _VISIBLE + (' FOR UPDATE' if locked else ''), (row_id,))
+def _one(cursor, row_id, version, lock=False):
+    cursor.execute(_SELECT + ' WHERE IdPartener=%s AND ' + _VISIBLE + lock_sql(lock), (row_id,))
     row = cursor.fetchone()
     if row is None:
         raise NomError('NOT_FOUND', 'Partenerul nu mai este disponibil. Reîmprospătați lista.', 404)
@@ -160,7 +161,7 @@ def register(bp, guard, scoped, open_db):
                 cursor.execute('SELECT IdPartener,CodFiscal FROM Parteneri ORDER BY IdPartener FOR UPDATE')
                 if any(row['IdPartener'] != row_id and suppliers.code(row['CodFiscal']) == cf for row in cursor.fetchall()):
                     raise NomError('FISCAL_EXISTS', 'Există deja un partener cu acest cod fiscal.', 409)
-            before = _one(cursor, row_id, data.get('version'), locked=True)
+            before = _one(cursor, row_id, data.get('version'), lock=True)
             after = {**before, 'CodFiscal': cf}
             if found is None:
                 cursor.execute('UPDATE Parteneri SET CodFiscal=%s WHERE IdPartener=%s', (cf, row_id))

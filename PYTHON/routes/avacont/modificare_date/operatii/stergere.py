@@ -56,9 +56,9 @@ def _bani(valoare):
     return "{:,.2f}".format(float(valoare or 0)).replace(",", " ").replace(".", ",")
 
 
-def _operatii(cursor, where, params, blocheaza):
-    """The rows of the operations to delete; with `blocheaza` the operations are locked first (FOR UPDATE), then read."""
-    if blocheaza:
+def _operatii(cursor, where, params, lock):
+    """The rows of the operations to delete; with `lock` the operations are locked first (FOR UPDATE), then read."""
+    if lock:
         cursor.execute("SELECT o.IdOper FROM TZ_Oper o WHERE " + where + " FOR UPDATE", params)
         cursor.fetchall()
     rows = citire.operatii(cursor, where, params)
@@ -105,7 +105,7 @@ def _raspuns_verifica(where, params, document, eticheta):
     try:
         conn = get_kbot_connection(db_name)
         cursor = conn.cursor(dictionary=True)
-        rows = _operatii(cursor, where, params, blocheaza=False)
+        rows = _operatii(cursor, where, params, lock=False)
         refuz, facturi = _verifica(cursor, rows)
         return json_utf8({"refuz": refuz, "intrebare": "" if refuz else _intrebare(rows, facturi, document), "facturi": facturi}, 200)
     except StergereEroare as err:
@@ -124,7 +124,7 @@ def _raspuns_sterge(where, params, eticheta):
         # SLICE-AV08-04: the lock and the transaction of every write of the accounting operations (NoteC.salvare)
         with NoteC.salvare(db_name) as conn:
             cursor = conn.cursor(dictionary=True)
-            rows = _operatii(cursor, where, params, blocheaza=True)
+            rows = _operatii(cursor, where, params, lock=True)
             refuz, _ = _verifica(cursor, rows)
             if refuz:
                 raise StergereEroare(refuz)

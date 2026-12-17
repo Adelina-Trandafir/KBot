@@ -22,6 +22,7 @@ from .capabilities import FormUnavailable
 from .documents import _one
 from .nomenclatoare import NomError, audit
 from .partners import _SELECT, _VISIBLE, _display_rows, _lookup, _present, _refuse_own_code
+from utils.sql_text import lock_sql
 
 OPERATION = 'parteneri_adauga'
 PROVENANCE = 'VERCON_FURNIZOR'
@@ -38,11 +39,11 @@ def clean_code(value):
     return code
 
 
-def existing(cursor, code, locked=False):
+def existing(cursor, code, lock=False):
     """EVERY Parteneri row with this fiscal code, whatever the unit and whether it is hidden."""
     cursor.execute('SELECT IdPartener,CodPartener,DenumirePartener,Adresa,COALESCE(Ascuns,0) AS Ascuns FROM Parteneri WHERE '
                    + suppliers.sql('CodFiscal') + '=%s ORDER BY (COALESCE(Ascuns,0)<>0),IdPartener'
-                   + (' FOR UPDATE' if locked else ''), (code,))
+                   + lock_sql(lock), (code,))
     return cursor.fetchall()
 
 
@@ -60,7 +61,7 @@ def next_code(cursor, unit_id):
 def _unit(cursor, lock=False):
     """The unit the new rows go to: the principal sector (the same choice as bu_catalog.supplier)."""
     unit = _one(cursor, 'SELECT IdUnitate FROM ' + units_source(cursor) + ' U WHERE Ascuns=0 ORDER BY (SursaSector=%s) DESC,An DESC,IdUnitate LIMIT 1'
-                + (' FOR UPDATE' if lock else ''), ('01A',))
+                + lock_sql(lock), ('01A',))
     if not unit:
         raise NomError('NO_UNIT', 'Nomenclatorul de furnizori nu are o unitate locală activă.', 409)
     return unit
@@ -142,7 +143,7 @@ def register(bp, guard, scoped, open_db):
         with session(True) as cursor:
             # The unit row is locked first: every insert of a supplier waits here, so the checks below cannot be raced.
             unit = _unit(cursor, lock=True)
-            rows = existing(cursor, code, locked=True)
+            rows = existing(cursor, code, lock=True)
             visible = next((row for row in rows if not row['Ascuns']), None)
             if visible:
                 if data.get('if_missing') is True:

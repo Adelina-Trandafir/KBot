@@ -34,7 +34,7 @@ def _refresh(cursor, repo, ctx, bon_id, origin, request_id):
     changed = []
     for link in repo.select('VC_LegBCLA', {'IdBonConsum': bon_id}, ('IdLista',)):
         list_id = link['IdLista']
-        heads = repo.select('VC_LABC', {'IdLista': list_id}, for_update=True)
+        heads = repo.select('VC_LABC', {'IdLista': list_id}, lock=True)
         if not heads or heads[0]['Anulat']:
             raise NomError('LINKED_LIST', 'Lista asociată nu mai este disponibilă.', 409)
         before = heads[0]

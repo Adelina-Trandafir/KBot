@@ -184,7 +184,7 @@ def salveaza(cursor, user, cerere):
     """cerere: antet (Antet of the request), versiune, sume {key: Decimal | None}, confirmari. Returns the answer of the route."""
     cerut: Antet = cerere["antet"]
     # A saved pay roll keeps its saved header (form, month, year, decimals are fixed, as in Access); only the explanation comes from the request.
-    antet = cerut if cerut.id_stat is None else stat_incarcare.antet_salvat(cursor, cerut.id_stat, blocheaza=True)
+    antet = cerut if cerut.id_stat is None else stat_incarcare.antet_salvat(cursor, cerut.id_stat, lock=True)
     stat = stat_incarcare.incarca(cursor, antet)
     explicatie_noua = cerut.explicatie
     if versiune(stat) != cerere["versiune"]:

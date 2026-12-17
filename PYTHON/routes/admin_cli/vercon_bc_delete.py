@@ -3,6 +3,7 @@ import re
 from functools import partial
 
 from routes.admin_cli.admin_common import COMMON_DB, AdminError, _exec, _journal, _rows
+from utils.sql_text import lock_sql
 
 DELETE = 'vercon_bc_sterge'
 PREVIEW = 'vercon_bc_analiza_stergerii'
@@ -103,7 +104,7 @@ def _blocker(conn, row):
 
 
 def _lines(conn, key, lock=False):
-    return _rows(conn, 'SELECT * FROM VC_Iesiri WHERE ' + BON + ' ORDER BY ID' + (' FOR UPDATE' if lock else ''), key)
+    return _rows(conn, 'SELECT * FROM VC_Iesiri WHERE ' + BON + ' ORDER BY ID' + lock_sql(lock), key)
 
 
 def _token(db, row, lines):

@@ -32,14 +32,14 @@ def citeste_metadate(v_unitate, v_revizii):
             "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = %s "
             "AND TABLE_NAME = 'FX_DDF_REV' AND COLUMN_NAME = 'DataAdugare'",
         )
-        data = "r.DataAdugare" if are_data else "NULL"
-        campuri_autor = "a.ROL, a.CONT, a.CREAT_LA" if are_autori else "NULL, NULL, NULL"
-        legatura = "LEFT JOIN KBOT_MOBIL_DDF_AUTORI a ON a.IDREV = r.IDREV" if are_autori else ""
+        date_column = "r.DataAdugare" if are_data else "NULL"
+        author_columns = "a.ROL, a.CONT, a.CREAT_LA" if are_autori else "NULL, NULL, NULL"
+        join = "LEFT JOIN KBOT_MOBIL_DDF_AUTORI a ON a.IDREV = r.IDREV" if are_autori else ""
         for inceput in range(0, len(v_revizii), 250):
             lot = v_revizii[inceput:inceput + 250]
             k_marks = sql_marks(len(lot))
             cursor.execute(
-                f"SELECT r.IDREV, {data}, {campuri_autor} FROM FX_DDF_REV r {legatura} "
+                f"SELECT r.IDREV, {date_column}, {author_columns} FROM FX_DDF_REV r {join} "
                 f"WHERE r.IDREV IN ({k_marks})", tuple(lot),
             )
             for idrev, data_inregistrarii, rol, k_email, data_crearii in cursor.fetchall():

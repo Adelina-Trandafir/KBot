@@ -228,7 +228,7 @@ def edit(cursor, repo, ctx, exercise, doc_id, body, request_id):
     from . import recalculation_audit
     from .archive import release_renumbered
 
-    rows = repo.select('VC_LABC', {'IdLista': doc_id}, for_update=True)
+    rows = repo.select('VC_LABC', {'IdLista': doc_id}, lock=True)
     if not rows:
         raise NomError('NOT_FOUND', 'Lista nu mai există.', 404)
     before = rows[0]
@@ -301,7 +301,7 @@ def replace_bons(cursor, repo, ctx, doc_id, body, request_id):
 def cancel(cursor, repo, ctx, family, doc_id, body, request_id):
     from .documents import _check_cancel_input
     reason = _check_cancel_input(body)
-    rows = repo.select('VC_LABC', {'IdLista': doc_id}, for_update=True)
+    rows = repo.select('VC_LABC', {'IdLista': doc_id}, lock=True)
     if not rows:
         raise NomError('NOT_FOUND', 'Lista nu mai există.', 404)
     before = rows[0]

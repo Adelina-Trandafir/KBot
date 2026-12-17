@@ -312,7 +312,7 @@ def _allow_nom_write(kind):
 def _require_product_account(p_repo, p_gestiune_type, p_account_id):
     if p_gestiune_type not in (OI, MF):
         return
-    accounts = p_repo.select('VC_Masini', {'IdMasina': p_account_id}, columns=('TIP',), for_update=True)
+    accounts = p_repo.select('VC_Masini', {'IdMasina': p_account_id}, columns=('TIP',), lock=True)
     if not accounts:
         raise NomError('INVALID', 'Corectați câmpurile marcate.', 422,
                        {'IdMasina': 'Contul ales nu mai există în această gestiune.'})

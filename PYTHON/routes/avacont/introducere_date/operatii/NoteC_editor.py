@@ -15,6 +15,7 @@ import json
 
 from . import NoteC
 from .NoteC_tranzactie import FEL_INCHIDERE
+from utils.sql_text import lock_sql
 
 
 PARTI = (("Debit", "TZ_Debit"), ("Credit", "TZ_Credit"))
@@ -91,11 +92,11 @@ def confirma_cerere(corp, cod, mesaj, camp=None):
     NoteC.confirma(confirmari if isinstance(confirmari, list) else [], cod, mesaj, camp)
 
 
-def document(cursor, sid, an, id_document, blocheaza=False):
+def document(cursor, sid, an, id_document, lock=False):
     cursor.execute("SELECT d.IdDocument, d.IdNota, d.NumarDocument, d.DataDocument, d.FelDocument, d.Fel, d.IdSalariiAccess, "
                    "d.EditManual AS DocumentEditManual, d.Auto AS DocumentAuto, d.IdDocumentAccess, "
                    "d.Platit AS DocumentPlatit, d.UpdatedAt, n.NumarNC FROM TZ_Documente d JOIN TZ_NoteC n ON n.IdNota = d.IdNota "
-                   "WHERE d.IdDocument = %s AND n.IdSubunitate = %s AND n.An = %s" + (" FOR UPDATE" if blocheaza else ""),
+                   "WHERE d.IdDocument = %s AND n.IdSubunitate = %s AND n.An = %s" + lock_sql(lock),
                    (id_document, sid, an))
     rand = cursor.fetchone()
     if rand is None:
@@ -103,30 +104,30 @@ def document(cursor, sid, an, id_document, blocheaza=False):
     return rand
 
 
-def detalii(cursor, sid, an, id_oper, blocheaza=False):
+def detalii(cursor, sid, an, id_oper, lock=False):
     cursor.execute("SELECT IdDocument FROM TZ_Oper WHERE IdOper = %s", (id_oper,))
     cheie = cursor.fetchone()
     if cheie is None:
         refuz("Operația nu mai există. Reîncărcați lista.", 404)
-    doc = document(cursor, sid, an, cheie["IdDocument"], blocheaza)
-    blocare = " FOR UPDATE" if blocheaza else ""
+    doc = document(cursor, sid, an, cheie["IdDocument"], lock)
+    lock_clause = lock_sql(lock)
     cursor.execute("SELECT IdOper, IdDocument, IdJurnal, IdClsf, Explicatie, Compartiment, DataOperatie, Tip, Fel, "
-                   "Cfpp, Chelt, IdOrdTbl, IdSalarii, IdSalariiLinie, UpdatedAt FROM TZ_Oper WHERE IdDocument = %s ORDER BY IdOper" + blocare,
+                   "Cfpp, Chelt, IdOrdTbl, IdSalarii, IdSalariiLinie, UpdatedAt FROM TZ_Oper WHERE IdDocument = %s ORDER BY IdOper" + lock_clause,
                    (doc["IdDocument"],))
     operatii = cursor.fetchall()
     operatie = next((r for r in operatii if r["IdOper"] == id_oper), None)
     if operatie is None:
         refuz("Operația a fost mutată. Reîncărcați datele.", reason="VERSIUNE")
     linii = {}
-    for parte, tabel in PARTI:
-        cursor.execute("SELECT IdLinie, IdCont, IdPartener, Suma FROM " + tabel + " WHERE IdOper = %s ORDER BY IdLinie" + blocare, (id_oper,))
+    for parte, table in PARTI:
+        cursor.execute("SELECT IdLinie, IdCont, IdPartener, Suma FROM " + table + " WHERE IdOper = %s ORDER BY IdLinie" + lock_clause, (id_oper,))
         linii[parte] = cursor.fetchall()
-    cursor.execute("SELECT IdOperatiePrimita, IdPrimita, Suma FROM EF_PrimiteOperatii WHERE IdOperatie = %s ORDER BY IdOperatiePrimita" + blocare, (id_oper,))
+    cursor.execute("SELECT IdOperatiePrimita, IdPrimita, Suma FROM EF_PrimiteOperatii WHERE IdOperatie = %s ORDER BY IdOperatiePrimita" + lock_clause, (id_oper,))
     facturi = cursor.fetchall()
     cursor.execute("SELECT IdAlocare, IdPlata, IdEvidentiere, IdPrimita, Platit FROM TZ_PlatiFacturi "
-                   "WHERE IdPlata = %s OR IdEvidentiere = %s ORDER BY IdAlocare" + blocare, (id_oper, id_oper))
+                   "WHERE IdPlata = %s OR IdEvidentiere = %s ORDER BY IdAlocare" + lock_clause, (id_oper, id_oper))
     alocari = cursor.fetchall()
-    cursor.execute("SELECT IdOP, IdOPME, NrOP, Valoare, UpdatedAt FROM TZ_OPuri WHERE IdOper = %s ORDER BY IdOP LIMIT 1" + blocare, (id_oper,))   # AV20-04: the first of many orders; any order closes the editor
+    cursor.execute("SELECT IdOP, IdOPME, NrOP, Valoare, UpdatedAt FROM TZ_OPuri WHERE IdOper = %s ORDER BY IdOP LIMIT 1" + lock_clause, (id_oper,))   # AV20-04: the first of many orders; any order closes the editor
     op = cursor.fetchone()
     # SLICE-AV08-04: paid also through a payment of the next year (IdEvidentiereAnterior); the same SQL as the delete checks
     cursor.execute("SELECT " + NoteC.SQL_PLATI_PE_EVIDENTA + " AS N FROM TZ_Oper o JOIN TZ_Documente d ON d.IdDocument = o.IdDocument "
@@ -143,7 +144,7 @@ def detalii(cursor, sid, an, id_oper, blocheaza=False):
     evidentiere = tip == "E" and tip_oper == "E"
     plata_pe_factura = False
     if evidentiere and len(facturi) == 1:
-        cursor.execute("SELECT IdAlocare FROM TZ_PlatiFacturi WHERE IdPrimita = %s LIMIT 1" + blocare, (facturi[0]["IdPrimita"],))
+        cursor.execute("SELECT IdAlocare FROM TZ_PlatiFacturi WHERE IdPrimita = %s LIMIT 1" + lock_clause, (facturi[0]["IdPrimita"],))
         plata_pe_factura = cursor.fetchone() is not None
     editare_evidentiere = evidentiere and len(facturi) <= 1 and not (doc["DocumentPlatit"] or alocari or op or platita or plata_pe_factura)
     # SLICE-AV08-02: the last closing document (CCV at the date of the last closing) is edited like in Access: its lines and its header, not its document
@@ -226,14 +227,14 @@ def valori(linii):
     return {k: v[:3] for k, v in linii.items()}
 
 
-def scrie_linii(cursor, tabel, id_oper, vechi, noi):
+def scrie_linii(cursor, table, id_oper, vechi, noi):
     for id_linie in vechi.keys() - noi.keys():
-        cursor.execute("DELETE FROM " + tabel + " WHERE IdLinie = %s AND IdOper = %s", (id_linie, id_oper))
+        cursor.execute("DELETE FROM " + table + " WHERE IdLinie = %s AND IdOper = %s", (id_linie, id_oper))
     for id_linie, valoare in noi.items():
         if id_linie < 0:
-            cursor.execute("INSERT INTO " + tabel + " (IdOper, IdCont, IdPartener, Suma) VALUES (%s, %s, %s, %s)", (id_oper, *valoare))
+            cursor.execute("INSERT INTO " + table + " (IdOper, IdCont, IdPartener, Suma) VALUES (%s, %s, %s, %s)", (id_oper, *valoare))
         elif valoare != tuple(vechi[id_linie][k] for k in ("IdCont", "IdPartener", "Suma")):
-            cursor.execute("UPDATE " + tabel + " SET IdCont = %s, IdPartener = %s, Suma = %s WHERE IdLinie = %s AND IdOper = %s", (*valoare, id_linie, id_oper))
+            cursor.execute("UPDATE " + table + " SET IdCont = %s, IdPartener = %s, Suma = %s WHERE IdLinie = %s AND IdOper = %s", (*valoare, id_linie, id_oper))
 
 
 def verifica_protectia(cursor, corp, clsf, noi, vechi, clsf_schimbata):

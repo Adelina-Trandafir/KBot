@@ -40,15 +40,15 @@ def receipt_supplier_sql(cursor, nir='n'):
 
 
 def allocations(cursor, sending_id=None, receipt_scope=None, *, p_nir_id=None):
-    filters, args = [], []
+    clauses, args = [], []
     if sending_id is not None:
-        filters.append('a.ID_TRIMITERE=%s')
+        clauses.append('a.ID_TRIMITERE=%s')
         args.append(sending_id)
     if receipt_scope is not None:
-        filters.append('a.SUBUNIT_ID=%s AND a.GESTIUNE_ID=%s AND a.EXERCITIU_ID=%s')
+        clauses.append('a.SUBUNIT_ID=%s AND a.GESTIUNE_ID=%s AND a.EXERCITIU_ID=%s')
         args.extend(receipt_scope)
     if p_nir_id is not None:
-        filters.append('a.NIR_ID=%s')
+        clauses.append('a.NIR_ID=%s')
         args.append(p_nir_id)
     supplier = receipt_supplier_sql(cursor)
     return rows(cursor,
@@ -70,7 +70,7 @@ def allocations(cursor, sending_id=None, receipt_scope=None, *, p_nir_id=None):
         'AND i.ExercitiuId=a.EXERCITIU_ID AND i.IdIntrare=a.NIR_ID AND i.ID=a.INTRARE_ID '
         'LEFT JOIN VC_IntrariStorno st ON st.SubunitId=a.SUBUNIT_ID AND st.GestiuneId=a.GESTIUNE_ID '
         'AND st.ExercitiuId=a.EXERCITIU_ID AND st.IdIntrare=a.NIR_ID AND st.ID=a.INTRARE_ID '
-        + ('WHERE ' + ' AND '.join(filters) if filters else ''), tuple(args))
+        + ('WHERE ' + ' AND '.join(clauses) if clauses else ''), tuple(args))
 
 
 def progress(cursor, sending_id):

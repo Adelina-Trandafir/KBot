@@ -53,9 +53,9 @@ _DENUMIRE_MAX = 100
 def _sql_lista(cursor):
     """The list query; SursaCont (script ME01_56) comes last, or NULL while the unit database does not have the column yet."""
     cursor.execute("SHOW COLUMNS FROM TZ_Subunitati LIKE 'SursaCont'")
-    coloana = "S.SursaCont" if cursor.fetchone() else "NULL"
+    column = "S.SursaCont" if cursor.fetchone() else "NULL"
     return ("SELECT S.IdSubunitate, S.Denumire, S.Capitol, S.SursaSector, S.ZecimaleSalarii, S.Implicita, S.Activ, "
-            "       (SELECT COUNT(*) FROM TZ_PlanCont P WHERE P.SursaSector = S.SursaSector), S.CodProgram, " + coloana +
+            "       (SELECT COUNT(*) FROM TZ_PlanCont P WHERE P.SursaSector = S.SursaSector), S.CodProgram, " + column +
             " FROM TZ_Subunitati S ORDER BY S.Capitol, S.IdSubunitate")
 
 

@@ -198,10 +198,10 @@ def _cascade(db, tables, links, root):
     return statements, read
 
 
-def _body(statements, condition=""):
+def _body(statements, where=""):
     return ("BEGIN\n"
             "  DECLARE CONTINUE HANDLER FOR SQLEXCEPTION SET @jrn_failed = IFNULL(@jrn_failed, 0) + 1;\n"
-            "  IF IFNULL(@jrn_skip, 0) = 0" + (" AND " + condition if condition else "") + " THEN\n"
+            "  IF IFNULL(@jrn_skip, 0) = 0" + (" AND " + where if where else "") + " THEN\n"
             + "".join("    %s;\n" % s for s in statements) +
             "  END IF;\n"
             "END")

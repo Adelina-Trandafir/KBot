@@ -120,14 +120,14 @@ def _sold_partener(cursor, id_partener, id_subunitate, an, pana_la):
                    (id_partener, an, id_subunitate))
     si = cursor.fetchone()
     debit, credit = Decimal(si["D"]), Decimal(si["C"])
-    conditie = "" if pana_la is None else " AND o.DataOperatie <= %s"
-    for tabel in ("TZ_Debit", "TZ_Credit"):
+    date_filter = "" if pana_la is None else " AND o.DataOperatie <= %s"
+    for table in ("TZ_Debit", "TZ_Credit"):
         params = (id_partener, id_subunitate, an) + (() if pana_la is None else (pana_la,))
-        cursor.execute("SELECT COALESCE(SUM(x.Suma), 0) AS S FROM " + tabel + " x JOIN TZ_Oper o ON o.IdOper = x.IdOper "
+        cursor.execute("SELECT COALESCE(SUM(x.Suma), 0) AS S FROM " + table + " x JOIN TZ_Oper o ON o.IdOper = x.IdOper "
                        "JOIN TZ_Documente d ON d.IdDocument = o.IdDocument JOIN TZ_NoteC n ON n.IdNota = d.IdNota "
-                       "WHERE x.IdPartener = %s AND n.IdSubunitate = %s AND n.An = %s" + conditie, params)
+                       "WHERE x.IdPartener = %s AND n.IdSubunitate = %s AND n.An = %s" + date_filter, params)
         suma = Decimal(cursor.fetchone()["S"])
-        if tabel == "TZ_Debit":
+        if table == "TZ_Debit":
             debit += suma
         else:
             credit += suma

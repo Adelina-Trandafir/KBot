@@ -11,7 +11,7 @@ from routes.efactura.tokens import EfEroare
 from utils.unitati_proiect import not_project
 
 from . import NoteC
-from utils.sql_text import sql_marks
+from utils.sql_text import lock_sql, sql_marks
 
 logger = logging.getLogger(__name__)
 
@@ -80,9 +80,9 @@ def _opt_int(body, key):
 # ---------------------------------------------------------------------------------------------
 # reading
 # ---------------------------------------------------------------------------------------------
-def _facturi(cursor, ids, blocheaza=False):
+def _facturi(cursor, ids, lock=False):
     cursor.execute("SELECT IdPrimita, NrFact, DataFact, Total, Semn, Tip, CuiNormalizat, CUI, DenumireP FROM EF_Primite "
-                   "WHERE IdPrimita IN (%s) ORDER BY DataFact, IdPrimita%s" % (sql_marks(len(ids)), " FOR UPDATE" if blocheaza else ""), tuple(ids))
+                   "WHERE IdPrimita IN (%s) ORDER BY DataFact, IdPrimita%s" % (sql_marks(len(ids)), lock_sql(lock)), tuple(ids))
     rows = cursor.fetchall()
     if len(rows) != len(ids):
         raise EfEroare("Una dintre facturi nu mai există.", "FACTURA_INEXISTENTA", 404)

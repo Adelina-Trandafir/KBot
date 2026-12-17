@@ -97,7 +97,7 @@ def _salveaza(dc, body, role, user):
     data_op = primite_plata.data_ordin(body) if cu_plata else None
     with NoteC.salvare(dc) as conn:
         interne = {}
-        r = calcul_contari(dc, body, role, conn=conn, interne=interne, blocheaza=True, fara_plata=not cu_plata)
+        r = calcul_contari(dc, body, role, conn=conn, interne=interne, lock=True, fara_plata=not cu_plata)
         clsf, id_e, id_p, sub = interne.get("clsf"), interne.get("id_e"), interne.get("id_p"), interne.get("subunitate")
         if clsf is None or (cu_evidenta and not id_e):
             raise EfEroare("Alegeți clasificația și șablonul de evidențiere.", "ALEGERE_INCOMPLETA", 400)

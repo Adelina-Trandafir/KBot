@@ -9,7 +9,7 @@ import json
 from . import numeric, protocol
 from .documents import _all, _one, _int, _dec, _text, _fail, _scope, _iso
 from .nomenclatoare import NomError
-from utils.sql_text import sql_marks
+from utils.sql_text import lock_sql, sql_marks
 
 TABLES = ('VC_FACTURI', 'VC_FACTURI_LINII', 'VC_NIR_FACTURI', 'VC_FACTURI_REPARTIZARI', 'VC_NIR_CALCULE')
 
@@ -28,7 +28,7 @@ def require(cursor):
 
 
 def load(cursor, invoice_id, version=None, lock=False):
-    row = _one(cursor, 'SELECT * FROM VC_FACTURI WHERE ID=%s' + (' FOR UPDATE' if lock else ''), (invoice_id,))
+    row = _one(cursor, 'SELECT * FROM VC_FACTURI WHERE ID=%s' + lock_sql(lock), (invoice_id,))
     if not row or row['REUNITA_IN']:
         raise NomError('NOT_FOUND', 'Factura nu există sau a fost reunită cu altă factură.', 404)
     if version is not None and _int(version) != row['VERSION']:

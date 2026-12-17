@@ -224,12 +224,12 @@ def _schimba_codul(cursor, vechi: str, nou: str) -> dict:
         (nou, nou, vechi, vechi))
     atinse["FX_Indicatori"] = cursor.rowcount
     existente = _tabele_cu_coloana(cursor, "CodAngajament")
-    for tabela in _FARA_CASCADA:
-        if tabela not in existente:
+    for table in _FARA_CASCADA:
+        if table not in existente:
             continue
-        cursor.execute(f"UPDATE {tabela} SET CodAngajament = %s WHERE CodAngajament = %s",
+        cursor.execute(f"UPDATE {table} SET CodAngajament = %s WHERE CodAngajament = %s",
                        (nou, vechi))
-        atinse[tabela] = cursor.rowcount
+        atinse[table] = cursor.rowcount
     if "FX_Extrase" in _tabele_cu_coloana(cursor, "CodContract"):
         cursor.execute("UPDATE FX_Extrase SET CodContract = %s WHERE CodContract = %s", (nou, vechi))
         atinse["FX_Extrase"] = cursor.rowcount
@@ -249,8 +249,8 @@ def _schimba_codul_randului(cursor, cod: str, vechi: str, nou: str) -> None:
         cursor.execute(
             "UPDATE FX_Indicatori SET CodIndicator = %s, CodAI = CONCAT(%s, '-', %s) "
             " WHERE CodAngajament = %s AND CodIndicator = %s", (nou, cod, nou, cod, vechi))
-    for tabela in ("FX_DDF_REV_SA", "FX_DDF_REV_SB"):
-        cursor.execute(f"UPDATE {tabela} SET CodIndicator = %s "
+    for table in ("FX_DDF_REV_SA", "FX_DDF_REV_SB"):
+        cursor.execute(f"UPDATE {table} SET CodIndicator = %s "
                        f" WHERE CodAngajament = %s AND CodIndicator = %s", (nou, cod, vechi))
 
 

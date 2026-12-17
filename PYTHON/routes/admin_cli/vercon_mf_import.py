@@ -16,6 +16,7 @@ from decimal import Decimal
 from routes.admin_cli.admin_common import AdminError, _actor
 from routes.admin_cli.vercon_reports import unit
 from routes.vercon.connection import connection
+from utils.sql_text import lock_sql
 
 _MAX_ASSETS = 200
 _UM = 'buc'
@@ -55,7 +56,7 @@ def targets(args):
 
 def _gestiune(cursor, subunit, gestiune, lock=False):
     row = _all(cursor, 'SELECT GestiuneId, SubunitId, Name, Type, State, Zec, Scara FROM VC_Gestiuni '
-                       'WHERE SubunitId=%s AND GestiuneId=%s AND Active=1' + (' FOR UPDATE' if lock else ''), (subunit, gestiune))
+                       'WHERE SubunitId=%s AND GestiuneId=%s AND Active=1' + lock_sql(lock), (subunit, gestiune))
     if not row or row[0]['Type'] != 'MF':
         raise AdminError('Alegeți o gestiune de mijloace fixe (tip MF) din subunitatea aleasă.')
     if row[0]['State'] == 'ARHIVATA':

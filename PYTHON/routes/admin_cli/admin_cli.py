@@ -882,23 +882,23 @@ def cmd_status(args):
 # ---------------------------------------------------------------------------
 def cmd_audit(args):
     since = utc_from_timestamp(time.time() - 3600 * max(1, min(args.hours, 24 * 90)))
-    where, params = ["Moment >= %s"], [since]
+    clauses, params = ["Moment >= %s"], [since]
     if args.db:
-        where.append("DC = %s")
+        clauses.append("DC = %s")
         params.append(args.db)
     if args.un:
-        where.append("UN LIKE %s")
+        clauses.append("UN LIKE %s")
         params.append("%" + args.un + "%")
     if args.actions:
         wanted = [a for a in args.actions.split(",") if a.strip()]
-        where.append("Actiune IN (%s)" % sql_marks(len(wanted)))
+        clauses.append("Actiune IN (%s)" % sql_marks(len(wanted)))
         params.extend(wanted)
     limit = max(1, min(args.limit, 5000))
     conn = connect()
     try:
         rows = _rows(conn, "SELECT Id, Moment, UN, DC, Actiune, Tinta, Detalii, Rezultat, Masina, IP "
                            "FROM `%s`.`Jurnal` WHERE %s ORDER BY Id DESC LIMIT %d"
-                           % (COMMON_DB, " AND ".join(where), limit), params)
+                           % (COMMON_DB, " AND ".join(clauses), limit), params)
         return {"rows": [{"id": r["Id"], "moment": _iso(r["Moment"]), "un": r["UN"], "dc": r["DC"] or "",
                           "action": r["Actiune"], "target": r["Tinta"] or "", "details": r["Detalii"] or "",
                           "result": r["Rezultat"] or "", "machine": r["Masina"] or "", "ip": r["IP"] or ""}

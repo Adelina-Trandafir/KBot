@@ -45,10 +45,10 @@ def _conexiune(dc, conn=None):
             yield nou
 
 
-def calcul_contari(dc, body, role, conn=None, interne=None, blocheaza=False, fara_plata=False):
+def calcul_contari(dc, body, role, conn=None, interne=None, lock=False, fara_plata=False):
     """Everything the page «Contari» shows for the ticked invoices. body: {ids, idClsf?, idSablonE?, idSablonP?, platit?: {id: value}, an?, idSubunitate?, idPartener?,
     idLegInd? (the angajament code chosen among several), idCont? (the partner's account chosen)}.
-    The save (01EF-04) calls it with its own connection (`conn`), `blocheaza` (the invoices are locked), `fara_plata` (no payment template, no payment warnings) and an
+    The save (01EF-04) calls it with its own connection (`conn`), `lock` (the invoices are locked), `fara_plata` (no payment template, no payment warnings) and an
     `interne` dict that receives the objects it needs (invoices, exact rests, partner, classification, subunit, dates)."""
     ids = _ids(body.get("ids"))
     mod = body.get("mod") or "evidentiere"   # 04EF-01: evidentiere | plata | ambele
@@ -65,8 +65,8 @@ def calcul_contari(dc, body, role, conn=None, interne=None, blocheaza=False, far
         raise EfEroare("Câmpul «platit» nu este valid.", "CAMP_INVALID", 400)
     with _conexiune(dc, conn) as conn:
         cursor = conn.cursor(dictionary=True)
-        facturi = _facturi(cursor, ids, blocheaza)
-        if blocheaza:
+        facturi = _facturi(cursor, ids, lock)
+        if lock:
             cursor.execute("SELECT o.IdOper FROM TZ_Oper o WHERE o.IdOper IN (SELECT e.IdOperatie FROM EF_PrimiteOperatii e "
                            "WHERE e.IdPrimita IN (%s)) ORDER BY o.IdOper FOR UPDATE" % sql_marks(len(ids)), tuple(ids))
             cursor.fetchall()

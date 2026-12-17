@@ -55,14 +55,14 @@ def _context(cursor, sid, an, id_oper):
     linii = detalii["Debit"] + detalii["Credit"] if detalii else []
     conturi_istorice = sorted({r["IdCont"] for r in linii})
     parteneri_istorici = sorted({r["IdPartener"] for r in linii if r["IdPartener"] is not None})
-    conditie_cont = " OR IdCont IN (" + sql_marks(len(conturi_istorice)) + ")" if conturi_istorice else ""
+    account_filter = " OR IdCont IN (" + sql_marks(len(conturi_istorice)) + ")" if conturi_istorice else ""
     cursor.execute("SELECT IdCont AS Id, SimbolCont AS Cod, Denumire, Cont, Analitic, ClsfF, ClsfE, Activ FROM TZ_PlanCont "
-                   "WHERE (SursaSector = %s AND Activ = 1)" + conditie_cont,
+                   "WHERE (SursaSector = %s AND Activ = 1)" + account_filter,
                    (ss, *conturi_istorice))
     conturi = cursor.fetchall()
-    conditie_partener = " OR IdPartener IN (" + sql_marks(len(parteneri_istorici)) + ")" if parteneri_istorici else ""
+    partner_filter = " OR IdPartener IN (" + sql_marks(len(parteneri_istorici)) + ")" if parteneri_istorici else ""
     cursor.execute("SELECT IdPartener AS Id, CodPartener AS Cod, DenumirePartener AS Denumire FROM Parteneri "
-                   "WHERE (COALESCE(Ascuns, 0) = 0 AND IdUnitate IN (" + NoteC.SQL_UNITATI_SURSEI + "))" + conditie_partener,
+                   "WHERE (COALESCE(Ascuns, 0) = 0 AND IdUnitate IN (" + NoteC.SQL_UNITATI_SURSEI + "))" + partner_filter,
                    (ss, an, *parteneri_istorici))
     parteneri = cursor.fetchall()
     return {"Subunitate": sub["Denumire"], "Note": note, "Jurnale": jurnale, "Clasificatii": clasificatii,

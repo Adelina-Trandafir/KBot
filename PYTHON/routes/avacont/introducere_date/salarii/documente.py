@@ -62,9 +62,9 @@ def _randuri_stat(cursor, id_stat, fel):
 
 def _inregistrat(cursor, id_stat, fel):
     """{id of the row: what the documents of the pay roll of this kind hold on it}."""
-    coloana = _coloana(fel)
-    cursor.execute("SELECT o." + coloana + " AS Id, SUM(x.Suma) AS Suma FROM TZ_Oper o JOIN TZ_Documente d ON d.IdDocument = o.IdDocument "
-                   "JOIN TZ_Debit x ON x.IdOper = o.IdOper WHERE d.IdSalariiH = %s AND d.Fel = %s GROUP BY o." + coloana, (id_stat, fel))
+    column = _coloana(fel)
+    cursor.execute("SELECT o." + column + " AS Id, SUM(x.Suma) AS Suma FROM TZ_Oper o JOIN TZ_Documente d ON d.IdDocument = o.IdDocument "
+                   "JOIN TZ_Debit x ON x.IdOper = o.IdOper WHERE d.IdSalariiH = %s AND d.Fel = %s GROUP BY o." + column, (id_stat, fel))
     return {r["Id"]: r["Suma"] or ZERO for r in cursor.fetchall() if r["Id"] is not None}
 
 
@@ -248,7 +248,7 @@ def _libere(cursor, id_stat, fel, alese):
 
 
 def adauga(cursor, user, id_stat, fel, an, corp):
-    antet = antet_salvat(cursor, id_stat, blocheaza=True)
+    antet = antet_salvat(cursor, id_stat, lock=True)
     if antet.an < an and fel not in (PC, PN):
         raise StatEroare(MESAJ_AN_ANTERIOR, "AN_ANTERIOR")
     cerut = _antet_cerut(corp)
@@ -304,7 +304,7 @@ def modifica(cursor, user, id_document, an, corp):
     if rand is None or rand["IdSalariiH"] is None:
         raise StatEroare("Documentul nu mai există sau nu este al unui stat de salarii. Reîncărcați.", "DOCUMENT_LIPSA", 404)
     id_stat = rand["IdSalariiH"]
-    antet = antet_salvat(cursor, id_stat, blocheaza=True)
+    antet = antet_salvat(cursor, id_stat, lock=True)
     sid = antet.id_subunitate
     cursor.execute("SELECT d.IdNota, d.NumarDocument, d.DataDocument, d.FelDocument, d.Fel, n.NumarNC, n.An FROM TZ_Documente d "
                    "JOIN TZ_NoteC n ON n.IdNota = d.IdNota WHERE d.IdDocument = %s FOR UPDATE", (id_document,))
@@ -396,12 +396,12 @@ def _document_de_salarii(cursor, id_document):
     return rand["IdSalariiH"]
 
 
-def _sterge(cursor, conditie, valoare):
+def _sterge(cursor, where, valoare):
     """Deletes the operations that pass every check (all or none)."""
     from ...modificare_date.operatii import citire
-    cursor.execute("SELECT o.IdOper FROM TZ_Oper o WHERE " + conditie + " FOR UPDATE", (valoare,))
+    cursor.execute("SELECT o.IdOper FROM TZ_Oper o WHERE " + where + " FOR UPDATE", (valoare,))
     cursor.fetchall()
-    randuri = citire.operatii(cursor, conditie, (valoare,))
+    randuri = citire.operatii(cursor, where, (valoare,))
     for r in randuri:
         motiv = NoteC.motiv_stergere(r, NoteC.data_ultimei_inchideri(cursor, r["IdSubunitate"], r["An"]))
         if motiv is None and (r["IdOP"] is not None or r["FacturiPlatite"]):

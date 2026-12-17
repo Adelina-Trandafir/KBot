@@ -27,6 +27,7 @@ from decimal import Decimal
 from routes.admin_cli.admin_common import AdminError, _rows
 from routes.schema_sync.schema_common import COMMON_DB
 from utils.sql_text import sql_marks
+from utils.partner_accounts import fiscal_sql, normalize_cui
 
 ROW_LIMIT = 2000
 INTERNAL_TIP = "2"      # Parteneri.Tip 2 = an internal partner (burse, fonduri...), not a firm (CUI) and not a person (CNP)
@@ -46,26 +47,12 @@ REQUIRED = {
 }
 
 
-def _normalize(value):
-    """Letters and digits only, upper case, a leading «RO» before a digit dropped (the same rule as routes/forexe/partner_links.normalize_cui)."""
-    cleaned = "".join(ch for ch in str(value or "") if ch.isalnum()).upper()
-    if len(cleaned) > 2 and cleaned.startswith("RO") and cleaned[2].isdigit():
-        cleaned = cleaned[2:]
-    return cleaned
-
-
-def _fiscal_sql(expression):
-    """The SQL form of _normalize for a column."""
-    clean = "UPPER(REGEXP_REPLACE(COALESCE(" + expression + ", ''), '[^A-Za-z0-9]', ''))"
-    return "(CASE WHEN " + clean + " REGEXP '^RO[0-9]' THEN SUBSTRING(" + clean + ", 3) ELSE " + clean + " END)"
-
-
 def _unit_cui(conn, db):
     """The normalized CodFiscal of the unit whose database `db` is: the one the unit filled in (AVACONT_COMUN.Unitati_Date), else Unitati.CF; '' when neither is set.
     The special partners (burse, funds...) carry THIS code instead of one of their own, so it never identifies a supplier."""
     for sql in ("SELECT CodFiscal AS cf FROM " + COMMON_DB + ".Unitati_Date WHERE DC = %s", "SELECT CF AS cf FROM " + COMMON_DB + ".Unitati WHERE DC = %s"):
         found = _rows(conn, sql, (db,))
-        cui = _normalize(found[0]["cf"]) if found else ""
+        cui = normalize_cui(found[0]["cf"]) if found else ""
         if cui:
             return cui
     return ""
@@ -99,7 +86,7 @@ def partners(conn, db, block):
     unit_cui = _unit_cui(conn, db)
     rows = _rows(conn,
                  "SELECT t.cui, MIN(t.den) AS den, COUNT(*) AS n, GROUP_CONCAT(DISTINCT t.ss ORDER BY t.ss SEPARATOR ', ') AS ss FROM ("
-                 "SELECT " + _fiscal_sql("p.CodFiscal") + " AS cui, p.DenumirePartener AS den, u.SursaSector AS ss FROM Parteneri p "
+                 "SELECT " + fiscal_sql("p.CodFiscal") + " AS cui, p.DenumirePartener AS den, u.SursaSector AS ss FROM Parteneri p "
                  "LEFT JOIN " + UNITS_SQL + " u ON u.IdUnitate = p.IdUnitate WHERE COALESCE(p.Ascuns, 0) = 0 AND COALESCE(TRIM(p.Tip), '') <> %s) t "
                  "WHERE t.cui <> '' AND t.cui <> %s GROUP BY t.cui ORDER BY den, t.cui", (INTERNAL_TIP, unit_cui))
     return block(db, "Parteneri cu CodFiscal", ["codfiscal", "denumire", "parteneri", "SS"],
@@ -113,7 +100,7 @@ def check(conn, db, param, block):
     raw = (param or "").strip()
     if not _RX_CUI.match(raw):
         raise AdminError("CodFiscal nu este valid (litere si cifre, 2 pana la 20 de caractere; «RO» in fata se ignora).")
-    cui = _normalize(raw)
+    cui = normalize_cui(raw)
     if not cui:
         raise AdminError("CodFiscal nu este valid (litere si cifre, 2 pana la 20 de caractere; «RO» in fata se ignora).")
     _check_schema(conn, db)
@@ -123,7 +110,7 @@ def check(conn, db, param, block):
 
     partners = _rows(conn,
                      "SELECT p.IdPartener, p.IdUnitate, u.SursaSector, u.An, p.CodPartener, p.DenumirePartener, p.CodFiscal, COALESCE(p.Ascuns, 0) AS Ascuns "
-                     "FROM Parteneri p LEFT JOIN " + UNITS_SQL + " u ON u.IdUnitate = p.IdUnitate WHERE " + _fiscal_sql("p.CodFiscal") + " = %s "
+                     "FROM Parteneri p LEFT JOIN " + UNITS_SQL + " u ON u.IdUnitate = p.IdUnitate WHERE " + fiscal_sql("p.CodFiscal") + " = %s "
                      "AND COALESCE(TRIM(p.Tip), '') <> %s ORDER BY u.SursaSector, p.IdUnitate, p.IdPartener", (cui, INTERNAL_TIP))
     blocks = [block(db, "Parteneri cu CodFiscal " + cui, ["IdPartener", "IdUnitate", "SS", "an unitate", "cod", "denumire", "CodFiscal", "ascuns"],
                     [[p["IdPartener"], p["IdUnitate"], p["SursaSector"] or "", p["An"] or "", p["CodPartener"], p["DenumirePartener"] or "", p["CodFiscal"] or "",

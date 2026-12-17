@@ -20,7 +20,7 @@ _LINIILE = ("Salarii_Stat_Linii l JOIN Salarii_Stat r ON r.IdSalarii = l.IdSalar
 
 
 def redenumeste(cursor, id_stat, luna, an, explicatie):
-    antet_salvat(cursor, id_stat, blocheaza=True)
+    antet_salvat(cursor, id_stat, lock=True)
     cursor.execute("UPDATE Salarii SET Luna = %s, An = %s, Explicatie = %s WHERE IdSalariiH = %s", (luna, an, explicatie, id_stat))
     return {"idsalariih": id_stat}
 
@@ -31,7 +31,7 @@ def _exista(cursor, sql, valori):
 
 
 def sterge(cursor, id_stat):
-    antet_salvat(cursor, id_stat, blocheaza=True)
+    antet_salvat(cursor, id_stat, lock=True)
     # A document of the pay roll, or an operation tied to one of its rows even if its document is not.
     if (_exista(cursor, "SELECT IdDocument FROM TZ_Documente WHERE IdSalariiH = %s LIMIT 1", (id_stat,))
             or _exista(cursor, "SELECT o.IdOper FROM TZ_Oper o JOIN Salarii_Stat r ON r.IdSalarii = o.IdSalarii "

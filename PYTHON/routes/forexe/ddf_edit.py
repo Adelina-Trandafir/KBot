@@ -1881,16 +1881,16 @@ def _cheie_noua(cursor, tabela: str) -> int:
     return int(cheie)
 
 
-def _sterge_absentii(cursor, tabela: str, cheie: str, idrev: int, pastrate: set) -> int:
+def _sterge_absentii(cursor, table: str, key: str, idrev: int, pastrate: set) -> int:
     """Rows stored against this revision but absent from the draft. The port of
     `Save_FX_DDF_REV_SA_Update`'s delete half."""
-    cursor.execute(f"SELECT {cheie} AS k FROM {tabela} WHERE IDREV = %s", (idrev,))
+    cursor.execute(f"SELECT {key} AS k FROM {table} WHERE IDREV = %s", (idrev,))
     stocate = {int(r["k"]) for r in cursor.fetchall()}
     de_sters = stocate - pastrate
     if not de_sters:
         return 0
     k_marks = sql_marks(len(de_sters))
-    cursor.execute(f"DELETE FROM {tabela} WHERE {cheie} IN ({k_marks})", tuple(de_sters))
+    cursor.execute(f"DELETE FROM {table} WHERE {key} IN ({k_marks})", tuple(de_sters))
     return len(de_sters)
 
 
@@ -1927,11 +1927,11 @@ def _consuma_lacatul(cursor, id_lock: int, tip: str, dc: str, cod: str,
     cursor.execute("DELETE FROM FX_NumberLock WHERE IdLock = %s", (id_lock,))
 
 
-def _refuza_revizii_in_trimitere(cursor, filtru: str, parametri: tuple):
+def _refuza_revizii_in_trimitere(cursor, where: str, params: tuple):
     """Locks the affected revisions against /start until the current write commits."""
     if not are_stare_trimitere(cursor, g.session.db_name):
         return
-    cursor.execute(f"SELECT StareTrimitere FROM FX_DDF_REV WHERE {filtru} FOR UPDATE", parametri)
+    cursor.execute(f"SELECT StareTrimitere FROM FX_DDF_REV WHERE {where} FOR UPDATE", params)
     if any(int(r["StareTrimitere"] or 0) != STAGE_NOT_SENT for r in cursor.fetchall()):
         raise DateInvalide("Revizia este în curs de trimitere sau a fost deja trimisă în FOREXE. "
                            "Orice schimbare de valori cere o revizie nouă.")
@@ -2407,13 +2407,13 @@ def post_ddf_save():
 # carry on IDREV and IDDF, so the child DELETEs Access wrote by hand are not repeated -- but
 # the rows ARE counted first, so the message to the operator can say what went.
 
-def _numara_copiii(cursor, coloana: str, valoare: int) -> dict:
+def _numara_copiii(cursor, column: str, valoare: int) -> dict:
     conturi = {}
-    for tabela, cheie in (("FX_DDF_REV_SA", "linii_a"),
+    for table, key in (("FX_DDF_REV_SA", "linii_a"),
                           ("FX_DDF_REV_SB", "linii_b"),
                           ("FX_DDF_REV_ATT", "atasamente")):
-        cursor.execute(f"SELECT COUNT(*) AS n FROM {tabela} WHERE {coloana} = %s", (valoare,))
-        conturi[cheie] = int((cursor.fetchone() or {}).get("n") or 0)
+        cursor.execute(f"SELECT COUNT(*) AS n FROM {table} WHERE {column} = %s", (valoare,))
+        conturi[key] = int((cursor.fetchone() or {}).get("n") or 0)
     return conturi
 
 

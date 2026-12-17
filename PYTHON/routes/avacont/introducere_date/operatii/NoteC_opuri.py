@@ -92,11 +92,11 @@ def _muta_operatia(cursor, vechi, data, numar, total, inchidere):
         raise _refuz("Plata are o ordonanțare generată. Ștergeți întâi ordonanțarea.")
     if NoteC.perioada_inchisa(doc["DataDocument"], inchidere):
         raise _refuz("Plata face parte dintr-o perioadă închisă și nu se mai poate modifica.")
-    for tabel in ("TZ_Debit", "TZ_Credit"):
-        cursor.execute("SELECT COUNT(*) AS N FROM " + tabel + " WHERE IdOper = %s", (id_oper,))
+    for table in ("TZ_Debit", "TZ_Credit"):
+        cursor.execute("SELECT COUNT(*) AS N FROM " + table + " WHERE IdOper = %s", (id_oper,))
         if int(cursor.fetchone()["N"]) != 1:
             raise _refuz("Plata nu are o singură linie de debit și de credit și nu se modifică de aici.")
-        cursor.execute("UPDATE " + tabel + " SET Suma = %s WHERE IdOper = %s", (total, id_oper))
+        cursor.execute("UPDATE " + table + " SET Suma = %s WHERE IdOper = %s", (total, id_oper))
     cursor.execute("UPDATE TZ_Documente SET NumarDocument = %s, DataDocument = %s WHERE IdDocument = %s", (str(numar), data, doc["IdDocument"]))
     cursor.execute("UPDATE TZ_Oper SET DataOperatie = %s WHERE IdOper = %s", (data, id_oper))
     NoteC.verifica_echilibru(cursor, id_oper)
@@ -165,7 +165,7 @@ def salveaza_op(cursor, db_name, user, c):
         if (nou or numar != vechi["NrOP"]) and not _numar_liber(cursor, sid, numar, c["id_op"]):
             raise _refuz("Numărul %d este folosit de alt ordin de plată." % numar, camp="NrOP")
     else:
-        numar = vechi["NrOP"] if vechi is not None else NoteC.numar_op_urmator(cursor, sid, blocheaza=True)
+        numar = vechi["NrOP"] if vechi is not None else NoteC.numar_op_urmator(cursor, sid, lock=True)
 
     # the beneficiary account (and, for a NEW order, the angajament code of the partner on the classification)
     info = NoteC.cont_si_coduri(cursor, c["id_partener"], c["id_clsf"], c.get("id_leg"), c["id_cont"])

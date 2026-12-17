@@ -10,7 +10,7 @@ who may change what, in which state -- are in facturi.py. Nothing here commits.
 No `%` is ever written inside a statement: patterns travel as parameters (mysql.connector substitutes `%s` only).
 """
 from decimal import Decimal
-from utils.sql_text import sql_marks
+from utils.sql_text import lock_sql, sql_marks
 
 # The issuer's data and accounts live in AVACONT_COMUN (slice 00EF-13), one row per unit (key DC); the statements name the
 # schema, so the unit connection reads and locks them in the same transaction as the invoice tables.
@@ -39,10 +39,10 @@ def like(text):
 # ---------------------------------------------------------------------------------------------
 # issuer
 # ---------------------------------------------------------------------------------------------
-def furnizor_get(cursor, dc, for_update=False):
+def furnizor_get(cursor, dc, lock=False):
     """The unit's row of Unitati_Date (None = not filled in yet)."""
     cursor.execute("SELECT " + ", ".join(FURNIZOR_COLUMNS) + " FROM " + FURNIZOR_TABLE + " WHERE DC = %s"
-                   + (" FOR UPDATE" if for_update else ""), (dc,))
+                   + lock_sql(lock), (dc,))
     return cursor.fetchone()
 
 
@@ -50,8 +50,8 @@ def furnizor_save(cursor, dc, values):
     """Insert-or-update of the unit's row. `values` is a dict with every column of FURNIZOR_COLUMNS."""
     columns = ", ".join(FURNIZOR_COLUMNS)
     k_marks = sql_marks(len(FURNIZOR_COLUMNS))
-    updates = ", ".join(f"{name} = VALUES({name})" for name in FURNIZOR_COLUMNS)
-    cursor.execute(f"INSERT INTO {FURNIZOR_TABLE} (DC, {columns}) VALUES (%s, {k_marks}) ON DUPLICATE KEY UPDATE {updates}",
+    assignments = ", ".join(f"{name} = VALUES({name})" for name in FURNIZOR_COLUMNS)
+    cursor.execute(f"INSERT INTO {FURNIZOR_TABLE} (DC, {columns}) VALUES (%s, {k_marks}) ON DUPLICATE KEY UPDATE {assignments}",
                    (dc,) + tuple(values[name] for name in FURNIZOR_COLUMNS))
 
 
@@ -158,9 +158,9 @@ def facturi_list(cursor, year, q, limit):
     return cursor.fetchall()
 
 
-def factura_get(cursor, id_factura, for_update=False):
+def factura_get(cursor, id_factura, lock=False):
     cursor.execute(f"SELECT {_FACTURA_SELECT}, {_TOTAL} AS Total FROM EF_Facturi f WHERE f.IdFactura = %s"
-                   + (" FOR UPDATE" if for_update else ""), (id_factura,))
+                   + lock_sql(lock), (id_factura,))
     return cursor.fetchone()
 
 

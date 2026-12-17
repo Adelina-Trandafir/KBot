@@ -90,7 +90,7 @@ def _refresh_due(row, now):
 
 def refresh(conn, cur, cif, cfg, *, force):
     store.lock_unit(cur, cif)
-    row = _for_cif(store.token_row(cur, cif, for_update=True), cif)
+    row = _for_cif(store.token_row(cur, cif, lock=True), cif)
     now = store.utc_now()
     if not _can_refresh(row, now):
         raise TokenNecesar("Firma are nevoie de o nouă autorizare ANAF cu certificatul.")

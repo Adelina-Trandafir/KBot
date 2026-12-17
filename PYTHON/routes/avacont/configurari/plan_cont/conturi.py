@@ -196,8 +196,8 @@ def _valideaza(corp: dict):
 
 def _folosit(cursor, idcont: int):
     """The first place that uses the account as (what the operator calls it, how many rows), or None."""
-    for tabel, coloana, nume in _FOLOSIRI:
-        cursor.execute(f"SELECT COUNT(*) FROM {tabel} WHERE {coloana} = %s", (idcont,))
+    for table, column, nume in _FOLOSIRI:
+        cursor.execute(f"SELECT COUNT(*) FROM {table} WHERE {column} = %s", (idcont,))
         nr = int(cursor.fetchone()[0])
         if nr > 0:
             return nume, nr
@@ -256,8 +256,8 @@ def post_cont():
             if not valoare:
                 continue
             gasit = False
-            for tabel, coloana in surse_cod:
-                cursor.execute(f"SELECT 1 FROM AVACONT_COMUN.{tabel} WHERE {coloana} = %s LIMIT 1", (valoare,))
+            for table, column in surse_cod:
+                cursor.execute(f"SELECT 1 FROM AVACONT_COMUN.{table} WHERE {column} = %s LIMIT 1", (valoare,))
                 if cursor.fetchone():
                     gasit = True
                     break

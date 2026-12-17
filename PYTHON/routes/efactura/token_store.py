@@ -13,6 +13,7 @@ import secrets
 from datetime import datetime, timezone
 
 from routes.inregistrare import anaf
+from utils.sql_text import lock_sql
 
 START_LIFETIME_MINUTES = 15
 
@@ -89,9 +90,9 @@ def spend_start(cursor, state, dc, username):
     return cursor.rowcount == 1
 
 
-def read_row(cursor, dc, for_update=False):
+def read_row(cursor, dc, lock=False):
     """The EF_Token row of the unit as a dict keyed by column, or None."""
-    cursor.execute(_SQL_ROW + (" FOR UPDATE" if for_update else ""), (dc,))
+    cursor.execute(_SQL_ROW + lock_sql(lock), (dc,))
     row = cursor.fetchone()
     return None if row is None else dict(zip(COLUMNS, row))
 

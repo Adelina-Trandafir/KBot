@@ -305,8 +305,8 @@ def _detail(cursor, id_factura):
         min_date=store.max_date(cursor, row["SerieFactura"], row["NumarFactura"]))
 
 
-def _need_furnizor(cursor, dc, for_update=False):
-    furnizor = store.furnizor_get(cursor, dc, for_update)
+def _need_furnizor(cursor, dc, lock=False):
+    furnizor = store.furnizor_get(cursor, dc, lock)
     if furnizor is None:
         raise EfEroare("Datele unității care emite facturile nu sunt completate (denumire, cod fiscal, adresă, serie).",
                        "FURNIZOR_LIPSA", 409)
@@ -321,7 +321,7 @@ def _need_client(cursor, id_client):
 
 
 def _lock(cursor, id_factura):
-    row = store.factura_get(cursor, id_factura, for_update=True)
+    row = store.factura_get(cursor, id_factura, lock=True)
     if row is None:
         raise EfEroare("Factura nu există.", "NU_EXISTA", 404)
     return row
@@ -365,7 +365,7 @@ def furnizor_set(dc, data):
         # the invoices already made depends on them). The window shows them read only; this refuses a client that sends
         # another value.
         if store.have_invoices(cursor):
-            old = store.furnizor_get(cursor, dc, for_update=True)
+            old = store.furnizor_get(cursor, dc, lock=True)
             if old is not None and ((old["SerieFactura"] or None) != values["SerieFactura"]
                                     or old["NumarInitial"] != values["NumarInitial"]):
                 raise EfEroare("Unitatea a emis deja facturi: seria și primul număr nu se mai pot schimba.",
@@ -606,7 +606,7 @@ def factura_create(dc, data):
     header, lines = _parse_invoice(data)
     with _unit(dc) as conn:
         cursor = conn.cursor(dictionary=True)
-        furnizor = _need_furnizor(cursor, dc, for_update=True)         # the lock serialises the numbering
+        furnizor = _need_furnizor(cursor, dc, lock=True)         # the lock serialises the numbering
         _need_client(cursor, header["IdClient"])
         series = furnizor["SerieFactura"] or ""
         _not_older(header["DataFactura"], store.max_date(cursor, series))
@@ -669,7 +669,7 @@ def factura_storno(dc, id_factura, data):
     header, lines = _parse_invoice(data)
     with _unit(dc) as conn:
         cursor = conn.cursor(dictionary=True)
-        furnizor = _need_furnizor(cursor, dc, for_update=True)
+        furnizor = _need_furnizor(cursor, dc, lock=True)
         original = _lock(cursor, id_factura)
         if stare_factura(original) != ACCEPTED:
             raise EfEroare("Se poate storna doar o factură acceptată de ANAF.", "NU_SE_POATE_STORNA", 409)

@@ -87,9 +87,9 @@ def creeaza_operatie(cursor, id_subunitate, an, id_document, antet, linii_debit,
          antet.get("Compartiment"), int(bool(antet.get("Cfpp", True))), 1 if antet.get("Angajament") else 0, 1 if antet.get("Propunere") else 0, 1 if antet.get("Ordonantare") else 0,
          1 if antet.get("Chelt") else 0, 1 if antet.get("Auto") else 0, user))
     id_oper = cursor.lastrowid
-    for tabel, linii in (("TZ_Debit", linii_debit), ("TZ_Credit", linii_credit)):
+    for table, linii in (("TZ_Debit", linii_debit), ("TZ_Credit", linii_credit)):
         for id_cont, id_partener, suma in linii:
-            cursor.execute("INSERT INTO " + tabel + " (IdOper, IdCont, IdPartener, Suma) VALUES (%s, %s, %s, %s)", (id_oper, id_cont, id_partener, suma))
+            cursor.execute("INSERT INTO " + table + " (IdOper, IdCont, IdPartener, Suma) VALUES (%s, %s, %s, %s)", (id_oper, id_cont, id_partener, suma))
     verifica_echilibru(cursor, id_oper)
     return id_oper
 

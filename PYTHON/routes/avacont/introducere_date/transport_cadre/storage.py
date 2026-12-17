@@ -6,7 +6,7 @@ Un decont legat de o operație contabilă, de un ordin de plată sau de un extra
 
 from . import calendar_work, decont
 from .catalog import NavetaError
-from utils.sql_text import sql_marks
+from utils.sql_text import lock_sql, sql_marks
 
 
 # The values the user types; a locked settlement must come back with all of them unchanged.
@@ -22,7 +22,7 @@ COLUMNS = ("IdPontaj", "Fel", "Perioada", "Ruta", "Document", "Zile", "ZileBaza"
 
 def header(p_cursor, p_sid, p_month, p_lock=False):
     p_cursor.execute("SELECT IdLuna, Versiune, Inchisa, HotarareCA FROM NavetaCadre_Luni WHERE IdSubunitate = %s AND Luna = %s"
-                     + (" FOR UPDATE" if p_lock else ""), (p_sid, p_month))
+                     + lock_sql(p_lock), (p_sid, p_month))
     return p_cursor.fetchone()
 
 

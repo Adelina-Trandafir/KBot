@@ -10,7 +10,7 @@ from utils.database import COMMON_DB
 
 from . import editii, evidenta, reguli
 from .reguli import StatEroare
-from utils.sql_text import sql_marks
+from utils.sql_text import lock_sql, sql_marks
 
 _ROW_KEYS = ("IdElev", "IdDrept", "IdClasa", "IdEditie", "Cuantum", "NZL", "NZV", "Suma", "Motiv", "NumeElev", "NumeTitular", "CNPTitular", "IBAN", "Plata")
 
@@ -49,7 +49,7 @@ def compute(cursor, sid, an, luna):
 
 
 def header(cursor, sid, id_stat, lock=False):
-    cursor.execute("SELECT * FROM BurseStat_Luni WHERE IdStat = %s AND IdSubunitate = %s" + (" FOR UPDATE" if lock else ""), (id_stat, sid))
+    cursor.execute("SELECT * FROM BurseStat_Luni WHERE IdStat = %s AND IdSubunitate = %s" + lock_sql(lock), (id_stat, sid))
     row = cursor.fetchone()
     if row is None:
         raise StatEroare("Statul ales nu există. Reîncărcați lista.", 404)

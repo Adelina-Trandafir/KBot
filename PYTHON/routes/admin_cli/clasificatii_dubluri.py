@@ -67,11 +67,11 @@ def _chunks(items):
 def _links(conn, link_columns, ids):
     """id -> [(table, rows holding it)] for the ids that something else holds."""
     held = defaultdict(list)
-    for schema, table, col in link_columns:
+    for schema, table, column in link_columns:
         full = _q(schema) + '.' + _q(table)
         for part in _chunks(ids):
-            sql = ('SELECT ' + _q(col) + ' AS id, COUNT(*) AS n FROM ' + full + ' WHERE ' + _q(col) + ' IN (' +
-                   sql_marks(len(part)) + ') GROUP BY ' + _q(col))
+            sql = ('SELECT ' + _q(column) + ' AS id, COUNT(*) AS n FROM ' + full + ' WHERE ' + _q(column) + ' IN (' +
+                   sql_marks(len(part)) + ') GROUP BY ' + _q(column))
             for r in _rows(conn, sql, tuple(part)):
                 held[int(r['id'])].append((table, int(r['n'])))
     return held

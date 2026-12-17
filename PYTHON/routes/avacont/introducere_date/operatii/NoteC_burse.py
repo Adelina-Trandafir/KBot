@@ -198,7 +198,7 @@ def _plata(cursor, ctx, p, id_nota, total, id_partener, ordine, evidenta):
     """One payment operation (document «OP» with the number of its first order) and its orders. ordine: [{ids, suma, header, den, cf, iban, id_partener}], in order;
     evidenta: {IdOper, Numar, Data, Total}. Returns (IdOper, [(IdOP, NrOP)])."""
     sid, an, user = ctx["sid"], ctx["an"], ctx["user"]
-    numar = NoteC.numar_op_urmator(cursor, sid, blocheaza=True)
+    numar = NoteC.numar_op_urmator(cursor, sid, lock=True)
     id_document = NoteC.creeaza_document(cursor, id_nota, str(numar), p["data"], FEL_DOCUMENT_PLATA, TIP_PLATA, True, user)
     antet, debit, credit = NoteC.operatie_din_sablon(cursor, sid, ctx["sablon_p"], ctx["linie_p"], ctx["clsf"], TIP_PLATA, p["data"], id_partener, total)
     id_oper = NoteC.creeaza_operatie(cursor, sid, an, id_document, antet, debit, credit, user)

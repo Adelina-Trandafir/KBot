@@ -176,16 +176,16 @@ def _count(conn, columns, table, iddf, idrevs):
         k_marks = sql_marks(len(idrevs))
         return _rows(conn, 'SELECT COUNT(*) AS n FROM FX_DDF_REV_ATT_IMG i JOIN FX_DDF_REV_ATT a ON a.IdRevAtt=i.IdRevAtt '
                            'WHERE a.IDREV IN (' + k_marks + ')', tuple(idrevs))[0]['n']
-    where, params = [], []
+    clauses, params = [], []
     if 'IDDF' in cols:
-        where.append('IDDF=%s')
+        clauses.append('IDDF=%s')
         params.append(iddf)
     if 'IDREV' in cols and idrevs:
-        where.append('IDREV IN (' + sql_marks(len(idrevs)) + ')')
+        clauses.append('IDREV IN (' + sql_marks(len(idrevs)) + ')')
         params.extend(idrevs)
-    if not where:
+    if not clauses:
         return 0 if 'IDREV' in cols else None
-    return _rows(conn, 'SELECT COUNT(*) AS n FROM ' + table + ' WHERE ' + ' OR '.join(where), tuple(params))[0]['n']
+    return _rows(conn, 'SELECT COUNT(*) AS n FROM ' + table + ' WHERE ' + ' OR '.join(clauses), tuple(params))[0]['n']
 
 
 def _ranges(numbers):

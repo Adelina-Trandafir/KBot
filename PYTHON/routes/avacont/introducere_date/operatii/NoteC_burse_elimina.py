@@ -75,11 +75,11 @@ def _curata(cursor, doc):
 
 def _scade(cursor, id_oper, suma):
     """Reduces the one debit line and the one credit line of the operation by `suma` and checks the balance."""
-    for tabel in ("TZ_Debit", "TZ_Credit"):
-        cursor.execute("SELECT COUNT(*) AS N FROM " + tabel + " WHERE IdOper = %s", (id_oper,))
+    for table in ("TZ_Debit", "TZ_Credit"):
+        cursor.execute("SELECT COUNT(*) AS N FROM " + table + " WHERE IdOper = %s", (id_oper,))
         if int(cursor.fetchone()["N"]) != 1:
             raise refuz("Operația %d nu are o singură linie de debit și de credit; schimbați-o din «Modificare operații»." % id_oper)
-        cursor.execute("UPDATE " + tabel + " SET Suma = Suma - %s WHERE IdOper = %s", (suma, id_oper))
+        cursor.execute("UPDATE " + table + " SET Suma = Suma - %s WHERE IdOper = %s", (suma, id_oper))
     NoteC.verifica_echilibru(cursor, id_oper)
     cursor.execute("SELECT SUM(Suma) AS S FROM TZ_Credit WHERE IdOper = %s", (id_oper,))
     nou = cursor.fetchone()["S"] or Decimal(0)

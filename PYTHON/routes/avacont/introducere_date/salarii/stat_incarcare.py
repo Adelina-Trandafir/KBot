@@ -14,15 +14,15 @@ import logging
 
 from ..operatii import NoteC
 from .stat_model import ANG, FEL_DIN_TIP, ORDINE_FEL, PC, VA, Antet, Articol, Rand, Stat, StatEroare
-from utils.sql_text import sql_marks
+from utils.sql_text import lock_sql, sql_marks
 
 logger = logging.getLogger(__name__)
 
 
-def antet_salvat(cursor, id_stat, blocheaza=False):
+def antet_salvat(cursor, id_stat, lock=False):
     """The saved header, or a refusal."""
     cursor.execute("SELECT IdSalariiH, IdSubunitate, ClsfF, An, Luna, Explicatie, Zecimale FROM Salarii WHERE IdSalariiH = %s"
-                   + (" FOR UPDATE" if blocheaza else ""), (id_stat,))
+                   + lock_sql(lock), (id_stat,))
     r = cursor.fetchone()
     if r is None:
         raise StatEroare("Statul de salarii nu mai există. Reîncărcați lista.", "STAT_LIPSA", 404)
@@ -68,12 +68,12 @@ def _rand_din_sablon(conturi, fel, ids, idl, t, clsff, clsfe):
 
 def _sablon(cursor, id_subunitate, ids_salvate):
     """{IDS: article with "linii"}: the template of the subunit, plus the articles a saved pay roll uses."""
-    conditie, valori = "IdSubunitate = %s", [id_subunitate]
+    where, params = "IdSubunitate = %s", [id_subunitate]
     if ids_salvate:
-        conditie = "(" + conditie + " OR IDS IN (" + sql_marks(len(ids_salvate)) + "))"
-        valori += sorted(ids_salvate)
+        where = "(" + where + " OR IDS IN (" + sql_marks(len(ids_salvate)) + "))"
+        params += sorted(ids_salvate)
     cursor.execute("SELECT IDS, IdSubunitate, Clasificatie, Explicatie, ContDebit, ContCredit, IdPartDebit, IdPartCredit FROM Sablon_Salarii "
-                   "WHERE " + conditie + " ORDER BY Clasificatie, IDS", valori)
+                   "WHERE " + where + " ORDER BY Clasificatie, IDS", params)
     articole = {r["IDS"]: dict(r, linii=[]) for r in cursor.fetchall()}
     if articole:
         cursor.execute("SELECT IDL, IDS, Tip, IDLVA, Ordine, Explicatie, ContDebit, ContCredit, IdPartDebit, IdPartCredit, EsteCM FROM Sablon_SalariiLinie "
@@ -163,11 +163,11 @@ def _operatii(cursor, stat):
     """The accounting operations already booked on each saved row."""
     ang = {a.ang.id_salarii: a.ang for a in stat.articole if a.ang.id_salarii is not None}
     linii = {r.id_linie: r for a in stat.articole for r in a.linii if r.id_linie is not None}
-    for coloana, randuri in (("IdSalarii", ang), ("IdSalariiLinie", linii)):
+    for column, randuri in (("IdSalarii", ang), ("IdSalariiLinie", linii)):
         if not randuri:
             continue
-        cursor.execute("SELECT o." + coloana + " AS Cheie, o.IdOper, (SELECT SUM(x.Suma) FROM TZ_Debit x WHERE x.IdOper = o.IdOper) AS Suma "
-                       "FROM TZ_Oper o WHERE o." + coloana + " IN (" + sql_marks(len(randuri)) + ") ORDER BY o.IdOper", list(randuri))
+        cursor.execute("SELECT o." + column + " AS Cheie, o.IdOper, (SELECT SUM(x.Suma) FROM TZ_Debit x WHERE x.IdOper = o.IdOper) AS Suma "
+                       "FROM TZ_Oper o WHERE o." + column + " IN (" + sql_marks(len(randuri)) + ") ORDER BY o.IdOper", list(randuri))
         for r in cursor.fetchall():
             randuri[r["Cheie"]].operatii.append((r["IdOper"], r["Suma"]))
 

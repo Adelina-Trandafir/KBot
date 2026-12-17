@@ -133,7 +133,7 @@ def apply(cursor, repo, ctx, data, request_id):
     rows = {row['IDOI']: row for row in _unresolved(cursor, ctx)}
     locked = {}
     for position in sorted(wanted):
-        found = repo.select('VC_OI_Produse', {'IDOI': position}, for_update=True)
+        found = repo.select('VC_OI_Produse', {'IDOI': position}, lock=True)
         if not found or position not in rows:
             reject('O poziție a fost reglată sau modificată între timp. Reîncărcați lista.', 'CONFLICT', 409)
         locked[position] = found[0]

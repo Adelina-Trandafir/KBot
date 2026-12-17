@@ -254,8 +254,8 @@ def _planifica(cursor, id_buget, chei):
     plan = {}
     probleme = []
     for (venit, cheie), cate in in_excel.items():
-        tabela, coloana = _tabela(venit)
-        cursor.execute("SELECT IdLinie FROM %s WHERE IdOrgBuget = %%s AND %s = %%s" % (tabela, coloana), (id_buget, cheie))
+        table, column = _tabela(venit)
+        cursor.execute("SELECT IdLinie FROM %s WHERE IdOrgBuget = %%s AND %s = %%s" % (table, column), (id_buget, cheie))
         existente = [int(r[0]) for r in cursor.fetchall()]
         if not existente:
             plan[(venit, cheie)] = None
@@ -349,15 +349,15 @@ def post_finantare_buget_trim():
             cursor.execute("UPDATE ORG_Buget SET DataVersiune = %s, Motiv = %s, Tip = %s, TipBug = %s WHERE IdOrgBuget = %s",
                            (data_versiune, motiv, tip, fel, id_buget))
         for venit, cheie, linie in chei:
-            tabela, coloana = _tabela(venit)
+            table, column = _tabela(venit)
             valori = [linie[n] for n in _TRIM]
             id_linie = plan.get((venit, cheie))
             if id_linie is None:
-                coloane = ["IdOrgBuget", coloana] + list(_COLOANE_SUME)
-                cursor.execute("INSERT INTO %s (%s) VALUES (%s)" % (tabela, ", ".join(coloane), sql_marks(len(coloane))),
+                columns = ["IdOrgBuget", column] + list(_COLOANE_SUME)
+                cursor.execute("INSERT INTO %s (%s) VALUES (%s)" % (table, ", ".join(columns), sql_marks(len(columns))),
                                [id_buget, cheie] + valori)
             else:
-                cursor.execute("UPDATE %s SET %s WHERE IdLinie = %%s" % (tabela, ", ".join("%s = %%s" % c for c in _COLOANE_SUME)),
+                cursor.execute("UPDATE %s SET %s WHERE IdLinie = %%s" % (table, ", ".join("%s = %%s" % c for c in _COLOANE_SUME)),
                                valori + [id_linie])
         conn.commit()
         logger.info("[forexe.finantare_buget_trim] %s: versiunea %s salvată (%d linii)", db_name, id_finantare, len(chei))

@@ -280,10 +280,10 @@ def cmd_demo_clone(args):
                     results.append({"table": t["table"], "rows": 0, "expected": 0})
                     continue
                 params = []
-                cols = t["columns"]
-                exprs = [_select_expr(t["table"], c, plan, params) for c in cols]
+                columns = t["columns"]
+                exprs = [_select_expr(t["table"], c, plan, params) for c in columns]
                 sql = "INSERT INTO %s.%s (%s) SELECT %s FROM %s.%s" % (
-                    _q(TARGET_DB), _q(t["table"]), ", ".join(_q(c["name"]) for c in cols), ", ".join(exprs),
+                    _q(TARGET_DB), _q(t["table"]), ", ".join(_q(c["name"]) for c in columns), ", ".join(exprs),
                     _q(src), _q(t["table"]))
                 cur.execute(sql, params)
                 if cur.rowcount != t["source_rows"]:
@@ -326,16 +326,16 @@ def _verify(cur, plan):
         if not item["copy"]:
             continue
         target = "%s.%s" % (_q(TARGET_DB), _q(rw["table"]))
-        col = rw["column"]
+        column = rw["column"]
         if rw["kind"] == "DC":
-            cur.execute("SELECT COUNT(*) FROM %s WHERE %s IS NOT NULL AND %s <> %%s" % (target, _q(col), _q(col)), (TARGET_DB,))
+            cur.execute("SELECT COUNT(*) FROM %s WHERE %s IS NOT NULL AND %s <> %%s" % (target, _q(column), _q(column)), (TARGET_DB,))
         elif rw["kind"] == "CF" and src_digits:
-            cur.execute("SELECT COUNT(*) FROM %s WHERE %s = %%s" % (target, _norm_sql(col)), (src_digits,))
+            cur.execute("SELECT COUNT(*) FROM %s WHERE %s = %%s" % (target, _norm_sql(column)), (src_digits,))
         else:
             continue
         left = int(cur.fetchone()[0])
         if left:
-            raise AdminError("Verificare esuata: %s.%s mai are %d randuri nerescrise. Nu s-a schimbat nimic." % (rw["table"], col, left))
+            raise AdminError("Verificare esuata: %s.%s mai are %d randuri nerescrise. Nu s-a schimbat nimic." % (rw["table"], column, left))
 
 
 def register(sub):

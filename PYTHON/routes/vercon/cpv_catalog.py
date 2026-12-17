@@ -20,7 +20,7 @@ def _branch(cursor, parent):
             _CACHE.move_to_end(parent)
             return cached[1]
     params = ()
-    condition = 'c.LVL=1'
+    where = 'c.LVL=1'
     if parent:
         if not re.fullmatch(r'\d{8}-\d', parent):
             raise NomError('INVALID', 'Cod CPV invalid.', 422)
@@ -30,14 +30,14 @@ def _branch(cursor, parent):
             raise NomError('NOT_FOUND', 'Codul CPV nu mai există.', 404)
         level = int(node['LVL'])
         # A skipped level attaches to the closest existing ancestor, not to an invented node.
-        condition = ('c.LVL>%s AND c.CPV LIKE %s AND NOT EXISTS '
+        where = ('c.LVL>%s AND c.CPV LIKE %s AND NOT EXISTS '
                      '(SELECT 1 FROM NODES a WHERE a.LVL>%s AND a.LVL<c.LVL '
                      'AND LEFT(a.CPV,a.LVL+1)=LEFT(c.CPV,a.LVL+1))')
         params = (level, parent[:level + 1] + '%', level)
     cursor.execute(_NODES +
                    'SELECT c.CPV, c.Expl, c.LVL, EXISTS(SELECT 1 FROM NODES d '
                    'WHERE d.LVL>c.LVL AND LEFT(d.CPV,c.LVL+1)=LEFT(c.CPV,c.LVL+1)) AS HAS_CHILDREN '
-                   'FROM NODES c WHERE ' + condition + ' ORDER BY c.CPV', params)
+                   'FROM NODES c WHERE ' + where + ' ORDER BY c.CPV', params)
     result = {'items': [{'code': row['CPV'], 'name': row['Expl'] or '', 'has_children': bool(row['HAS_CHILDREN'])}
                         for row in cursor.fetchall()], 'mode': 'tree'}
     with _LOCK:

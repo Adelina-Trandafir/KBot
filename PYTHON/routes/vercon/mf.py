@@ -49,7 +49,7 @@ def assets(cursor, ctx):
 
 
 def update(cursor, repo, ctx, variant, body, request_id):
-    rows = repo.select('VC_ProduseM', {'IdProdus': variant}, for_update=True)
+    rows = repo.select('VC_ProduseM', {'IdProdus': variant}, lock=True)
     if not rows:
         raise NomError('NOT_FOUND', 'Mijlocul fix nu mai există.', 404)
     before = rows[0]

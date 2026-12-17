@@ -24,7 +24,7 @@ def _version(row, raw, field='source'):
 
 
 def link_return(cursor, repo, ctx, doc_id, body, request_id):
-    rows = repo.select('VC_Iesiri_H', {'IdBonConsum': doc_id}, for_update=True)
+    rows = repo.select('VC_Iesiri_H', {'IdBonConsum': doc_id}, lock=True)
     if not rows or rows[0].get('Retur') != 1:
         reject('Returul nu există în gestiunea și exercițiul curent.', 'NOT_FOUND', 404)
     before = rows[0]
@@ -34,12 +34,12 @@ def link_return(cursor, repo, ctx, doc_id, body, request_id):
         reject('Returul are deja un bon sursă. Reîncărcați documentul.', 'CONFLICT', 409)
     _version(before, body.get('version'))
     source_id = docs._int(body.get('source'))
-    sources = repo.select('VC_Iesiri_H', {'IdBonConsum': source_id}, for_update=True) if source_id else []
+    sources = repo.select('VC_Iesiri_H', {'IdBonConsum': source_id}, lock=True) if source_id else []
     if not sources or sources[0]['Anulat'] or bool(sources[0].get('Retur') or 0):
         reject('Alegeți un bon de consum neanulat din aceeași gestiune și același exercițiu.')
     eligible = {row['variant']: row for row in docs.return_eligible(cursor, ctx, source_id, exclude=doc_id)}
     quantities = defaultdict(Decimal)
-    for row in repo.select('VC_IesiriRetur', {'IdBonConsum': doc_id}, for_update=True):
+    for row in repo.select('VC_IesiriRetur', {'IdBonConsum': doc_id}, lock=True):
         quantities[row['IdProdus']] += Decimal(row['Cant'] or 0)
     problems = []
     for variant, quantity in quantities.items():
@@ -80,7 +80,7 @@ def orphan_storno(cursor, ctx):
 
 
 def _orphan(repo, line_id, body):
-    rows = repo.select('VC_IntrariStorno', {'ID': line_id}, for_update=True)
+    rows = repo.select('VC_IntrariStorno', {'ID': line_id}, lock=True)
     if not rows:
         reject('Linia de storno nu există în contextul curent.', 'NOT_FOUND', 404)
     row = rows[0]
@@ -95,12 +95,12 @@ def _orphan(repo, line_id, body):
 def link_storno(cursor, repo, ctx, line_id, body, request_id):
     before = _orphan(repo, line_id, body)
     target_id = docs._int(body.get('source'))
-    targets = repo.select('VC_NIR', {'IdIntrare': target_id}, for_update=True) if target_id else []
+    targets = repo.select('VC_NIR', {'IdIntrare': target_id}, lock=True) if target_id else []
     if not targets or targets[0]['Anulat'] or targets[0].get('Storno') != 1:
         reject('Alegeți o factură storno neanulată din aceeași gestiune și același exercițiu.')
     target = targets[0]
     _version(target, body.get('target_version'))
-    sources = repo.select('VC_NIR', {'IdIntrare': target['IdStorno']}, for_update=True) if target['IdStorno'] else []
+    sources = repo.select('VC_NIR', {'IdIntrare': target['IdStorno']}, lock=True) if target['IdStorno'] else []
     if not sources or sources[0]['Anulat'] or bool(sources[0].get('Storno') or 0):
         reject('Factura storno aleasă nu are o recepție sursă validă.')
     if target['Data'] is None or target['DataFc'] is None:

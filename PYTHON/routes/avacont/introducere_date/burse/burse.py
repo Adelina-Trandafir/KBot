@@ -235,17 +235,17 @@ def get_burse_beneficiari():
         if id_luna is None:
             if id_banca is not None:
                 raise OpEroare("O bancă se alege împreună cu luna.")
-            conditie, parametri = "l.IdSubunitate = %s AND l.An = %s", (sid, _intreg(request.args.get("an"), "an"))
+            where, params = "l.IdSubunitate = %s AND l.An = %s", (sid, _intreg(request.args.get("an"), "an"))
         else:
             _luna_a_subunitatii(cursor, sid, id_luna)
-            conditie, parametri = "c.IdLuna = %s", (id_luna,)
+            where, params = "c.IdLuna = %s", (id_luna,)
             if id_banca is not None:
-                conditie += " AND c.IdBanca = %s"
-                parametri += (id_banca,)
+                where += " AND c.IdBanca = %s"
+                params += (id_banca,)
         cursor.execute("SELECT c.IdBursa, c.IdLuna, l.An, l.Luna, c.IdBanca, b.Banca, c.NrCrt, c.NumeTitular, c.NumeCopil, c.CNP, c.ContIBAN, c.Suma, c.Explicatie, " + OPERAT + " AS Operat, "
                        "(SELECT MIN(p.NrOP) FROM Burse_Opuri bp JOIN TZ_OPuri p ON p.IdOP = bp.IdOP WHERE bp.IdBursa = c.IdBursa) AS NrOP "
-                       "FROM Burse_Copii c JOIN Burse_Luni l ON l.IdLuna = c.IdLuna JOIN Burse_Banci b ON b.IdBanca = c.IdBanca WHERE " + conditie +
-                       " ORDER BY l.Luna, b.Banca, c.NrCrt, c.IdBursa", parametri)
+                       "FROM Burse_Copii c JOIN Burse_Luni l ON l.IdLuna = c.IdLuna JOIN Burse_Banci b ON b.IdBanca = c.IdBanca WHERE " + where +
+                       " ORDER BY l.Luna, b.Banca, c.NrCrt, c.IdBursa", params)
         beneficiari = [{"idbursa": r["IdBursa"], "idluna": r["IdLuna"], "an": r["An"], "luna": r["Luna"], "idbanca": r["IdBanca"], "banca": r["Banca"] or "", "nrcrt": r["NrCrt"],
                         "titular": r["NumeTitular"] or "", "copil": r["NumeCopil"] or "", "cnp": r["CNP"] or "", "iban": r["ContIBAN"] or "", "suma": _num(r["Suma"]),
                         "explicatie": r["Explicatie"] or "", "operat": bool(r["Operat"]), "nrop": r["NrOP"]} for r in cursor.fetchall()]

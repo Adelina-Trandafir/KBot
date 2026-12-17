@@ -4,6 +4,7 @@ from collections import defaultdict
 
 from .nomenclatoare import NomError
 from .report_mf import SELECTION_MODES
+from utils.sql_text import lock_sql
 
 NODE_TABLE = 'AVACONT_COMUN.VC_SFP'
 OPTION_TABLE = 'AVACONT_COMUN.VC_SFP_OPTIUNI'
@@ -62,7 +63,7 @@ def read(p_cursor, *, p_lock=False):
                    o.TIP_VALOARE AS option_type, o.VALOARE AS option_value
             FROM {NODE_TABLE} AS n
             LEFT JOIN {OPTION_TABLE} AS o ON o.COD_NOD=n.COD_NOD
-            ORDER BY n.COD_NOD, o.CHEIE_OPTIUNE''' + (' FOR UPDATE' if p_lock else ''))
+            ORDER BY n.COD_NOD, o.CHEIE_OPTIUNE''' + lock_sql(p_lock))
         rows = p_cursor.fetchall()
     except Exception as error:
         if getattr(error, 'errno', None) != 1146:

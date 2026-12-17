@@ -215,25 +215,25 @@ def _step1_angajament(cursor, cod: str, scalari: dict, db_name: str) -> int:
 
     # Update: VBA-ul scrie o coloana doar daca are ce pune in ea. Un camp gol NU
     # sterge ce e deja acolo -- de aceea nu e un simplu UPDATE cu toate coloanele.
-    sets = []
+    assignments = []
     params = []
     if descriere != "":
-        sets.append("Descriere = %s")
+        assignments.append("Descriere = %s")
         params.append(descriere)
     if stare != "":
-        sets.append("Stare = %s")
+        assignments.append("Stare = %s")
         params.append(stare)
     if data_ang is not None:
-        sets.append("DataCreare = %s")
+        assignments.append("DataCreare = %s")
         params.append(data_ang)
     if data_der is not None:
-        sets.append("DataDefinitivare = %s")
+        assignments.append("DataDefinitivare = %s")
         params.append(data_der)
-    if not sets:
+    if not assignments:
         return 0
     params.append(cod)
     cursor.execute(
-        "UPDATE FX_Angajamente SET " + ", ".join(sets) + " WHERE CodAngajament = %s",
+        "UPDATE FX_Angajamente SET " + ", ".join(assignments) + " WHERE CodAngajament = %s",
         params,
     )
     return 1

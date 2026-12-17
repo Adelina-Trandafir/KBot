@@ -289,21 +289,21 @@ def _record_signatures(cursor, spec, cheie, records, station, sha) -> int:
 
     Who and where come from the SERVER: the session's account and the request address. Only the
     workstation details come from the client."""
-    cheie_col = spec["cheie"]
+    key_col = spec["cheie"]
     ip_public = (request.remote_addr or "")[:45] or None
     un = (getattr(g.session, "username", "") or "")[:128]
     written = 0
     for r in records:
         cursor.execute(
             f"SELECT COUNT(*) FROM {SIGN_TABLE} "
-            f" WHERE {cheie_col} = %s AND Camp = %s AND DataSemnaturii <=> %s",
+            f" WHERE {key_col} = %s AND Camp = %s AND DataSemnaturii <=> %s",
             (cheie, r["camp"], r["data"]))
         row = cursor.fetchone()
         if row and int(row[0]) > 0:
             continue
         cursor.execute(
             f"INSERT INTO {SIGN_TABLE} "
-            f"       ({cheie_col}, Camp, Rol, Semnatar, DataSemnaturii, DataInregistrarii, Sha256Pdf, "
+            f"       ({key_col}, Camp, Rol, Semnatar, DataSemnaturii, DataInregistrarii, Sha256Pdf, "
             f"        UN, IpPublic, IpLocal, NumeCalculator, UtilizatorWindows, SistemOperare, "
             f"        VersiuneKbot) "
             f"VALUES (%s, %s, %s, %s, %s, NOW(), %s, %s, %s, %s, %s, %s, %s, %s)",

@@ -256,8 +256,8 @@ def default_account_sql(alias: str, column: str = "IBAN") -> str:
 # writing
 # ---------------------------------------------------------------------------------------------
 def _owned(cursor, owner: Owner) -> list:
-    condition, values = owner.where("C")
-    cursor.execute(f"SELECT {_COLUMNS} FROM {TABLE} C WHERE {condition} ORDER BY C.IdCont", values)
+    where, values = owner.where("C")
+    cursor.execute(f"SELECT {_COLUMNS} FROM {TABLE} C WHERE {where} ORDER BY C.IdCont", values)
     return [_account(r) for r in cursor.fetchall()]
 
 
@@ -268,8 +268,8 @@ def _insert(cursor, owner: Owner, iban: str, banca, implicit: bool) -> int:
 
 
 def _only_implicit(cursor, owner: Owner, id_cont: int) -> None:
-    condition, values = owner.where()
-    cursor.execute(f"UPDATE {TABLE} SET Implicit = (IdCont = %s) WHERE {condition}", (id_cont, *values))
+    where, values = owner.where()
+    cursor.execute(f"UPDATE {TABLE} SET Implicit = (IdCont = %s) WHERE {where}", (id_cont, *values))
 
 
 def _use_of(cursor, id_cont: int):
