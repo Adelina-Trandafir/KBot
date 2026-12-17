@@ -18,4 +18,5 @@
   fisiere au fost atinse.
 - `test_forexe_tree`, `_sumar`, `_istoric`, `_prelucrare_pasi`: 46 trec, 1 pica, 31 se opresc, la fel pe codul vechi si
   pe cel nou (cele care se opresc nu pot pregati randurile de proba in baza locala, deci nu verifica ecranele).
-- Ecranele nu au fost probate de operator. **Nepublicat.**
+- Ecranele probate de Adelina pe copia locala (`tools/KBotLocal`), 17.12.2026. «Sumar angajamente» nu se poate proba cap-coada acolo
+  (robotul FOREXE e oprit). **Nepublicat.**

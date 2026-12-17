@@ -16,4 +16,4 @@
   4 subunitati). Raspunsurile si schimbarile din cele 4 tabele sunt aceleasi; singura diferenta: numarul dat de baza
   unei subunitati noi (contorul inaintase la prima rulare). Fiecare scriere a fost anulata.
 - Toate cele 81 de citiri dupa nume au fost atinse de proba.
-- Machetele nu au fost probate de operator. **Nepublicat.**
+- Machetele probate de Adelina pe copia locala (`tools/KBotLocal`), 17.12.2026. **Nepublicat.**
