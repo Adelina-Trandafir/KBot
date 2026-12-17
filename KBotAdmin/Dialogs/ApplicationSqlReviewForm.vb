@@ -22,11 +22,19 @@ Friend Class ApplicationSqlReviewForm
         End Using
     End Function
 
-    Friend Shared Function TrialSql(p_owner As IWin32Window, p_text As String, p_explanation As String) As String
+    ''' <summary>SLICE-SQ01-09: `k_legend` (from <see cref="LegendOf"/>) is shown on the left, so the operator knows which Python
+    ''' expression stands behind each label of the template; empty = the left side stays closed.</summary>
+    Friend Shared Function TrialSql(p_owner As IWin32Window, p_text As String, p_explanation As String, k_legend As String) As String
         Using p_form As New ApplicationSqlReviewForm()
             p_form.Text = "SQL de probă"
             p_form.p_info.Text = p_explanation
-            p_form.p_split.Panel1Collapsed = True
+            If k_legend.Length = 0 Then
+                p_form.p_split.Panel1Collapsed = True
+            Else
+                p_form.p_beforeTitle.Text = "Etichete și expresia din Python"
+                p_form.p_beforeBox.Text = k_legend
+                AddHandler p_form.Shown, Sub(p_sender As Object, p_event As EventArgs) p_form.p_split.SplitterDistance = p_form.p_split.Width \ 3
+            End If
             p_form.p_afterTitle.Visible = False
             p_form.p_afterBox.ReadOnly = False
             p_form.p_afterBox.Text = p_text
@@ -35,6 +43,16 @@ Friend Class ApplicationSqlReviewForm
             If p_form.ShowDialog(p_owner) <> DialogResult.OK Then Return Nothing
             Return p_form.p_afterBox.Text
         End Using
+    End Function
+
+    ''' <summary>One line «{{LABEL}} = expression» for every labelled part of the template, each label once.</summary>
+    Friend Shared Function LegendOf(k_entry As ApplicationSqlEntry) As String
+        If k_entry.p_sql.p_parts Is Nothing Then Return String.Empty
+        Return String.Join(Environment.NewLine, k_entry.p_sql.p_parts.
+            Where(Function(k_part) k_part.p_kind <> "literal" AndAlso Not String.IsNullOrEmpty(k_part.p_placeholder) AndAlso
+                Not String.IsNullOrEmpty(k_part.p_expression)).
+            Select(Function(k_part) k_part.p_marker & " = " & ApplicationSqlSourcePatch.Normalize(k_part.p_expression).Replace(vbLf, " ")).
+            Distinct(StringComparer.Ordinal))
     End Function
 
     Private Sub MarkDifference(p_before As String, p_after As String)
