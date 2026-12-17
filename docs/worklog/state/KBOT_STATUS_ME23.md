@@ -19,6 +19,7 @@
 | ME23-13 | 16.12.2026: bara «SQL» / «PYTHON» (PYTHON = fosta fereastra de la butonul «SQL aplicații», scos); «Rulează», «Verifică SQL» si butoanele catalogului mutate in dreapta ribbonului | Build 0 erori, nerulat, nevazut | [SLICE-ME23-13](../SLICE-ME23-13-kbotadmin-sql-python-si-butoane-in-ribbon.md) |
 | ME23-14 | 16.12.2026: pagina PYTHON: dublu-clic pe o frunza = fisierul ei in Monaco (WebView2), la linia interogarii; «Închide fișierul» in ribbon | Build 0 erori, nerulat, nevazut | [SLICE-ME23-14](../SLICE-ME23-14-kbotadmin-fisierul-sursa-in-monaco.md) |
 | ME23-15 | 17.12.2026: fereastra de parametri e o grila (Nume, Tip MariaDB, Valoare, Explicatie); explicatii noi, calendar pe date | Probat pe baza locala; **nepublicat** | [SLICE-ME23-15](../SLICE-ME23-15-fereastra-de-parametri-in-grila.md) |
+| ME23-16 | 17.12.2026: tabel cu marcatorii `{{...}}` in fereastra de proba, cu explicatie si inlocuire calculata din cod (`tools/SqlReplacements`) | Probat pe baza locala; **nepublicat** | [SLICE-ME23-16](../SLICE-ME23-16-tabelul-marcatorilor-in-fereastra-de-proba.md) |
 
 ## Open threads
 

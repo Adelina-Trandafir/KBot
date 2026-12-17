@@ -16,6 +16,17 @@ KBOTADMIN citește **Interogări pe baze → SQL aplicații** din catalogul `kbo
 
 Pentru o definiție nouă folosește un ID unic în forma `sql-` urmat de 24 de cifre hexazecimale mici. Convenția deterministă a catalogului folosește primele 24 de caractere ale SHA-256 pentru calea relativă, funcția sau șirul gol, simbolul sau șirul gol, `kind` și ordinalul de la 1 în acel grup, separate prin caracterul NUL. Folosește următorul ordinal liber dacă rezultatul este deja atribuit. ID-urile existente rămân stabile când se deplasează coordonatele.
 
+## Înlocuirile marcatorilor (`{{...}}`)
+
+După ce catalogul s-a schimbat, se regenerează `KBotAdmin/Json/sql_inlocuiri.json` și `docs/SQL_INLOCUIRI.md` (ce pune
+programul în locul fiecărui marcator), numai pe baza locală:
+
+```bash
+bash tools/SqlReplacements/run.sh   # inside the local Linux (WSL)
+```
+
+Nu se scriu de mână. O explicație nouă pentru un marcator se adaugă în `tools/SqlReplacements/explain.py`.
+
 ## Definiția și locul de scriere înapoi
 
 Adaugă fiecare definiție ca obiect în lista `queries` de la rădăcina JSON. Cititorul cere un `id`, obiectul `source` cu `path` și obiectul `sql` pentru fiecare intrare. Pentru o intrare completă de referință, caută `sql-76e57aa0ca9910c187570cdc` (`_SQL_BUDGETS`) în catalog. Conține SQL literal, o ancoră editabilă, parametri cu selector, un loc de apel și expresia de bind. [Catalogul JSON](../../PYTHON/catalogs/SLICE-SQ01-02-catalog-sql-aplicatii.json)

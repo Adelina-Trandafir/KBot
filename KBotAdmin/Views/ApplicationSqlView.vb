@@ -335,7 +335,10 @@ Public Class ApplicationSqlView
                 End If
                 Dim p_hint As String = "Completați fragmentele sau contextul cerut de interogare. Această copie se folosește doar la rularea de probă."
                 Do
-                    p_text = ApplicationSqlReviewForm.TrialSql(Me, p_trial, p_hint, ApplicationSqlReviewForm.LegendOf(p_entry))
+                    Dim k_found = ApplicationSqlReplacements.ForTrial(p_root, p_entry.p_id, p_trial)
+                    Dim k_note As String = If(k_found.Rows.Count = 0, String.Empty, If(k_found.Verified,
+                        " Interogarea completată așa a fost verificată pe baza de probă.", " Completarea de mai jos nu a fost verificată: citiți-o înainte."))
+                    p_text = ApplicationSqlReviewForm.TrialSql(Me, p_trial, p_hint & k_note, k_found.Rows)
                     If p_text Is Nothing Then Return Nothing
                     Dim p_missing As Match = p_trialMarker.Match(p_text)
                     If Not p_missing.Success AndAlso Not p_entry.p_sql.p_parts.Any(Function(p_part) p_part.p_kind <> "literal" AndAlso

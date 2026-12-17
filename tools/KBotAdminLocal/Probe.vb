@@ -105,6 +105,15 @@ Friend Module Probe
             Await SettleAsync(k_view)
             Shot(_host, "3c-result")
 
+            For Each k_id As String In Extra()
+                _step = "5-" & k_id.Substring(4, 6)
+                SelectEntry(k_view, k_id)
+                _replacements.Clear()
+                k_view.RunCommand()
+                Await SettleAsync(k_view)
+                Shot(_host, _step & "-result")
+            Next
+
             _step = "4-apply-local"
             SelectEntry(k_view, EntryNoValues)
             Dim k_editor As Object = Member(Member(k_view, "p_executor"), "txtSql")
@@ -117,6 +126,12 @@ Friend Module Probe
             Shot(_host, "4-applied")
             Note("editor after apply: " & CStr(Member(k_editor, "Text")))
         End Using
+    End Function
+
+    ''' <summary>More queries to try, one id per line in run-probe\probe-ids.txt (none when the file is absent).</summary>
+    Private Function Extra() As String()
+        Dim k_file As String = Path.Combine(_out, "..", "probe-ids.txt")
+        Return If(File.Exists(k_file), File.ReadAllLines(k_file).Where(Function(k_line) k_line.StartsWith("sql-", StringComparison.Ordinal)).ToArray(), Array.Empty(Of String)())
     End Function
 
     ''' <summary>Waits until nothing runs and no dialog is open.</summary>
@@ -166,7 +181,14 @@ Friend Module Probe
             Case "ApplicationSqlReviewForm"
                 Dim k_before As String = CStr(Member(Member(k_form, "p_beforeBox"), "Text"))
                 Dim k_after As Object = Member(k_form, "p_afterBox")
-                Note("left side:" & Environment.NewLine & k_before)
+                Dim k_markers As KBotDataView = DirectCast(Member(k_form, "dgvMarkers"), KBotDataView)
+                If k_markers.Visible Then
+                    For Each k_marker As KBotDataRow In k_markers.Rows
+                        Note("marker " & Convert.ToString(k_marker("marker")) & " -> [" & DirectCast(k_marker.Tag, SqlMarkerInfo).p_value & "] " & Convert.ToString(k_marker("meaning")))
+                    Next
+                Else
+                    Note("left side:" & Environment.NewLine & k_before)
+                End If
                 Dim k_text As String = CStr(Member(k_after, "Text"))
                 If Not CBool(Member(k_after, "ReadOnly")) Then
                     For Each k_pair As KeyValuePair(Of String, String) In _replacements

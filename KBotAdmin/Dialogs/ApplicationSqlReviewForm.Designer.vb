@@ -18,6 +18,11 @@ Partial Class ApplicationSqlReviewForm
         p_buttons = New FlowLayoutPanel()
         p_accept = New KBotButton()
         p_cancel = New KBotButton()
+        dgvMarkers = New KBotDataView()
+        Dim colMarker As KBotDataColumn = New KBotDataColumn()
+        Dim colValue As KBotDataColumn = New KBotDataColumn()
+        Dim colMeaning As KBotDataColumn = New KBotDataColumn()
+        CType(dgvMarkers, ComponentModel.ISupportInitialize).BeginInit()
         CType(p_split, ComponentModel.ISupportInitialize).BeginInit()
         p_split.Panel1.SuspendLayout()
         p_split.Panel2.SuspendLayout()
@@ -57,6 +62,7 @@ Partial Class ApplicationSqlReviewForm
         ' p_beforePane
         '
         p_beforePane.Controls.Add(p_beforeBox)
+        p_beforePane.Controls.Add(dgvMarkers)
         p_beforePane.Controls.Add(p_beforeTitle)
         p_beforePane.Dock = DockStyle.Fill
         '
@@ -85,6 +91,52 @@ Partial Class ApplicationSqlReviewForm
         p_beforeBox.Dock = DockStyle.Fill
         p_beforeBox.ReadOnly = True
         p_beforeBox.WordWrap = False
+        '
+        ' colMarker / colValue / colMeaning: the table of the {{markers}} (trial window only, slice ME23-16)
+        '
+        colMarker.HeaderText = "Parametru"
+        colMarker.HeaderTextAlign = ContentAlignment.MiddleCenter
+        colMarker.Key = "marker"
+        colMarker.ReadOnly = True
+        colMarker.AllowSort = False
+        colMarker.AllowFiltering = False
+        colMarker.AllowGrouping = False
+        colMarker.MinWidth = 110
+        colMarker.WidthPercent = 20D
+        colMarker.WrapText = True
+        colValue.HeaderText = "Se înlocuiește cu"
+        colValue.HeaderTextAlign = ContentAlignment.MiddleCenter
+        colValue.Key = "value"
+        colValue.ColumnType = KBotColumnType.Combo
+        colValue.AllowSort = False
+        colValue.AllowFiltering = False
+        colValue.AllowGrouping = False
+        colValue.ComboDropDownWidth = 760
+        colValue.MinWidth = 160
+        colValue.WidthPercent = 34D
+        colMeaning.HeaderText = "Ce este"
+        colMeaning.HeaderTextAlign = ContentAlignment.MiddleCenter
+        colMeaning.Key = "meaning"
+        colMeaning.ReadOnly = True
+        colMeaning.AllowSort = False
+        colMeaning.AllowFiltering = False
+        colMeaning.AllowGrouping = False
+        colMeaning.MinWidth = 40
+        colMeaning.Width = 40
+        colMeaning.WrapText = True
+        '
+        ' dgvMarkers
+        '
+        dgvMarkers.ColumnFillMode = KBotFillMode.LastColumn
+        dgvMarkers.Columns.Add(colMarker)
+        dgvMarkers.Columns.Add(colValue)
+        dgvMarkers.Columns.Add(colMeaning)
+        dgvMarkers.Dock = DockStyle.Fill
+        dgvMarkers.Font = New Font("Segoe UI", 11F)
+        dgvMarkers.Name = "dgvMarkers"
+        dgvMarkers.RowHeight = 52
+        dgvMarkers.TabIndex = 0
+        dgvMarkers.Visible = False
         '
         ' p_afterBox
         '
@@ -125,6 +177,7 @@ Partial Class ApplicationSqlReviewForm
         MinimumSize = New Size(580, 350)
         Name = "ApplicationSqlReviewForm"
         StartPosition = FormStartPosition.CenterParent
+        CType(dgvMarkers, ComponentModel.ISupportInitialize).EndInit()
         p_split.Panel1.ResumeLayout(False)
         p_split.Panel2.ResumeLayout(False)
         CType(p_split, ComponentModel.ISupportInitialize).EndInit()
@@ -145,4 +198,5 @@ Partial Class ApplicationSqlReviewForm
     Private p_buttons As FlowLayoutPanel
     Private p_accept As KBotButton
     Private p_cancel As KBotButton
+    Friend WithEvents dgvMarkers As KBotDataView
 End Class
