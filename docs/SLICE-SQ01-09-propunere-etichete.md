@@ -1,6 +1,6 @@
 # Propunere de etichete după ce produce expresia
 
-SLICE-SQ01-09 · etapa 1 · nimic aplicat în catalog sau în sursă
+SLICE-SQ01-09 · propunerea aprobată; etichetele sunt în catalog din 17.12.2026 (ce s-a redenumit în Python: vezi worklog-ul). Cifrele de mai jos sunt cele de dinainte de schimbare.
 
 Acoperă expresiile Python din șabloanele catalogului (`sql.parts`). Marcatorii `{{TABLE:Nume}}` din rapoartele VERCON rămân cum sunt și nu intră în cifre.
 

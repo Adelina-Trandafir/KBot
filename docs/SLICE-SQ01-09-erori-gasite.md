@@ -1,23 +1,39 @@
 # Erori găsite în codul existent, pe parcursul SLICE-SQ01-09
 
-Cerută de operator (17.12.2026). Toate existau **înainte** de modificări. Se completează pe măsură ce apar.
-«Unde doare» spune dacă problema atinge programul de pe server sau doar testele.
+Cerută de operator (17.12.2026). Toate existau **înainte** de modificări. **Niciuna nu a fost reparată** în acest slice,
+în afară de ce scrie «reparat». Constatările sunt din codul local; serverul poate rula altă variantă.
 
-## Atinge programul sau datele
+## Greșeli care opresc o funcție
+
+| # | Ce se întâmplă | Unde | Cum am confirmat |
+|---|---|---|---|
+| 1 | Comanda de **stare a serverului** din unealta de administrare se oprește cu eroare. Există două funcții cu numele `_run`; a doua o înlocuiește pe prima, deci comanda pornește din nou programul cu argumentele lui `ps` și `openssl`. | `routes/admin_cli/admin_cli.py`: `_run` la linia 821 și la linia 1230 | **rulată** pe copia locală: `invalid choice: 'ps'`, cod de ieșire 2 |
+| 2 | **Modificarea unei facturi storno** în VERCON se oprește cu eroare: se folosește `old_day`, care nu este definit. | `routes/vercon/documents.py`, funcția `edit_storno`, linia 556 | citit în cod; nerulată |
+| 3 | Comanda `ensure-role` se oprește cu eroare: `_role_id` nu este importat (e definit în `admin_rights.py`). | `routes/admin_cli/admin_cli.py`, `cmd_ensure_role` | citit în cod; nerulată |
+| 4 | Amortizare: când mijlocul fix ales nu aparține gestiunii, în loc de mesajul «Activul nu aparține gestiunii» apare o eroare internă (`NomError` neimportat). | `routes/vercon/depreciation_read.py`, `read` | citit în cod; nerulată |
+| 5 | Actualizarea programului: dacă fișierul cu ultima versiune are o valoare greșită la driver, în loc de mesajul despre ea apare altă eroare. | `routes/update.py`, `_validate_driver`, liniile 172 și 174 (`block[version]` în loc de `block["version"]`) | citit în cod; nerulată |
+| 6 | Șase triggere de jurnal folosesc coloane care nu mai există (de ex. `CodProgBug`). Pe copia locală nu se pot crea. | `000_DEMO`: `ORG_BugetCheltuiala` și `ORG_BugetVenit` (câte 3 triggere) | neverificat pe server dacă scrierea dă eroare sau doar nu se jurnalizează; alte baze neverificate |
+
+## Lucruri scrise de mai multe ori
 
 | # | Problema | Unde | Stare |
 |---|---|---|---|
-| 1 | Șase triggere de jurnal folosesc coloane care nu mai există (de ex. `CodProgBug`). Pe copia locală nu se pot crea. | `000_DEMO`: `ORG_BugetCheltuiala` și `ORG_BugetVenit` (câte 3 triggere) | Neverificat pe server dacă scrierea dă eroare sau doar nu se jurnalizează. De regenerat triggerele. Alte baze neverificate. |
-| 2 | Aceeași normalizare a codului fiscal este scrisă de două ori, cu același corp. | `utils/partner_accounts.py` (`fiscal_sql`) și `routes/admin_cli/facturi_plati_cui.py` (`_fiscal_sql`) | Intră în familia «cod fiscal». |
+| 7 | Aceeași normalizare a codului fiscal, scrisă de două ori. | `utils/partner_accounts.py` și `routes/admin_cli/facturi_plati_cui.py` | **reparat** în SQ01-09 |
+| 8 | VERCON normalizează codul fiscal puțin altfel în SQL: păstrează literele cu diacritice, restul programului le șterge. Pe cele 805 rânduri de parteneri din `000_DEMO` rezultatul este identic. | `utils/vercon_suppliers.sql` față de `utils/partner_accounts.fiscal_sql` | lăsat așa |
+| 9 | A treia regulă, diferită: scoate doar «RO» din față, chiar dacă nu urmează cifră, și păstrează punctele și spațiile. | `routes/admin_cli/admin_demo.py`, `_norm_sql` | lăsat așa |
+| 10 | Funcții identice în mai multe fișiere: `_schema` (3), `_count` (2), `_tabela_exista` (2), «îngheață zecimalele gestiunii» (2). | `routes/admin_cli/`, `routes/forexe/`, `routes/vercon/` | lăsate așa |
 
 ## Curățenie și configurare
 
 | # | Problema | Unde |
 |---|---|---|
-| 3 | `config.py` de pe calculator, deși «mock», trimite la adresele serverelor reale. | `PYTHON/config.py` |
-| 4 | Lista de pachete a proiectului nu conține pachetele de bază ale serverului (Flask, conectorul MariaDB, pandas etc.). | `PYTHON/requirements-*.txt` |
-| 5 | Fișiere vechi rămase lângă cod. | `PYTHON/routes/ord.old`, `ord_v4.old`, `ord_v5.old` |
-| 6 | Import circular: modulul se încarcă doar dacă nu e primul cerut. În aplicație merge. | `KbotMobil/authors.py` ↔ `KbotMobil/documents.py` |
+| 11 | `config.py` de pe calculator, deși «mock», trimite la adresele serverelor reale. | `PYTHON/config.py` |
+| 12 | Lista de pachete a proiectului nu conține pachetele de bază ale serverului (Flask, conectorul MariaDB, pandas etc.). | `PYTHON/requirements-*.txt` |
+| 13 | Fișiere vechi rămase lângă cod. | `PYTHON/routes/ord.old`, `ord_v4.old`, `ord_v5.old` |
+| 14 | Import circular: modulul se încarcă doar dacă nu e primul cerut. În aplicație merge. | `KbotMobil/authors.py` ↔ `KbotMobil/documents.py` |
+| 15 | În jur de 280 de importuri nefolosite. | în tot `PYTHON` |
+| 16 | Catalogul de interogări era în urma codului la un fișier. **Reparat.** | `routes/vercon/report_query.py` |
+| 17 | `routes/auth/auth.py` este ignorat de git, dar are intrări în catalog: pe o copie nouă a proiectului acele intrări nu pot fi verificate. | `.gitignore` |
 
 ## Teste care picau deja
 
@@ -34,3 +50,4 @@ Rulate pe codul nemodificat, pe copia locală a lui `000_DEMO`.
 | `test_forexe_ddf_director`, `_prelucrare_live`, `_prelucrare_pasi`, `_prelucrare_unitate` | 4 picate | rezultat diferit de cel așteptat; ultimele trei pot depinde de datele din `000_DEMO` | de verificat |
 
 **«De verificat» înseamnă că nu știu încă dacă greșește testul sau programul.**
+Greșelile 1–5 nu sunt prinse de niciun test.
