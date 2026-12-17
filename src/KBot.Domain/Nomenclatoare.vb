@@ -92,6 +92,8 @@ Public NotInheritable Class RectificareBugetara
     Public Property Amounts As New QuarterAmounts()
     ''' <summary>Slice AV25-06: where the values come from, see <see cref="SursaValori"/>. Read only: the server decides it on save.</summary>
     Public Property Sursa As Integer = SursaValori.Manual
+    ''' <summary>Slice AV25-08: the quarters finantare.org gives for this rectification; Nothing = not known. Read only.</summary>
+    Public Property Finantare As QuarterAmounts
 End Class
 
 ''' <summary>
@@ -108,14 +110,38 @@ Public NotInheritable Class SursaValori
     ''' <summary>3 - taken from finantare.org and then changed by hand.</summary>
     Public Const Modificat As Integer = 3
 
-    ''' <summary>The text the grids show; empty for an unknown value.</summary>
-    Public Shared Function Text(k_sursa As Integer) As String
+    ''' <summary>The letter the grids show (slice AV25-08): M, F or E; empty for an unknown value.</summary>
+    Public Shared Function Letter(k_sursa As Integer) As String
         Select Case k_sursa
-            Case Manual : Return "Manual"
-            Case DinFinantare : Return "Din Finantare.Org"
-            Case Modificat : Return "Modificat manual"
+            Case Manual : Return "M"
+            Case DinFinantare : Return "F"
+            Case Modificat : Return "E"
             Case Else : Return String.Empty
         End Select
+    End Function
+
+    ''' <summary>
+    ''' Slice AV25-08: the source of a row as it stands in the grid, before saving (the server decides the same way on save).
+    ''' Typed by hand stays typed by hand; a row of finantare.org is <see cref="DinFinantare"/> while it holds the quarters of
+    ''' finantare.org and <see cref="Modificat"/> when it does not. An empty quarter is zero.
+    ''' </summary>
+    ''' <param name="k_loaded">The source of the row as read.</param>
+    ''' <param name="k_loadedAmounts">The quarters of the row as read.</param>
+    ''' <param name="k_finantare">The quarters finantare.org gives for the row; Nothing = not known.</param>
+    ''' <param name="k_now">The quarters in the grid.</param>
+    Public Shared Function WhileEditing(k_loaded As Integer, k_loadedAmounts As QuarterAmounts, k_finantare As QuarterAmounts,
+                                        k_now As QuarterAmounts) As Integer
+        If k_loaded <> DinFinantare AndAlso k_loaded <> Modificat Then Return k_loaded
+        If k_finantare IsNot Nothing AndAlso SameQuarters(k_now, k_finantare) Then Return DinFinantare
+        If k_loaded = DinFinantare AndAlso SameQuarters(k_now, k_loadedAmounts) Then Return DinFinantare
+        Return Modificat
+    End Function
+
+    Private Shared Function SameQuarters(k_a As QuarterAmounts, k_b As QuarterAmounts) As Boolean
+        Return k_a.Trim1.GetValueOrDefault() = k_b.Trim1.GetValueOrDefault() AndAlso
+               k_a.Trim2.GetValueOrDefault() = k_b.Trim2.GetValueOrDefault() AndAlso
+               k_a.Trim3.GetValueOrDefault() = k_b.Trim3.GetValueOrDefault() AndAlso
+               k_a.Trim4.GetValueOrDefault() = k_b.Trim4.GetValueOrDefault()
     End Function
 End Class
 
@@ -132,6 +158,8 @@ Public NotInheritable Class BudgetVersion
     Public Property Amounts As New QuarterAmounts()
     ''' <summary>Slice AV25-06: where the values come from, see <see cref="SursaValori"/>. Read only: the server decides it on save.</summary>
     Public Property Sursa As Integer = SursaValori.Manual
+    ''' <summary>Slice AV25-08: the quarters finantare.org gives for the initial budget; Nothing = not known. Read only.</summary>
+    Public Property Finantare As QuarterAmounts
 End Class
 
 ''' <summary>The budget versions of one classification for one year, with that year's corrections.</summary>

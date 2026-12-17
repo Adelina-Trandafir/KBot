@@ -191,6 +191,11 @@ def publish_locked(root, stage, manifest, state_path, state):
     git_only = manifest["action"] == "commit_debug"
     if git_only and not all(item["include_git"] for item in items):
         raise RuntimeError("Finalizarea debugging necesită informații Git pentru fiecare fișier.")
+    if not git_only:
+        for p_relative, p_expected in (manifest.get("sql_source_dependencies") or {}).items():
+            p_target = target_path(root, p_relative)
+            if not p_target.is_file() or digest(p_target) != p_expected:
+                raise RuntimeError("Bifați sursa în același lot cu catalogul SQL: " + p_relative)
     before = stage / "before"
     before.mkdir(mode=0o700)
     paths = []

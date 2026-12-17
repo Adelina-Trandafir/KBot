@@ -4,39 +4,36 @@ Imports System.Linq
 Imports System.Text.RegularExpressions
 
 ''' <summary>
-''' Slice AV25-01: one version of finantare.org with its Excel file (the four quarters of every line): for the initial budget the
-''' whole budget, for a rectification (slice AV25-06) only its influences, what it changed (<see cref="FinantareComparator"/>).
+''' One row of the grid of the Finantare.Org window (slice AV25-07): one line of one version, with what K-BOT holds for it.
 ''' </summary>
-Public NotInheritable Class FinantareVersiuneCitita
-    Public Property Versiune As FinantareVersiune
-    ''' <summary>The file of the version: the whole budget (initial) or the influences (rectification); this is also what is saved on the server.</summary>
-    Public Property Buget As FinantareExcel
-End Class
-
-''' <summary>One row of the window of differences: what a version of finantare.org would change on a classification.</summary>
 Public NotInheritable Class FinantareDiferenta
-    ''' <summary>Nothing = the classification does not exist in K-BOT (or several match).</summary>
+    ''' <summary>The version the line comes from.</summary>
+    Public Property IdFinantare As Integer
+    ''' <summary>Nothing on a revenue line (revenues are shown, not compared).</summary>
     Public Property IdClsf As Integer?
+    ''' <summary>True when some quarter differs by a cent or more from what K-BOT holds.</summary>
+    Public Property Difera As Boolean
+    ''' <summary>Why the row is not compared or cannot be written (operator text); empty otherwise.</summary>
+    Public Property Observatie As String = String.Empty
     Public Property Clsf As String = String.Empty
     Public Property Denumire As String = String.Empty
     Public Property Ss As String = String.Empty
-    ''' <summary>What the version does: «Buget initial (rand nou)» or «Rectificare HCL nr.208/29.06.2026».</summary>
-    Public Property Schimba As String = String.Empty
     Public Property DataVersiune As Date
-    ''' <summary>What K-BOT holds now for it (total of the four quarters).</summary>
-    Public Property Era As Decimal
-    ''' <summary>What finantare.org says (total of the four quarters).</summary>
-    Public Property Este As Decimal
-    Public Property Dif1 As Decimal
-    Public Property Dif2 As Decimal
-    Public Property Dif3 As Decimal
-    Public Property Dif4 As Decimal
+    ''' <summary>The day an initial budget is written from, as the operator said; Nothing = the date of the version.</summary>
+    Public Property DataScriere As Date?
+    ''' <summary>What K-BOT holds now for it, quarter by quarter.</summary>
+    Public Property Kbot1 As Decimal
+    Public Property Kbot2 As Decimal
+    Public Property Kbot3 As Decimal
+    Public Property Kbot4 As Decimal
+    ''' <summary>The influence: some quarter of the version differs from the version before it.</summary>
+    Public Property AreInfluenta As Boolean
 
     ''' <summary>Slice AV25-06: what the row is, so «Preia» knows where to write it: <see cref="TipInitial"/> or <see cref="TipRectificare"/>.</summary>
     Public Property Tip As String = String.Empty
     ''' <summary>Slice AV25-06: the document of a rectification (the «Motiv» of the site); empty on the initial budget.</summary>
     Public Property Document As String = String.Empty
-    ''' <summary>Slice AV25-06: what finantare.org says, quarter by quarter (the whole budget, or the influences): what «Preia» writes.</summary>
+    ''' <summary>Slice AV25-06: what is written into Clasificatii: the values (initial budget) or the influence (rectification).</summary>
     Public Property Nou1 As Decimal
     Public Property Nou2 As Decimal
     Public Property Nou3 As Decimal
@@ -45,180 +42,163 @@ Public NotInheritable Class FinantareDiferenta
     Public Const TipInitial As String = "initial"
     Public Const TipRectificare As String = "rectificare"
 
-    ''' <summary>Slice AV25-06: only a row that points at a classification can be taken over.</summary>
+    ''' <summary>Only a row that differs from K-BOT, points at a classification and has nothing against it can be written into Clasificatii.</summary>
     Public ReadOnly Property Preluabil As Boolean
         Get
-            Return IdClsf.HasValue
+            Return AreInfluenta AndAlso Difera AndAlso IdClsf.HasValue AndAlso Observatie.Length = 0
         End Get
     End Property
-
-    Public ReadOnly Property Diferenta As Decimal
-        Get
-            Return Este - Era
-        End Get
-    End Property
-End Class
-
-''' <summary>The result of the comparison: only the rows that differ.</summary>
-Public NotInheritable Class FinantareComparatie
-    Public ReadOnly Property Randuri As New List(Of FinantareDiferenta)()
-    ''' <summary>The revenue lines of the files, which are not compared (the comparison covers the expenses).</summary>
-    Public Property VenituriIgnorate As Integer
-    ''' <summary>How many versions of the year were compared.</summary>
-    Public Property VersiuniComparate As Integer
-    ''' <summary>What could not be compared and why (operator text), e.g. a rectification with no version before it.</summary>
-    Public ReadOnly Property Probleme As New List(Of String)()
 End Class
 
 ''' <summary>
-''' Slice AV25-01: compares the versions of finantare.org with the classifications of K-BOT, line by line.
-''' A line is matched to its classification by the sector + source, the functional code and the economic code (keys only, never by name).
+''' Slice AV25-01 / AV25-07: compares the saved versions of finantare.org with the budget and rectifications K-BOT holds. The lines come
+''' already linked to their classification by key (IdClsf), so nothing is matched by text or name here.
 ''' <list type="bullet">
-''' <item>The INITIAL budget is compared with the budget K-BOT has in force on the day of the version; in K-BOT it is added as a new
-''' row next to the 1/12 initial of the year before, it never replaces it.</item>
-''' <item>A RECTIFICATION (its file holds only the influences, slice AV25-06) is compared with the rectifications K-BOT already holds with
-''' the same document («Motiv» of the site), added up: none = zero.</item>
+''' <item>The INFLUENCE of a line is the version minus the version before it (by date), from the saved versions only.</item>
+''' <item>The INITIAL budget is compared with the LAST budget version K-BOT holds for the year; it is written from the day the
+''' operator says the approved budget applies (<see cref="FinantareDiferenta.DataScriere"/>), so the 1/12 budget can stay.</item>
+''' <item>A RECTIFICATION (its influence) is compared with the rectifications K-BOT holds with the same document
+''' («Motiv» of the site), added up. When none carries that document, the ones typed by hand on the date of the version are
+''' the same rectification (the number is often typed short): equal values = nothing to write; other values = the row is not
+''' taken over, so a second rectification is never added next to a typed one. Nothing at all = zero.</item>
+''' <item>Two versions that would be written into the same place (same classification and same document, or same day for the
+''' initial budget) cannot be taken over: writing one would replace the other.</item>
 ''' </list>
-''' A row is reported when any of the four quarters differs by a cent or more. No I/O, no logging.
+''' No I/O, no logging.
 ''' </summary>
 Public NotInheritable Class FinantareComparator
 
     Private Sub New()
     End Sub
 
-    ''' <param name="k_catalog">The classifications of the unit.</param>
     ''' <param name="k_budgets">The budget versions and the rectifications of the year, by classification.</param>
-    ''' <param name="k_versions">The versions to compare, in any order.</param>
-    ''' <param name="k_an">The working year: a version of another year is left out.</param>
-    ''' <param name="k_sector">The sector the robot works on («02»): the source letter of a line is added to it.</param>
-    Public Shared Function Compare(k_catalog As ClasificatiiCatalog, k_budgets As IReadOnlyDictionary(Of Integer, BugetClasificatie),
-                                   k_versions As IEnumerable(Of FinantareVersiuneCitita), k_an As Integer,
-                                   k_sector As String) As FinantareComparatie
-        ArgumentNullException.ThrowIfNull(k_catalog)
+    ''' <param name="k_versions">The saved versions of the year.</param>
+    ''' <returns>One row for every line of every version, in the order of the version dates.</returns>
+    Public Shared Function Compare(k_budgets As IReadOnlyDictionary(Of Integer, BugetClasificatie),
+                                   k_versions As IEnumerable(Of FinantareVersiuneSalvata)) As List(Of FinantareDiferenta)
         ArgumentNullException.ThrowIfNull(k_budgets)
         ArgumentNullException.ThrowIfNull(k_versions)
-        Dim k_result As New FinantareComparatie()
+        Dim k_rows As New List(Of FinantareDiferenta)()
+        Dim k_places As New Dictionary(Of String, List(Of FinantareDiferenta))(StringComparer.Ordinal)
 
-        Dim k_index As New Dictionary(Of String, List(Of Clasificatie))(StringComparer.Ordinal)
-        For Each k_item As Clasificatie In k_catalog.Items
-            Dim k_key As String = MatchKey(k_item.Ss, CodeF(k_item), CodeE(k_item))
-            Dim k_list As List(Of Clasificatie) = Nothing
-            If Not k_index.TryGetValue(k_key, k_list) Then
-                k_list = New List(Of Clasificatie)()
-                k_index(k_key) = k_list
-            End If
-            k_list.Add(k_item)
-        Next
+        ' The budget of every line (revenue or not + classification) as it stands after the versions already read.
+        Dim k_before As New Dictionary(Of (Boolean, Integer), Decimal())()
 
-        Dim k_ordered As List(Of FinantareVersiuneCitita) = k_versions.
-            Where(Function(k_v) k_v.Versiune.Data.HasValue AndAlso k_v.Versiune.Data.Value.Year = k_an).
-            OrderBy(Function(k_v) k_v.Versiune.Data.Value).ThenBy(Function(k_v) k_v.Versiune.IdFinantare).ToList()
-        k_result.VersiuniComparate = k_ordered.Count
-
-        Dim k_revenueKeys As New HashSet(Of String)(StringComparer.Ordinal)
-        For Each k_version As FinantareVersiuneCitita In k_ordered
-            Dim k_date As Date = k_version.Versiune.Data.Value
-            Dim k_what As String = If(k_version.Versiune.EsteInitial, "Buget inițial (rând nou)",
-                                      "Rectificare " & k_version.Versiune.Motiv)
-            ' The file is the whole budget (initial) or the influences (rectification, slice AV25-06): in both cases it is what K-BOT should hold.
-            Dim k_lines As List(Of FinantareExcelLinie) = SumByLine(k_version.Buget.Linii).Values.ToList()
-            For Each k_line As FinantareExcelLinie In k_lines
+        For Each k_version As FinantareVersiuneSalvata In k_versions.OrderBy(Function(k_v) k_v.Data).ThenBy(Function(k_v) k_v.IdFinantare)
+            For Each k_line As FinantareLinieSalvata In k_version.Linii
+                Dim k_values As Decimal() = {k_line.Trim1, k_line.Trim2, k_line.Trim3, k_line.Trim4}
+                Dim k_line_key As (Boolean, Integer) = (k_line.Venit, k_line.Id)
+                Dim k_prev As Decimal() = Nothing
+                If Not k_before.TryGetValue(k_line_key, k_prev) Then k_prev = {0D, 0D, 0D, 0D}
+                ' A file of influences says the change itself. Else the change is version minus version before; a rectification
+                ' line on zero in a version of unknown kind is an unchanged line of a file of influences, not a budget cut to zero.
+                Dim k_influences As Boolean = String.Equals(k_version.Fel, FinantareVersiuneSalvata.FelInfluente, StringComparison.Ordinal) OrElse
+                    (k_version.Fel.Length = 0 AndAlso Not k_version.EsteInitial AndAlso k_values.All(Function(k_x) k_x = 0D))
+                Dim k_delta As Decimal()
+                If k_influences Then
+                    k_delta = k_values
+                    k_before(k_line_key) = {k_prev(0) + k_values(0), k_prev(1) + k_values(1), k_prev(2) + k_values(2), k_prev(3) + k_values(3)}
+                Else
+                    k_delta = {k_values(0) - k_prev(0), k_values(1) - k_prev(1), k_values(2) - k_prev(2), k_values(3) - k_prev(3)}
+                    k_before(k_line_key) = k_values
+                End If
+                Dim k_new As Decimal() = If(k_version.EsteInitial, k_values, k_delta)
+                Dim k_row As New FinantareDiferenta() With {
+                    .IdFinantare = k_version.IdFinantare, .Ss = k_line.Ss, .Clsf = k_line.Clsf, .Denumire = k_line.Denumire,
+                    .DataVersiune = k_version.Data,
+                    .Tip = If(k_version.EsteInitial, FinantareDiferenta.TipInitial, FinantareDiferenta.TipRectificare),
+                    .Document = If(k_version.EsteInitial, String.Empty, k_version.Motiv),
+                    .Nou1 = k_new(0), .Nou2 = k_new(1), .Nou3 = k_new(2), .Nou4 = k_new(3),
+                    .AreInfluenta = k_delta.Any(Function(k_d) Math.Round(k_d, 2) <> 0D)}
+                k_rows.Add(k_row)
                 If k_line.Venit Then
-                    If k_revenueKeys.Add(LineKey(k_line)) Then k_result.VenituriIgnorate += 1
+                    k_row.Observatie = "Venit: nu se compară"
                     Continue For
                 End If
-                Dim k_ss As String = (k_sector & k_line.Sursa).ToUpperInvariant()
-                Dim k_new As Decimal() = {k_line.Trim1, k_line.Trim2, k_line.Trim3, k_line.Trim4}
-                Dim k_matches As List(Of Clasificatie) = Nothing
-                k_index.TryGetValue(MatchKey(k_ss, k_line.ClsfF, k_line.ClsfE), k_matches)
 
-                Dim k_row As New FinantareDiferenta() With {
-                    .Ss = k_ss, .DataVersiune = k_date, .Schimba = k_what,
-                    .Tip = If(k_version.Versiune.EsteInitial, FinantareDiferenta.TipInitial, FinantareDiferenta.TipRectificare),
-                    .Document = If(k_version.Versiune.EsteInitial, String.Empty, k_version.Versiune.Motiv),
-                    .Nou1 = k_new(0), .Nou2 = k_new(1), .Nou3 = k_new(2), .Nou4 = k_new(3)}
-                Dim k_old As Decimal() = {0D, 0D, 0D, 0D}
-                If k_matches Is Nothing OrElse k_matches.Count = 0 Then
-                    k_row.Clsf = $"{k_line.Cf} / {k_line.Ce}"
-                    k_row.Denumire = k_line.Denumire
-                    k_row.Schimba &= " — clasificația nu există în K-BOT"
-                ElseIf k_matches.Count > 1 Then
-                    k_row.Clsf = $"{k_line.Cf} / {k_line.Ce}"
-                    k_row.Denumire = k_line.Denumire
-                    k_row.Schimba &= " — mai multe clasificații potrivite"
+                k_row.IdClsf = k_line.Id
+                Dim k_data As BugetClasificatie = Nothing
+                k_budgets.TryGetValue(k_line.Id, k_data)
+                Dim k_old As Decimal()
+                Dim k_typed As Boolean = False   ' compared with a rectification typed by hand, found by its date
+                If k_version.EsteInitial Then
+                    k_old = LastBudget(k_data)
                 Else
-                    Dim k_clsf As Clasificatie = k_matches(0)
-                    k_row.IdClsf = k_clsf.IdClsf
-                    k_row.Clsf = k_clsf.Clsf
-                    k_row.Denumire = k_clsf.Denumire
-                    Dim k_data As BugetClasificatie = Nothing
-                    k_budgets.TryGetValue(k_clsf.IdClsf, k_data)
-                    k_old = If(k_version.Versiune.EsteInitial, InForce(k_data, k_date), SameDocument(k_data, k_version.Versiune.Motiv))
+                    Dim k_found As List(Of RectificareBugetara) = WithDocument(k_data, k_version.Motiv)
+                    If k_found.Count = 0 Then
+                        k_found = TypedOnDay(k_data, k_version.Data)
+                        k_typed = k_found.Count > 0
+                    End If
+                    k_old = Added(k_found)
                 End If
-
-                Dim k_differs As Boolean = False
-                Dim k_diff(3) As Decimal
                 For k_i As Integer = 0 To 3
-                    k_diff(k_i) = k_new(k_i) - k_old(k_i)
-                    If Math.Round(k_diff(k_i), 2) <> 0D Then k_differs = True
+                    If Math.Round(k_new(k_i) - k_old(k_i), 2) <> 0D Then k_row.Difera = True
                 Next
-                If Not k_differs Then Continue For
-                k_row.Era = k_old.Sum()
-                k_row.Este = k_new.Sum()
-                k_row.Dif1 = k_diff(0)
-                k_row.Dif2 = k_diff(1)
-                k_row.Dif3 = k_diff(2)
-                k_row.Dif4 = k_diff(3)
-                k_result.Randuri.Add(k_row)
+                k_row.Kbot1 = k_old(0)
+                k_row.Kbot2 = k_old(1)
+                k_row.Kbot3 = k_old(2)
+                k_row.Kbot4 = k_old(3)
+                ' A line with no influence has nothing to be written.
+                If Not k_row.AreInfluenta Then Continue For
+
+                Dim k_place As String = k_row.Tip & "|" & k_line.Id.ToString(Globalization.CultureInfo.InvariantCulture) & "|" &
+                    If(k_version.EsteInitial, k_version.Data.ToString("yyyyMMdd", Globalization.CultureInfo.InvariantCulture),
+                       NormalizeDocument(k_version.Motiv))
+                Dim k_same As List(Of FinantareDiferenta) = Nothing
+                If Not k_places.TryGetValue(k_place, k_same) Then
+                    k_same = New List(Of FinantareDiferenta)()
+                    k_places.Add(k_place, k_same)
+                End If
+                k_same.Add(k_row)
+
+                If Not k_version.EsteInitial AndAlso NormalizeDocument(k_version.Motiv).Length = 0 Then
+                    k_row.Observatie = "Versiunea nu are număr de document"
+                ElseIf k_typed AndAlso k_row.Difera Then
+                    k_row.Observatie = "La această dată există o rectificare scrisă de mână cu alte valori: se scrie de mână"
+                End If
             Next
         Next
 
-        Dim k_sorted As List(Of FinantareDiferenta) = k_result.Randuri.
-            OrderBy(Function(k_r) k_r.DataVersiune).ThenBy(Function(k_r) k_r.Ss, StringComparer.Ordinal).
-            ThenBy(Function(k_r) k_r.Clsf, StringComparer.Ordinal).ToList()
-        k_result.Randuri.Clear()
-        k_result.Randuri.AddRange(k_sorted)
-        Return k_result
-    End Function
-
-    Private Shared Function LineKey(k_line As FinantareExcelLinie) As String
-        ' Without dots: the file writes «65.04.02», the server keeps «650402».
-        Return $"{k_line.Sursa.ToUpperInvariant()}|{k_line.ClsfF}|{k_line.ClsfE}"
-    End Function
-
-    ' One line per source + codes, the quarters of the lines that share them added up (a file can split a line by sub-source).
-    Private Shared Function SumByLine(k_lines As IEnumerable(Of FinantareExcelLinie)) As Dictionary(Of String, FinantareExcelLinie)
-        Dim k_out As New Dictionary(Of String, FinantareExcelLinie)(StringComparer.Ordinal)
-        For Each k_line As FinantareExcelLinie In k_lines
-            Dim k_sum As FinantareExcelLinie = Nothing
-            If Not k_out.TryGetValue(LineKey(k_line), k_sum) Then
-                k_sum = New FinantareExcelLinie() With {.Sursa = k_line.Sursa, .Cf = k_line.Cf, .Ce = k_line.Ce, .Denumire = k_line.Denumire}
-                k_out.Add(LineKey(k_line), k_sum)
-            End If
-            k_sum.Trim1 += k_line.Trim1
-            k_sum.Trim2 += k_line.Trim2
-            k_sum.Trim3 += k_line.Trim3
-            k_sum.Trim4 += k_line.Trim4
+        For Each k_same As List(Of FinantareDiferenta) In k_places.Values
+            If k_same.Count < 2 Then Continue For
+            For Each k_row As FinantareDiferenta In k_same
+                k_row.Observatie = If(k_row.Tip = FinantareDiferenta.TipInitial,
+                                      "Aceeași dată în mai multe versiuni: se scrie de mână",
+                                      "Același document în mai multe versiuni: se scrie de mână")
+            Next
         Next
-        Return k_out
+        Return k_rows
     End Function
 
-    ' The budget version with the latest start date up to the day (a budget is a version in force from its start date on).
-    Private Shared Function InForce(k_data As BugetClasificatie, k_day As Date) As Decimal()
+    ' The LAST budget version K-BOT holds for the year (the greatest start date), whatever the date of the version of the site.
+    Private Shared Function LastBudget(k_data As BugetClasificatie) As Decimal()
         If k_data Is Nothing Then Return {0D, 0D, 0D, 0D}
         Dim k_version As BudgetVersion = k_data.Budgets.
-            Where(Function(k_b) k_b.StartDate.HasValue AndAlso k_b.StartDate.Value.Date <= k_day.Date).
+            Where(Function(k_b) k_b.StartDate.HasValue).
             OrderByDescending(Function(k_b) k_b.StartDate.Value).FirstOrDefault()
         Return If(k_version Is Nothing, New Decimal() {0D, 0D, 0D, 0D}, Quarters(k_version.Amounts))
     End Function
 
-    ' The rectifications K-BOT holds with this document, added up quarter by quarter.
-    Private Shared Function SameDocument(k_data As BugetClasificatie, k_document As String) As Decimal()
-        Dim k_sum As Decimal() = {0D, 0D, 0D, 0D}
-        If k_data Is Nothing Then Return k_sum
+    ' The rectifications K-BOT holds with this document.
+    Private Shared Function WithDocument(k_data As BugetClasificatie, k_document As String) As List(Of RectificareBugetara)
+        If k_data Is Nothing Then Return New List(Of RectificareBugetara)()
         Dim k_want As String = NormalizeDocument(k_document)
-        For Each k_correction As RectificareBugetara In k_data.Corrections
-            If Not String.Equals(NormalizeDocument(k_correction.Document), k_want, StringComparison.Ordinal) Then Continue For
+        Return k_data.Corrections.Where(
+            Function(k_c) String.Equals(NormalizeDocument(k_c.Document), k_want, StringComparison.Ordinal)).ToList()
+    End Function
+
+    ' The rectifications of this day that were typed (or changed) by hand. A row taken from finantare.org keeps the document of the
+    ' site, so on the same day it belongs to another version.
+    Private Shared Function TypedOnDay(k_data As BugetClasificatie, k_day As Date) As List(Of RectificareBugetara)
+        If k_data Is Nothing Then Return New List(Of RectificareBugetara)()
+        Return k_data.Corrections.Where(
+            Function(k_c) k_c.Data.HasValue AndAlso k_c.Data.Value.Date = k_day.Date AndAlso k_c.Sursa <> SursaValori.DinFinantare).ToList()
+    End Function
+
+    ' Added up quarter by quarter.
+    Private Shared Function Added(k_corrections As List(Of RectificareBugetara)) As Decimal()
+        Dim k_sum As Decimal() = {0D, 0D, 0D, 0D}
+        For Each k_correction As RectificareBugetara In k_corrections
             Dim k_q As Decimal() = Quarters(k_correction.Amounts)
             For k_i As Integer = 0 To 3
                 k_sum(k_i) += k_q(k_i)
@@ -235,20 +215,5 @@ Public NotInheritable Class FinantareComparator
     ''' <summary>A document number made comparable: runs of spaces collapsed, edges trimmed, upper case.</summary>
     Public Shared Function NormalizeDocument(k_text As String) As String
         Return Regex.Replace(If(k_text, String.Empty), "\s+", " ").Trim().ToUpperInvariant()
-    End Function
-
-    Private Shared Function MatchKey(k_ss As String, k_clsfF As String, k_clsfE As String) As String
-        Return $"{If(k_ss, String.Empty).ToUpperInvariant()}|{k_clsfF}|{k_clsfE}"
-    End Function
-
-    ' The same two codes the generated columns ClsfF / ClsfE of the table hold: left(capitol, 2) + subcapitol without dots;
-    ' articol without dots + alineat.
-    Private Shared Function CodeF(k_item As Clasificatie) As String
-        Dim k_cap As String = If(k_item.Capitol, String.Empty)
-        Return If(k_cap.Length >= 2, k_cap.Substring(0, 2), k_cap) & If(k_item.Subcapitol, String.Empty).Replace(".", String.Empty)
-    End Function
-
-    Private Shared Function CodeE(k_item As Clasificatie) As String
-        Return If(k_item.Articol, String.Empty).Replace(".", String.Empty) & If(k_item.Alineat, String.Empty)
     End Function
 End Class

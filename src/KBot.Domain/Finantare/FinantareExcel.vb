@@ -59,6 +59,8 @@ Public NotInheritable Class FinantareExcel
     ''' <summary>The fiscal code of the unit (column «CodFiscal»), normalized like <see cref="FinantareExcelReader.NormalizeCui"/>; empty when the file has no line.</summary>
     Public Property CuiUnitate As String = String.Empty
     Public ReadOnly Property Linii As New List(Of FinantareExcelLinie)()
+    ''' <summary>True when the columns are «Influente Trimestrul N»: the file holds only what changed, not the budget.</summary>
+    Public Property DoarInfluente As Boolean
 End Class
 
 ''' <summary>
@@ -156,7 +158,8 @@ Public NotInheritable Class FinantareExcelReader
             If k_quarter(k_i) < 0 Then Throw New FormatException($"Fișierul Excel nu are coloana «Trimestrul {k_i + 1}».")
         Next
 
-        Dim k_result As New FinantareExcel()
+        Dim k_result As New FinantareExcel() With {
+            .DoarInfluente = k_header.Keys.Any(Function(k_h) k_h.Contains("influente trimestrul", StringComparison.Ordinal))}
         For k_r As Integer = 1 To k_rows.Count - 1
             Dim k_cells As Dictionary(Of Integer, String) = k_rows(k_r)
             Dim k_cfText As String = Text(k_cells, k_cf)

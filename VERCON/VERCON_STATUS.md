@@ -4,6 +4,10 @@
 
 **IMPLEMENTAT LOCAL.** Comentariile pe rândul etichetei, bonurile asociate aliniate jos cu tabelul cu depășiri, fără fâșie goală la mese. Proba vizuală și publicarea sunt în așteptare. [Worklog VC24-06](../docs/worklog/SLICE-VC24-06-asezare-lista-alimente.md).
 
+## SLICE-VC08-28 — Orice funcție SQL în sursele rapoartelor — 16.12.2026
+
+**IMPLEMENTAT LOCAL.** Interogările rapoartelor VERCON acceptă orice funcție SQL. Fișierul se copiază de mână pe server. [Worklog VC08-28](../docs/worklog/SLICE-VC08-28-substr-in-interogarile-rapoartelor.md).
+
 ## SLICE-VC08-27 — Căutare în arborii documentelor — 14.12.2026
 
 **IMPLEMENTAT LOCAL.** Casetă de căutare deasupra arborilor din **NIR**, **Bon Consum**, **Bon Predare** și **Bon Transfer**, după furnizor / primitor și după numele produselor. Proba în aplicație și publicarea sunt în așteptare. [Worklog VC08-27](../docs/worklog/SLICE-VC08-27-cautare-in-arborii-documentelor.md).

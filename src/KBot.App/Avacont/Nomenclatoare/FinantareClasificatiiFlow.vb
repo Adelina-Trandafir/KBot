@@ -12,16 +12,13 @@ Imports KBot.Forexe
 Imports KBot.Theming
 
 ''' <summary>
-''' Slice AV25-01: the work of the «Finantare.Org» button of the «Clasificatii» window.
+''' Slice AV25-01 / AV25-07: the work of «Descarca buget» in the window of finantare.org.
 ''' <list type="number">
-''' <item>The Excel files already on disk are taken as they are; the robot brings only the versions that are not there (the first time: all of
-''' them), like the page «Finantare.Org» of Settings does with the XML.</item>
+''' <item>The robot brings only the versions the server does not hold (the first time: all of them).</item>
 ''' <item>Every version is read from its Excel (the four quarters of each line) and saved on the server: the whole budget for the initial
 ''' version, only the influences («Download influente excel») for a rectification (slice AV25-06).</item>
-''' <item>They are compared with the classifications K-BOT holds for the year (<see cref="FinantareComparator"/>).</item>
-''' <item>Only when something differs, the window of differences opens. Nothing is written into the classifications until the operator
-''' presses «Preia» in it (slice AV25-06).</item>
 ''' </list>
+''' It compares nothing and writes nothing into Clasificatii: the window does that from what the server holds.
 ''' </summary>
 Public NotInheritable Class FinantareClasificatiiFlow
 
@@ -29,17 +26,16 @@ Public NotInheritable Class FinantareClasificatiiFlow
     End Sub
 
     ''' <summary>
-    ''' Runs the whole thing. Never throws: a failure is told to the operator (a robot that fails half way does not hide what is already on
-    ''' disk, which is compared all the same). <paramref name="k_report"/> (slice AV25-02) shows what happens and how far it is in the robot's
-    ''' progress bar: the robot's steps up to 70 %, saving on the server up to 95 %, then the comparison.
+    ''' Runs the download. Never throws: a failure is told to the operator. <paramref name="k_report"/> (slice AV25-02) shows what happens and
+    ''' how far it is: the robot's steps up to 70 %, saving on the server up to 100 %.
     ''' </summary>
-    Public Shared Async Function RunAsync(k_owner As IWin32Window, k_api As INomenclatoareApi, k_finantare As IFinantareApi,
-                                          k_gate As ReauthGate, k_an As Integer,
+    ''' <returns>How many new versions were saved on the server.</returns>
+    Public Shared Async Function RunAsync(k_owner As IWin32Window, k_finantare As IFinantareApi, k_gate As ReauthGate,
                                           Optional k_report As RobotWorkReport = Nothing,
-                                          Optional k_skipUnitCheck As Boolean = False) As Task
+                                          Optional k_skipUnitCheck As Boolean = False) As Task(Of Integer)
         Const k_caption As String = "Finantare.Org"
+        Dim k_saved As Integer = 0
         Try
-            ArgumentNullException.ThrowIfNull(k_api)
             ArgumentNullException.ThrowIfNull(k_finantare)
             ArgumentNullException.ThrowIfNull(k_gate)
             ' Every phase goes to the progress bar AND to the journal of the robot (console + Logs), so a stop can be read afterwards.
@@ -58,7 +54,7 @@ Public NotInheritable Class FinantareClasificatiiFlow
                 k_report?.Finish.Invoke()
                 KBotMessage.Show(Owner(k_owner), "Unitatea nu are cod fiscal în datele ei, deci nu se poate verifica al cui este bugetul.",
                                  k_caption, MessageBoxButtons.OK, MessageBoxIcon.Warning)
-                Return
+                Return 0
             End If
 
             Dim k_problems As New List(Of String)()
@@ -115,7 +111,7 @@ Public NotInheritable Class FinantareClasificatiiFlow
             End If
 
             k_say("Finantare.Org: citesc fișierele", 72)
-            Dim k_read As New List(Of FinantareVersiuneCitita)()
+            Dim k_read As New List(Of ReadFileVersion)()
             For Each k_version As FinantareVersiune In k_versions
                 Try
                     k_read.Add(ReadVersion(k_version))
@@ -125,15 +121,17 @@ Public NotInheritable Class FinantareClasificatiiFlow
                 End Try
             Next
 
-            ' Saved on the server one by one (whole or not at all); a version it refuses does not stop the others, and is still compared below.
-            Dim k_toSave As List(Of FinantareVersiuneCitita) = k_read.Where(
+            ' Saved on the server one by one (whole or not at all); a version it refuses does not stop the others.
+            Dim k_toSave As List(Of ReadFileVersion) = k_read.Where(
                 Function(k_r) Not k_istoric.IdSalvate.Contains(k_r.Versiune.IdFinantare)).ToList()
             For k_i As Integer = 0 To k_toSave.Count - 1
-                Dim k_item As FinantareVersiuneCitita = k_toSave(k_i)
+                Dim k_item As ReadFileVersion = k_toSave(k_i)
                 k_say($"Finantare.Org: salvez {k_i + 1}/{k_toSave.Count}",
                       75 + CInt(20 * k_i / k_toSave.Count))
                 Try
-                    Await k_gate.RunAsync(Function() k_finantare.SalveazaFinantareTrimAsync(BuildSave(k_item), CancellationToken.None)).ConfigureAwait(True)
+                    If Await k_gate.RunAsync(Function() k_finantare.SalveazaFinantareTrimAsync(BuildSave(k_item), CancellationToken.None)).ConfigureAwait(True) Then
+                        k_saved += 1
+                    End If
                 Catch ex As Exception
                     GlobalErrorLog.Write("FinantareClasificatiiFlow.RunAsync.Save", ex)
                     k_problems.Add($"«{k_item.Versiune.Denumire}» ({k_item.Versiune.DataText}) nu s-a salvat pe server: {ex.Message}")
@@ -141,7 +139,7 @@ Public NotInheritable Class FinantareClasificatiiFlow
             Next
 
 #If Not DEBUG Then
-            ' The files were only a stop on the way: what the comparison needs is in memory (and, for the version before a new one, on the server).
+            ' The files were only a stop on the way: what they held is saved on the server.
             Try
                 FinantareExcelRobot.DeleteFiles()
             Catch ex As Exception
@@ -149,24 +147,9 @@ Public NotInheritable Class FinantareClasificatiiFlow
             End Try
 #End If
 
-            Dim k_comparison As FinantareComparatie = Nothing
-            k_say("Finantare.Org: compar cu clasificațiile", 96)
-            If k_read.Count > 0 Then
-                Dim k_catalog As ClasificatiiCatalog = Await k_gate.RunAsync(
-                    Function() k_api.GetClasificatiiAsync(CancellationToken.None)).ConfigureAwait(True)
-                Dim k_budgets As IReadOnlyDictionary(Of Integer, BugetClasificatie) = Await k_gate.RunAsync(
-                    Function() k_api.GetAllBudgetsAsync(k_an, CancellationToken.None)).ConfigureAwait(True)
-                k_comparison = FinantareComparator.Compare(k_catalog, k_budgets, k_read, k_an, FinantareExcelRobot.Sector)
-                k_problems.AddRange(k_comparison.Probleme)
-            End If
-
-            k_report?.Finish.Invoke()   ' the bar is free before the operator's messages and window
-            ' What went wrong comes first; the differences found in what could be read still follow.
+            k_report?.Finish.Invoke()   ' the bar is free before the operator's message
             If k_problems.Count > 0 Then
                 KBotMessage.Show(Owner(k_owner), String.Join(vbLf & vbLf, k_problems), k_caption, MessageBoxButtons.OK, MessageBoxIcon.Warning)
-            End If
-            If k_comparison IsNot Nothing AndAlso k_comparison.Randuri.Count > 0 Then
-                Await FinantareDiferenteForm.ShowRowsAsync(Owner(k_owner), k_comparison.Randuri, k_an, k_api, k_gate).ConfigureAwait(True)
             End If
         Catch ex As ApiException
             GlobalErrorLog.Write("FinantareClasificatiiFlow.RunAsync", ex)
@@ -175,11 +158,12 @@ Public NotInheritable Class FinantareClasificatiiFlow
         Catch ex As Exception
             GlobalErrorLog.Write("FinantareClasificatiiFlow.RunAsync", ex)
             k_report?.Finish.Invoke()
-            KBotMessage.Show(Owner(k_owner), "Bugetul de pe finantare.org nu a putut fi comparat cu clasificațiile: " & ex.Message,
+            KBotMessage.Show(Owner(k_owner), "Bugetul de pe finantare.org nu a putut fi descărcat: " & ex.Message,
                              k_caption, MessageBoxButtons.OK, MessageBoxIcon.Error)
         Finally
             k_report?.Finish.Invoke()   ' also on a failure: the bar must never stay on
         End Try
+        Return k_saved
     End Function
 
 #If DEBUG Then
@@ -205,7 +189,7 @@ Public NotInheritable Class FinantareClasificatiiFlow
     End Function
 #End If
 
-    ' The window that asked may have been closed while the robot worked (it takes minutes): a message or the window of differences then goes over
+    ' The window that asked may have been closed while the robot worked (it takes minutes): a message then goes over
     ' the active window, not over a disposed one (that is what made ShowDialog throw).
     Private Shared Function Owner(k_owner As IWin32Window) As IWin32Window
         Dim k_control As Control = TryCast(k_owner, Control)
@@ -213,19 +197,27 @@ Public NotInheritable Class FinantareClasificatiiFlow
         Return Form.ActiveForm
     End Function
 
+    ' One version with the content of its Excel file.
+    Private NotInheritable Class ReadFileVersion
+        Public Property Versiune As FinantareVersiune
+        ''' <summary>The whole budget (initial) or the influences (rectification); this is what is saved on the server.</summary>
+        Public Property Buget As FinantareExcel
+    End Class
+
     ' The file of the version: the whole budget (initial) or the influences (rectification).
-    Private Shared Function ReadVersion(k_version As FinantareVersiune) As FinantareVersiuneCitita
-        Dim k_result As New FinantareVersiuneCitita() With {.Versiune = k_version}
+    Private Shared Function ReadVersion(k_version As FinantareVersiune) As ReadFileVersion
+        Dim k_result As New ReadFileVersion() With {.Versiune = k_version}
         k_result.Buget = FinantareExcelReader.ReadFile(k_version.Fisier)
         Return k_result
     End Function
 
     ' The version as the server saves it: the quarters of the budget, line by line (lines that share the same source and codes are added up).
-    Private Shared Function BuildSave(k_read As FinantareVersiuneCitita) As FinantareTrimVersiune
+    Private Shared Function BuildSave(k_read As ReadFileVersion) As FinantareTrimVersiune
         Dim k_version As FinantareVersiune = k_read.Versiune
         Dim k_result As New FinantareTrimVersiune() With {
             .IdFinantare = k_version.IdFinantare, .Denumire = k_version.Denumire, .DataText = k_version.DataText,
-            .Data = k_version.Data.Value, .Motiv = k_version.Motiv, .Tip = k_version.Tip, .CuiUnitate = k_read.Buget.CuiUnitate}
+            .Data = k_version.Data.Value, .Motiv = k_version.Motiv, .Tip = k_version.Tip, .CuiUnitate = k_read.Buget.CuiUnitate,
+            .Fel = If(k_read.Buget.DoarInfluente, FinantareVersiuneSalvata.FelInfluente, FinantareVersiuneSalvata.FelTotal)}
         Dim k_lines As New Dictionary(Of String, FinantareTrimLinie)(StringComparer.Ordinal)
         For Each k_line As FinantareExcelLinie In k_read.Buget.Linii
             Dim k_out As FinantareTrimLinie = Slot(k_lines, k_result, k_line)

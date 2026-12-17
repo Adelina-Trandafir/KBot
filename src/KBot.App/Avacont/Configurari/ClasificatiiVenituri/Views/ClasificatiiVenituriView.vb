@@ -69,6 +69,10 @@ Public Class ClasificatiiVenituriView
     Private _plusIcon As Image
     Private _budgetCaption As String
     Private _correctionsCaption As String
+    ' Slice AV25-08: the share of the room (tree + grids) the tree starts with, as on the expenses page.
+    Private Const TreeShare As Double = 0.3
+    ' The operator moved the splitter between the tree and the grids; from then on the width is left alone.
+    Private _treeMoved As Boolean
 
     ''' <summary>Designer only.</summary>
     Public Sub New()
@@ -90,11 +94,34 @@ Public Class ClasificatiiVenituriView
             _plusIcon = gridBuget.FooterRightIcon
             _budgetCaption = gridBuget.FooterCaption
             _correctionsCaption = gridRectificari.FooterCaption
+            ApplyTreeWidth()
             ShowNoSelection()
             LoadAll(Nothing)
         Catch ex As Exception
             GlobalErrorLog.Write("ClasificatiiVenituriView.Bind", ex)
             Throw
+        End Try
+    End Sub
+
+    ' The tree takes TreeShare of the width until the operator moves its splitter; covered by the callers' Try.
+    Private Sub ApplyTreeWidth()
+        If _treeMoved Then Return
+        Dim k_max As Integer = splitMain.Width - splitMain.Panel2MinSize - splitMain.SplitterWidth
+        If k_max < splitMain.Panel1MinSize Then Return
+        splitMain.SplitterDistance = Math.Max(splitMain.Panel1MinSize, Math.Min(CInt(Math.Round(splitMain.Width * TreeShare)), k_max))
+    End Sub
+
+    ' UI boundary (event): the operator is dragging the splitter of the tree.
+    Private Sub SplitMain_SplitterMoving(sender As Object, e As SplitterCancelEventArgs) Handles splitMain.SplitterMoving
+        _treeMoved = True
+    End Sub
+
+    ' UI boundary (event): the view took its real size, or the window changed its width.
+    Private Sub SplitMain_SizeChanged(sender As Object, e As EventArgs) Handles splitMain.SizeChanged
+        Try
+            If _api IsNot Nothing Then ApplyTreeWidth()
+        Catch ex As Exception
+            GlobalErrorLog.Write("ClasificatiiVenituriView.SplitMain_SizeChanged", ex)
         End Try
     End Sub
 
@@ -1101,7 +1128,7 @@ Public Class ClasificatiiVenituriView
             If k_scheme Is Nothing Then Return
             Dim k_p As ThemePalette = k_scheme.Palette
             BackColor = k_scheme.PanelBack()
-            For Each k_c As Control In {tlyMain, pnlCard, tlyBody, tlyRight}
+            For Each k_c As Control In New Control() {tlyMain, pnlCard, splitMain, splitRows, tlyRect}
                 k_c.BackColor = k_scheme.PanelBack()
             Next
             ClasificatiiTreeStyle.ApplyFrame(tree, k_scheme)   ' slice 0126-04

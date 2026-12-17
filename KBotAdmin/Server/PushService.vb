@@ -81,6 +81,7 @@ Public NotInheritable Class PushService
             Dim k_remoteRoot As String = k_settings.RemoteRoot.TrimEnd("/"c)
             Dim k_result As New PushScan With {.LocalRoot = k_localRoot}
             Dim k_repo As String = DeploymentRegistry.RepositoryRoot(k_localRoot)
+            Dim p_sqlHashPaths As HashSet(Of String) = ApplicationSqlCatalogPublication.HashScanPaths(k_repo)
             Dim k_records As List(Of DeploymentRecord) = DeploymentRegistry.Read(k_localRoot)
             Dim k_debug As New Dictionary(Of String, DebugDeployment)(StringComparer.Ordinal)
             For Each k_entry As DebugDeployment In DeploymentPublisher.ListDebug(k_settings, k_onLine)
@@ -172,6 +173,16 @@ Public NotInheritable Class PushService
                             Using k_stream As FileStream = File.OpenRead(k_localFile)
                                 Dim k_hash As String = Convert.ToHexString(SHA256.HashData(k_stream)).ToLowerInvariant()
                                 k_file.State = If(k_hash = k_debugEntry.current_sha256, PushState.AwaitingGit, PushState.Modified)
+                            End Using
+                        End If
+                    ElseIf k_exists AndAlso p_sqlHashPaths.Contains(Path.GetRelativePath(k_repo, k_localFile).Replace("\"c, "/"c)) Then
+                        ' The two files can be saved within the timestamp tolerance of an earlier publication.
+                        If k_file.LocalSize <> k_file.RemoteSize Then
+                            k_file.State = PushState.Modified
+                        Else
+                            Using p_stream As FileStream = File.OpenRead(k_localFile)
+                                Dim p_hash As String = Convert.ToHexString(SHA256.HashData(p_stream)).ToLowerInvariant()
+                                k_file.State = If(p_hash = k_sftp.FileHash(k_remotePath), PushState.Identical, PushState.Modified)
                             End Using
                         End If
                     End If

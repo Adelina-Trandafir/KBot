@@ -78,15 +78,24 @@ Public NotInheritable Class DeploymentPublisher
         Try
             Using k_ssh As New SshSession(k_settings)
                 k_ssh.Connect()
-                ' mktemp creates an owner-only directory, outside the published tree.
-                Dim k_created As SshResult = k_ssh.Run("umask 077; mktemp -d /tmp/kbot-publish-XXXXXXXXXXXX")
-                If k_created.ExitStatus <> 0 Then Throw New ApplicationException("Nu pot crea zona temporară pe server: " & k_created.StdErr)
-                k_stage = k_created.StdOut.Trim()
-                If Not System.Text.RegularExpressions.Regex.IsMatch(k_stage, "^/tmp/kbot-publish-[A-Za-z0-9]{12}$") Then Throw New ApplicationException("Director temporar neașteptat pe server.")
-                RunLog.Write("Publicare: zona temporară " & k_stage)
                 Dim k_manifestFiles As New List(Of Object)
                 Using k_sftp As New SftpSession(k_settings)
                     k_sftp.Connect()
+                    If k_plan IsNot Nothing AndAlso Not k_plan.GitOnly AndAlso k_plan.p_sqlSourceDependencies.Count > 0 Then
+                        Dim p_remoteRoot As String = k_settings.RemoteRoot.TrimEnd("/"c) & "/"
+                        Dim p_required As String() = k_plan.p_sqlSourceDependencies.
+                            Where(Function(p_item) k_sftp.FileHash(p_remoteRoot & p_item.Key) <> p_item.Value).
+                            Select(Function(p_item) p_item.Key).ToArray()
+                        If p_required.Length > 0 Then
+                            Throw New IOException("Bifați în același lot cu catalogul SQL: " & String.Join(", ", p_required) & ".")
+                        End If
+                    End If
+                    ' mktemp creates an owner-only directory, outside the published tree.
+                    Dim p_created As SshResult = k_ssh.Run("umask 077; mktemp -d /tmp/kbot-publish-XXXXXXXXXXXX")
+                    If p_created.ExitStatus <> 0 Then Throw New ApplicationException("Nu pot crea zona temporară pe server: " & p_created.StdErr)
+                    k_stage = p_created.StdOut.Trim()
+                    If Not System.Text.RegularExpressions.Regex.IsMatch(k_stage, "^/tmp/kbot-publish-[A-Za-z0-9]{12}$") Then Throw New ApplicationException("Director temporar neașteptat pe server.")
+                    RunLog.Write("Publicare: zona temporară " & k_stage)
                     If k_plan IsNot Nothing Then
                         For k_i As Integer = 0 To k_plan.Items.Count - 1
                             Dim k_item As DeploymentItem = k_plan.Items(k_i)
@@ -101,7 +110,8 @@ Public NotInheritable Class DeploymentPublisher
                     End If
                     Dim k_manifest As New With {.action = k_action, .files = k_manifestFiles,
                         .paths = If(k_paths, New List(Of String)),
-                        .message = If(k_plan Is Nothing, String.Empty, k_plan.Message), .preserve_mtime = k_settings.PreserveMTime}
+                        .message = If(k_plan Is Nothing, String.Empty, k_plan.Message), .preserve_mtime = k_settings.PreserveMTime,
+                        .sql_source_dependencies = k_plan?.p_sqlSourceDependencies}
                     k_sftp.UploadBytes(JsonSerializer.SerializeToUtf8Bytes(k_manifest), k_stage & "/manifest.json")
                     Using k_stream As Stream = GetType(DeploymentPublisher).Assembly.GetManifestResourceStream("publish.server.py")
                         If k_stream Is Nothing Then Throw New ApplicationException("Lipsește componenta de publicare pe server.")

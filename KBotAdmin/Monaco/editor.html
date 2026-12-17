@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!-- SLICE-ME23-14: the read-only source viewer of KBotAdmin (SourceFileView). The editor is Monaco (folder vs\, MIT, see LICENSE.txt);
+     the program talks to this page with web messages: {type:"open", text, language, line, dark} and {type:"theme", dark}. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  html, body, #editor { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; }
+</style>
+</head>
+<body>
+<div id="editor"></div>
+<script src="vs/loader.js"></script>
+<script>
+  require.config({ paths: { vs: 'vs' } });
+  require(['vs/editor/editor.main'], function (api) {
+    const m = window.monaco || api;
+    const editor = m.editor.create(document.getElementById('editor'), {
+      value: '',
+      readOnly: true,
+      automaticLayout: true,
+      scrollBeyondLastLine: false,
+      minimap: { enabled: true },
+      renderLineHighlight: 'all'
+    });
+    window.chrome.webview.addEventListener('message', function (k_event) {
+      const k_message = k_event.data;
+      m.editor.setTheme(k_message.dark ? 'vs-dark' : 'vs');
+      if (k_message.type !== 'open') { return; }
+      const k_old = editor.getModel();
+      editor.setModel(m.editor.createModel(k_message.text, k_message.language));
+      if (k_old) { k_old.dispose(); }
+      const k_model = editor.getModel();
+      const k_line = Math.min(Math.max(1, k_message.line), k_model.getLineCount());
+      // the line of the query stays selected, so it is seen at once
+      editor.setSelection(new m.Selection(k_line, k_model.getLineMaxColumn(k_line), k_line, 1));
+      editor.revealLineInCenter(k_line);
+      editor.focus();
+    });
+    window.chrome.webview.postMessage('ready');
+  }, function (k_error) {
+    window.chrome.webview.postMessage('error: ' + k_error);
+  });
+</script>
+</body>
+</html>

@@ -23,6 +23,8 @@ Partial Class MainForm
         components = New ComponentModel.Container()
         Dim KBotNavItem1 As KBotNavItem = New KBotNavItem()
         Dim KBotNavItem2 As KBotNavItem = New KBotNavItem()
+        Dim KBotNavItem3 As KBotNavItem = New KBotNavItem()
+        Dim KBotNavItem4 As KBotNavItem = New KBotNavItem()
         Dim rbComenzi As KBotRibbonButton = New KBotRibbonButton()
         Dim rbUnice As KBotRibbonButton = New KBotRibbonButton()
         Dim rbSursa As KBotRibbonButton = New KBotRibbonButton()
@@ -72,6 +74,14 @@ Partial Class MainForm
         Dim rgVercon As KBotRibbonGroup = New KBotRibbonGroup()
         Dim rgScripturi As KBotRibbonGroup = New KBotRibbonGroup()
         Dim fldNavLog As KBotRibbonField = New KBotRibbonField()
+        Dim rbSqlRun As KBotRibbonButton = New KBotRibbonButton()
+        Dim rbSqlCheck As KBotRibbonButton = New KBotRibbonButton()
+        Dim rbPyOpen As KBotRibbonButton = New KBotRibbonButton()
+        Dim rbPyDefinition As KBotRibbonButton = New KBotRibbonButton()
+        Dim rbPyDiff As KBotRibbonButton = New KBotRibbonButton()
+        Dim rbPyClose As KBotRibbonButton = New KBotRibbonButton()
+        Dim rgQueryCatalog As KBotRibbonGroup = New KBotRibbonGroup()
+        Dim rgQueryRun As KBotRibbonGroup = New KBotRibbonGroup()
         Dim rbDumpTableSchema As KBotRibbonButton = New KBotRibbonButton()
         Dim rbDumpTableData As KBotRibbonButton = New KBotRibbonButton()
         Dim rbDumpDbSchema As KBotRibbonButton = New KBotRibbonButton()
@@ -104,6 +114,7 @@ Partial Class MainForm
         navMode = New KBotNavList()
         treeDb = New AdvancedTreeControl()
         pnlViews = New Panel()
+        navQuery = New KBotNavList()
         viewCommands = New CommandsView()
         viewSync = New SyncView()
         viewRights = New RightsView()
@@ -132,7 +143,9 @@ Partial Class MainForm
         viewSchemaHistory = New SchemaHistoryView()
         viewDbBrowser = New DbBrowserView()
         viewMulti = New MultiQueryView()
+        p_viewApplicationSql = New ApplicationSqlView()
         CType(navMode, ComponentModel.ISupportInitialize).BeginInit()
+        CType(navQuery, ComponentModel.ISupportInitialize).BeginInit()
         pnlRoot.SuspendLayout()
         pnlStatus.SuspendLayout()
         tlyMain.SuspendLayout()
@@ -467,6 +480,52 @@ Partial Class MainForm
         rgDumpDb.Text = "Baza de date"
         ribbon.ExtraRightGroups.Add(rgDumpSource)
         ribbon.ExtraRightGroups.Add(rgDumpDb)
+        rbPyOpen.Image = AdminIcons.Get("backup_local")
+        rbPyOpen.Key = "py_open"
+        rbPyOpen.Text = "Deschide JSON…"
+        rbPyOpen.ToolTipHeader = "Deschide JSON"
+        rbPyOpen.ToolTipText = "Alege catalogul JSON cu SQL-ul aplicațiilor."
+        rbPyOpen.Visible = False
+        rbPyDefinition.Image = AdminIcons.Get("search")
+        rbPyDefinition.Key = "py_definition"
+        rbPyDefinition.Text = "Definiție"
+        rbPyDefinition.ToolTipHeader = "Definiție"
+        rbPyDefinition.ToolTipText = "Sare la definiția SQL-ului ales, când are una singură."
+        rbPyDefinition.Visible = False
+        rbPyDiff.Image = AdminIcons.Get("journal")
+        rbPyDiff.Key = "py_diff"
+        rbPyDiff.Text = "Vezi diferența"
+        rbPyDiff.ToolTipHeader = "Vezi diferența"
+        rbPyDiff.ToolTipText = "Arată diferența față de sursă și o aplică local, după confirmare."
+        rbPyDiff.Visible = False
+        rgQueryCatalog.Buttons.Add(rbPyOpen)
+        rgQueryCatalog.Buttons.Add(rbPyDefinition)
+        rgQueryCatalog.Buttons.Add(rbPyDiff)
+        rbPyClose.Image = AdminIcons.Get("back")
+        rbPyClose.Key = "py_close"
+        rbPyClose.Text = "Închide fișierul"
+        rbPyClose.ToolTipHeader = "Închide fișierul"
+        rbPyClose.ToolTipText = "Închide fișierul deschis cu dublu-clic în arbore și arată din nou SQL-ul și rezultatele."
+        rbPyClose.Visible = False
+        rgQueryCatalog.Buttons.Add(rbPyClose)
+        rgQueryCatalog.Text = "Catalog SQL"
+        rbSqlRun.Image = AdminIcons.Get("play")
+        rbSqlRun.Key = "sql_run"
+        rbSqlRun.Text = "Rulează"
+        rbSqlRun.ToolTipHeader = "Rulează"
+        rbSqlRun.ToolTipText = "Rulează instrucțiunile din text, în ordine, pe fiecare bază țintă, într-un singur apel către server. Doar citiri (SELECT, WITH, SHOW, DESCRIBE, EXPLAIN): pornesc direct și nu pot modifica nimic. Orice altceva: după confirmare, trecut în Logs\interogari_baze.log; o instrucțiune care eșuează oprește baza ei. Pentru proceduri și triggere folosiți DELIMITER. USE și DROP DATABASE nu se rulează. Cel mult 5000 de rânduri pe rezultat (100.000 în total)."
+        rbSqlRun.Visible = False
+        rbSqlCheck.Image = AdminIcons.Get("play_check")
+        rbSqlCheck.Key = "sql_check"
+        rbSqlCheck.Text = "Verifică SQL"
+        rbSqlCheck.ToolTipHeader = "Verifică SQL"
+        rbSqlCheck.ToolTipText = "Cere serverului să pregătească fiecare instrucțiune pe O SINGURĂ bază (cea bifată sau aleasă în arbore), fără s-o ruleze: arată erorile de sintaxă și tabelele sau coloanele care lipsesc, și duce cursorul la prima instrucțiune cu probleme."
+        rbSqlCheck.Visible = False
+        rgQueryRun.Buttons.Add(rbSqlRun)
+        rgQueryRun.Buttons.Add(rbSqlCheck)
+        rgQueryRun.Text = "Interogare"
+        ribbon.ExtraRightGroups.Add(rgQueryCatalog)
+        ribbon.ExtraRightGroups.Add(rgQueryRun)
         rbPublishAdmin.Image = AdminIcons.Get("publish")
         rbPublishAdmin.Key = "publish_admin"
         rbPublishAdmin.Text = "Publică Admin"
@@ -645,6 +704,30 @@ Partial Class MainForm
         pnlViews.Controls.Add(viewSchemaHistory)
         pnlViews.Controls.Add(viewDbBrowser)
         pnlViews.Controls.Add(viewMulti)
+        pnlViews.Controls.Add(p_viewApplicationSql)
+        pnlViews.Controls.Add(navQuery)
+        '
+        ' navQuery: the two pages of «Interogări pe baze»; shown only while one of them is on screen
+        '
+        KBotNavItem3.AutoSize = True
+        KBotNavItem3.Image = AdminIcons.Get("sql")
+        KBotNavItem3.Key = "interogari-baze"
+        KBotNavItem3.Text = "SQL"
+        KBotNavItem4.AutoSize = True
+        KBotNavItem4.Image = AdminIcons.Get("python")
+        KBotNavItem4.Key = "interogari-aplicatii"
+        KBotNavItem4.Text = "PYTHON"
+        navQuery.Dock = DockStyle.Top
+        navQuery.Items.Add(KBotNavItem3)
+        navQuery.Items.Add(KBotNavItem4)
+        navQuery.Location = New Point(0, 0)
+        navQuery.Margin = New Padding(0)
+        navQuery.Name = "navQuery"
+        navQuery.Orientation = KBotNavOrientation.Horizontal
+        navQuery.SelectedKey = "interogari-baze"
+        navQuery.Size = New Size(962, 48)
+        navQuery.TabIndex = 42
+        navQuery.Visible = False
         viewMulti.Dock = DockStyle.Fill
         viewMulti.Location = New Point(0, 0)
         viewMulti.Margin = New Padding(0)
@@ -652,6 +735,13 @@ Partial Class MainForm
         viewMulti.Size = New Size(962, 512)
         viewMulti.TabIndex = 43
         viewMulti.Visible = False
+        p_viewApplicationSql.Dock = DockStyle.Fill
+        p_viewApplicationSql.Location = New Point(0, 0)
+        p_viewApplicationSql.Margin = New Padding(0)
+        p_viewApplicationSql.Name = "p_viewApplicationSql"
+        p_viewApplicationSql.Size = New Size(962, 512)
+        p_viewApplicationSql.TabIndex = 44
+        p_viewApplicationSql.Visible = False
         viewDbBrowser.Dock = DockStyle.Fill
         viewDbBrowser.Visible = False
         viewSchemaHistory.Dock = DockStyle.Fill
@@ -871,6 +961,7 @@ Partial Class MainForm
         Text = "KBotAdmin"
         WindowState = FormWindowState.Maximized
         CType(navMode, ComponentModel.ISupportInitialize).EndInit()
+        CType(navQuery, ComponentModel.ISupportInitialize).EndInit()
         pnlRoot.ResumeLayout(False)
         pnlStatus.ResumeLayout(False)
         tlyMain.ResumeLayout(False)
@@ -929,4 +1020,6 @@ Partial Class MainForm
     Friend WithEvents viewSchemaHistory As SchemaHistoryView
     Friend WithEvents viewDbBrowser As DbBrowserView
     Friend WithEvents viewMulti As MultiQueryView
+    Friend WithEvents navQuery As KBotNavList
+    Friend p_viewApplicationSql As ApplicationSqlView
 End Class

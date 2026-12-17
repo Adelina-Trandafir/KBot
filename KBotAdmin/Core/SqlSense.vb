@@ -66,7 +66,7 @@ Friend NotInheritable Class SqlSense
 
     Private Shared ReadOnly Keywords As String() = {
         "SELECT", "DISTINCT", "FROM", "WHERE", "JOIN", "INNER JOIN", "LEFT JOIN", "RIGHT JOIN", "ON", "AND", "OR", "NOT", "IN", "EXISTS", "LIKE", "BETWEEN", "IS NULL", "IS NOT NULL",
-        "GROUP BY", "ORDER BY", "HAVING", "LIMIT", "AS", "UNION", "UNION ALL", "WITH", "CASE", "WHEN", "THEN", "ELSE", "END", "ASC", "DESC", "COUNT", "SUM", "MIN", "MAX", "AVG", "COALESCE", "IFNULL"}
+        "GROUP BY", "ORDER BY", "HAVING", "LIMIT", "AS", "UNION", "UNION ALL", "WITH", "CASE", "WHEN", "THEN", "ELSE", "END", "ASC", "DESC"}
 
     Private Const MaxRows As Integer = 400
 
@@ -280,6 +280,10 @@ Friend NotInheritable Class SqlSense
             For Each k_word As String In Keywords
                 Dim k_rank As Integer = Rank(k_word, k_prefix)
                 If k_rank = 0 Then k_rows.Add((k_rank + 2, k_word, New KBotSenseItem(k_word, KBotSenseKind.Keyword, "cuvânt SQL")))
+            Next
+            ' SLICE-ME23-09: the same functions the editor colours.
+            For Each k_function As String In KBotSqlBox.SqlFunctions
+                If Rank(k_function, k_prefix) = 0 Then k_rows.Add((2, k_function, New KBotSenseItem(k_function, KBotSenseKind.Keyword, "funcție SQL")))
             Next
         End If
         Return Ordered(k_rows)

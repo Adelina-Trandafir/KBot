@@ -10,17 +10,22 @@ Public Enum QueryParamType
     WholeNumber
     Number
     [Date]
+    BooleanValue
+    BinaryHex
+    CatalogValue
 End Enum
 
 ''' <summary>One parameter of a catalog query: the name used as <c>:name</c> in the text, the label and the explanation the operator reads, and its type.</summary>
 Public NotInheritable Class QueryParamDef
 
-    Public Sub New(k_name As String, k_label As String, k_type As QueryParamType, k_required As Boolean, k_explanation As String)
+    Public Sub New(k_name As String, k_label As String, k_type As QueryParamType, k_required As Boolean, k_explanation As String,
+                   Optional p_catalogInput As Boolean = False)
         Name = k_name
         Label = k_label
         ParamType = k_type
         Required = k_required
         Explanation = k_explanation
+        Me.p_catalogInput = p_catalogInput
     End Sub
 
     Public ReadOnly Property Name As String
@@ -30,6 +35,10 @@ Public NotInheritable Class QueryParamDef
     ''' <summary>False = the field may stay empty and then travels as NULL (the text can say <c>(:x IS NULL OR col = :x)</c>).</summary>
     Public ReadOnly Property Required As Boolean
     Public ReadOnly Property Explanation As String
+    Private ReadOnly p_catalogInput As Boolean
+    Friend Property p_catalogName As String
+    Friend Property p_selectorLink As ApplicationSqlSelectorLink
+    Friend Property p_selector As ApplicationSqlSelectorPlan
 
     ''' <summary>
     ''' The typed text as the value the server takes (text, whole number, decimal number, or an ISO date), or Nothing for an empty optional field.
@@ -42,6 +51,9 @@ Public NotInheritable Class QueryParamDef
             If Required Then k_problem = "«" & Label & "» trebuie completat."
             Return Nothing
         End If
+        If p_catalogInput AndAlso String.Equals(k_text, "NULL", StringComparison.OrdinalIgnoreCase) Then Return Nothing
+        If p_catalogInput AndAlso k_text.StartsWith("text:", StringComparison.OrdinalIgnoreCase) AndAlso
+           (ParamType = QueryParamType.Text OrElse ParamType = QueryParamType.CatalogValue) Then Return k_text.Substring(5)
         Select Case ParamType
             Case QueryParamType.WholeNumber
                 Dim k_whole As Long
@@ -57,6 +69,30 @@ Public NotInheritable Class QueryParamDef
                     Return k_date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)
                 End If
                 k_problem = "«" & Label & "» trebuie să fie o dată, de forma 31.12.2026."
+            Case QueryParamType.BooleanValue
+                If k_text = "1" OrElse k_text.Equals("true", StringComparison.OrdinalIgnoreCase) Then Return True
+                If k_text = "0" OrElse k_text.Equals("false", StringComparison.OrdinalIgnoreCase) Then Return False
+                k_problem = "«" & Label & "» acceptă true, false, 1 sau 0."
+            Case QueryParamType.BinaryHex
+                Try
+                    Return Convert.FromHexString(k_text)
+                Catch p_error As FormatException
+                    k_problem = "«" & Label & "» cere perechi de cifre hexazecimale."
+                End Try
+            Case QueryParamType.CatalogValue
+                Dim p_separator As Integer = k_text.IndexOf(":"c)
+                If p_separator > 0 Then
+                    Dim p_explicitType As QueryParamType
+                    Select Case k_text.Substring(0, p_separator).ToLowerInvariant()
+                        Case "int" : p_explicitType = QueryParamType.WholeNumber
+                        Case "num" : p_explicitType = QueryParamType.Number
+                        Case "bool" : p_explicitType = QueryParamType.BooleanValue
+                        Case "hex" : p_explicitType = QueryParamType.BinaryHex
+                        Case Else : Return k_text
+                    End Select
+                    Return New QueryParamDef(Name, Label, p_explicitType, True, Explanation).Parse(k_text.Substring(p_separator + 1), k_problem)
+                End If
+                Return k_text
             Case Else
                 Return k_text
         End Select

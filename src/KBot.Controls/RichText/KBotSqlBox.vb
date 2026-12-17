@@ -1,4 +1,5 @@
 Option Strict On
+Imports System.Collections.Generic
 Imports System.ComponentModel
 Imports System.Drawing
 Imports System.Runtime.InteropServices
@@ -11,7 +12,8 @@ Imports KBot.Theming
 ''' An editable text surface for SQL (slice ME01-05): keywords in the accent colour, strings in the success colour,
 ''' numbers in the warning colour, comments dim, quoted names (backticks) in the text colour but bold, and the placeholders
 ''' of the VERCON queries (<c>{{TABLE:...}}</c>, <c>%(name)s</c>) in the error colour so they stand out. Monospace, no word
-''' wrap, a tab is kept as a tab. Colours come from the active scheme until the operator pins one (C4).
+''' wrap to start with, a tab is kept as a tab. Colours come from the active scheme until the operator pins one (C4).
+''' SLICE-ME23-09: a right click on empty space (not on a character) opens a menu; its first row turns word wrap on / off.
 '''
 ''' <para>The colouring is applied through the selection, a moment (<see cref="HighlightDelayMs"/>) after the last
 ''' keystroke, with painting and the caret kept as they were; it never changes the text. A paste is always taken as
@@ -43,14 +45,50 @@ Public Class KBotSqlBox
     Private Shared ReadOnly Keywords As String = "SELECT|FROM|WHERE|AND|OR|NOT|IN|IS|NULL|LIKE|BETWEEN|EXISTS|JOIN|INNER|LEFT|RIGHT|OUTER|CROSS|ON|USING|AS|" &
         "GROUP|BY|ORDER|HAVING|LIMIT|OFFSET|UNION|ALL|DISTINCT|CASE|WHEN|THEN|ELSE|END|ASC|DESC|WITH|" &
         "INSERT|INTO|VALUES|UPDATE|SET|DELETE|CREATE|ALTER|DROP|TABLE|VIEW|INDEX|TRUNCATE|" &
-        "COUNT|SUM|AVG|MIN|MAX|COALESCE|IFNULL|NULLIF|IF|CAST|CONCAT|SUBSTRING|ROUND|DATE|YEAR|MONTH|TRUE|FALSE"
+        "COUNT|SUM|AVG|MIN|MAX|COALESCE|IFNULL|NULLIF|IF|CAST|CONCAT|SUBSTRING|ROUND|DATE|YEAR|MONTH|TRUE|FALSE|CURRENT_DATE|CURRENT_TIMESTAMP"
+
+    ' SLICE-ME23-09: the MariaDB functions. Coloured only when "(" follows, so a column named Day, Time or Position stays plain.
+    Private Shared ReadOnly FunctionNames As String =
+        "ABS|ADDDATE|ADDTIME|ASCII|AVG|BIT_AND|BIT_OR|BIT_XOR|CAST|CEIL|CEILING|CHAR|CHAR_LENGTH|CHARACTER_LENGTH|COALESCE|CONCAT|CONCAT_WS|CONV|CONVERT|COUNT|CRC32|CURDATE|CURTIME|" &
+        "DATABASE|DATE|DATEDIFF|DATE_ADD|DATE_FORMAT|DATE_SUB|DAY|DAYNAME|DAYOFMONTH|DAYOFWEEK|DAYOFYEAR|DENSE_RANK|EXTRACT|FIELD|FIND_IN_SET|FIRST_VALUE|FLOOR|FORMAT|FOUND_ROWS|" &
+        "FROM_UNIXTIME|GREATEST|GROUP_CONCAT|HEX|HOUR|IF|IFNULL|INSTR|ISNULL|JSON_ARRAY|JSON_ARRAYAGG|JSON_EXTRACT|JSON_OBJECT|JSON_OBJECTAGG|JSON_UNQUOTE|JSON_VALUE|LAG|" &
+        "LAST_DAY|LAST_INSERT_ID|LAST_VALUE|LCASE|LEAD|LEAST|LEFT|LENGTH|LOCATE|LOWER|LPAD|LTRIM|MAKEDATE|MAX|MD5|MID|MIN|MINUTE|MOD|MONTH|MONTHNAME|NOW|NTILE|NULLIF|NVL|" &
+        "OCTET_LENGTH|POSITION|POW|POWER|QUARTER|QUOTE|RAND|RANK|REGEXP_INSTR|REGEXP_REPLACE|REGEXP_SUBSTR|REPEAT|REPLACE|REVERSE|RIGHT|ROUND|ROW_COUNT|ROW_NUMBER|RPAD|RTRIM|" &
+        "SECOND|SHA1|SHA2|SIGN|SPACE|SQRT|STD|STDDEV|STRCMP|STR_TO_DATE|SUBDATE|SUBSTR|SUBSTRING|SUBSTRING_INDEX|SUM|SYSDATE|TIME|TIMEDIFF|TIMESTAMP|TIMESTAMPADD|TIMESTAMPDIFF|" &
+        "TIME_FORMAT|TRIM|TRUNCATE|UCASE|UNHEX|UNIX_TIMESTAMP|UPPER|USER|UTC_TIMESTAMP|UUID|VARIANCE|VERSION|WEEK|WEEKDAY|YEAR|YEARWEEK|" &
+        "ACOS|ADD_MONTHS|AES_DECRYPT|AES_ENCRYPT|ASIN|ATAN|ATAN2|BENCHMARK|BIN|BINARY|BIT_COUNT|BIT_LENGTH|CHARSET|CHR|COERCIBILITY|COLLATION|COMPRESS|CONNECTION_ID|CONVERT_TZ|COS|COT|CUME_DIST|" &
+        "DECIMAL|DECODE_ORACLE|DEGREES|ELT|EXP|EXPORT_SET|FROM_BASE64|FROM_DAYS|GET_FORMAT|GET_LOCK|INET6_ATON|INET6_NTOA|INET_ATON|INET_NTOA|INSERT|INTERVAL|IS_IPV4|IS_IPV6|" &
+        "JSON_ARRAY_APPEND|JSON_ARRAY_INSERT|JSON_COMPACT|JSON_CONTAINS|JSON_CONTAINS_PATH|JSON_DEPTH|JSON_DETAILED|JSON_EQUALS|JSON_EXISTS|JSON_INSERT|JSON_KEYS|JSON_LENGTH|JSON_LOOSE|" &
+        "JSON_MERGE|JSON_MERGE_PATCH|JSON_MERGE_PRESERVE|JSON_NORMALIZE|JSON_OVERLAPS|JSON_PRETTY|JSON_QUERY|JSON_QUOTE|JSON_REMOVE|JSON_REPLACE|JSON_SEARCH|JSON_SET|JSON_TYPE|JSON_VALID|" &
+        "LN|LOAD_FILE|LOCALTIME|LOCALTIMESTAMP|LOG|LOG10|LOG2|MAKETIME|MAKE_SET|MEDIAN|MICROSECOND|NATURAL_SORT_KEY|NTH_VALUE|NVL2|OCT|ORD|PERCENTILE_CONT|PERCENTILE_DISC|PERCENT_RANK|" &
+        "PERIOD_ADD|PERIOD_DIFF|PI|RADIANS|RELEASE_LOCK|SEC_TO_TIME|SFORMAT|SHA|SIN|SLEEP|SOUNDEX|STDDEV_POP|STDDEV_SAMP|TAN|TIME_TO_SEC|TO_BASE64|TO_CHAR|TO_DAYS|TO_SECONDS|" &
+        "UNCOMPRESS|UTC_DATE|UTC_TIME|UUID_SHORT|VAR_POP|VAR_SAMP|WEEKOFYEAR"
+
+    ''' <summary>SLICE-ME23-09: the names of the SQL functions the box colours; a host offers the same ones as suggestions.</summary>
+    Public Shared ReadOnly Property SqlFunctions As IReadOnlyList(Of String)
+        Get
+            Return FunctionNames.Split("|"c)
+        End Get
+    End Property
+
+    ''' <summary>
+    ''' SLICE-ME23-11: the parameters of K-BOT, which are not SQL: {{...}} (COMMON_DB, TABLE:x, any Python expression of the application catalogue), {name}, %(name)s, %s, %d and :name.
+    ''' One list for the colouring and for <c>KBotSqlFormatter</c>.
+    ''' </summary>
+    Friend Const ParameterPattern As String =
+        "\{\{(?:[^{}\r\n]|\{[^{}\r\n]*\})*\}\}|\{[A-Za-z_](?:[^{}\r\n]|\{[^{}\r\n]*\})*\}|%\([A-Za-z_]\w*\)s|%[sd](?!\w)|(?<![:\w]):[A-Za-z_]\w*"
 
     ' One pass over the text; the first group that matches names the colour. Comments and strings come first so a keyword
     ' inside them is not coloured as a keyword.
     Private Shared ReadOnly Tokens As New Regex(
         "(?<c>--[^\n]*|/\*.*?(\*/|\z))|(?<s>'(?:[^'\\\n]|\\.|'')*'?|""(?:[^""\\\n]|\\.)*""?)|(?<q>`[^`\n]*`?)|" &
-        "(?<p>\{\{[^}\n]*\}\}|%\([A-Za-z_][A-Za-z0-9_]*\)s)|(?<n>\b\d+(?:\.\d+)?\b)|(?<k>\b(?:" & Keywords & ")\b)",
+        "(?<p>" & ParameterPattern & ")|(?<n>\b\d+(?:\.\d+)?\b)|(?<k>\b(?:" & Keywords & ")\b|\b(?:" & FunctionNames & ")\b(?=\s*\())",
         RegexOptions.IgnoreCase Or RegexOptions.Singleline Or RegexOptions.CultureInvariant Or RegexOptions.Compiled)
+
+    Private Const WordWrapKey As String = "wordwrap"
+    Private Const FormatKey As String = "format"
+    Private Const MinifyKey As String = "minify"
+    Private _menu As KBotDropDownMenu
 
     Private WithEvents _timer As Timer
     Private _backPinned As Boolean
@@ -58,7 +96,7 @@ Public Class KBotSqlBox
     Private _fontPinned As Boolean
     Private _applying As Boolean
     Private _highlighting As Boolean
-    Private _preserveTextUndo As Boolean
+    Private _preserveTextUndo As Boolean = True
     Private Shared _suspendFailureLogged As Boolean
 
     ' SLICE-ME23-02: Ctrl+Z / Ctrl+Y for the text, not for the colours (see PreserveTextUndo).
@@ -85,11 +123,11 @@ Public Class KBotSqlBox
 
     ''' <summary>
     ''' SLICE-ME23-02: when True, colouring is NOT recorded in the undo list of the box and a paste (or <see cref="ReplaceSelectionAsEdit"/>) is recorded as one step, so Ctrl+Z / Ctrl+Y
-    ''' undo and redo the text only. Off by default: the box behaves as before. If the native switch is not available the box colours anyway, so the colouring then lands in the undo list as before.
+    ''' undo and redo the text only. On by default since SLICE-ME23-10 (a formatted text must be one Ctrl+Z away). If the native switch is not available the box colours anyway, so the colouring then lands in the undo list.
     ''' </summary>
     <Category("K-BOT")>
-    <Description("Ctrl+Z / Ctrl+Y anulează și refac textul, nu culorile. Oprit implicit.")>
-    <DefaultValue(False)>
+    <Description("Ctrl+Z / Ctrl+Y anulează și refac textul, nu culorile. Pornit implicit.")>
+    <DefaultValue(True)>
     Public Property PreserveTextUndo As Boolean
         Get
             Return _preserveTextUndo
@@ -117,7 +155,105 @@ Public Class KBotSqlBox
             _timer.Dispose()
             _timer = Nothing
         End If
+        If k_disposing AndAlso _menu IsNot Nothing Then
+            _menu.Dispose()
+            _menu = Nothing
+        End If
         MyBase.Dispose(k_disposing)
+    End Sub
+
+    ' ------------------------------------------------------------------
+    ' SLICE-ME23-09: the right-click menu on empty space
+    ' ------------------------------------------------------------------
+
+    Protected Overrides Sub OnMouseUp(k_e As MouseEventArgs)
+        MyBase.OnMouseUp(k_e)
+        Try
+            If k_e.Button <> MouseButtons.Right OrElse KBotDesignTime.IsDesignTime(Me) Then Return
+            If IsEmptySpace(k_e.Location) Then ShowEditorMenu(k_e.Location)
+        Catch ex As Exception
+            GlobalErrorLog.Write("KBotSqlBox.OnMouseUp", ex)
+        End Try
+    End Sub
+
+    ''' <summary>True when no visible character is under the point: white space, after the end of a line, under the last line, or an empty box.</summary>
+    Private Function IsEmptySpace(k_point As Point) As Boolean
+        Dim k_text As String = Text
+        If k_text.Length = 0 Then Return True
+        Dim k_index As Integer = GetCharIndexFromPosition(k_point)   ' the NEAREST character, also for a point far from any
+        If k_index < 0 OrElse k_index >= k_text.Length OrElse Char.IsWhiteSpace(k_text(k_index)) Then Return True
+        Dim k_at As Point = GetPositionFromCharIndex(k_index)
+        Dim k_charWidth As Integer = TextRenderer.MeasureText("0000000000", Font, Size.Empty, TextFormatFlags.NoPadding).Width \ 10
+        Return k_point.Y < k_at.Y OrElse k_point.Y >= k_at.Y + Font.Height OrElse k_point.X < k_at.X OrElse k_point.X >= k_at.X + k_charWidth
+    End Function
+
+    Private Sub ShowEditorMenu(k_location As Point)
+        If _menu Is Nothing Then
+            _menu = New KBotDropDownMenu()
+            _menu.Items.Add(New KBotMenuItem(WordWrapKey, String.Empty))
+            _menu.Items.Add(New KBotMenuItem(FormatKey, "Formatează SQL"))
+            _menu.Items.Add(New KBotMenuItem(MinifyKey, "Comprimă SQL"))
+            AddHandler _menu.ItemClicked, AddressOf OnEditorMenuItemClicked
+        End If
+        _menu.Items.Find(WordWrapKey).Text = If(WordWrap, "Dezactivează word-wrap", "Activează word-wrap")
+        _menu.Items.Find(FormatKey).Enabled = Not MyBase.ReadOnly AndAlso TextLength > 0
+        _menu.Items.Find(MinifyKey).Enabled = Not MyBase.ReadOnly AndAlso TextLength > 0
+        _menu.ShowAt(Me, PointToScreen(k_location))
+    End Sub
+
+    ''' <summary>
+    ''' SLICE-ME23-10: lays the whole text out on lines (see <c>KBotSqlFormatter</c>), as ONE step of Ctrl+Z. A text that cannot be formatted safely is left as it is and the operator
+    ''' is told why. Does nothing in a read-only or empty box.
+    ''' </summary>
+    Public Sub FormatSql()
+        Rewrite(k_minify:=False)
+    End Sub
+
+    ''' <summary>SLICE-ME23-11: the whole text on one line, without comments; same rules as <see cref="FormatSql"/>.</summary>
+    Public Sub MinifySql()
+        Rewrite(k_minify:=True)
+    End Sub
+
+    Private Sub Rewrite(k_minify As Boolean)
+        If MyBase.ReadOnly OrElse TextLength = 0 Then Return
+        Dim k_before As String = Text
+        Dim k_after As String = Nothing
+        Dim k_reason As String = Nothing
+        Dim k_done As Boolean = If(k_minify, KBotSqlFormatter.TryMinify(k_before, k_after, k_reason), KBotSqlFormatter.TryFormat(k_before, k_after, k_reason))
+        ' A box with a length limit would cut the end of a longer text without a word.
+        If k_done AndAlso MaxLength > 0 AndAlso k_after.Length > MaxLength Then
+            k_done = False
+            k_reason = "Textul nou ar depăși lungimea permisă în această casetă."
+        End If
+        If Not k_done Then
+            KBotMessage.Show(FindForm(), k_reason, If(k_minify, "Comprimare SQL", "Formatare SQL"), MessageBoxButtons.OK, MessageBoxIcon.Warning)
+            Return
+        End If
+        If String.Equals(k_after, k_before, StringComparison.Ordinal) Then Return
+        Me.Select(0, TextLength)
+        ReplaceSelectionAsEdit(k_after.Replace(vbLf, vbCrLf))
+        Me.Select(0, 0)
+    End Sub
+
+    Private Sub OnEditorMenuItemClicked(k_sender As Object, k_e As KBotMenuItemClickedEventArgs)
+        Try
+            Select Case k_e.Key
+                Case WordWrapKey
+                    ' Windows rebuilds the native box for this: the text and its colours stay, the Ctrl+Z list starts over.
+                    WordWrap = Not WordWrap
+                    Focus()
+                Case FormatKey
+                    FormatSql()
+                    Focus()
+                Case MinifyKey
+                    MinifySql()
+                    Focus()
+                Case Else
+                    Throw New ArgumentException("Unknown menu key: " & k_e.Key)
+            End Select
+        Catch ex As Exception
+            GlobalErrorLog.Write("KBotSqlBox.OnEditorMenuItemClicked", ex)
+        End Try
     End Sub
 
     ' ------------------------------------------------------------------

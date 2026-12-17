@@ -41,6 +41,8 @@ Public Class MainForm
         AddHandler _context.SelectionRequested, AddressOf OnSelectionRequested
         ListenToServerWork()
         AddHandler viewDbBrowser.TreeSelectionChanged, AddressOf UpdateDumpButtons
+        AddHandler viewMulti.CommandStateChanged, AddressOf UpdateQueryButtons
+        AddHandler p_viewApplicationSql.CommandStateChanged, AddressOf UpdateQueryButtons
 
         _views("comenzi") = viewCommands
         _views("sincronizare") = viewSync
@@ -70,6 +72,7 @@ Public Class MainForm
         _views("schema-istoric") = viewSchemaHistory
         _views("tabele") = viewDbBrowser
         _views(KeyMulti) = viewMulti
+        _views(p_keyApplicationSql) = p_viewApplicationSql
         For Each k_view As Control In _views.Values
             DirectCast(k_view, IAdminView).Attach(_context)
         Next
@@ -81,6 +84,7 @@ Public Class MainForm
 
     Private Const KeyNavLog As String = "tabele_log"
     Private Const KeyMulti As String = "interogari-baze"
+    Private Const p_keyApplicationSql As String = "interogari-aplicatii"
     Private Const KeyTabele As String = "tabele"
 
     ' ------------------------------------------------------------------
@@ -689,6 +693,10 @@ Public Class MainForm
                     Await ShowRightsActionAsync(AddressOf viewRights.ChangeRoleAsync)
                 Case KeyDumpTableSchema, KeyDumpTableData, KeyDumpDbSchema, KeyDumpDbData, KeyDumpSourceSchema
                     Await SaveDumpAsync(e.Key)
+                Case KeySqlRun, KeySqlCheck, KeyPyOpen, KeyPyDefinition, KeyPyDiff, KeyPyClose
+                    RunQueryCommand(e.Key)
+                Case KeyMulti
+                    Await ShowViewAsync(_queryPageKey)   ' SLICE-ME23-13: the page SQL or PYTHON used last
                 Case "publish_admin"
                     viewScripts.RunPublishAdmin()
                 Case Else
@@ -715,8 +723,9 @@ Public Class MainForm
             k_pair.Value.Visible = String.Equals(k_pair.Key, k_key, StringComparison.Ordinal)
         Next
         _views(k_key).BringToFront()
+        ShowQueryBar(k_key)
         ButtonFit.Apply(_views(k_key))
-        SelectRibbonTabOf(k_key)
+        SelectRibbonTabOf(If(String.Equals(k_key, p_keyApplicationSql, StringComparison.Ordinal), KeyMulti, k_key))
         UpdateViewGroup()
         Await DirectCast(_views(k_key), IAdminView).ActivatedAsync()
     End Function
@@ -731,6 +740,7 @@ Public Class MainForm
         If k_field IsNot Nothing Then k_field.Visible = k_show
         ribbon.RightGroup.Text = If(k_show, "Tabele", String.Empty)
         UpdateDumpButtons()
+        UpdateQueryButtons()
     End Sub
 
     ''' <summary>The tick box «Jurnal navigare»: switches the log of the walk through tables on or off (off at every start).</summary>

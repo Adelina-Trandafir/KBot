@@ -18,16 +18,11 @@ Partial Class MultiQueryView
     <System.Diagnostics.DebuggerStepThrough()>
     Private Sub InitializeComponent()
         components = New ComponentModel.Container()
-        tips = New KBotToolTip(components)
         tipsQuery = New KBotToolTip(components)
         tipsQuery.AutoPopDelay = 0
         tipsQuery.InitialDelay = 300
         sense = New KBotSense(components)
         tlyMain = New KBotTableLayoutPanel()
-        tlyBar = New KBotTableLayoutPanel()
-        btnRun = New KBotButton()
-        btnCheckSql = New KBotButton()
-        lblTargets = New Label()
         splitMain = New SplitContainer()
         splitTop = New SplitContainer()
         txtSql = New KBotSqlBox()
@@ -41,7 +36,6 @@ Partial Class MultiQueryView
         CType(gridRes, ComponentModel.ISupportInitialize).BeginInit()
         CType(navQueries, ComponentModel.ISupportInitialize).BeginInit()
         tlyMain.SuspendLayout()
-        tlyBar.SuspendLayout()
         CType(splitMain, ComponentModel.ISupportInitialize).BeginInit()
         splitMain.Panel1.SuspendLayout()
         splitMain.Panel2.SuspendLayout()
@@ -62,75 +56,18 @@ Partial Class MultiQueryView
         tlyMain.AutoFitToTheme = False
         tlyMain.ColumnCount = 1
         tlyMain.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyMain.Controls.Add(tlyBar, 0, 0)
-        tlyMain.Controls.Add(splitMain, 0, 1)
-        tlyMain.Controls.Add(lblState, 0, 2)
+        tlyMain.Controls.Add(splitMain, 0, 0)
+        tlyMain.Controls.Add(lblState, 0, 1)
         tlyMain.Dock = DockStyle.Fill
         tlyMain.Location = New Point(0, 0)
         tlyMain.Margin = New Padding(0)
         tlyMain.Name = "tlyMain"
         tlyMain.Padding = New Padding(8)
-        tlyMain.RowCount = 3
-        tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 44F))
+        tlyMain.RowCount = 2
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
         tlyMain.RowStyles.Add(New RowStyle(SizeType.Absolute, 28F))
         tlyMain.Size = New Size(900, 560)
         tlyMain.TabIndex = 0
-        '
-        ' tlyBar
-        '
-        tlyBar.AutoFitToTheme = False
-        tlyBar.ColumnCount = 3
-        tlyBar.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 130F))
-        tlyBar.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 150F))
-        tlyBar.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyBar.Controls.Add(btnRun, 0, 0)
-        tlyBar.Controls.Add(btnCheckSql, 1, 0)
-        tlyBar.Controls.Add(lblTargets, 2, 0)
-        tlyBar.Dock = DockStyle.Fill
-        tlyBar.Location = New Point(0, 0)
-        tlyBar.Margin = New Padding(0)
-        tlyBar.Name = "tlyBar"
-        tlyBar.RowCount = 1
-        tlyBar.RowStyles.Add(New RowStyle(SizeType.Absolute, 44F))
-        tlyBar.Size = New Size(884, 44)
-        tlyBar.TabIndex = 1
-        '
-        ' btnRun
-        '
-        btnRun.Dock = DockStyle.Fill
-        btnRun.Location = New Point(0, 0)
-        btnRun.Margin = New Padding(0, 2, 6, 6)
-        btnRun.Name = "btnRun"
-        btnRun.Primary = True
-        btnRun.Size = New Size(124, 36)
-        btnRun.TabIndex = 2
-        btnRun.Text = "Rulează"
-        tips.SetToolTipHeader(btnRun, "Rulează")
-        tips.SetToolTipText(btnRun, "Rulează instrucțiunile din text, în ordine, pe fiecare bază țintă, într-un singur apel către server. Doar citiri (SELECT, WITH, SHOW, DESCRIBE, EXPLAIN): pornesc direct și nu pot modifica nimic. Orice altceva: după confirmare, trecut în Logs\interogari_baze.log; o instrucțiune care eșuează oprește baza ei. Pentru proceduri și triggere folosiți DELIMITER. USE și DROP DATABASE nu se rulează. Cel mult 5000 de rânduri pe rezultat (100.000 în total).")
-        '
-        ' btnCheckSql: asks the server whether each statement is valid on ONE database, without running it
-        '
-        btnCheckSql.Dock = DockStyle.Fill
-        btnCheckSql.Location = New Point(0, 0)
-        btnCheckSql.Margin = New Padding(0, 2, 6, 6)
-        btnCheckSql.Name = "btnCheckSql"
-        btnCheckSql.Size = New Size(144, 36)
-        btnCheckSql.TabIndex = 3
-        btnCheckSql.Text = "Verifică SQL"
-        tips.SetToolTipHeader(btnCheckSql, "Verifică SQL")
-        tips.SetToolTipText(btnCheckSql, "Cere serverului să pregătească fiecare instrucțiune pe O SINGURĂ bază (cea bifată sau aleasă în arbore), fără s-o ruleze: arată erorile de sintaxă și tabelele sau coloanele care lipsesc, și duce cursorul la prima instrucțiune cu probleme.")
-        '
-        ' lblTargets
-        '
-        lblTargets.AutoEllipsis = True
-        lblTargets.Dock = DockStyle.Fill
-        lblTargets.Location = New Point(0, 0)
-        lblTargets.Margin = New Padding(8, 0, 0, 0)
-        lblTargets.Name = "lblTargets"
-        lblTargets.Size = New Size(618, 44)
-        lblTargets.TabIndex = 4
-        lblTargets.TextAlign = ContentAlignment.MiddleLeft
         '
         ' splitMain: the query text and the source tables on top, the answers under them (moved with the mouse)
         '
@@ -281,7 +218,6 @@ Partial Class MultiQueryView
         CType(gridRes, ComponentModel.ISupportInitialize).EndInit()
         CType(navQueries, ComponentModel.ISupportInitialize).EndInit()
         tlyMain.ResumeLayout(False)
-        tlyBar.ResumeLayout(False)
         splitMain.Panel1.ResumeLayout(False)
         splitMain.Panel2.ResumeLayout(False)
         CType(splitMain, ComponentModel.ISupportInitialize).EndInit()
@@ -298,14 +234,9 @@ Partial Class MultiQueryView
         ResumeLayout(False)
     End Sub
 
-    Friend WithEvents tips As KBotToolTip
     ''' <summary>The label of the bar of statements (ME23-06): it shows the whole query and stays until the cursor leaves the button (AutoPopDelay = 0).</summary>
     Friend WithEvents tipsQuery As KBotToolTip
     Friend WithEvents tlyMain As KBotTableLayoutPanel
-    Friend WithEvents tlyBar As KBotTableLayoutPanel
-    Friend WithEvents btnRun As KBotButton
-    Friend WithEvents btnCheckSql As KBotButton
-    Friend WithEvents lblTargets As Label
     Friend WithEvents splitMain As SplitContainer
     Friend WithEvents splitTop As SplitContainer
     Friend WithEvents txtSql As KBotSqlBox

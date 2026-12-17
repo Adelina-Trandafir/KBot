@@ -53,16 +53,24 @@ Partial Class ClasificatiiVenituriView
         gridTotal = New KBotDataView()
         tlyMain = New KBotTableLayoutPanel()
         pnlCard = New Panel()
-        tlyBody = New KBotTableLayoutPanel()
+        splitMain = New SplitContainer()
         tree = New AdvancedTreeControl()
-        tlyRight = New KBotTableLayoutPanel()
+        splitRows = New SplitContainer()
+        tlyRect = New KBotTableLayoutPanel()
         CType(gridBuget, ComponentModel.ISupportInitialize).BeginInit()
         CType(gridRectificari, ComponentModel.ISupportInitialize).BeginInit()
         CType(gridTotal, ComponentModel.ISupportInitialize).BeginInit()
+        CType(splitMain, ComponentModel.ISupportInitialize).BeginInit()
+        CType(splitRows, ComponentModel.ISupportInitialize).BeginInit()
         tlyMain.SuspendLayout()
         pnlCard.SuspendLayout()
-        tlyBody.SuspendLayout()
-        tlyRight.SuspendLayout()
+        splitMain.Panel1.SuspendLayout()
+        splitMain.Panel2.SuspendLayout()
+        splitMain.SuspendLayout()
+        splitRows.Panel1.SuspendLayout()
+        splitRows.Panel2.SuspendLayout()
+        splitRows.SuspendLayout()
+        tlyRect.SuspendLayout()
         SuspendLayout()
         ' 
         ' gridBuget
@@ -75,10 +83,10 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn17.HeaderText = "Buget"
         KBotDataColumn17.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn17.Key = "clsf"
-        KBotDataColumn17.MinWidth = 150
+        KBotDataColumn17.MinWidth = 80
         KBotDataColumn17.OptionGroup = Nothing
         KBotDataColumn17.ReadOnly = True
-        KBotDataColumn17.Width = 150
+        KBotDataColumn17.Width = 80
         KBotDataColumn15.AggregateFormatString = Nothing
         KBotDataColumn15.Format = KBotFormat.ShortDate
         KBotDataColumn15.FormatString = Nothing
@@ -88,7 +96,7 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn15.OptionGroup = Nothing
         KBotDataColumn15.TextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn15.ValueType = KBotValueType.DateTime
-        KBotDataColumn15.Width = 110
+        KBotDataColumn15.Width = 100
         KBotDataColumn1.AggregateFormatString = Nothing
         KBotDataColumn1.DecimalPlaces = 2
         KBotDataColumn1.Format = KBotFormat.Standard
@@ -99,7 +107,8 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn1.OptionGroup = Nothing
         KBotDataColumn1.TextAlign = ContentAlignment.MiddleRight
         KBotDataColumn1.ValueType = KBotValueType.Number
-        KBotDataColumn1.Width = 110
+        KBotDataColumn1.WidthPercent = 18D
+        KBotDataColumn1.MinWidth = 88
         KBotDataColumn2.AggregateFormatString = Nothing
         KBotDataColumn2.DecimalPlaces = 2
         KBotDataColumn2.Format = KBotFormat.Standard
@@ -110,7 +119,8 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn2.OptionGroup = Nothing
         KBotDataColumn2.TextAlign = ContentAlignment.MiddleRight
         KBotDataColumn2.ValueType = KBotValueType.Number
-        KBotDataColumn2.Width = 110
+        KBotDataColumn2.WidthPercent = 18D
+        KBotDataColumn2.MinWidth = 88
         KBotDataColumn3.AggregateFormatString = Nothing
         KBotDataColumn3.DecimalPlaces = 2
         KBotDataColumn3.Format = KBotFormat.Standard
@@ -121,7 +131,8 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn3.OptionGroup = Nothing
         KBotDataColumn3.TextAlign = ContentAlignment.MiddleRight
         KBotDataColumn3.ValueType = KBotValueType.Number
-        KBotDataColumn3.Width = 110
+        KBotDataColumn3.WidthPercent = 18D
+        KBotDataColumn3.MinWidth = 88
         KBotDataColumn4.AggregateFormatString = Nothing
         KBotDataColumn4.DecimalPlaces = 2
         KBotDataColumn4.Format = KBotFormat.Standard
@@ -132,7 +143,8 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn4.OptionGroup = Nothing
         KBotDataColumn4.TextAlign = ContentAlignment.MiddleRight
         KBotDataColumn4.ValueType = KBotValueType.Number
-        KBotDataColumn4.Width = 110
+        KBotDataColumn4.WidthPercent = 18D
+        KBotDataColumn4.MinWidth = 88
         KBotDataColumn19.AggregateFormatString = Nothing
         KBotDataColumn19.DecimalPlaces = 2
         KBotDataColumn19.Format = KBotFormat.Standard
@@ -144,7 +156,8 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn19.ReadOnly = True
         KBotDataColumn19.TextAlign = ContentAlignment.MiddleRight
         KBotDataColumn19.ValueType = KBotValueType.Number
-        KBotDataColumn19.Width = 110
+        KBotDataColumn19.WidthPercent = 18D
+        KBotDataColumn19.MinWidth = 88
         KBotDataColumn5.AggregateFormatString = Nothing
         KBotDataColumn5.ColumnType = KBotColumnType.Button
         KBotDataColumn5.ButtonKind = KBotButtonKind.Delete
@@ -198,19 +211,19 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn18.HeaderText = "Rectificări bugetare"
         KBotDataColumn18.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn18.Key = "clsf"
-        KBotDataColumn18.MinWidth = 150
+        KBotDataColumn18.MinWidth = 80
         KBotDataColumn18.OptionGroup = Nothing
         KBotDataColumn18.ReadOnly = True
         KBotDataColumn18.Visible = KBotColumnVisibility.Hidden
-        KBotDataColumn18.Width = 150
+        KBotDataColumn18.Width = 80
         KBotDataColumn6.AggregateFormatString = Nothing
         KBotDataColumn6.FormatString = Nothing
         KBotDataColumn6.HeaderText = "Rectificări bugetare — Nr. doc."
         KBotDataColumn6.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn6.Key = "document"
         KBotDataColumn6.OptionGroup = Nothing
-        KBotDataColumn6.MinWidth = 150
-        KBotDataColumn6.Width = 150
+        KBotDataColumn6.MinWidth = 80
+        KBotDataColumn6.Width = 80
         KBotDataColumn7.AggregateFormatString = Nothing
         KBotDataColumn7.Format = KBotFormat.ShortDate
         KBotDataColumn7.FormatString = Nothing
@@ -220,7 +233,7 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn7.OptionGroup = Nothing
         KBotDataColumn7.TextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn7.ValueType = KBotValueType.DateTime
-        KBotDataColumn7.Width = 110
+        KBotDataColumn7.Width = 100
         KBotDataColumn8.Aggregate = KBotAggregate.Sum
         KBotDataColumn8.AggregateFormatString = Nothing
         KBotDataColumn8.DecimalPlaces = 2
@@ -232,7 +245,8 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn8.OptionGroup = Nothing
         KBotDataColumn8.TextAlign = ContentAlignment.MiddleRight
         KBotDataColumn8.ValueType = KBotValueType.Number
-        KBotDataColumn8.Width = 110
+        KBotDataColumn8.WidthPercent = 18D
+        KBotDataColumn8.MinWidth = 88
         KBotDataColumn9.Aggregate = KBotAggregate.Sum
         KBotDataColumn9.AggregateFormatString = Nothing
         KBotDataColumn9.DecimalPlaces = 2
@@ -244,7 +258,8 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn9.OptionGroup = Nothing
         KBotDataColumn9.TextAlign = ContentAlignment.MiddleRight
         KBotDataColumn9.ValueType = KBotValueType.Number
-        KBotDataColumn9.Width = 110
+        KBotDataColumn9.WidthPercent = 18D
+        KBotDataColumn9.MinWidth = 88
         KBotDataColumn10.Aggregate = KBotAggregate.Sum
         KBotDataColumn10.AggregateFormatString = Nothing
         KBotDataColumn10.DecimalPlaces = 2
@@ -256,7 +271,8 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn10.OptionGroup = Nothing
         KBotDataColumn10.TextAlign = ContentAlignment.MiddleRight
         KBotDataColumn10.ValueType = KBotValueType.Number
-        KBotDataColumn10.Width = 110
+        KBotDataColumn10.WidthPercent = 18D
+        KBotDataColumn10.MinWidth = 88
         KBotDataColumn11.Aggregate = KBotAggregate.Sum
         KBotDataColumn11.AggregateFormatString = Nothing
         KBotDataColumn11.DecimalPlaces = 2
@@ -268,7 +284,8 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn11.OptionGroup = Nothing
         KBotDataColumn11.TextAlign = ContentAlignment.MiddleRight
         KBotDataColumn11.ValueType = KBotValueType.Number
-        KBotDataColumn11.Width = 110
+        KBotDataColumn11.WidthPercent = 18D
+        KBotDataColumn11.MinWidth = 88
         KBotDataColumn12.Aggregate = KBotAggregate.Sum
         KBotDataColumn12.AggregateFormatString = Nothing
         KBotDataColumn12.DecimalPlaces = 2
@@ -281,7 +298,8 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn12.ReadOnly = True
         KBotDataColumn12.TextAlign = ContentAlignment.MiddleRight
         KBotDataColumn12.ValueType = KBotValueType.Number
-        KBotDataColumn12.Width = 110
+        KBotDataColumn12.WidthPercent = 18D
+        KBotDataColumn12.MinWidth = 88
         KBotDataColumn13.AggregateFormatString = Nothing
         KBotDataColumn13.ColumnType = KBotColumnType.Button
         KBotDataColumn13.ButtonKind = KBotButtonKind.Delete
@@ -318,7 +336,7 @@ Partial Class ClasificatiiVenituriView
         gridRectificari.FooterRightIconTooltip = "Adaugă o rectificare" & vbLf & "Rândul nou se completează direct în tabel."
         gridRectificari.FooterVisible = True
         gridRectificari.Location = New Point(0, 192)
-        gridRectificari.Margin = New Padding(0, 12, 0, 0)
+        gridRectificari.Margin = New Padding(0)
         gridRectificari.Name = "gridRectificari"
         gridRectificari.Size = New Size(955, 422)
         gridRectificari.TabIndex = 3
@@ -335,10 +353,10 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn20.HeaderText = "Clsf"
         KBotDataColumn20.HeaderTextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn20.Key = "clsf"
-        KBotDataColumn20.MinWidth = 150
+        KBotDataColumn20.MinWidth = 80
         KBotDataColumn20.OptionGroup = Nothing
         KBotDataColumn20.ReadOnly = True
-        KBotDataColumn20.Width = 150
+        KBotDataColumn20.Width = 80
         KBotDataColumn21.AggregateFormatString = Nothing
         KBotDataColumn21.Format = KBotFormat.ShortDate
         KBotDataColumn21.FormatString = Nothing
@@ -349,7 +367,7 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn21.ReadOnly = True
         KBotDataColumn21.TextAlign = ContentAlignment.MiddleCenter
         KBotDataColumn21.ValueType = KBotValueType.DateTime
-        KBotDataColumn21.Width = 110
+        KBotDataColumn21.Width = 100
         KBotDataColumn22.AggregateFormatString = Nothing
         KBotDataColumn22.DecimalPlaces = 2
         KBotDataColumn22.Format = KBotFormat.Standard
@@ -361,7 +379,8 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn22.ReadOnly = True
         KBotDataColumn22.TextAlign = ContentAlignment.MiddleRight
         KBotDataColumn22.ValueType = KBotValueType.Number
-        KBotDataColumn22.Width = 110
+        KBotDataColumn22.WidthPercent = 18D
+        KBotDataColumn22.MinWidth = 88
         KBotDataColumn23.AggregateFormatString = Nothing
         KBotDataColumn23.DecimalPlaces = 2
         KBotDataColumn23.Format = KBotFormat.Standard
@@ -373,7 +392,8 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn23.ReadOnly = True
         KBotDataColumn23.TextAlign = ContentAlignment.MiddleRight
         KBotDataColumn23.ValueType = KBotValueType.Number
-        KBotDataColumn23.Width = 110
+        KBotDataColumn23.WidthPercent = 18D
+        KBotDataColumn23.MinWidth = 88
         KBotDataColumn24.AggregateFormatString = Nothing
         KBotDataColumn24.DecimalPlaces = 2
         KBotDataColumn24.Format = KBotFormat.Standard
@@ -385,7 +405,8 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn24.ReadOnly = True
         KBotDataColumn24.TextAlign = ContentAlignment.MiddleRight
         KBotDataColumn24.ValueType = KBotValueType.Number
-        KBotDataColumn24.Width = 110
+        KBotDataColumn24.WidthPercent = 18D
+        KBotDataColumn24.MinWidth = 88
         KBotDataColumn25.AggregateFormatString = Nothing
         KBotDataColumn25.DecimalPlaces = 2
         KBotDataColumn25.Format = KBotFormat.Standard
@@ -397,7 +418,8 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn25.ReadOnly = True
         KBotDataColumn25.TextAlign = ContentAlignment.MiddleRight
         KBotDataColumn25.ValueType = KBotValueType.Number
-        KBotDataColumn25.Width = 110
+        KBotDataColumn25.WidthPercent = 18D
+        KBotDataColumn25.MinWidth = 88
         KBotDataColumn26.AggregateFormatString = Nothing
         KBotDataColumn26.DecimalPlaces = 2
         KBotDataColumn26.Format = KBotFormat.Standard
@@ -409,7 +431,8 @@ Partial Class ClasificatiiVenituriView
         KBotDataColumn26.ReadOnly = True
         KBotDataColumn26.TextAlign = ContentAlignment.MiddleRight
         KBotDataColumn26.ValueType = KBotValueType.Number
-        KBotDataColumn26.Width = 110
+        KBotDataColumn26.WidthPercent = 18D
+        KBotDataColumn26.MinWidth = 88
         KBotDataColumn27.AggregateFormatString = Nothing
         KBotDataColumn27.FormatString = Nothing
         KBotDataColumn27.HeaderText = ""
@@ -457,31 +480,36 @@ Partial Class ClasificatiiVenituriView
         ' 
         ' pnlCard
         ' 
-        pnlCard.Controls.Add(tlyBody)
+        pnlCard.Controls.Add(splitMain)
         pnlCard.Dock = DockStyle.Fill
         pnlCard.Location = New Point(0, 0)
         pnlCard.Margin = New Padding(0)
         pnlCard.Name = "pnlCard"
         pnlCard.Padding = New Padding(12, 9, 12, 9)
-        pnlCard.Size = New Size(1599, 632)
+        pnlCard.Size = New Size(1599, 710)
         pnlCard.TabIndex = 1
         pnlCard.Tag = "Card"
         ' 
-        ' tlyBody
+        ' splitMain
         ' 
-        tlyBody.ColumnCount = 2
-        tlyBody.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 39.42857F))
-        tlyBody.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 60.57143F))
-        tlyBody.Controls.Add(tree, 0, 0)
-        tlyBody.Controls.Add(tlyRight, 1, 0)
-        tlyBody.Dock = DockStyle.Fill
-        tlyBody.Location = New Point(12, 9)
-        tlyBody.Margin = New Padding(0)
-        tlyBody.Name = "tlyBody"
-        tlyBody.RowCount = 1
-        tlyBody.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyBody.Size = New Size(1575, 614)
-        tlyBody.TabIndex = 0
+        splitMain.Dock = DockStyle.Fill
+        splitMain.Location = New Point(12, 9)
+        splitMain.Margin = New Padding(0)
+        splitMain.Name = "splitMain"
+        ' 
+        ' splitMain.Panel1
+        ' 
+        splitMain.Panel1.Controls.Add(tree)
+        ' 
+        ' splitMain.Panel2
+        ' 
+        splitMain.Panel2.Controls.Add(splitRows)
+        splitMain.Size = New Size(1575, 692)
+        splitMain.Panel1MinSize = 200
+        splitMain.Panel2MinSize = 400
+        splitMain.SplitterWidth = 9
+        splitMain.SplitterDistance = 473
+        splitMain.TabIndex = 0
         ' 
         ' tree
         ' 
@@ -496,32 +524,52 @@ Partial Class ClasificatiiVenituriView
         tree.LeftIconSize = New Size(16, 16)
         tree.LeftTextWidth = 80
         tree.Location = New Point(0, 0)
-        tree.Margin = New Padding(0, 0, 12, 0)
+        tree.Margin = New Padding(0)
         tree.Name = "tree"
         tree.RightTextColumn = 150
         tree.SearchDefaultText = "… tastați o parte din cod sau din denumire …"
         tree.SearchShow = True
-        tree.Size = New Size(608, 614)
+        tree.Size = New Size(473, 692)
         tree.TabIndex = 0
         ' 
-        ' tlyRight
+        ' splitRows
         ' 
-        tlyRight.ColumnCount = 1
-        tlyRight.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyRight.Controls.Add(gridBuget, 0, 0)
-        tlyRight.Controls.Add(gridRectificari, 0, 1)
-        tlyRight.Controls.Add(gridTotal, 0, 2)
-        tlyRight.Dock = DockStyle.Fill
-        tlyRight.Location = New Point(620, 0)
-        tlyRight.Margin = New Padding(0)
-        tlyRight.Name = "tlyRight"
-        ' Slice 0126-06: the titles that stood in labels above the grids are the header of the first column of each grid.
-        tlyRight.RowCount = 3
-        tlyRight.RowStyles.Add(New RowStyle(SizeType.Percent, 40F))
-        tlyRight.RowStyles.Add(New RowStyle(SizeType.Percent, 60F))
-        tlyRight.RowStyles.Add(New RowStyle(SizeType.Absolute, 52F))
-        tlyRight.Size = New Size(955, 614)
-        tlyRight.TabIndex = 1
+        splitRows.Dock = DockStyle.Fill
+        splitRows.Location = New Point(0, 0)
+        splitRows.Margin = New Padding(0)
+        splitRows.Name = "splitRows"
+        splitRows.Orientation = Orientation.Horizontal
+        ' 
+        ' splitRows.Panel1
+        ' 
+        splitRows.Panel1.Controls.Add(gridBuget)
+        ' 
+        ' splitRows.Panel2
+        ' 
+        splitRows.Panel2.Controls.Add(tlyRect)
+        splitRows.Size = New Size(1093, 692)
+        splitRows.Panel1MinSize = 90
+        splitRows.Panel2MinSize = 140
+        splitRows.SplitterWidth = 9
+        splitRows.SplitterDistance = 256
+        splitRows.TabIndex = 1
+        ' 
+        ' tlyRect
+        ' 
+        ' The corrections grid and the «Buget + rectificari» row stay together: one panel, the row glued under the grid.
+        tlyRect.ColumnCount = 1
+        tlyRect.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
+        tlyRect.Controls.Add(gridRectificari, 0, 0)
+        tlyRect.Controls.Add(gridTotal, 0, 1)
+        tlyRect.Dock = DockStyle.Fill
+        tlyRect.Location = New Point(0, 0)
+        tlyRect.Margin = New Padding(0)
+        tlyRect.Name = "tlyRect"
+        tlyRect.RowCount = 2
+        tlyRect.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
+        tlyRect.RowStyles.Add(New RowStyle(SizeType.Absolute, 52F))
+        tlyRect.Size = New Size(1093, 427)
+        tlyRect.TabIndex = 0
         ' 
         ' ClasificatiiVenituriView
         ' 
@@ -534,19 +582,27 @@ Partial Class ClasificatiiVenituriView
         CType(gridBuget, ComponentModel.ISupportInitialize).EndInit()
         CType(gridRectificari, ComponentModel.ISupportInitialize).EndInit()
         CType(gridTotal, ComponentModel.ISupportInitialize).EndInit()
-        tlyMain.ResumeLayout(False)
+        tlyRect.ResumeLayout(False)
+        splitRows.Panel1.ResumeLayout(False)
+        splitRows.Panel2.ResumeLayout(False)
+        splitMain.Panel1.ResumeLayout(False)
+        splitMain.Panel2.ResumeLayout(False)
         pnlCard.ResumeLayout(False)
-        tlyBody.ResumeLayout(False)
-        tlyRight.ResumeLayout(False)
+        tlyMain.ResumeLayout(False)
+        CType(splitRows, ComponentModel.ISupportInitialize).EndInit()
+        splitRows.ResumeLayout(False)
+        CType(splitMain, ComponentModel.ISupportInitialize).EndInit()
+        splitMain.ResumeLayout(False)
         ResumeLayout(False)
     End Sub
 
     Friend WithEvents tips As KBotToolTip
     Friend WithEvents tlyMain As KBotTableLayoutPanel
     Friend WithEvents pnlCard As Panel
-    Friend WithEvents tlyBody As KBotTableLayoutPanel
+    Friend WithEvents splitMain As SplitContainer
     Friend WithEvents tree As AdvancedTreeControl
-    Friend WithEvents tlyRight As KBotTableLayoutPanel
+    Friend WithEvents splitRows As SplitContainer
+    Friend WithEvents tlyRect As KBotTableLayoutPanel
     Friend WithEvents gridBuget As KBotDataView
     Friend WithEvents gridRectificari As KBotDataView
     Friend WithEvents gridTotal As KBotDataView

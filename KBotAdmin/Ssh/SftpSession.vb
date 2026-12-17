@@ -88,6 +88,16 @@ Public NotInheritable Class SftpSession
         Return True
     End Function
 
+    Friend Function FileHash(p_remotePath As String) As String
+        Try
+            Using p_stream As Stream = _client.OpenRead(p_remotePath)
+                Return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(p_stream)).ToLowerInvariant()
+            End Using
+        Catch p_missing As SftpPathNotFoundException
+            Return String.Empty
+        End Try
+    End Function
+
     ''' <summary>Uploads one file, creating the missing remote folders first.</summary>
     Public Sub UploadFile(k_localPath As String, k_remotePath As String, k_preserveMTime As Boolean, k_createdDirs As HashSet(Of String))
         EnsureRemoteDirectory(RemoteDirName(k_remotePath), k_createdDirs)

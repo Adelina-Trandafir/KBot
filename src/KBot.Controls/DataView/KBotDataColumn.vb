@@ -623,6 +623,20 @@ Public NotInheritable Class KBotDataColumn
         End Set
     End Property
 
+    Private _headerTooltipTitle As String = String.Empty
+    ''' <summary>Slice DGV0-19: the title band of <see cref="HeaderTooltip"/>. Empty = no title.</summary>
+    <Category("K-BOT: Header")>
+    <Description("Titlul etichetei de antet (banda de sus). Gol = fără titlu.")>
+    <DefaultValue("")>
+    Public Property HeaderTooltipTitle As String
+        Get
+            Return _headerTooltipTitle
+        End Get
+        Set(value As String)
+            _headerTooltipTitle = If(value, String.Empty)
+        End Set
+    End Property
+
     Private _headerRightIconTooltip As String = String.Empty
     ''' <summary>Eticheta pictogramei din dreapta titlului — butonul propriu-zis al antetului.</summary>
     <Category("K-BOT: Header")>

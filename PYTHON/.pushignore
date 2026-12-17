@@ -34,6 +34,7 @@ _push/
 # Resurse de rulare ale rapoartelor, nu scripturi de instalare a bazei.
 # Se includ explicit chiar dacă filtrul general exclude SQL sau fonturi.
 !/reports/vercon/queries/*.sql
+!/catalogs/SLICE-SQ01-02-catalog-sql-aplicatii.json
 !/static/fonts/DejaVuSans.ttf
 !/static/fonts/DejaVuSansMono*.ttf
 !/static/fonts/LICENSE-DejaVu.txt

@@ -92,6 +92,9 @@ Public Class KBotRichScrollBox
         _hBar.Orientation = Orientation.Horizontal
         _vBar.Visible = False
         _hBar.Visible = False
+        ' A child takes the cursor of its parent, and the parent is a text surface (I-beam): the bars ask for the arrow.
+        _vBar.Cursor = Cursors.Default
+        _hBar.Cursor = Cursors.Default
         AddHandler _vBar.Scroll, AddressOf OnVBarScroll
         AddHandler _hBar.Scroll, AddressOf OnHBarScroll
         AddHandler _rangeTimer.Tick, AddressOf OnRangeTimerTick

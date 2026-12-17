@@ -38,6 +38,8 @@
 
   <ItemGroup>
     <PackageReference Include="Markdig" Version="0.45.0" />
+    <!-- ME23-14: the source viewer (Monaco in WebView2); the WebView2 runtime of Windows is used. -->
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <PackageReference Include="SSH.NET" Version="2026.0.0" />
     <!-- Import MF din Access: reads the old mf.mdb (ACE provider, as VRC.Migrator does). OleDb is a NuGet package on .NET 8. -->
     <PackageReference Include="System.Data.OleDb" Version="8.0.0" />
@@ -59,6 +61,9 @@
   <!-- ME01-05: the ribbon icons come from K-BOT's own icon stock, linked (not copied) so there is one source.
        LogicalName "icon.<name>" is what AdminIcons.Get("<name>") asks for. -->
   <ItemGroup>
+    <EmbeddedResource Include="..\src\KBot.App\Resources\left_32.png" LogicalName="icon.back">
+      <Link>Images\left_32.png</Link>
+    </EmbeddedResource>
     <EmbeddedResource Include="..\src\KBot.App\Resources\database.png" LogicalName="icon.database">
       <Link>Images\database.png</Link>
     </EmbeddedResource>
@@ -130,9 +135,35 @@
     </EmbeddedResource>
   </ItemGroup>
 
+  <!-- ME23-13: the pictures of the bar SQL / PYTHON and of «Rulează» / «Verifică SQL» (copies of Surse\ICONS). -->
+  <ItemGroup>
+    <EmbeddedResource Include="Images\python.png" LogicalName="icon.python" />
+    <EmbeddedResource Include="Images\sql.png" LogicalName="icon.sql" />
+    <EmbeddedResource Include="Images\play.png" LogicalName="icon.play" />
+    <EmbeddedResource Include="Images\play_check.png" LogicalName="icon.play_check" />
+  </ItemGroup>
+
+  <!-- ME23-14: the WPF half of the WebView2 package is not used here and clashes with WindowsBase (MSB3277). -->
+  <Target Name="DropWebView2Wpf" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Reference.Identity)' == 'Microsoft.Web.WebView2.Wpf' Or $([System.String]::Copy('%(Reference.Identity)').EndsWith('Microsoft.Web.WebView2.Wpf.dll'))" />
+    </ItemGroup>
+  </Target>
+
+  <!-- ME23-14: the editor of VS Code (monaco-editor 0.58.0 from npm, folder min\vs, MIT) and its page, copied next to the program. -->
+  <ItemGroup>
+    <None Update="Monaco\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
   <!-- ME06-02: CommandsView is split by responsibility; every partial is plain code (no designer on a double-click, no stray .resx). -->
   <ItemGroup>
     <Compile Update="MainForm.Dump.vb">
+      <SubType>Code</SubType>
+      <DependentUpon>MainForm.vb</DependentUpon>
+    </Compile>
+    <Compile Update="MainForm.Queries.vb">
       <SubType>Code</SubType>
       <DependentUpon>MainForm.vb</DependentUpon>
     </Compile>

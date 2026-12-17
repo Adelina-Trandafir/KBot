@@ -35,6 +35,13 @@ Public Class MultiQueryView
     Private _shownStatement As Integer
     ''' <summary>The database chosen in the tree of the answer; empty = «TOATE».</summary>
     Private _shownDb As String = String.Empty
+    Private p_prepareCatalogSql As Func(Of String, IReadOnlyList(Of String), String)
+    Private p_catalogEditable As Boolean
+    Private p_catalogLocked As Boolean
+    ''' <summary>SLICE-ME23-13: <see cref="CanRunNow"/> changed; the window updates the ribbon buttons «Rulează» / «Verifică SQL».</summary>
+    Friend Event CommandStateChanged()
+    Friend Event CatalogSqlChanged()
+    Friend Event CatalogBusyChanged(p_busy As Boolean)
 
     Public Sub New()
         InitializeComponent()
@@ -45,12 +52,53 @@ Public Class MultiQueryView
     End Sub
 
     Public Async Function ActivatedAsync() As Task Implements IAdminView.ActivatedAsync
-        ShowTargets()
-        Await LoadSourceTreeAsync()
+        If p_prepareCatalogSql Is Nothing Then Await LoadSourceTreeAsync()
     End Function
 
     Public Sub SelectionChanged() Implements IAdminView.SelectionChanged
-        ShowTargets()
+        ' The target databases are read from the main tree at every run: nothing on the page follows the selection.
+    End Sub
+
+    Friend Sub UseApplicationCatalog(p_prepare As Func(Of String, IReadOnlyList(Of String), String))
+        p_prepareCatalogSql = p_prepare
+        splitTop.Panel2Collapsed = True
+        tlyMain.Padding = New Padding(0, 0, 0, tlyMain.Padding.Bottom)
+        SetButtons()
+    End Sub
+
+    Friend ReadOnly Property p_catalogBusy As Boolean
+        Get
+            Return _running
+        End Get
+    End Property
+
+    Friend ReadOnly Property p_catalogText As String
+        Get
+            Return txtSql.Text
+        End Get
+    End Property
+
+    Friend Sub LockCatalogEditor(p_locked As Boolean)
+        p_catalogLocked = p_locked
+        SetButtons()
+    End Sub
+
+    Friend Sub EditCatalogSql(p_sql As String, p_editable As Boolean)
+        p_catalogEditable = p_editable
+        txtSql.Text = p_sql
+        _results.Clear()
+        _statements.Clear()
+        _captions.Clear()
+        _shownDb = String.Empty
+        _shownStatement = 0
+        _summaryShown = False
+        ShowEmpty()
+        lblState.Text = String.Empty
+        SetButtons()
+    End Sub
+
+    Private Sub SqlTextChanged(p_sender As Object, p_event As EventArgs) Handles txtSql.TextChanged
+        If p_prepareCatalogSql IsNot Nothing Then RaiseEvent CatalogSqlChanged()
     End Sub
 
     ' ------------------------------------------------------------------
@@ -63,7 +111,7 @@ Public Class MultiQueryView
     ''' </summary>
     Private Function TargetDatabases() As List(Of String)
         Dim k_known As List(Of String) = _context.Databases.Select(Function(k_db) k_db.Db).ToList()
-        If _context.CheckedDatabases.Count > 0 Then
+        If p_prepareCatalogSql Is Nothing AndAlso _context.CheckedDatabases.Count > 0 Then
             Return k_known.Where(Function(k_db) _context.CheckedDatabases.Contains(k_db, StringComparer.OrdinalIgnoreCase)).ToList()
         End If
         If _context.SelectedDb <> String.Empty Then
@@ -73,37 +121,32 @@ Public Class MultiQueryView
         Return New List(Of String)()
     End Function
 
-    Private Sub ShowTargets()
-        If _context Is Nothing Then Return
-        Dim k_count As String = TargetDatabases().Count.ToString(CultureInfo.InvariantCulture)
-        If _context.CheckedDatabases.Count > 0 Then
-            lblTargets.Text = "Baze bifate: " & k_count
-        ElseIf _context.SelectedDb <> String.Empty Then
-            lblTargets.Text = "Baza aleasă: " & _context.SelectedDb
-        ElseIf _context.SelectedAccount = String.Empty Then
-            lblTargets.Text = "Baza comună: " & AdminContext.CommonDatabase
-        Else
-            lblTargets.Text = "Nicio bază: alegeți una în arbore sau bifați bazele."
-        End If
-    End Sub
-
     ' ------------------------------------------------------------------
     ' The run
     ' ------------------------------------------------------------------
 
-    Private Async Sub BtnRun_Click(k_sender As Object, e As EventArgs) Handles btnRun.Click
+    ''' <summary>SLICE-ME23-13: true when «Rulează» / «Verifică SQL» may be pressed (nothing runs; on the page PYTHON also an entry is chosen and not locked).</summary>
+    Friend ReadOnly Property CanRunNow As Boolean
+        Get
+            Return Not _running AndAlso (p_prepareCatalogSql Is Nothing OrElse (p_catalogEditable AndAlso Not p_catalogLocked))
+        End Get
+    End Property
+
+    ''' <summary>The ribbon button «Rulează».</summary>
+    Friend Async Sub RunCommand()
         Try
-            Await RunAsync()
+            If CanRunNow Then Await RunAsync()
         Catch ex As Exception
-            GlobalErrorLog.Write("MultiQueryView.BtnRun_Click", ex)
+            GlobalErrorLog.Write("MultiQueryView.RunCommand", ex)
         End Try
     End Sub
 
-    Private Async Sub BtnCheckSql_Click(k_sender As Object, e As EventArgs) Handles btnCheckSql.Click
+    ''' <summary>The ribbon button «Verifică SQL».</summary>
+    Friend Async Sub CheckCommand()
         Try
-            Await CheckSqlAsync()
+            If CanRunNow Then Await CheckSqlAsync()
         Catch ex As Exception
-            GlobalErrorLog.Write("MultiQueryView.BtnCheckSql_Click", ex)
+            GlobalErrorLog.Write("MultiQueryView.CheckCommand", ex)
         End Try
     End Sub
 
@@ -127,12 +170,19 @@ Public Class MultiQueryView
     Private Async Function CheckSqlAsync() As Task
         If _running Then Return
         Dim k_snapshot As String = txtSql.Text
+        Dim k_db As String = Nothing
+        If p_prepareCatalogSql IsNot Nothing Then
+            k_db = CheckDatabase()
+            If k_db.Length = 0 Then Return
+            k_snapshot = p_prepareCatalogSql(k_snapshot, New String() {k_db})
+            If k_snapshot Is Nothing Then Return
+        End If
         Dim k_spans As List(Of SqlStatementSpan) = SqlSplitter.SplitWithSpans(k_snapshot)
         If k_spans.Count = 0 Then
             KBotMessage.Show("Scrieți cel puțin o interogare.", "Interogări pe baze", MessageBoxButtons.OK, MessageBoxIcon.Information)
             Return
         End If
-        Dim k_db As String = CheckDatabase()
+        If k_db Is Nothing Then k_db = CheckDatabase()
         If k_db.Length = 0 Then Return
         Dim k_result As SqlCheckResult = Nothing
         _running = True
@@ -190,8 +240,13 @@ Public Class MultiQueryView
 
     Private Async Function RunAsync() As Task
         If _running Then Return
-        Dim k_statements As List(Of String) = SqlSplitter.Split(txtSql.Text)
         Dim k_dbs As List(Of String) = TargetDatabases()
+        Dim p_runText As String = txtSql.Text
+        If p_prepareCatalogSql IsNot Nothing AndAlso k_dbs.Count > 0 Then
+            p_runText = p_prepareCatalogSql(p_runText, k_dbs)
+            If p_runText Is Nothing Then Return
+        End If
+        Dim k_statements As List(Of String) = SqlSplitter.Split(p_runText)
         If k_statements.Count = 0 Then
             KBotMessage.Show("Scrieți cel puțin o interogare.", "Interogări pe baze", MessageBoxButtons.OK, MessageBoxIcon.Information)
             Return
@@ -204,7 +259,9 @@ Public Class MultiQueryView
             End If
         Next
         If k_dbs.Count = 0 Then
-            KBotMessage.Show("Alegeți în arborele din stânga o bază de date sau «TOATE BAZELE», sau bifați bazele.", "Interogări pe baze", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            KBotMessage.Show(If(p_prepareCatalogSql Is Nothing,
+                "Alegeți în arborele din stânga o bază de date sau «TOATE BAZELE», sau bifați bazele.",
+                "Alegeți o bază în arborele din stânga."), "Interogări pe baze", MessageBoxButtons.OK, MessageBoxIcon.Information)
             Return
         End If
         ' Anything but plain reads: the whole text is a script (it runs as typed, database by database).
@@ -310,8 +367,11 @@ Public Class MultiQueryView
     End Sub
 
     Private Sub SetButtons()
-        btnRun.Enabled = Not _running
-        btnCheckSql.Enabled = Not _running
+        If p_prepareCatalogSql IsNot Nothing Then
+            txtSql.ReadOnly = Not CanRunNow
+            RaiseEvent CatalogBusyChanged(_running)
+        End If
+        RaiseEvent CommandStateChanged()
     End Sub
 
     ''' <summary>After the run: the bar, the tree of the answer and the grid; the line of state; a message when some database refused or something needs saying.</summary>

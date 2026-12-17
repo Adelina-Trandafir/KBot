@@ -99,7 +99,7 @@ Partial Class KBotDataView
 
     ' Aceeași cheie de două ori la rând nu face nimic: altfel fiecare pixel de mișcare peste
     ' același buton ar reprograma apariția, iar eticheta n-ar ieși niciodată.
-    Private Sub ShowButtonTip(cheie As String, text As String)
+    Private Sub ShowButtonTip(cheie As String, text As String, Optional k_title As String = Nothing)
         Try
             If KBotDesignTime.IsDesignTime(Me) Then Return
             If String.Equals(cheie, _tipButonCurent, StringComparison.Ordinal) Then Return
@@ -111,6 +111,8 @@ Partial Class KBotDataView
             End If
 
             _tipContinut.Text = text
+            ' Slice DGV0-19: the one content object serves every label, so the title is written each time.
+            _tipContinut.HeaderText = If(String.IsNullOrEmpty(k_title), Nothing, k_title)
             ButtonTooltip.ShowAt(Me, _tipContinut, Cursor.Position)
         Catch ex As Exception
             GlobalErrorLog.Write("KBotDataView.ShowButtonTip", ex)
@@ -147,7 +149,7 @@ Partial Class KBotDataView
 
             Dim colTitlu As KBotDataColumn = ColumnAtHeaderPoint(pt)
             If colTitlu IsNot Nothing AndAlso Not String.IsNullOrEmpty(colTitlu.HeaderTooltip) Then
-                ShowButtonTip("hdr:" & colTitlu.Key, colTitlu.HeaderTooltip)
+                ShowButtonTip("hdr:" & colTitlu.Key, colTitlu.HeaderTooltip, colTitlu.HeaderTooltipTitle)
                 Return
             End If
 

@@ -238,7 +238,7 @@ Rolul ales se aplică documentelor **noi**, generate de acum înainte. Un compar
 cu un mesaj care îl numește. Vezi [Cine semnează A](topic:contabil.ddf.semnare).
 
 ## Pagina «Aplicație», fila «Finantare.Org»
-<!-- slice: ORG0-01, ORG0-02, 0114-32, AV25-06, 0000-256 -->
+<!-- slice: ORG0-01, ORG0-02, 0114-32, AV25-06, 0000-256, AV25-07, 0000-271 -->
 
 Fila **Finantare.Org** vine după **AVACONT**, în bara de sus a paginii **Aplicație**. Aici ții **contul unității pe finantare.org**: e-mailul și parola cu care robotul intră pe site.
 
@@ -246,8 +246,8 @@ Fila **Finantare.Org** vine după **AVACONT**, în bara de sus a paginii **Aplic
 unitate, și **nu se mai afișează**: câmpul rămâne gol după salvare. Dacă schimbi doar e-mailul, lasă parola goală și rămâne cea
 salvată.
 
-Robotul nu se mai pornește de aici. Bugetele de pe finantare.org se aduc din fereastra **Clasificații**, cu butonul **«Finantare.Org»**
-din ribbon; vezi [Bugetul de pe Finantare.Org](topic:contabil.nomenclatoare.clasificatii).
+Robotul nu se mai pornește de aici. Bugetele de pe finantare.org se aduc din fereastra deschisă de butonul **«Finantare.Org»** din
+ribbonul ferestrei **Clasificații**, cu **«Descarcă buget»**; vezi [Bugetul de pe Finantare.Org](topic:contabil.nomenclatoare.clasificatii).
 
 ## Tema și mărimea textului
 <!-- slice: 0028-09, 0036, 0036-01 -->

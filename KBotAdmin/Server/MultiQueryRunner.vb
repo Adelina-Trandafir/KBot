@@ -131,6 +131,38 @@ Public NotInheritable Class SqlSplitter
                (k_at + 2 >= k_text.Length OrElse Char.IsWhiteSpace(k_text(k_at + 2)))
     End Function
 
+    ''' <summary>Parameter markers in executable text, with offsets in the original SQL.</summary>
+    Friend Shared Function ParameterMatches(p_text As String) As List(Of Match)
+        Dim p_mask As Char() = p_text.ToCharArray()
+        Dim p_index As Integer = 0
+        While p_index < p_text.Length
+            Dim p_end As Integer = p_index
+            Select Case p_text(p_index)
+                Case "'"c, """"c, ChrW(96)
+                    p_end = Math.Min(QuoteEnd(p_text, p_index), p_text.Length)
+                Case "/"c
+                    If p_index + 1 < p_text.Length AndAlso p_text(p_index + 1) = "*"c AndAlso
+                       Not IsExecutableComment(p_text, p_index) Then
+                        Dim p_close As Integer = p_text.IndexOf("*/", p_index + 2, StringComparison.Ordinal)
+                        p_end = If(p_close < 0, p_text.Length, p_close + 2)
+                    End If
+                Case "-"c, "#"c
+                    If IsLineComment(p_text, p_index) Then
+                        p_end = p_text.IndexOf(ControlChars.Lf, p_index)
+                        If p_end < 0 Then p_end = p_text.Length
+                    End If
+            End Select
+            If p_index < p_end Then
+                Array.Fill(p_mask, " "c, p_index, p_end - p_index)
+                p_index = p_end
+            Else
+                p_index += 1
+            End If
+        End While
+        Return Regex.Matches(New String(p_mask), "(?<!%)%\((?<name>[A-Za-z_]\w*)\)s|(?<!%)%s|\?|(?<!:):(?<name>[A-Za-z_]\w*)",
+                             RegexOptions.CultureInvariant).Cast(Of Match)().ToList()
+    End Function
+
     ''' <summary>The words of a statement: quoted parts and comments are blanked; what an executable comment holds stays.</summary>
     Private Shared Function CodeOnly(k_statement As String) As String
         Dim k_text As String = If(k_statement, String.Empty)

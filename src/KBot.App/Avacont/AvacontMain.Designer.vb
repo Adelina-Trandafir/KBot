@@ -130,7 +130,8 @@ Partial Class AvacontMain
         Dim btnModOpCurata As New Controls.KBotRibbonButton()
         Dim btnModOpSterge As New Controls.KBotRibbonButton()
         Dim btnClasificatiiFinantare As New Controls.KBotRibbonButton()
-        Dim btnFinantarePreia As New Controls.KBotRibbonButton()
+        Dim btnFinantareDescarca As New Controls.KBotRibbonButton()
+        Dim btnFinantareActualizeaza As New Controls.KBotRibbonButton()
         Dim btnParteneriSterge As New Controls.KBotRibbonButton()
         Dim btnContareAscunde As New Controls.KBotRibbonButton()
         Dim btnContareStergePlata As New Controls.KBotRibbonButton()
@@ -388,16 +389,23 @@ Partial Class AvacontMain
         btnClasificatiiFinantare.Key = "clasificatii_finantare"
         btnClasificatiiFinantare.Text = "Finantare.Org"
         btnClasificatiiFinantare.ToolTipHeader = "Bugetul de pe Finantare.Org"
-        btnClasificatiiFinantare.ToolTipText = "Aduce bugetul din finantare.org (prima dată toate versiunile, apoi doar cele noi) și îl compară cu clasificațiile." & vbLf & "Dacă sunt diferențe, arată fiecare clasificație cu ce schimbă bugetul inițial sau rectificarea, cât era, cât este și diferența. Nu scrie nimic în clasificații."
+        btnClasificatiiFinantare.ToolTipText = "Deschide fereastra cu versiunile de buget de pe finantare.org și valorile lor, alături de ce are K-BOT." & vbLf & "De acolo se descarcă bugetul și, dacă sunt diferențe, se actualizează Clasificațiile."
         btnClasificatiiFinantare.Visible = False
         ribbon.RightGroup.Buttons.Add(btnClasificatiiFinantare)
-        btnFinantarePreia.Image = My.Resources.Resources.save_32
-        btnFinantarePreia.Key = "finantare_preia"
-        btnFinantarePreia.Text = "Preia"
-        btnFinantarePreia.ToolTipHeader = "Preia în Clasificații"
-        btnFinantarePreia.ToolTipText = "Scrie în buget și în rectificări rândurile bifate din fereastra de diferențe, cu sursa «Din Finantare.Org»."
-        btnFinantarePreia.Visible = False
-        ribbon.RightGroup.Buttons.Add(btnFinantarePreia)
+        btnFinantareDescarca.Image = My.Resources.Resources.Jonas_Rask_Danish_Royalty_Free_Refresh_32
+        btnFinantareDescarca.Key = "finantare_descarca"
+        btnFinantareDescarca.Text = "Descarcă buget"
+        btnFinantareDescarca.ToolTipHeader = "Descarcă bugetul de pe finantare.org"
+        btnFinantareDescarca.ToolTipText = "Robotul aduce versiunile de buget care nu sunt încă salvate (prima dată toate), apoi fereastra se citește din nou." & vbLf & "Nu scrie nimic în Clasificații."
+        btnFinantareDescarca.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnFinantareDescarca)
+        btnFinantareActualizeaza.Image = My.Resources.Resources.save_32
+        btnFinantareActualizeaza.Key = "finantare_actualizeaza"
+        btnFinantareActualizeaza.Text = "Actualizează buget KBOT"
+        btnFinantareActualizeaza.ToolTipHeader = "Actualizează bugetul din K-BOT"
+        btnFinantareActualizeaza.ToolTipText = "Scrie rândurile bifate de pe ecran în buget (versiunea inițială) sau în rectificări, cu sursa «Din Finantare.Org»."
+        btnFinantareActualizeaza.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnFinantareActualizeaza)
         btnParteneriSterge.Image = My.Resources.Resources.minus_red
         btnParteneriSterge.Key = "parteneri_sterge"
         btnParteneriSterge.Text = "Ștergere"

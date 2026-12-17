@@ -35,4 +35,7 @@ Public Interface IFinantareApi
     ''' </summary>
     Function SalveazaFinantareTrimAsync(versiune As FinantareTrimVersiune, ct As CancellationToken) As Task(Of Boolean)
 
+    ''' <summary>Slice AV25-07: the saved versions of one year with their lines (<c>/api/forexe/finantare/bugete-trim/linii</c>).</summary>
+    Function GetFinantareLiniiAsync(an As Integer, ct As CancellationToken) As Task(Of IReadOnlyList(Of FinantareVersiuneSalvata))
+
 End Interface

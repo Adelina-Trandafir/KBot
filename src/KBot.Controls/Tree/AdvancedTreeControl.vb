@@ -466,6 +466,7 @@ Partial Public Class AdvancedTreeControl
                 Dim matches As New HashSet(Of TreeItem)()
                 CollectMatchingNodes(Items, searched, matches)
                 AddWithAncestors(matches, _filterSet)
+                AddLeavesOfMatches(matches, _filterSet)
                 BuildTreeSearchResults(searched)
             End If
             ' The same rule as in PerformSearch: a search with no hits does not hide everything.

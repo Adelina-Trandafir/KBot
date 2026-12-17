@@ -3,3 +3,5 @@
 /src/KBot.Migrator/
 /tests/KBot.Migrator.Tests/
 /tools/MigratorSmoke/
+# KBotAdmin: the vendored editor (monaco-editor, minified)
+KBotAdmin/Monaco/vs/

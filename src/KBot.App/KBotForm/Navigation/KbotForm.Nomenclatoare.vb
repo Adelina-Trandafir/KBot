@@ -145,6 +145,7 @@ Partial Public Class KbotForm
             Dim api As INomenclatoareApi = Nothing
             Dim gate As ReauthGate = Nothing
             If Not NomenclatoareContext("Clasificații cheltuieli", api, gate) Then Return
+            Dim k_angajament As String = String.Empty
             ' Slice AV01-11: the window has a «Buget» page and a «Venituri» page; the second needs the revenue API and the session (year + source).
             ' Slice AV25-01: the «Finantare.Org» button of the ribbon needs the account and the history (the API client has them).
             Using k_form As New ClasificatiiForm(api, TryCast(_apiClient, IClasificatiiVenituriApi), gate, _session,
@@ -152,10 +153,13 @@ Partial Public Class KbotForm
                 _clasificatiiForm = k_form
                 Try
                     Await ShowModalAsync(k_form, MachetaRef.Create(MachetaClasificatii)).ConfigureAwait(True)
+                    k_angajament = k_form.AngajamentToOpen
                 Finally
                     _clasificatiiForm = Nothing
                 End Try
             End Using
+            ' Slice AV25-08: «Deschide angajamentul» of the window selects it in the tree, as «Selecteaza in K-BOT» does.
+            If k_angajament.Length > 0 Then Await SelecteazaInKbotAsync(k_angajament)
         Catch ex As Exception
             GlobalErrorLog.Write("MainForm.DeschideClasificatiile", ex)
             KBotMessage.Show(Me, "Fereastra clasificațiilor nu a putut fi deschisă. Detalii în jurnalul de erori.",

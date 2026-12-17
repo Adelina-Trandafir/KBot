@@ -533,14 +533,8 @@ Partial Public Class AdvancedTreeControl
         Dim matchSet As New HashSet(Of TreeItem)()
         CollectMatchingNodes(Items, searchText, matchSet)
 
-        For Each node In matchSet
-            _filterSet.Add(node)
-            Dim p = node.Parent
-            While p IsNot Nothing
-                _filterSet.Add(p)
-                p = p.Parent
-            End While
-        Next
+        AddWithAncestors(matchSet, _filterSet)
+        AddLeavesOfMatches(matchSet, _filterSet)
 
         BuildTreeSearchResults(searchText)
         _filterActive = (_filterSet.Count > 0)
@@ -582,6 +576,19 @@ Partial Public Class AdvancedTreeControl
                   toSearch.StartsWith(lower),
                   toSearch.Contains(lower))
     End Function
+
+    ''' <summary>
+    ''' Slice 0027-05: with <see cref="SearchShowAllLeaves"/>, every direct child of a matched row that has no children of its
+    ''' own passes the search filter too. Branches, lazy rows still to be loaded and the loader row are not added.
+    ''' </summary>
+    Private Sub AddLeavesOfMatches(k_matches As HashSet(Of TreeItem), k_target As HashSet(Of TreeItem))
+        If Not _searchShowAllLeaves Then Return
+        For Each k_node As TreeItem In k_matches
+            For Each k_child As TreeItem In k_node.Children
+                If k_child.Children.Count = 0 AndAlso Not k_child.LazyNode AndAlso Not k_child.IsLoader Then k_target.Add(k_child)
+            Next
+        Next
+    End Sub
 
     ' ── List mode ────────────────────────────────────────────────────
     Private Sub BuildListSearchResults(searchText As String)

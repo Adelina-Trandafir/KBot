@@ -1759,6 +1759,30 @@ Partial Public Class AdvancedTreeControl
         End Set
     End Property
 
+    Private _searchShowAllLeaves As Boolean = False
+
+    ''' <summary>
+    ''' Slice 0027-05: a row found by the search also shows all its direct leaf children, even those that do not match the text.
+    ''' </summary>
+    <Category("K-BOT: Search")>
+    <Description("A row found by the search also shows all its direct leaf children, even those that do not match.")>
+    <DefaultValue(False)>
+    Public Property SearchShowAllLeaves As Boolean
+        Get
+            Return _searchShowAllLeaves
+        End Get
+        Set(value As Boolean)
+            If _searchShowAllLeaves = value Then Return
+            _searchShowAllLeaves = value
+            _searchPropertiesConfigured = True
+            ' A search already on screen follows the new value at once.
+            If _filterActive Then
+                MarkFiltersStale()
+                RefreshScrollVisibility()
+            End If
+        End Set
+    End Property
+
 
     Private _searchBackColor As Color = Color.Empty
     <Category("K-BOT: Search")>

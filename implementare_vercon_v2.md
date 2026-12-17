@@ -1049,3 +1049,7 @@ La salvare, daca valoarea din antet difera de totalul liniilor cu cel mult 1 leu
 ### [2026-12-09 — SLICE-VC08-26: Conturile în antetul bonului de consum](docs/worklog/SLICE-VC08-26-conturi-antet-bon-consum.md)
 
 ### [2026-12-09 — SLICE-VC06-45: Selectorul de cont din Produse la OI și MF](docs/worklog/SLICE-VC06-45-produse-fara-conturi-oif-mff.md)
+
+### [2026-12-16 — SLICE-VC08-28: Orice funcție SQL în sursele rapoartelor](docs/worklog/SLICE-VC08-28-substr-in-interogarile-rapoartelor.md)
+
+Modificat `PYTHON/routes/vercon/report_query.py`. Nerulat; fișierul nu este copiat pe server.

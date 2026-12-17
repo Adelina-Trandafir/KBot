@@ -574,7 +574,7 @@ Public Class AvacontMain
         "rezervari_repara", "rezervari_grafic", "rezervari_adauga", "receptii_reface", "receptii_asociere", "ddf_repara_program",
         "notecab_trimite", "plan_cont_solduri", KeyReceptieActiune, KeyReceptieRezervare, KeyReceptieOrd,
         KeyContareAscunde, KeyContareStergePlata,
-        "plati_leaga_ord", "clasificatii_verifica", "clasificatii_sterge", ClasificatiiForm.KeyFinantare, FinantareDiferenteForm.KeyPreia,
+        "plati_leaga_ord", "clasificatii_verifica", "clasificatii_sterge", ClasificatiiForm.KeyFinantare, FinantareBugetForm.KeyDescarca, FinantareBugetForm.KeyActualizeaza,
         ParteneriForm.RibbonSterge,
         ModificareOperatiiForm.KeyReincarca, ModificareOperatiiForm.KeyOrdonare, ModificareOperatiiForm.KeyCurata,
         ModificareOperatiiForm.KeySterge,

@@ -21,7 +21,7 @@ Public Class ClasificatiiForm
 
     Private Const KeyBuget As String = "buget"
     Private Const KeyVenituri As String = "venituri"
-    ' Slice AV25-01: the ribbon button that brings the budget of finantare.org and shows what differs from the classifications (both pages).
+    ' Slice AV25-01 / AV25-07: the ribbon button that opens the window of finantare.org (both pages).
     Public Const KeyFinantare As String = "clasificatii_finantare"
 
     Private _period As PopupPeriod
@@ -37,7 +37,15 @@ Public Class ClasificatiiForm
     Private _closeAfterCommit As Boolean
     Private _finantareApi As IFinantareApi
     Private _robotReport As RobotWorkReport
-    Private _finantareRunning As Boolean
+    Private _finantareOpening As Boolean
+    Private _angajamentToOpen As String = String.Empty
+
+    ''' <summary>Slice AV25-08: set when the window closes on «Deschide angajamentul»; the main window selects it in its tree.</summary>
+    Public ReadOnly Property AngajamentToOpen As String
+        Get
+            Return _angajamentToOpen
+        End Get
+    End Property
 
     ''' <summary>Designer only.</summary>
     Public Sub New()
@@ -195,7 +203,7 @@ Public Class ClasificatiiForm
     Public Function RibbonButtonState(k_key As String) As ViewButtonState Implements IViewRibbon.RibbonButtonState
         If String.Equals(k_key, KeyFinantare, StringComparison.Ordinal) Then
             If _finantareApi Is Nothing OrElse _api Is Nothing Then Return ViewButtonState.Hidden
-            Return If(_finantareRunning, ViewButtonState.Dimmed, ViewButtonState.Enabled)
+            Return ViewButtonState.Enabled
         End If
         Return If(_activeKey = KeyBuget, viewBuget.RibbonButtonState(k_key), viewVenituri.RibbonButtonState(k_key))
     End Function
@@ -206,74 +214,31 @@ Public Class ClasificatiiForm
 
     Public Sub RunRibbonButton(k_key As String) Implements IViewRibbon.RunRibbonButton
         If String.Equals(k_key, KeyFinantare, StringComparison.Ordinal) Then
-            RunFinantare()
+            OpenFinantare()
             Return
         End If
         If _activeKey = KeyBuget Then viewBuget.RunRibbonButton(k_key) Else viewVenituri.RunRibbonButton(k_key)
     End Sub
 
-    ' Slice AV25-01: UI boundary (async Sub): the flow tells the operator what it must; the button stays dimmed while it works.
-    Private Async Sub RunFinantare()
+    ' Slice AV25-07: the window of finantare.org, modal over this one. What is typed here is settled first: that window writes budgets too.
+    ' UI boundary (async Sub): logs and tells the operator.
+    Private Async Sub OpenFinantare()
         Try
-            If _finantareRunning OrElse _finantareApi Is Nothing OrElse _api Is Nothing Then Return
-            _finantareRunning = True
-            _progressOn = True
-            UseWaitCursor = True
-            RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)
+            If _finantareOpening OrElse _finantareApi Is Nothing OrElse _api Is Nothing Then Return
+            _finantareOpening = True
             Try
-                ' The progress goes to the footer of the tree (page «Buget») and, through _robotReport, to the shell's bar.
-                Dim k_report As New RobotWorkReport(AddressOf ShowRobotProgress, AddressOf EndRobotProgress, _robotReport?.Logger)
+                If Not Await ActivePage.CommitAsync().ConfigureAwait(True) Then Return
+                If IsDisposed Then Return
                 ' The demo database uses another unit's finantare.org account: its fiscal code is not checked.
                 Dim k_demo As Boolean = _session IsNot Nothing AndAlso String.Equals(_session.DbName, "000_DEMO", StringComparison.OrdinalIgnoreCase)
-                Await FinantareClasificatiiFlow.RunAsync(Me, _api, _finantareApi, _gate, _an, k_report, k_demo).ConfigureAwait(True)
+                Await FinantareBugetForm.ShowAsync(Me, _api, _finantareApi, _gate, _an, _robotReport, k_demo).ConfigureAwait(True)
             Finally
-                EndRobotProgress()
-                _finantareRunning = False
-                If Not IsDisposed Then
-                    UseWaitCursor = False
-                    RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)
-                End If
+                _finantareOpening = False
             End Try
         Catch ex As Exception
-            GlobalErrorLog.Write("ClasificatiiForm.RunFinantare", ex)
-        End Try
-    End Sub
-
-    ' ── The robot's progress (slice AV25-03) ────────────────────────────────────
-
-    ' True from the start of the Finantare.Org work until it ends: a line that reaches the UI thread after the end is dropped, so the footer
-    ' never keeps a progress text.
-    Private _progressOn As Boolean
-
-    ' Any thread (the robot talks from its own). The text goes to the footer of the tree and to the shell's bar. Event boundary: logs and swallows.
-    Private Sub ShowRobotProgress(k_text As String, k_percent As Integer)
-        Try
-            _robotReport?.Show.Invoke(k_text, k_percent)
-            If IsDisposed OrElse Not IsHandleCreated Then Return
-            Dim k_line As String = If(k_percent >= 0, $"{k_text} ({k_percent}%)", k_text)
-            If InvokeRequired Then
-                BeginInvoke(Sub() ShowTreeProgress(k_line))
-            Else
-                ShowTreeProgress(k_line)
-            End If
-        Catch ex As Exception
-            GlobalErrorLog.Write("ClasificatiiForm.ShowRobotProgress", ex)
-        End Try
-    End Sub
-
-    Private Sub ShowTreeProgress(k_line As String)
-        If _progressOn AndAlso Not IsDisposed Then viewBuget.ShowProgress(k_line)
-    End Sub
-
-    ' The work is over, with success or with an error: the footer gets its usual text back and the shell's bar is freed. Called on the UI thread
-    ' (the flow ends there); safe to call twice.
-    Private Sub EndRobotProgress()
-        Try
-            _progressOn = False
-            _robotReport?.Finish.Invoke()
-            If Not IsDisposed Then viewBuget.ShowProgress(Nothing)
-        Catch ex As Exception
-            GlobalErrorLog.Write("ClasificatiiForm.EndRobotProgress", ex)
+            GlobalErrorLog.Write("ClasificatiiForm.OpenFinantare", ex)
+            KBotMessage.Show(Me, "Fereastra Finantare.Org nu s-a putut deschide: " & ex.Message, "Finantare.Org",
+                             MessageBoxButtons.OK, MessageBoxIcon.Warning)
         End Try
     End Sub
 
@@ -283,6 +248,18 @@ Public Class ClasificatiiForm
             RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)
         Catch ex As Exception
             GlobalErrorLog.Write("ClasificatiiForm.ViewVenituri_RibbonStateChanged", ex)
+        End Try
+    End Sub
+
+    ' Slice AV25-08: what is typed is settled first; then the window closes. UI boundary (async Sub): logs and swallows.
+    Private Async Sub ViewBuget_OpenAngajamentRequested(k_cod As String) Handles viewBuget.OpenAngajamentRequested
+        Try
+            If Not Await viewBuget.CommitAsync().ConfigureAwait(True) Then Return
+            If IsDisposed Then Return
+            _angajamentToOpen = k_cod
+            Close()
+        Catch ex As Exception
+            GlobalErrorLog.Write("ClasificatiiForm.ViewBuget_OpenAngajamentRequested", ex)
         End Try
     End Sub
 

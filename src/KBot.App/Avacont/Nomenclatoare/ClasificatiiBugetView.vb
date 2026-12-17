@@ -26,6 +26,8 @@ Imports KBot.Theming
 ''' LAST budget (newest «Inceput») and ALL the corrections; the three grids keep the same column widths
 ''' (the budget grid has «Clsf» first for a leaf too, every stretching column is authored at 150), so their
 ''' columns line up; the strip of the scroll bar is kept free on all three while one of the two scrolls.
+''' Slice AV25-08: the tree and every grid sit in <c>SplitContainer</c> panels (tree | budget / corrections with the total row /
+''' angajamente); the columns are in percent, the first one takes the rest; the source column shows M / F / E.
 ''' </summary>
 Public Class ClasificatiiBugetView
     Implements IThemedControl, IClasificatiiPage, IRibbonActionsView
@@ -48,10 +50,14 @@ Public Class ClasificatiiBugetView
     Private Const ColRezervari As String = "rezervari"
     Private Const ColReceptii As String = "receptii"
     Private Const ColPlati As String = "plati"
+    Private Const ColOptions As String = "optiuni"
+    Private Const KeyOpenAngajament As String = "deschide"
     ' Slice 0126-01: the data rows each grid holds with no vertical bar; the spare row at the end comes on top of them.
     ' Slice 0126-03: the corrections grid holds 2 (was 6), so the «Angajamente» grid below keeps 3 rows + header + footer with no bar.
     Private Const BudgetRowsFit As Integer = 3
     Private Const CorrectionsRowsFit As Integer = 2
+    ' Slice AV25-08: the share of the room (tree + grids) the tree starts with.
+    Private Const TreeShare As Double = 0.3
     ' Slices 0126-03 / 0126-07: the buttons of the ribbon's view group (made in the designer of AvacontMain).
     Public Const KeyCheck As String = "clasificatii_verifica"
     ' The Tag of the spare row at the end of the budget and the corrections grid (a real row has Tag Nothing).
@@ -113,9 +119,27 @@ Public Class ClasificatiiBugetView
     Private _cacheLoading As Boolean
     ' What the «Angajamente» grid shows now (the classifications and the words of its title), to show it again when the memory is renewed.
     Private _angIds As List(Of Integer)
-    Private _angWhat As String
+    ' Slice AV25-08: what each budget / corrections row was when read, to work out its source letter while it is edited.
+    Private ReadOnly _origins As New Dictionary(Of KBotDataRow, RowOrigin)()
+    ' Slice AV25-08: the operator moved one of the two horizontal splitters; from then on the heights are left alone.
+    Private _splitMoved As Boolean
+    ' The same for the splitter between the tree and the grids.
+    Private _treeMoved As Boolean
     ' What the budget grids show now, to tell a real change from the echo of our own save.
     Private _shownSignature As String = String.Empty
+
+    ''' <summary>Slice AV25-08: the source of a row, its quarters and those of finantare.org, as read.</summary>
+    Private NotInheritable Class RowOrigin
+        Public ReadOnly Sursa As Integer
+        Public ReadOnly Amounts As QuarterAmounts
+        Public ReadOnly Finantare As QuarterAmounts
+
+        Public Sub New(k_sursa As Integer, k_amounts As QuarterAmounts, k_finantare As QuarterAmounts)
+            Sursa = k_sursa
+            Amounts = k_amounts
+            Finantare = k_finantare
+        End Sub
+    End Class
 
     ''' <summary>A tree row whose caption ends with a figure: the row, its caption before the figure, and the classifications the figure adds up.</summary>
     Private NotInheritable Class FigureNode
@@ -154,6 +178,9 @@ Public Class ClasificatiiBugetView
             AddHandler DataChangeBus.Changed, AddressOf DataChangeBus_Changed   ' slice 0126-05
             _budgetCaption = gridBuget.FooterCaption
             _correctionsCaption = gridRectificari.FooterCaption
+            gridAngajamente.CellTooltipTextProvider = AddressOf AngajamentTooltip
+            gridBuget.CellTooltipTableProvider = AddressOf SourceTooltip
+            gridRectificari.CellTooltipTableProvider = AddressOf SourceTooltip
             ApplyGridHeights()
             ShowNoSelection()
             LoadTree(Nothing)
@@ -525,7 +552,7 @@ Public Class ClasificatiiBugetView
             If IsDisposed Then Return
             _current = c
             FillGrids(data)
-            ShowAngajamente(New List(Of Integer) From {c.IdClsf}, $"clasificația {c.Clsf}")
+            ShowAngajamente(New List(Of Integer) From {c.IdClsf})
             _childNote = ChildNoteFor(c.Ss)
             SetStatus(String.Empty)
         Catch ex As ApiException
@@ -574,8 +601,7 @@ Public Class ClasificatiiBugetView
             _current = Nothing
             FillSummary(node, leaves, summary)
             Dim k_parts As String() = node.Key.Split("|"c)   ' «C|capitol|ss», «S|capitol|ss|sub», «A|capitol|ss|sub|art»
-            ShowAngajamente(leaves.Select(Function(k_l) k_l.IdClsf).ToList(),
-                            $"clasificațiile de sub {String.Join(".", k_parts.Skip(1).Where(Function(k_p, k_i) k_i <> 1))} ({k_parts(2)})")
+            ShowAngajamente(leaves.Select(Function(k_l) k_l.IdClsf).ToList())
             _childNote = If(k_parts.Length > 2, ChildNoteFor(k_parts(2)), String.Empty)
             SetStatus(String.Empty)
         Catch ex As Exception
@@ -593,6 +619,7 @@ Public Class ClasificatiiBugetView
                             summary As IReadOnlyList(Of BudgetSummaryRow))
         ApplyMode(True)
         SetCorrectionsTotal(False)
+        _origins.Clear()
         Dim byId As New Dictionary(Of Integer, BudgetSummaryRow)()
         For Each s As BudgetSummaryRow In summary
             byId(s.IdClsf) = s
@@ -747,6 +774,7 @@ Public Class ClasificatiiBugetView
         ApplyMode(False)
         SetCorrectionsTotal(True)
         gridRectificari.FooterCaption = _correctionsCaption
+        _origins.Clear()
         gridBuget.BeginUpdate()
         Try
             gridBuget.ClearRows()
@@ -760,8 +788,9 @@ Public Class ClasificatiiBugetView
                 row(ColTrim3) = Box(v.Amounts.Trim3)
                 row(ColTrim4) = Box(v.Amounts.Trim4)
                 row(ColTotal) = v.Amounts.Total
-                row(ColSursa) = SursaValori.Text(v.Sursa)
+                row(ColSursa) = SursaValori.Letter(v.Sursa)
                 row(ColDelete) = DeleteCaption
+                _origins(row) = New RowOrigin(v.Sursa, v.Amounts, v.Finantare)
             Next
             AddSpareRow(gridBuget)
         Finally
@@ -781,8 +810,9 @@ Public Class ClasificatiiBugetView
                 row(ColTrim3) = Box(r.Amounts.Trim3)
                 row(ColTrim4) = Box(r.Amounts.Trim4)
                 row(ColTotal) = r.Amounts.Total
-                row(ColSursa) = SursaValori.Text(r.Sursa)
+                row(ColSursa) = SursaValori.Letter(r.Sursa)
                 row(ColDelete) = DeleteCaption
+                _origins(row) = New RowOrigin(r.Sursa, r.Amounts, r.Finantare)
             Next
             AddSpareRow(gridRectificari)
         Finally
@@ -812,9 +842,9 @@ Public Class ClasificatiiBugetView
         gridTotal.ClearRows()
         _angajamenteAsk += 1
         _angIds = Nothing
-        _angWhat = Nothing
+        _origins.Clear()
         gridAngajamente.ClearRows()
-        SetTitle(gridAngajamente, ColAngajament, "Angajamente", String.Empty)
+        SetAngajamenteLoading(False)
         gridBuget.Enabled = False
         gridRectificari.Enabled = False
         gridTotal.Enabled = False
@@ -829,18 +859,17 @@ Public Class ClasificatiiBugetView
 
     ' Slice 0126-05: the angajamente of the chosen classification(s). From memory when it holds them; while the first read is still running the
     ' grid says so and is filled the moment it arrives; with no memory at all (the read failed) it asks the server, as before.
-    Private Sub ShowAngajamente(k_ids As List(Of Integer), k_what As String)
+    Private Sub ShowAngajamente(k_ids As List(Of Integer))
         Try
             _angIds = k_ids
-            _angWhat = k_what
             _angajamenteAsk += 1
             If _angReady Then
-                FillAngajamente(AngajamenteFromMemory(k_ids), k_what)
+                FillAngajamente(AngajamenteFromMemory(k_ids))
             ElseIf _cacheLoading Then
                 gridAngajamente.ClearRows()
-                SetTitle(gridAngajamente, ColAngajament, $"Angajamente — {k_what}: se încarcă…", String.Empty)
+                SetAngajamenteLoading(True)
             Else
-                FetchAngajamente(k_ids, k_what)
+                FetchAngajamente(k_ids)
             End If
         Catch ex As Exception
             GlobalErrorLog.Write("ClasificatiiBugetView.ShowAngajamente", ex)
@@ -861,7 +890,12 @@ Public Class ClasificatiiBugetView
         Return k_rows
     End Function
 
-    Private Sub FillAngajamente(k_rows As IReadOnlyList(Of ClasificatieAngajament), k_what As String)
+    ' The header stays «Angajamente»; the footer says when the rows are still on the way.
+    Private Sub SetAngajamenteLoading(k_loading As Boolean)
+        gridAngajamente.FooterCaption = If(k_loading, "Se încarcă…", "Total")
+    End Sub
+
+    Private Sub FillAngajamente(k_rows As IReadOnlyList(Of ClasificatieAngajament))
         gridAngajamente.BeginUpdate()
         Try
             gridAngajamente.ClearRows()
@@ -872,31 +906,75 @@ Public Class ClasificatiiBugetView
                 k_row(ColRezervari) = k_a.TotalRezervari
                 k_row(ColReceptii) = k_a.TotalReceptii
                 k_row(ColPlati) = k_a.TotalPlati
+                k_row.Tag = k_a
             Next
         Finally
             gridAngajamente.EndUpdate()
         End Try
         gridAngajamente.ClearDirty()
-        SetTitle(gridAngajamente, ColAngajament, $"Angajamente — {k_what}: {k_rows.Count}", String.Empty)
+        SetAngajamenteLoading(False)
+    End Sub
+
+    ' Slice AV25-08: the tooltip of the first column, whether the text fits or not. Nothing = the grid's own rule.
+    Private Function AngajamentTooltip(k_columnKey As String, k_row As KBotDataRow) As String
+        If Not String.Equals(k_columnKey, ColAngajament, StringComparison.Ordinal) Then Return Nothing
+        Dim k_a As ClasificatieAngajament = TryCast(k_row.Tag, ClasificatieAngajament)
+        If k_a Is Nothing Then Return Nothing
+        Return If(String.IsNullOrWhiteSpace(k_a.Descriere), k_a.CodAngajament, k_a.CodAngajament & vbLf & k_a.Descriere)
+    End Function
+
+    ' Slice AV25-08: the «options» button of a row of the «Angajamente» grid. UI boundary (event handler): logs and swallows.
+    Private Sub GridAngajamente_ButtonClick(sender As Object, e As KBotButtonClickEventArgs) Handles gridAngajamente.ButtonClick
+        Try
+            If e.ColumnKey <> ColOptions OrElse CustomPopup.ClosedJustNow Then Return
+            If e.RowIndex < 0 OrElse e.RowIndex >= gridAngajamente.RowCount Then Return
+            Dim k_a As ClasificatieAngajament = TryCast(gridAngajamente.Rows(e.RowIndex).Tag, ClasificatieAngajament)
+            If k_a Is Nothing Then Return
+            Dim k_cod As String = k_a.CodAngajament
+            Dim k_items As New List(Of CustomPopupItem) From {
+                New CustomPopupItem(KeyOpenAngajament, "&Deschide angajamentul", My.Resources.Resources.folder_open)}
+            ' NOT in a «Using»: shown modeless, the popup disposes itself when it closes.
+            Dim k_menu As New CustomPopup(k_items)
+            AddHandler k_menu.ItemClicked, Sub(k_sender, k_args) AngajamentMenu_ItemClicked(k_cod, k_args.Item.Key)
+            k_menu.ShowAtCursor(gridAngajamente)
+        Catch ex As Exception
+            GlobalErrorLog.Write("ClasificatiiBugetView.GridAngajamente_ButtonClick", ex)
+        End Try
+    End Sub
+
+    ' UI boundary (event of the popup).
+    Private Sub AngajamentMenu_ItemClicked(k_cod As String, k_key As String)
+        Try
+            If Not String.Equals(k_key, KeyOpenAngajament, StringComparison.Ordinal) Then
+                Throw New ArgumentException("Rând necunoscut în meniul angajamentului: «" & k_key & "».", NameOf(k_key))
+            End If
+            RaiseEvent OpenAngajamentRequested(k_cod)
+        Catch ex As Exception
+            GlobalErrorLog.Write("ClasificatiiBugetView.AngajamentMenu_ItemClicked", ex)
+        End Try
     End Sub
 
     ' UI boundary: started without await; the budget never waits for it. Only the newest answer is shown. The way before the memory
     ' (and the way when the memory could not be read).
-    Private Async Sub FetchAngajamente(k_ids As List(Of Integer), k_what As String)
+    Private Async Sub FetchAngajamente(k_ids As List(Of Integer))
         Try
             _angajamenteAsk += 1
             Dim k_ask As Integer = _angajamenteAsk
             gridAngajamente.ClearRows()
-            SetTitle(gridAngajamente, ColAngajament, $"Angajamente — {k_what}", String.Empty)
+            SetAngajamenteLoading(True)
             Dim k_rows As IReadOnlyList(Of ClasificatieAngajament) = Await _gate.RunAsync(
                 Function() _api.GetClasificatiiAngajamenteAsync(k_ids, CancellationToken.None)).ConfigureAwait(True)
             If IsDisposed OrElse k_ask <> _angajamenteAsk Then Return
-            FillAngajamente(k_rows, k_what)
+            FillAngajamente(k_rows)
         Catch ex As ApiException
             GlobalErrorLog.Write("ClasificatiiBugetView.ShowAngajamente", ex)
-            If Not IsDisposed Then SetStatus(ex.Message)
+            If Not IsDisposed Then
+                SetAngajamenteLoading(False)
+                SetStatus(ex.Message)
+            End If
         Catch ex As Exception
             GlobalErrorLog.Write("ClasificatiiBugetView.ShowAngajamente", ex)
+            If Not IsDisposed Then SetAngajamenteLoading(False)
             If Not IsDisposed Then SetStatus("Angajamentele clasificației nu au putut fi încărcate. Detalii în jurnalul de erori.")
         End Try
     End Sub
@@ -936,7 +1014,7 @@ Public Class ClasificatiiBugetView
                 _cacheLoading = False
             End Try
             ' The angajamente could not be read at all: the grid that was waiting for them asks the server instead.
-            If Not IsDisposed AndAlso Not _angReady AndAlso _angIds IsNot Nothing Then FetchAngajamente(_angIds, _angWhat)
+            If Not IsDisposed AndAlso Not _angReady AndAlso _angIds IsNot Nothing Then FetchAngajamente(_angIds)
         Catch ex As Exception
             GlobalErrorLog.Write("ClasificatiiBugetView.RunRefresh", ex)
         End Try
@@ -972,7 +1050,7 @@ Public Class ClasificatiiBugetView
             Next
             _angReady = True
             ' What is on screen is shown again from the renewed memory (the grid is read only: nothing typed can be lost).
-            If _angIds IsNot Nothing Then FillAngajamente(AngajamenteFromMemory(_angIds), _angWhat)
+            If _angIds IsNot Nothing Then FillAngajamente(AngajamenteFromMemory(_angIds))
         Catch ex As Exception
             _angReady = False
             GlobalErrorLog.Write("ClasificatiiBugetView.LoadAngajamenteCacheAsync", ex)
@@ -1044,12 +1122,12 @@ Public Class ClasificatiiBugetView
         For Each b As BudgetVersion In k_data.Budgets
             k_sb.Append("B|").Append(If(b.Id.HasValue, b.Id.Value.ToString(k_inv), String.Empty)).Append("|").
                 Append(If(b.StartDate.HasValue, b.StartDate.Value.ToString("yyyy-MM-dd", k_inv), String.Empty)).Append("|").
-                Append(QuartersText(b.Amounts, k_inv)).Append(";"c)
+                Append(QuartersText(b.Amounts, k_inv)).Append("|").Append(b.Sursa).Append(";"c)
         Next
         For Each r As RectificareBugetara In k_data.Corrections
             k_sb.Append("R|").Append(If(r.Id.HasValue, r.Id.Value.ToString(k_inv), String.Empty)).Append("|").Append(r.Document).Append("|").
                 Append(If(r.Data.HasValue, r.Data.Value.ToString("yyyy-MM-dd", k_inv), String.Empty)).Append("|").
-                Append(QuartersText(r.Amounts, k_inv)).Append(";"c)
+                Append(QuartersText(r.Amounts, k_inv)).Append("|").Append(r.Sursa).Append(";"c)
         Next
         Return k_sb.ToString()
     End Function
@@ -1079,17 +1157,55 @@ Public Class ClasificatiiBugetView
 
     ' ── Sizes and the spare row (slice 0126-01) ─────────────────────────────────
 
-    ' The budget grid holds BudgetRowsFit rows and the corrections grid CorrectionsRowsFit, each plus the spare row, with no vertical bar;
-    ' the «Angajamente» grid takes what is left. The table wants LOGICAL heights, the grid knows device pixels.
+    ' The budget grid starts with room for BudgetRowsFit rows and the corrections grid for CorrectionsRowsFit, each plus the spare
+    ' row; the «Angajamente» grid takes what is left. Slice AV25-08: these are splitter distances, and once the operator has moved
+    ' a splitter they are not written again.
     Private Sub ApplyGridHeights()
         Try
-            Dim k_scale As Single = Math.Max(0.5F, AppScaling.FactorFor(tlyRight))
-            ' Slice 0126-06: no labels above the grids any more; the second grid has a gap of 8 logical px (12 at 144 dpi) above it.
-            tlyRight.SetRowHeight(0, gridBuget.HeightForRows(BudgetRowsFit + 1) / k_scale)
-            tlyRight.SetRowHeight(1, gridRectificari.HeightForRows(CorrectionsRowsFit + 1) / k_scale + 8)
+            ApplyTreeWidth()
+            If _splitMoved Then Return
+            SetSplit(splitBuget, gridBuget.HeightForRows(BudgetRowsFit + 1))
+            SetSplit(splitRect, gridRectificari.HeightForRows(CorrectionsRowsFit + 1) + gridTotal.Height + gridTotal.Margin.Vertical)
         Catch ex As Exception
             GlobalErrorLog.Write("ClasificatiiBugetView.ApplyGridHeights", ex)
         End Try
+    End Sub
+
+    ' The distance brought inside what the SplitContainer accepts: a low window must not turn into an exception.
+    Private Shared Sub SetSplit(k_split As SplitContainer, k_distance As Integer)
+        Dim k_length As Integer = If(k_split.Orientation = Orientation.Horizontal, k_split.Height, k_split.Width)
+        Dim k_max As Integer = k_length - k_split.Panel2MinSize - k_split.SplitterWidth
+        If k_max < k_split.Panel1MinSize Then Return
+        k_split.SplitterDistance = Math.Max(k_split.Panel1MinSize, Math.Min(k_distance, k_max))
+    End Sub
+
+    ' The tree takes TreeShare of the width until the operator moves its splitter; covered by the callers' Try.
+    Private Sub ApplyTreeWidth()
+        If Not _treeMoved Then SetSplit(splitMain, CInt(Math.Round(splitMain.Width * TreeShare)))
+    End Sub
+
+    ' UI boundary (event): the operator is dragging the splitter of the tree.
+    Private Sub SplitMain_SplitterMoving(sender As Object, e As SplitterCancelEventArgs) Handles splitMain.SplitterMoving
+        _treeMoved = True
+    End Sub
+
+    ' UI boundary (event): the window changed its width.
+    Private Sub SplitMain_SizeChanged(sender As Object, e As EventArgs) Handles splitMain.SizeChanged
+        Try
+            If _api IsNot Nothing Then ApplyTreeWidth()
+        Catch ex As Exception
+            GlobalErrorLog.Write("ClasificatiiBugetView.SplitMain_SizeChanged", ex)
+        End Try
+    End Sub
+
+    ' UI boundary (event): the operator is dragging a splitter.
+    Private Sub Split_SplitterMoving(sender As Object, e As SplitterCancelEventArgs) Handles splitBuget.SplitterMoving, splitRect.SplitterMoving
+        _splitMoved = True
+    End Sub
+
+    ' UI boundary (event): the window took its real size after Bind.
+    Private Sub SplitBuget_SizeChanged(sender As Object, e As EventArgs) Handles splitBuget.SizeChanged
+        If _api IsNot Nothing Then ApplyGridHeights()
     End Sub
 
     ' UI boundary (handler): another DPI or zoom = other pixel heights for the same number of rows.
@@ -1127,6 +1243,7 @@ Public Class ClasificatiiBugetView
             If k_row(ColData) Is Nothing Then k_row(ColData) = If(Date.Today.Year = _an, Date.Today, New Date(_an, 1, 1))
         End If
         k_row(ColTotal) = RowTotal(k_row)
+        k_row(ColSursa) = SursaValori.Letter(SursaValori.Manual)
         k_row(ColDelete) = DeleteCaption
         k_row.Tag = Nothing
         k_row.IsDirty = True
@@ -1157,6 +1274,35 @@ Public Class ClasificatiiBugetView
         If Decimal.TryParse(Convert.ToString(v, CultureInfo.CurrentCulture), NumberStyles.Number,
                             CultureInfo.CurrentCulture, parsed) Then Return parsed
         Return Nothing
+    End Function
+
+    Private Shared Function ReadQuarters(k_row As KBotDataRow) As QuarterAmounts
+        Return New QuarterAmounts() With {
+            .Trim1 = ReadAmount(k_row, ColTrim1), .Trim2 = ReadAmount(k_row, ColTrim2),
+            .Trim3 = ReadAmount(k_row, ColTrim3), .Trim4 = ReadAmount(k_row, ColTrim4)}
+    End Function
+
+    ' Slice AV25-08: what the letter of a source cell means, on the cell. Nothing = the grid's own rule.
+    Private Function SourceTooltip(k_columnKey As String, k_row As KBotDataRow) As String
+        If Not String.Equals(k_columnKey, ColSursa, StringComparison.Ordinal) Then Return Nothing
+        Dim k_letter As String = Convert.ToString(k_row(ColSursa), CultureInfo.CurrentCulture)
+        Select Case k_letter
+            Case SursaValori.Letter(SursaValori.Manual) : Return "M - Date introduse manual"
+            Case SursaValori.Letter(SursaValori.DinFinantare) : Return "F - Date din Finantare.org"
+            Case SursaValori.Letter(SursaValori.Modificat) : Return "E - Date din Finantare modificate manual"
+            Case Else : Return Nothing
+        End Select
+    End Function
+
+    ' Slice AV25-08: one colour for each source letter, from the theme.
+    Private Shared Function SourceColor(k_letter As String, k_default As Color) As Color
+        Dim k_p As ThemePalette = ThemeManager.Current.Palette
+        Select Case k_letter
+            Case SursaValori.Letter(SursaValori.Manual) : Return k_p.AccentColor
+            Case SursaValori.Letter(SursaValori.DinFinantare) : Return k_p.SuccessColor
+            Case SursaValori.Letter(SursaValori.Modificat) : Return k_p.WarningColor
+            Case Else : Return k_default
+        End Select
     End Function
 
     Private Shared Function RowTotal(row As KBotDataRow) As Decimal
@@ -1218,6 +1364,12 @@ Public Class ClasificatiiBugetView
             ' Both grids show the row «Total» (slice 0107); neither has a footer total for the budget.
             If QuarterColumns.Contains(e.ColumnKey) Then
                 grid(ColTotal, e.RowIndex) = RowTotal(grid.Rows(e.RowIndex))
+                ' Slice AV25-08: F and E follow what is typed; back to the quarters of finantare.org = F again.
+                Dim k_origin As RowOrigin = Nothing
+                If _origins.TryGetValue(grid.Rows(e.RowIndex), k_origin) Then
+                    grid(ColSursa, e.RowIndex) = SursaValori.Letter(SursaValori.WhileEditing(
+                        k_origin.Sursa, k_origin.Amounts, k_origin.Finantare, ReadQuarters(grid.Rows(e.RowIndex))))
+                End If
             End If
             If QuarterColumns.Contains(e.ColumnKey) OrElse e.ColumnKey = ColStart Then UpdateTotalRow()
             SetDirty(True)
@@ -1251,6 +1403,10 @@ Public Class ClasificatiiBugetView
         Handles gridBuget.CellFormatting, gridRectificari.CellFormatting
         Try
             Dim k_grid As KBotDataView = DirectCast(sender, KBotDataView)
+            If e.ColumnKey = ColSursa Then
+                e.ForeColor = SourceColor(e.Text, e.ForeColor)
+                Return
+            End If
             If e.RowIndex < 0 OrElse e.RowIndex >= k_grid.RowCount OrElse Not IsSpare(k_grid.Rows(e.RowIndex)) Then Return
             If e.ColumnKey = ColDelete Then
                 e.HideButton = True
@@ -1537,6 +1693,9 @@ Public Class ClasificatiiBugetView
     ''' <summary>Raised when what <see cref="RibbonButtonState"/> answers has changed (the window passes it on to the ribbon).</summary>
     Public Event RibbonStateChanged As EventHandler
 
+    ''' <summary>Slice AV25-08: «Deschide angajamentul» was chosen on a row of the «Angajamente» grid (the code of the angajament).</summary>
+    Public Event OpenAngajamentRequested(k_cod As String)
+
     ''' <summary>The keys of the ribbon buttons that belong to this page.</summary>
     Public Shared ReadOnly Property RibbonKeys As IReadOnlyList(Of String)
         Get
@@ -1592,18 +1751,6 @@ Public Class ClasificatiiBugetView
         End If
     End Sub
 
-    ''' <summary>
-    ''' Slice AV25-03: the progress of the Finantare.Org robot in the footer of the tree. Empty / Nothing puts the usual text back (the child-subunit
-    ''' note or the classification count). UI thread only. UI boundary: logs and swallows.
-    ''' </summary>
-    Public Sub ShowProgress(k_text As String)
-        Try
-            SetStatus(k_text)
-        Catch ex As Exception
-            GlobalErrorLog.Write("ClasificatiiBugetView.ShowProgress", ex)
-        End Try
-    End Sub
-
     ' The footer falls back to the child-subunit note or the classification count when the status clears.
     Private Sub SetStatus(text As String)
         Dim defaultCaption As String = If(String.IsNullOrEmpty(_childNote), _countCaption, _childNote)
@@ -1627,8 +1774,10 @@ Public Class ClasificatiiBugetView
             BackColor = scheme.PanelBack()
             tlyMain.BackColor = scheme.PanelBack()
             pnlCard.BackColor = scheme.PanelBack()
-            tlyBody.BackColor = scheme.PanelBack()
-            tlyRight.BackColor = scheme.PanelBack()
+            For Each k_split As SplitContainer In {splitMain, splitBuget, splitRect}
+                k_split.BackColor = scheme.PanelBack()
+            Next
+            tlyRect.BackColor = scheme.PanelBack()
             ClasificatiiTreeStyle.ApplyFrame(tree, scheme)   ' slice 0126-04
             ' The footer colour of the grids is part of the theme: the heights and the «footer-like» row follow it.
             If IsHandleCreated AndAlso _api IsNot Nothing Then BeginInvoke(New Action(AddressOf ApplyGridHeights))

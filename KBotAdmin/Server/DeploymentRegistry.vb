@@ -27,6 +27,7 @@ End Class
 
 Public NotInheritable Class DeploymentPlan
     Public ReadOnly Property Items As New List(Of DeploymentItem)
+    Friend ReadOnly Property p_sqlSourceDependencies As New Dictionary(Of String, String)(StringComparer.Ordinal)
     Public Property Message As String = String.Empty
     Public Property GitOnly As Boolean
     Public ReadOnly Property GitCount As Integer
@@ -152,6 +153,7 @@ Public NotInheritable Class DeploymentRegistry
                     .MtimeUtc = k_mtime, .Records = k_entries})
             Next
             If k_plan.Items.Count = 0 Then Throw New ApplicationException("Nu există fișiere de publicat.")
+            ApplicationSqlCatalogPublication.CheckBatch(k_repo, k_root, k_plan)
             k_plan.Message = CommitMessage(k_plan.Items.SelectMany(Function(k_item) k_item.Records))
             Return k_plan
         Catch ex As Exception

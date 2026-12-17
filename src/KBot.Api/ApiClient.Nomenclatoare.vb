@@ -61,6 +61,16 @@ Partial Public Class ApiClient
         Public Property trim4 As Double?
         ''' <summary>Slice AV25-06: read only; a request never fills it (the server decides the source).</summary>
         Public Property sursa As Integer?
+        ''' <summary>Slice AV25-08: read only; the quarters of finantare.org, null when not known.</summary>
+        Public Property fin As QuartersWire
+    End Class
+
+    ' Slice AV25-08: the four quarters finantare.org gives for a row.
+    Private NotInheritable Class QuartersWire
+        Public Property trim1 As Double?
+        Public Property trim2 As Double?
+        Public Property trim3 As Double?
+        Public Property trim4 As Double?
     End Class
 
     Private NotInheritable Class BudgetVersionWire
@@ -71,6 +81,8 @@ Partial Public Class ApiClient
         Public Property trim3 As Double?
         Public Property trim4 As Double?
         Public Property sursa As Integer?
+        ''' <summary>Slice AV25-08: read only; the quarters of finantare.org, null when not known.</summary>
+        Public Property fin As QuartersWire
     End Class
 
     Private NotInheritable Class BudgetResponse
@@ -850,6 +862,7 @@ Partial Public Class ApiClient
                 .Id = b.id,
                 .StartDate = If(hasStart, start, CType(Nothing, Date?)),
                 .Sursa = If(b.sursa, SursaValori.Manual),
+                .Finantare = ToQuarters(b.fin),
                 .Amounts = New QuarterAmounts() With {
                     .Trim1 = ToDecimal(b.trim1), .Trim2 = ToDecimal(b.trim2),
                     .Trim3 = ToDecimal(b.trim3), .Trim4 = ToDecimal(b.trim4)}})
@@ -863,11 +876,19 @@ Partial Public Class ApiClient
                 .Document = If(c.document, String.Empty),
                 .Data = If(hasDay, day, CType(Nothing, Date?)),
                 .Sursa = If(c.sursa, SursaValori.Manual),
+                .Finantare = ToQuarters(c.fin),
                 .Amounts = New QuarterAmounts() With {
                     .Trim1 = ToDecimal(c.trim1), .Trim2 = ToDecimal(c.trim2),
                     .Trim3 = ToDecimal(c.trim3), .Trim4 = ToDecimal(c.trim4)}})
         Next
         Return result
+    End Function
+
+    Private Shared Function ToQuarters(k_wire As QuartersWire) As QuarterAmounts
+        If k_wire Is Nothing Then Return Nothing
+        Return New QuarterAmounts() With {
+            .Trim1 = ToDecimal(k_wire.trim1), .Trim2 = ToDecimal(k_wire.trim2),
+            .Trim3 = ToDecimal(k_wire.trim3), .Trim4 = ToDecimal(k_wire.trim4)}
     End Function
 
     Private Shared Function ToDouble(value As Decimal?) As Double?

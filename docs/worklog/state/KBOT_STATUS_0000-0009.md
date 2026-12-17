@@ -230,6 +230,10 @@ slice number. Worklogs: `SLICE-0000-NN-<slug>.md`.
 
 **16.12.2026 (0000-270): clicul ascunde eticheta (felia 0035-03); nicio captură.** [worklog](../SLICE-0000-270-ajutor-clic-ascunde-eticheta.md)
 
+**16.12.2026 (0000-272): Clasificații, sursa M/F/E, panouri și «Deschide angajamentul» (felia AV25-08); nicio captură.** [worklog](../SLICE-0000-272-ajutor-clasificatii-sursa-panouri.md)
+
+**16.12.2026 (0000-271): fereastra Finantare.Org din Clasificații (felia AV25-07); nicio captură.** [worklog](../SLICE-0000-271-ajutor-fereastra-finantare.md)
+
 **14.12.2026 (0000-268): grupurile «EDITARE» și «Import / Export» din ribbon și scurtăturile lor (felia RBB0-01); capturi de refăcut: `clasificatii`, `parteneri`, `parteneri-anaf`, `ord-editor`, `ddf-editor`, `jurnal-activitate`.** [worklog](../SLICE-0000-268-ajutor-butoane-editare-ribbon.md)
 
 **09.12.2026 (0000-246): «Toate» în Notă manuală, Transport cadre, Modificare operații, Ordine de plată (felia AV02-16); nicio captură.** [worklog](../SLICE-0000-246-ajutor-toate-fara-mesaj.md)
