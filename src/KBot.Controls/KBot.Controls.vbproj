@@ -16,7 +16,7 @@
        AssemblyVersion: ține-l STABIL. Incrementează doar la o schimbare de interfață care
        rupe compatibilitatea și, când o faci, livrează setul COMPLET, niciodată parțial. -->
   <PropertyGroup>
-    <FileVersion>1.86.22.0</FileVersion>
+    <FileVersion>1.86.23.0</FileVersion>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
   </PropertyGroup>
 
@@ -138,6 +138,9 @@
       <DependentUpon>KBotDataView.vb</DependentUpon>
     </Compile>
     <Compile Update="DataView\KBotDataView.CellBorders.vb">
+      <DependentUpon>KBotDataView.vb</DependentUpon>
+    </Compile>
+    <Compile Update="DataView\KBotDataView.CellKinds.vb">
       <DependentUpon>KBotDataView.vb</DependentUpon>
     </Compile>
     <Compile Update="DataView\KBotDataView.CellButton.vb">

@@ -20,17 +20,14 @@ Friend Module ApplicationSqlBinding
                 SelectMany(Function(p_call) p_call.p_binding.p_items).
                 FirstOrDefault(Function(p_item) If(p_match.Groups("name").Success,
                     String.Equals(p_item.p_name, p_match.Groups("name").Value, StringComparison.Ordinal), p_item.p_position.GetValueOrDefault() = p_index + 1))
-            Dim p_help As String = String.Join(" · ", New String() {If(p_input?.p_role, p_actual?.p_role),
-                If(p_input?.p_sqlTarget, p_actual?.p_sqlTarget), p_actual?.p_expression}.
-                Where(Function(p_piece) Not String.IsNullOrWhiteSpace(p_piece)).Distinct(StringComparer.Ordinal))
             Dim p_type As QueryParamType = ParameterType(If(p_input?.p_type, p_actual?.p_type))
             Dim p_caption As String = If(p_match.Groups("name").Success, p_match.Groups("name").Value,
                 "Parametrul " & (p_index + 1).ToString(CultureInfo.InvariantCulture))
-            Dim p_description As String = If(p_help.Length = 0, String.Empty, p_help & ". ") &
-                If(p_type = QueryParamType.CatalogValue, "Text implicit. Tip explicit prin int:, num:, bool: sau hex:. ", String.Empty) &
-                "NULL trimite valoarea SQL NULL." &
-                If(p_type = QueryParamType.Text OrElse p_type = QueryParamType.CatalogValue, " text: păstrează textul literal.", String.Empty)
-            Dim p_parameter As New QueryParamDef(p_name, p_caption, p_type, True, p_description, True) With {.p_catalogName = p_input?.p_name}
+            ' SLICE-ME23-15: shown only until the column behind the value is read from the base (QueryParamsForm), or if it cannot be.
+            Dim p_role As String = If(p_input?.p_role, p_actual?.p_role)
+            Dim p_description As String = If(String.IsNullOrWhiteSpace(p_role), "Valoare cerută de interogare.", p_role.Trim().TrimEnd("."c) & ".") &
+                If(p_type = QueryParamType.CatalogValue, " Se trimite ca text; pentru număr scrieți int:5.", String.Empty)
+            Dim p_parameter As New QueryParamDef(p_name, p_caption, p_type, True, p_description, True) With {.p_catalogName = p_input?.p_name, .p_role = p_role}
             If p_input?.p_selector IsNot Nothing AndAlso
                (Not p_match.Groups("name").Success AndAlso SelectorMatches(p_sql, p_entry, p_match, p_input) OrElse
                 p_match.Groups("name").Success AndAlso p_matches.Where(Function(p_marker) p_marker.Groups("name").Value = p_match.Groups("name").Value).

@@ -28,9 +28,9 @@ Partial Class KBotDataView
     Private _dateCommitting As Boolean
 
     ''' <summary>True when the cell of this column shows the calendar button: an editable Text column of dates.</summary>
-    Private Function HasDateButton(k_col As KBotDataColumn) As Boolean
+    Private Function HasDateButton(k_col As KBotDataColumn, k_rowIndex As Integer) As Boolean
         If k_col Is Nothing OrElse _readOnlyGrid OrElse k_col.ReadOnly Then Return False
-        Return k_col.ColumnType = KBotColumnType.Text AndAlso k_col.ValueType = KBotValueType.DateTime
+        Return CellKind(k_col, k_rowIndex) = KBotColumnType.Text AndAlso CellValueType(k_col, k_rowIndex) = KBotValueType.DateTime
     End Function
 
     ' The content rectangle without the button strip: where the text is painted and edited.
@@ -47,7 +47,7 @@ Partial Class KBotDataView
 
     ''' <summary>True when <paramref name="k_pt"/> is on the calendar button of a date cell.</summary>
     Private Function IsOnDateButton(k_col As KBotDataColumn, k_rowIndex As Integer, k_pt As Point) As Boolean
-        If Not HasDateButton(k_col) Then Return False
+        If Not HasDateButton(k_col, k_rowIndex) Then Return False
         Dim k_cellBox As Rectangle = CellRect(k_col, k_rowIndex)
         If k_cellBox.Width <= 0 OrElse k_cellBox.Height <= 0 Then Return False
         Return DateButtonRect(k_col, k_cellBox).Contains(k_pt)
@@ -85,7 +85,7 @@ Partial Class KBotDataView
         Try
             If Not _editing OrElse _datePopup IsNot Nothing Then Return
             Dim k_col As KBotDataColumn = Column(_editColumnKey)
-            If Not HasDateButton(k_col) Then Return
+            If Not HasDateButton(k_col, _editRowIndex) Then Return
             ' The press that closed the calendar a moment ago must not open it again.
             If KBotCalendarPopup.ClosedJustNow Then Return
             Dim k_cellBox As Rectangle = CellRect(k_col, _editRowIndex)

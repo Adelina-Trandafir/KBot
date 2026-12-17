@@ -40,6 +40,7 @@ UsePAM no
 StrictModes yes
 Subsystem sftp internal-sftp
 EOF
+    mkdir -p "$here/run"
     cp "$sshd_dir/client_key" "$here/run/key"
     sync_code
     echo "SSH local pregatit (127.0.0.1:22022)."

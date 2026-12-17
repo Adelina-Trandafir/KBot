@@ -1,4 +1,5 @@
 Option Strict On
+Imports System.Collections
 Imports System.Drawing.Imaging
 Imports System.IO
 Imports System.Reflection
@@ -19,6 +20,8 @@ Friend Module Probe
     ' a read query with one label and no bound values, and one with the row lock label and two bound values
     Private Const EntryNoValues As String = "sql-c9509f50f25762992246f54c"
     Private Const EntryRowLock As String = "sql-a19960d7f3484d72804d82e2"
+    ' two values: a subunit picked from a list and a year typed
+    Private Const EntrySelector As String = "sql-97ace1011269351ab4185748"
 
     Private ReadOnly _replacements As New Dictionary(Of String, String)(StringComparer.Ordinal)
     Private ReadOnly _ticks As New Dictionary(Of Form, Integer)()
@@ -87,6 +90,20 @@ Friend Module Probe
             k_view.RunCommand()
             Await SettleAsync(k_view)
             Shot(_host, "3-result")
+
+            _step = "3b-run-selector-and-year"
+            SelectEntry(k_view, EntrySelector)
+            _replacements.Clear()
+            k_view.RunCommand()
+            Await SettleAsync(k_view)
+            Shot(_host, "3b-result")
+
+            _step = "3c-date"
+            SelectEntry(k_view, "sql-ac31d77085f98d7b13ede2b8")
+            _replacements.Clear()
+            k_view.RunCommand()
+            Await SettleAsync(k_view)
+            Shot(_host, "3c-result")
 
             _step = "4-apply-local"
             SelectEntry(k_view, EntryNoValues)
@@ -160,7 +177,36 @@ Friend Module Probe
                 Note("right side:" & Environment.NewLine & k_text)
                 DirectCast(Member(k_form, "p_accept"), IButtonControl).PerformClick()
             Case "QueryParamsForm"
-                Fill(k_form)
+                If _step = "3c-date" Then
+                    Dim k_grid As KBotDataView = DirectCast(Member(k_form, "dgvParams"), KBotDataView)
+                    Note("types: " & String.Join(", ", k_grid.Rows.Select(Function(k_row) Convert.ToString(k_row("type")))))
+                    Note("edit date opened: " & k_grid.EditCell("value", 0).ToString())
+                    Dim k_calendar As MethodInfo = GetType(KBotDataView).GetMethod("ShowDateCalendar", BindingFlags.Instance Or BindingFlags.NonPublic)
+                    k_calendar.Invoke(k_grid, Nothing)
+                    Application.DoEvents()
+                    Dim k_popup As Form = TryCast(Member(k_grid, "_datePopup"), Form)
+                    Note("calendar open: " & (k_popup IsNot Nothing).ToString())
+                    If k_popup IsNot Nothing Then
+                        Shot(k_popup, "3c-calendar")
+                        _ticks(k_popup) = 100
+                        k_popup.Close()
+                    End If
+                    Shot(k_form, "3c-editing-date")
+                    k_grid.CommitPendingEdit()
+                End If
+                If _step = "3b-run-selector-and-year" Then
+                    ' type the start of a choice into the list cell: it must end up holding the choice, not the text
+                    Dim k_list As KBotDataView = DirectCast(Member(k_form, "dgvParams"), KBotDataView)
+                    Note("edit list opened: " & k_list.EditCell("value", 0).ToString())
+                    Dim k_combo As Object = Member(k_list, "editCombo")
+                    Note("choices in the list: " & DirectCast(Member(k_combo, "Items"), ICollection).Count.ToString())
+                    SetMember(k_combo, "Text", "isj")
+                    Note("committed: " & k_list.CommitPendingEdit().ToString())
+                    Dim k_held As Object = k_list.Rows(0)("value")
+                    Note("the cell holds: " & k_held.GetType().Name & " «" & k_held.ToString() & "»")
+                End If
+                Fill(DirectCast(k_form, QueryParamsForm))
+                Shot(k_form, _step & "-QueryParamsForm-filled")
                 DirectCast(Member(k_form, "btnOk"), IButtonControl).PerformClick()
             Case Else
                 Note("message: " & String.Join(" | ", AllControls(k_form).Select(Function(k_control) k_control.Text).Where(Function(k_line) k_line.Length > 0)))
@@ -169,22 +215,23 @@ Friend Module Probe
         End Select
     End Sub
 
-    Private Sub Fill(k_form As Form)
-        For Each k_control As Control In AllControls(k_form).ToList()
-            Dim k_type As String = k_control.GetType().Name
-            If k_type = "KBotComboBox" Then
-                Dim k_index As PropertyInfo = k_control.GetType().GetProperty("SelectedIndex")
-                If k_index IsNot Nothing AndAlso CInt(k_index.GetValue(k_control)) < 0 Then
-                    Try
-                        k_index.SetValue(k_control, 0)
-                    Catch ex As TargetInvocationException
-                        Note("empty list of choices")
-                    End Try
-                End If
-            ElseIf k_type = "KBotTextField" OrElse TypeOf k_control Is TextBox Then
-                If k_control.Visible AndAlso k_control.Text.Length = 0 Then k_control.Text = "1"
+    ''' <summary>Gives every empty value of the parameter grid: the first row of its list, else 2026 for a year, else 1.</summary>
+    Private Sub Fill(k_form As QueryParamsForm)
+        Dim k_grid As KBotDataView = DirectCast(Member(k_form, "dgvParams"), KBotDataView)
+        Dim k_lists As IDictionary = DirectCast(Member(k_form, "p_catalogRows"), IDictionary)
+        For k_i As Integer = 0 To k_grid.Rows.Count - 1
+            Dim k_row As KBotDataRow = k_grid.Rows(k_i)
+            If k_lists.Contains(k_i) Then
+                Dim k_items As IList = DirectCast(Member(k_lists(k_i), "p_items"), IList)
+                If k_row("value") Is Nothing AndAlso k_items.Count > 0 Then k_row("value") = k_items(0)
+            ElseIf Convert.ToString(k_row("type")).StartsWith("date", StringComparison.Ordinal) Then
+                k_row("value") = If(k_i = 0, "2026-01-01", "2027-01-01")
+            ElseIf Convert.ToString(k_row("value")).Length = 0 Then
+                k_row("value") = If(Convert.ToString(k_row("name")).StartsWith("An", StringComparison.OrdinalIgnoreCase), "2026", "1")
             End If
+            Note(String.Format("param {0} | {1} | {2} | {3}", k_row("name"), k_row("type"), k_row("value"), k_row("explain")))
         Next
+        k_grid.Invalidate()
     End Sub
 
     Private Function AllControls(k_root As Control) As IEnumerable(Of Control)

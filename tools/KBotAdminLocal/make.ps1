@@ -1,12 +1,13 @@
 # Builds a copy of KBotAdmin that can only talk to the local Linux (WSL) of this computer.
 # The real project is not changed: the sources are copied under .\run\ and the COPY is patched.
-param([string]$Distro = 'Ubuntu-24.04')
+# -Folder: a second copy can be built next to the one that is open (the automatic probe uses «run-probe»).
+param([string]$Distro = 'Ubuntu-24.04', [string]$Folder = 'run')
 $ErrorActionPreference = 'Stop'
 
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-$run = Join-Path $PSScriptRoot 'run'
+$run = Join-Path $PSScriptRoot $Folder
 
-if (Get-Process KBotAdminLocal -ErrorAction SilentlyContinue) { throw 'Inchideti intai copia de proba (KBotAdminLocal).' }
+if (Get-Process KBotAdminLocal -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$run\*" }) { throw 'Inchideti intai copia de proba (KBotAdminLocal).' }
 
 # 1. copy the sources (tracked and new files, never ignored ones, never a script that could publish)
 foreach ($part in 'KBotAdmin', 'src', 'PYTHON') {
@@ -69,6 +70,8 @@ if ($left) { throw "Adresa serverului real a ramas in copie: $($left[0].Path)" }
 
 # the driver of the automatic probe (KBotAdminLocal.exe --probe), only in the copy
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Probe.vb') -Destination (Join-Path $run 'KBotAdmin\Probe.vb') -Force
+# the probe runs beside an open copy: it does not take the single instance guard
+Set-Patch 'KBotAdmin/Program.vb' 'If Not SingleInstance.TryAcquire() Then Return' 'If Not Environment.GetCommandLineArgs().Contains("--probe") AndAlso Not SingleInstance.TryAcquire() Then Return'
 Set-Patch 'KBotAdmin/Program.vb' 'KBotMessageBox.Install()' @'
 KBotMessageBox.Install()
             If Environment.GetCommandLineArgs().Contains("--probe") Then
@@ -90,7 +93,7 @@ if ($LASTEXITCODE) { throw 'Pregatirea din WSL a esuat.' }
 # 5. the settings of the copy (next to its exe, as the program expects them)
 [ordered]@{
     Host = '127.0.0.1'; Port = 22022; User = 'root'
-    PrivateKeyPath = (Join-Path $run 'key')
+    PrivateKeyPath = (Join-Path $PSScriptRoot 'run\key')
     RemoteRoot = '/root/kbot/PYTHON'; RemotePython = '/root/kbot/venv/bin/python'
     ApiBaseUrl = 'https://127.0.0.1:9'
     LocalRoot = (Join-Path $run 'PYTHON')

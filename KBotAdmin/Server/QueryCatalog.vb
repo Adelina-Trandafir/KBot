@@ -35,7 +35,10 @@ Public NotInheritable Class QueryParamDef
     ''' <summary>False = the field may stay empty and then travels as NULL (the text can say <c>(:x IS NULL OR col = :x)</c>).</summary>
     Public ReadOnly Property Required As Boolean
     Public ReadOnly Property Explanation As String
-    Private ReadOnly p_catalogInput As Boolean
+    ''' <summary>True for a parameter of the application SQL catalog: «NULL» and the «int:», «text:» prefixes are understood.</summary>
+    Friend ReadOnly p_catalogInput As Boolean
+    ''' <summary>What the catalog says the value is (e.g. «ID inregistrare»), or Nothing.</summary>
+    Friend Property p_role As String
     Friend Property p_catalogName As String
     Friend Property p_selectorLink As ApplicationSqlSelectorLink
     Friend Property p_selector As ApplicationSqlSelectorPlan

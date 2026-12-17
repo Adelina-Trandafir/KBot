@@ -1392,6 +1392,12 @@ Public NotInheritable Class KBotDataColumn
     <DefaultValue(ContentAlignment.MiddleLeft)>
     Public Property TextAlign As ContentAlignment = ContentAlignment.MiddleLeft
 
+    ''' <summary>Slice DGV0-20: the text of the cells breaks into lines (as many as the row height holds). Default False.</summary>
+    <Category("K-BOT")>
+    <Description("Textul din celule se rupe pe mai multe linii (cât încape în înălțimea rândului).")>
+    <DefaultValue(False)>
+    Public Property WrapText As Boolean
+
     ''' <summary>
     ''' Retragerea conținutului față de marginile celulei, pe coloana asta. Implicit
     ''' <c>6, 0, 6, 0</c> — exact cât era fixat în cod până acum, deci o coloană pe care nimeni

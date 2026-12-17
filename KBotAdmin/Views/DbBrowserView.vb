@@ -702,6 +702,7 @@ Public Class DbBrowserView
         _queryTexts.TryGetValue(k_query.Id, k_previous)
         Dim k_values As Dictionary(Of String, Object) = Nothing
         Using k_form As New QueryParamsForm(k_query, k_db, k_previous)
+            k_form.UseColumnTypes(_context.Client, k_db)
             If k_form.ShowDialog(FindForm()) <> DialogResult.OK Then
                 TableNavLog.Write("QUERY", k_query.Id & ": parameter window closed WITHOUT running")
                 Return

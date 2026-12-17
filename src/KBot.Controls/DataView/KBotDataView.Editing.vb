@@ -280,7 +280,7 @@ Partial Class KBotDataView
                 _editColumnKey = p_colKey
                 _editRowIndex = p_rowIndex
 
-                If col.ColumnType = KBotColumnType.Text Then
+                If CellKind(col, p_rowIndex) = KBotColumnType.Text Then
                     editText.Text = FormatValue(value, col)
                     PlaceEditor()
                     editText.Visible = True
@@ -355,7 +355,7 @@ Partial Class KBotDataView
 
             ' Slice 0094: the combo gives its verdict on the typed text first (a unique start of
             ' a row takes that row), so the value read below is the one the operator sees.
-            If col.ColumnType = KBotColumnType.Combo Then editCombo.CommitText()
+            If CellKind(col, _editRowIndex) = KBotColumnType.Combo Then editCombo.CommitText()
 
             ' Slice 0085: a single click opens the editor, so most commits are the operator just
             ' passing through a cell. Nothing typed => nothing written: no validation, no dirty
@@ -493,7 +493,7 @@ Partial Class KBotDataView
 
     ' The current value in the active editor.
     Private Function CurrentEditorValue(col As KBotDataColumn) As Object
-        If col.ColumnType = KBotColumnType.Text Then Return editText.Text
+        If CellKind(col, _editRowIndex) = KBotColumnType.Text Then Return editText.Text
         If editCombo.SelectedIndex >= 0 Then Return EditorPickedValue(col)
         Return editCombo.Text
     End Function
@@ -510,7 +510,7 @@ Partial Class KBotDataView
     ' True when the editor still shows exactly what BeginEdit put in it for this value.
     Private Function EditorUnchanged(col As KBotDataColumn, currentValue As Object) As Boolean
         Dim shown As String = FormatValue(currentValue, col)
-        If col.ColumnType = KBotColumnType.Text Then
+        If CellKind(col, _editRowIndex) = KBotColumnType.Text Then
             Return String.Equals(editText.Text, shown, StringComparison.Ordinal)
         End If
         If editCombo.SelectedIndex >= 0 Then
@@ -574,7 +574,7 @@ Partial Class KBotDataView
 
     ''' <summary>True when <paramref name="pt"/> is on the chevron of an editable combo cell.</summary>
     Private Function IsOnComboChevron(col As KBotDataColumn, rowIndex As Integer, pt As Point) As Boolean
-        If col Is Nothing OrElse col.ColumnType <> KBotColumnType.Combo Then Return False
+        If col Is Nothing OrElse CellKind(col, rowIndex) <> KBotColumnType.Combo Then Return False
         Dim cellBox As Rectangle = CellRect(col, rowIndex)
         If cellBox.Width <= 0 OrElse cellBox.Height <= 0 Then Return False
         Return ComboChevronRect(col, cellBox).Contains(pt)
@@ -619,7 +619,7 @@ Partial Class KBotDataView
             Dim edTop As Integer = content.Top + (content.Height - h + 1) \ 2
             edTop = Math.Max(cellBox.Top, Math.Min(edTop, cellBox.Bottom - h))
 
-            If col.ColumnType = KBotColumnType.Text Then
+            If CellKind(col, _editRowIndex) = KBotColumnType.Text Then
                 If Not ReferenceEquals(editText.Font, cellFont) Then editText.Font = cellFont
                 editText.BackColor = back
                 editText.ForeColor = fore
@@ -634,7 +634,7 @@ Partial Class KBotDataView
                             New IntPtr(EC_LEFTMARGIN Or EC_RIGHTMARGIN), New IntPtr(margins))
 
                 ' A date cell keeps its right strip for the calendar button.
-                Dim w As Integer = Math.Max(1, If(HasDateButton(col), DateTextRect(content).Width, content.Width))
+                Dim w As Integer = Math.Max(1, If(HasDateButton(col, _editRowIndex), DateTextRect(content).Width, content.Width))
                 editText.Bounds = New Rectangle(content.Left, edTop, w, h)
             Else
                 ' Slice 0094: the combo editor is placed like the text editor -- one line high,
@@ -759,13 +759,13 @@ Partial Class KBotDataView
                     e.SuppressKeyPress = True
                 Case Keys.F4
                     ' A date cell: F4 (like Alt+Down) opens its calendar.
-                    If _editing AndAlso HasDateButton(Column(_editColumnKey)) Then
+                    If _editing AndAlso HasDateButton(Column(_editColumnKey), _editRowIndex) Then
                         ShowDateCalendar()
                         e.Handled = True
                         e.SuppressKeyPress = True
                     End If
                 Case Keys.Up, Keys.Down
-                    If e.KeyCode = Keys.Down AndAlso e.Alt AndAlso _editing AndAlso HasDateButton(Column(_editColumnKey)) Then
+                    If e.KeyCode = Keys.Down AndAlso e.Alt AndAlso _editing AndAlso HasDateButton(Column(_editColumnKey), _editRowIndex) Then
                         ShowDateCalendar()
                         e.Handled = True
                         e.SuppressKeyPress = True

@@ -47,6 +47,29 @@ Public NotInheritable Class KBotDataRow
         End Set
     End Property
 
+    ' Slice DGV0-20: how single cells of this row are edited, when not as their column says.
+    Private _cellKinds As Dictionary(Of String, (Kind As KBotColumnType, Value As KBotValueType))
+
+    ''' <summary>
+    ''' This cell is edited as <paramref name="k_kind"/> (Text or Combo) with values of <paramref name="k_valueType"/>, whatever its
+    ''' column says. It has an effect only in a Text or Combo column. A DateTime text cell shows the calendar button.
+    ''' </summary>
+    Public Sub SetCellKind(colKey As String, k_kind As KBotColumnType, Optional k_valueType As KBotValueType = KBotValueType.Text)
+        If String.IsNullOrEmpty(colKey) Then Throw New ArgumentException("Cheie de coloană vidă.", NameOf(colKey))
+        If k_kind <> KBotColumnType.Text AndAlso k_kind <> KBotColumnType.Combo Then
+            Throw New ArgumentException("O celulă poate fi schimbată numai în Text sau Combo.", NameOf(k_kind))
+        End If
+        If _cellKinds Is Nothing Then _cellKinds = New Dictionary(Of String, (Kind As KBotColumnType, Value As KBotValueType))(StringComparer.Ordinal)
+        _cellKinds(colKey) = (k_kind, k_valueType)
+    End Sub
+
+    Friend Sub TryGetCellKind(colKey As String, ByRef k_kind As KBotColumnType, ByRef k_valueType As KBotValueType)
+        Dim k_found As (Kind As KBotColumnType, Value As KBotValueType) = Nothing
+        If _cellKinds Is Nothing OrElse Not _cellKinds.TryGetValue(colKey, k_found) Then Return
+        k_kind = k_found.Kind
+        k_valueType = k_found.Value
+    End Sub
+
     ''' <summary>True dacă rândul are o valoare stocată (chiar și Nothing) pentru cheia dată.</summary>
     Public Function HasValue(colKey As String) As Boolean
         Return colKey IsNot Nothing AndAlso _cells.ContainsKey(colKey)

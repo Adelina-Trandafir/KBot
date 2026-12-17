@@ -592,7 +592,7 @@ Partial Class KBotDataView
                 ' Slice 0094: a click on a combo cell's chevron also opens the list.
                 If BeginEdit(col.Key, rowIndex) Then
                     ' Slice AV04-04: a pick-only combo opens from anywhere in its cell.
-                    If IsOnComboChevron(col, rowIndex, e.Location) OrElse (col.ColumnType = KBotColumnType.Combo AndAlso col.ComboSelectOnly) Then
+                    If IsOnComboChevron(col, rowIndex, e.Location) OrElse (CellKind(col, rowIndex) = KBotColumnType.Combo AndAlso col.ComboSelectOnly) Then
                         editCombo.DroppedDown = True
                     ElseIf IsOnDateButton(col, rowIndex, e.Location) Then
                         ' A click on a date cell's calendar button also opens the calendar.

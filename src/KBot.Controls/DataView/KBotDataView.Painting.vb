@@ -543,7 +543,7 @@ Partial Class KBotDataView
         ' conținut retras (vezi KBotDataColumn.CellPadding).
         Dim contentRect As Rectangle = CellContentRect(col, cellRect)
 
-        Select Case col.ColumnType
+        Select Case CellKind(col, rowIndex)
             Case KBotColumnType.CheckBox
                 If Not _cellArgs.HideGlyph Then
                     ' Slice DGV0-02: a column that asked for it draws an empty value as the «some» box.
@@ -576,13 +576,13 @@ Partial Class KBotDataView
                 ' Slice 0085: the borderless editor draws this cell's text while it is open;
                 ' painting it too would show the old value around the caret.
                 ' A date cell keeps its right strip for the calendar button (KBotDataView.DateEditor.vb).
-                Dim k_withDate As Boolean = HasDateButton(col)
+                Dim k_withDate As Boolean = HasDateButton(col, rowIndex)
                 If _cellArgs.CellImage IsNot Nothing AndAlso Not IsEditingCell(col.Key, rowIndex) Then
                     ' Slice AV02-05: a picture instead of the text (state columns).
                     DrawImageCell(g, contentRect, _cellArgs.CellImage, _cellArgs.Alignment, enabled)
                 ElseIf Not IsEditingCell(col.Key, rowIndex) Then
                     DrawTextCell(g, If(k_withDate, DateTextRect(contentRect), contentRect), _cellArgs.Text, _cellArgs.Font,
-                                 fore, _cellArgs.Alignment)
+                                 fore, _cellArgs.Alignment, col.WrapText)
                 End If
                 If k_withDate Then DrawDateGlyph(g, contentRect, enabled)
         End Select
@@ -613,8 +613,16 @@ Partial Class KBotDataView
     ' Retragerea e deja scăzută de CellContentRect, în apelant — aici se primește dreptunghiul
     ' de conținut, nu celula.
     Private Sub DrawTextCell(g As Graphics, contentRect As Rectangle, text As String, font As Font,
-                             fore As Color, align As ContentAlignment)
+                             fore As Color, align As ContentAlignment, Optional k_wrap As Boolean = False)
         If String.IsNullOrEmpty(text) Then Return
+        If k_wrap Then
+            ' Slice DGV0-20: several lines, the block centred vertically (TextRenderer centres one line only).
+            Dim k_flags As TextFormatFlags = HorizontalFlags(align) Or TextFormatFlags.WordBreak Or TextFormatFlags.EndEllipsis
+            Dim k_needed As Integer = TextRenderer.MeasureText(g, text, font, New Size(contentRect.Width, Integer.MaxValue), k_flags).Height
+            Dim k_top As Integer = contentRect.Top + Math.Max(0, (contentRect.Height - k_needed) \ 2)
+            TextRenderer.DrawText(g, text, font, New Rectangle(contentRect.Left, k_top, contentRect.Width, contentRect.Bottom - k_top), fore, k_flags)
+            Return
+        End If
         TextRenderer.DrawText(g, text, font, contentRect, fore,
             HorizontalFlags(align) Or TextFormatFlags.VerticalCenter Or TextFormatFlags.EndEllipsis)
     End Sub

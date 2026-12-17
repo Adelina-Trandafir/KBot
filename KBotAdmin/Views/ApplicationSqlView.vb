@@ -356,6 +356,7 @@ Public Class ApplicationSqlView
                 If p_parameters.Any(Function(p_param) p_param.p_selector IsNot Nothing) Then
                     p_form.UseCatalogSelectors(p_context.Client, p_database, p_previous)
                 End If
+                p_form.UseColumnTypes(p_context.Client, p_database)
                 If p_form.ShowDialog(Me) <> DialogResult.OK Then Return Nothing
                 p_lastValues(p_memoryKey) = p_form.TypedTexts()
                 Return ApplicationSqlBinding.Bind(p_text, p_form.Values)

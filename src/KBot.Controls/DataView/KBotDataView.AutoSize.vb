@@ -538,7 +538,7 @@ Partial Class KBotDataView
 
             Case Else
                 ' Text: widest formatted cell plus the column's own padding (and the calendar button of a date column).
-                need = Math.Max(need, MeasureSampledCells(col) + cellPadX + If(HasDateButton(col), ScaleDpi(DateButtonZone), 0))
+                need = Math.Max(need, MeasureSampledCells(col) + cellPadX + If(col.ColumnType = KBotColumnType.Text AndAlso col.ValueType = KBotValueType.DateTime AndAlso Not _readOnlyGrid AndAlso Not col.ReadOnly, ScaleDpi(DateButtonZone), 0))
         End Select
 
         ' EffectiveMinWidth, nu MinWidth: podeaua ține cont și de pictogramele de antet, și ea
