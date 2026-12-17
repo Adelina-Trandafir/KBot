@@ -53,14 +53,14 @@ def get_conturi_parteneri():
     conn = None
     try:
         conn = get_kbot_connection(db_name)
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         cursor.execute(
-            "SELECT P.IdCont, P.SimbolCont, P.Denumire, U.Capitol, U.IdSubunitate, D.DENUMIRE "
+            "SELECT P.IdCont, P.SimbolCont, P.Denumire, U.Capitol, U.IdSubunitate, D.DENUMIRE AS DenumireSintetic "
             "  FROM TZ_PlanCont P JOIN TZ_Subunitati U ON U.IdSubunitate = P.IdSubunitate "
             + _SINTETIC_JOIN
             + " WHERE P.Activ = 1 ORDER BY U.Capitol, P.SimbolCont")
-        lista = [{"idcont": int(r[0]), "simbol": r[1], "denumire": r[2] or "", "capitol": r[3], "subunitate": int(r[4]),
-                  "denumire_sintetic": (r[5] or "").strip()}
+        lista = [{"idcont": int(r["IdCont"]), "simbol": r["SimbolCont"], "denumire": r["Denumire"] or "", "capitol": r["Capitol"],
+                  "subunitate": int(r["IdSubunitate"]), "denumire_sintetic": (r["DenumireSintetic"] or "").strip()}
                  for r in cursor.fetchall()]
         logger.info("[avacont.solduri_parteneri] %s: %s conturi", db_name, len(lista))
         return json_utf8({"conturi": lista}, 200)
@@ -83,9 +83,9 @@ def get_parteneri_cu_solduri():
     conn = None
     try:
         conn = get_kbot_connection(db_name)
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         cursor.execute("SELECT DISTINCT IdPartener FROM TZ_Solduri_Parteneri WHERE An = %s", (an,))
-        lista = [int(r[0]) for r in cursor.fetchall()]
+        lista = [int(r["IdPartener"]) for r in cursor.fetchall()]
         logger.info("[avacont.solduri_parteneri] %s: %s, %s parteneri cu solduri", db_name, an, len(lista))
         return json_utf8({"parteneri": lista}, 200)
     except Exception as e:
@@ -108,17 +108,18 @@ def get_solduri_partener():
     conn = None
     try:
         conn = get_kbot_connection(db_name)
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         cursor.execute(
             "SELECT S.IdCont, P.SimbolCont, P.Denumire, U.Capitol, "
-            "       S.SoldDebitor, S.SoldCreditor, S.RulajDebitor, S.RulajCreditor, D.DENUMIRE "
+            "       S.SoldDebitor, S.SoldCreditor, S.RulajDebitor, S.RulajCreditor, D.DENUMIRE AS DenumireSintetic "
             "  FROM TZ_Solduri_Parteneri S JOIN TZ_PlanCont P ON P.IdCont = S.IdCont "
             "  JOIN TZ_Subunitati U ON U.IdSubunitate = P.IdSubunitate "
             + _SINTETIC_JOIN
             + " WHERE S.IdPartener = %s AND S.An = %s ORDER BY U.Capitol, P.SimbolCont", (partener, an))
-        lista = [{"idcont": int(r[0]), "simbol": r[1], "denumire": r[2] or "", "capitol": r[3],
-                  "sold_debitor": float(r[4]), "sold_creditor": float(r[5]),
-                  "rulaj_debitor": float(r[6]), "rulaj_creditor": float(r[7]), "denumire_sintetic": (r[8] or "").strip()}
+        lista = [{"idcont": int(r["IdCont"]), "simbol": r["SimbolCont"], "denumire": r["Denumire"] or "", "capitol": r["Capitol"],
+                  "sold_debitor": float(r["SoldDebitor"]), "sold_creditor": float(r["SoldCreditor"]),
+                  "rulaj_debitor": float(r["RulajDebitor"]), "rulaj_creditor": float(r["RulajCreditor"]),
+                  "denumire_sintetic": (r["DenumireSintetic"] or "").strip()}
                  for r in cursor.fetchall()]
         logger.info("[avacont.solduri_parteneri] %s: partenerul %s, %s, %s randuri", db_name, partener, an, len(lista))
         return json_utf8({"solduri": lista}, 200)
@@ -173,7 +174,7 @@ def post_solduri_partener():
     try:
         conn = get_kbot_connection(db_name)
         conn.autocommit = False
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         if not conn.in_transaction:
             conn.start_transaction()
         cursor.execute("SELECT 1 FROM Parteneri WHERE IdPartener = %s", (partener,))

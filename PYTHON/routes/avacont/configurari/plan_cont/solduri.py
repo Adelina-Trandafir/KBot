@@ -60,13 +60,13 @@ def get_solduri():
     conn = None
     try:
         conn = get_kbot_connection(db_name)
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         cursor.execute(
             "SELECT S.IdCont, S.SoldDebitor, S.SoldCreditor, S.RulajDebitor, S.RulajCreditor "
             "  FROM TZ_Solduri_Conturi S "
             " WHERE S.IdSubunitate = %s AND S.An = %s", (sub, an))
-        lista = [{"idcont": int(r[0]), "sold_debitor": float(r[1]), "sold_creditor": float(r[2]),
-                  "rulaj_debitor": float(r[3]), "rulaj_creditor": float(r[4])} for r in cursor.fetchall()]
+        lista = [{"idcont": int(r["IdCont"]), "sold_debitor": float(r["SoldDebitor"]), "sold_creditor": float(r["SoldCreditor"]),
+                  "rulaj_debitor": float(r["RulajDebitor"]), "rulaj_creditor": float(r["RulajCreditor"])} for r in cursor.fetchall()]
         logger.info("[avacont.solduri] %s: subunitatea %s, %s, %s randuri", db_name, sub, an, len(lista))
         return json_utf8({"solduri": lista}, 200)
     except Exception as e:
@@ -104,7 +104,7 @@ def post_sold():
     try:
         conn = get_kbot_connection(db_name)
         conn.autocommit = False
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         if not conn.in_transaction:
             conn.start_transaction()
         cursor.execute("SELECT 1 FROM TZ_PlanCont WHERE IdCont = %s", (idcont,))

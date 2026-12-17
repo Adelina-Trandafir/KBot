@@ -32,8 +32,9 @@ def _incarca(cursor) -> dict:
     except mysql.connector.Error as e:
         if e.errno != errorcode.ER_BAD_FIELD_ERROR:
             raise
-        cursor.execute("SELECT IdSubunitate, NULL, Capitol, Denumire, Proiect FROM TZ_Subunitati")
-    return {int(r[0]): (int(r[1]) if r[1] else 0, (r[2] or "").strip(), r[3] or "", bool(r[4])) for r in cursor.fetchall()}
+        cursor.execute("SELECT IdSubunitate, NULL AS IdSubunitateParinte, Capitol, Denumire, Proiect FROM TZ_Subunitati")
+    return {int(r["IdSubunitate"]): (int(r["IdSubunitateParinte"]) if r["IdSubunitateParinte"] else 0, (r["Capitol"] or "").strip(),
+                                     r["Denumire"] or "", bool(r["Proiect"])) for r in cursor.fetchall()}
 
 
 def _radacina(rows: dict, idsub: int) -> int:

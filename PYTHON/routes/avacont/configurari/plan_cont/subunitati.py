@@ -53,17 +53,18 @@ _DENUMIRE_MAX = 100
 def _sql_lista(cursor):
     """The list query; SursaCont (script ME01_56) comes last, or NULL while the unit database does not have the column yet."""
     cursor.execute("SHOW COLUMNS FROM TZ_Subunitati LIKE 'SursaCont'")
-    column = "S.SursaCont" if cursor.fetchone() else "NULL"
+    column = "S.SursaCont" if cursor.fetchone() else "NULL AS SursaCont"
     return ("SELECT S.IdSubunitate, S.Denumire, S.Capitol, S.SursaSector, S.ZecimaleSalarii, S.Implicita, S.Activ, "
-            "       (SELECT COUNT(*) FROM TZ_PlanCont P WHERE P.SursaSector = S.SursaSector), S.CodProgram, " + column +
+            "       (SELECT COUNT(*) FROM TZ_PlanCont P WHERE P.SursaSector = S.SursaSector) AS Conturi, S.CodProgram, " + column +
             " FROM TZ_Subunitati S ORDER BY S.Capitol, S.IdSubunitate")
 
 
 def _subunitate_json(p_row):
-    return {"idsubunitate": int(p_row[0]), "denumire": p_row[1] or "", "capitol": p_row[2] or "",
-            "sursasector": p_row[3] or "", "zecimale": int(p_row[4] or 0), "implicita": bool(p_row[5]),
-            "activ": bool(p_row[6]), "conturi": int(p_row[7] or 0),
-            "codprogram": (p_row[8] or "").strip() or program_for_source(p_row[3]), "sursacont": (p_row[9] or "").strip()}
+    return {"idsubunitate": int(p_row["IdSubunitate"]), "denumire": p_row["Denumire"] or "", "capitol": p_row["Capitol"] or "",
+            "sursasector": p_row["SursaSector"] or "", "zecimale": int(p_row["ZecimaleSalarii"] or 0),
+            "implicita": bool(p_row["Implicita"]), "activ": bool(p_row["Activ"]), "conturi": int(p_row["Conturi"] or 0),
+            "codprogram": (p_row["CodProgram"] or "").strip() or program_for_source(p_row["SursaSector"]),
+            "sursacont": (p_row["SursaCont"] or "").strip()}
 
 
 
@@ -119,12 +120,12 @@ def _numar_de_unitate(cursor, sursasector):
     when its source has no subunit with one yet: the next free number, above every one given out (AVACONT_COMUN.CAI). A
     second subunit of a source gets none and works with the classifications of the first.
     """
-    cursor.execute("SELECT COUNT(*) FROM TZ_Subunitati WHERE SursaSector = %s AND IdUnitateAccess IS NOT NULL", (sursasector,))
-    if int(cursor.fetchone()[0]):
+    cursor.execute("SELECT COUNT(*) AS Nr FROM TZ_Subunitati WHERE SursaSector = %s AND IdUnitateAccess IS NOT NULL", (sursasector,))
+    if int(cursor.fetchone()["Nr"]):
         return None
     cursor.execute("SELECT GREATEST((SELECT COALESCE(MAX(IdUnitate), 0) FROM AVACONT_COMUN.CAI), "
-                   "(SELECT COALESCE(MAX(IdUnitateAccess), 0) FROM TZ_Subunitati)) + 1")
-    return int(cursor.fetchone()[0])
+                   "(SELECT COALESCE(MAX(IdUnitateAccess), 0) FROM TZ_Subunitati)) + 1 AS Urmator")
+    return int(cursor.fetchone()["Urmator"])
 
 
 @avacont_bp.route("/api/avacont/subunitati", methods=["GET"])
@@ -135,7 +136,7 @@ def get_subunitati():
     conn = None
     try:
         conn = get_kbot_connection(db_name)
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         cursor.execute(_sql_lista(cursor))
         lista = [_subunitate_json(r) for r in cursor.fetchall()]
         logger.info("[avacont.subunitati] %s: %s subunitati", db_name, len(lista))
@@ -164,7 +165,7 @@ def post_subunitate():
     try:
         conn = get_kbot_connection(db_name)
         conn.autocommit = False
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         if not conn.in_transaction:
             conn.start_transaction()
 
@@ -174,8 +175,8 @@ def post_subunitate():
             conn.rollback()
             return json_utf8({"error": f"Sectorul și sursa «{v['sursasector']}» nu există."}, 400)
 
-        cursor.execute("SELECT COUNT(*) FROM TZ_Subunitati FOR UPDATE")
-        total = int(cursor.fetchone()[0])
+        cursor.execute("SELECT COUNT(*) AS Nr FROM TZ_Subunitati FOR UPDATE")
+        total = int(cursor.fetchone()["Nr"])
         idsub = v["idsubunitate"]
         implicita = v["implicita"]
 
@@ -203,7 +204,7 @@ def post_subunitate():
                 return json_utf8({"error": "Subunitatea nu mai există."}, 404)
             # The sector+source of the subunit is only the default of a NEW account (each account carries its own),
             # so it can change even when the chart is not empty.
-            if bool(vechi[0]) and not implicita:
+            if bool(vechi["Implicita"]) and not implicita:
                 conn.rollback()
                 return json_utf8({"error": "Subunitatea implicită nu poate fi debifată direct: "
                                            "marcați altă subunitate ca implicită."}, 400)
@@ -256,7 +257,7 @@ def delete_subunitate(idsub: int):
     try:
         conn = get_kbot_connection(db_name)
         conn.autocommit = False
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         if not conn.in_transaction:
             conn.start_transaction()
         cursor.execute("SELECT Implicita FROM TZ_Subunitati WHERE IdSubunitate = %s FOR UPDATE", (idsub,))
@@ -264,12 +265,12 @@ def delete_subunitate(idsub: int):
         if not rand:
             conn.rollback()
             return json_utf8({"error": "Subunitatea nu mai există."}, 404)
-        if bool(rand[0]):
+        if bool(rand["Implicita"]):
             conn.rollback()
             return json_utf8({"error": "Subunitatea implicită nu se poate șterge: marcați întâi altă subunitate "
                                        "ca implicită."}, 409)
-        cursor.execute("SELECT COUNT(*) FROM TZ_PlanCont WHERE IdSubunitate = %s", (idsub,))
-        nr = int(cursor.fetchone()[0])
+        cursor.execute("SELECT COUNT(*) AS Nr FROM TZ_PlanCont WHERE IdSubunitate = %s", (idsub,))
+        nr = int(cursor.fetchone()["Nr"])
         if nr > 0:
             conn.rollback()
             return json_utf8({"error": f"Subunitatea nu se poate șterge: {nr} conturi au fost adăugate în ea."}, 409)

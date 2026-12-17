@@ -74,14 +74,15 @@ _FOLOSIRI = (
 
 _SQL_SUBUNITATE = (
     "SELECT S.IdSubunitate, S.Denumire, S.Capitol, S.SursaSector, S.ZecimaleSalarii, S.Implicita, S.Activ, "
-    "       (SELECT COUNT(*) FROM TZ_PlanCont P WHERE P.SursaSector = S.SursaSector) "
+    "       (SELECT COUNT(*) FROM TZ_PlanCont P WHERE P.SursaSector = S.SursaSector) AS Conturi "
     "  FROM TZ_Subunitati S WHERE {conditie} LIMIT 1"
 )
 
 
 def _subunitate_json(r):
-    return {"idsubunitate": int(r[0]), "denumire": r[1] or "", "capitol": r[2] or "", "sursasector": r[3] or "",
-            "zecimale": int(r[4] or 0), "implicita": bool(r[5]), "activ": bool(r[6]), "conturi": int(r[7] or 0)}
+    return {"idsubunitate": int(r["IdSubunitate"]), "denumire": r["Denumire"] or "", "capitol": r["Capitol"] or "",
+            "sursasector": r["SursaSector"] or "", "zecimale": int(r["ZecimaleSalarii"] or 0), "implicita": bool(r["Implicita"]),
+            "activ": bool(r["Activ"]), "conturi": int(r["Conturi"] or 0)}
 
 
 def compune_simbol(cont: int, sursasector: str, clsff: str, clsfe: str, analitic: str) -> str:
@@ -100,24 +101,24 @@ def get_nomenclator_conturi():
     conn = None
     try:
         conn = get_kbot_connection(db_name)
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         cursor.execute("SELECT Clasa, Denumire FROM AVACONT_COMUN.DefaClase ORDER BY Clasa")
-        clase = [{"clasa": int(r[0]), "denumire": r[1] or ""} for r in cursor.fetchall()]
-        cursor.execute("SELECT Simbol, DENUMIRE, TIP, COALESCE(CLSFF, 0), COALESCE(CLSFE, 0) "
+        clase = [{"clasa": int(r["Clasa"]), "denumire": r["Denumire"] or ""} for r in cursor.fetchall()]
+        cursor.execute("SELECT Simbol, DENUMIRE, TIP, COALESCE(CLSFF, 0) AS CLSFF, COALESCE(CLSFE, 0) AS CLSFE "
                        "  FROM AVACONT_COMUN.DefaCont ORDER BY Simbol")
-        conturi = [{"simbol": int(r[0]), "denumire": r[1] or "", "tip": r[2] or "",
-                    "clsff": int(r[3]), "clsfe": int(r[4])} for r in cursor.fetchall()]
+        conturi = [{"simbol": int(r["Simbol"]), "denumire": r["DENUMIRE"] or "", "tip": r["TIP"] or "",
+                    "clsff": int(r["CLSFF"]), "clsfe": int(r["CLSFE"])} for r in cursor.fetchall()]
         # Slice ME08-01: the expense codes, then the revenue codes the expense list does not have.
         cursor.execute("SELECT ClsfF, Denumire FROM AVACONT_COMUN.DefaClsfF "
                        "UNION ALL "
                        "SELECT V.ClsfV, V.DENUMIREA FROM AVACONT_COMUN.DefaClsfV V "
                        " WHERE NOT EXISTS (SELECT 1 FROM AVACONT_COMUN.DefaClsfF F WHERE F.ClsfF = V.ClsfV) "
                        "ORDER BY 1")
-        clsff =[{"cod": r[0], "denumire": r[1] or ""} for r in cursor.fetchall()]
+        clsff =[{"cod": r["ClsfF"], "denumire": r["Denumire"] or ""} for r in cursor.fetchall()]
         cursor.execute("SELECT ClsfE, Denumire FROM AVACONT_COMUN.DefaClsfE ORDER BY ClsfE")
-        clsfe = [{"cod": r[0], "denumire": r[1] or ""} for r in cursor.fetchall()]
+        clsfe = [{"cod": r["ClsfE"], "denumire": r["Denumire"] or ""} for r in cursor.fetchall()]
         cursor.execute("SELECT SursaSector, Denumire FROM AVACONT_COMUN.DefaSursaSector ORDER BY SursaSector")
-        surse = [{"cod": r[0], "denumire": r[1] or ""} for r in cursor.fetchall()]
+        surse = [{"cod": r["SursaSector"], "denumire": r["Denumire"] or ""} for r in cursor.fetchall()]
         logger.info("[avacont.conturi] nomenclator %s: %s conturi, %s ClsfF, %s ClsfE", db_name,
                     len(conturi), len(clsff), len(clsfe))
         return json_utf8({"clase": clase, "conturi": conturi, "clsff": clsff, "clsfe": clsfe, "surse": surse}, 200)
@@ -137,7 +138,7 @@ def get_conturi():
     conn = None
     try:
         conn = get_kbot_connection(db_name)
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         cerut = request.args.get("subunitate", type=int)
         if cerut is not None:
             cursor.execute(_SQL_SUBUNITATE.format(conditie="S.IdSubunitate = %s"), (cerut,))
@@ -148,12 +149,12 @@ def get_conturi():
             return json_utf8({"subunitate": None, "conturi": []}, 200)
         cursor.execute(
             "SELECT IdCont, Cont, Analitic, ClsfF, ClsfE, SimbolCont, Denumire, FelCont, Extra, Activ, SursaSector "
-            "  FROM TZ_PlanCont WHERE SursaSector = %s ORDER BY SimbolCont", (sub[3],))
-        conturi = [{"idcont": int(r[0]), "cont": int(r[1]), "analitic": r[2] or "", "clsff": r[3] or "",
-                    "clsfe": r[4] or "", "simbol": r[5] or "", "denumire": r[6] or "", "fel": r[7] or "",
-                    "extra": bool(r[8]), "activ": bool(r[9]), "sursasector": r[10] or ""}
+            "  FROM TZ_PlanCont WHERE SursaSector = %s ORDER BY SimbolCont", (sub["SursaSector"],))
+        conturi = [{"idcont": int(r["IdCont"]), "cont": int(r["Cont"]), "analitic": r["Analitic"] or "", "clsff": r["ClsfF"] or "",
+                    "clsfe": r["ClsfE"] or "", "simbol": r["SimbolCont"] or "", "denumire": r["Denumire"] or "",
+                    "fel": r["FelCont"] or "", "extra": bool(r["Extra"]), "activ": bool(r["Activ"]), "sursasector": r["SursaSector"] or ""}
                    for r in cursor.fetchall()]
-        logger.info("[avacont.conturi] %s: subunitatea %s, %s conturi", db_name, sub[0], len(conturi))
+        logger.info("[avacont.conturi] %s: subunitatea %s, %s conturi", db_name, sub["IdSubunitate"], len(conturi))
         return json_utf8({"subunitate": _subunitate_json(sub), "conturi": conturi}, 200)
     except Exception as e:
         logger.error("[avacont.conturi] citire %s: %s", db_name, e, exc_info=True)
@@ -197,8 +198,8 @@ def _valideaza(corp: dict):
 def _folosit(cursor, idcont: int):
     """The first place that uses the account as (what the operator calls it, how many rows), or None."""
     for table, column, nume in _FOLOSIRI:
-        cursor.execute(f"SELECT COUNT(*) FROM {table} WHERE {column} = %s", (idcont,))
-        nr = int(cursor.fetchone()[0])
+        cursor.execute(f"SELECT COUNT(*) AS Nr FROM {table} WHERE {column} = %s", (idcont,))
+        nr = int(cursor.fetchone()["Nr"])
         if nr > 0:
             return nume, nr
     return None
@@ -220,7 +221,7 @@ def post_cont():
     try:
         conn = get_kbot_connection(db_name)
         conn.autocommit = False
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         if not conn.in_transaction:
             conn.start_transaction()
 
@@ -230,13 +231,13 @@ def post_cont():
             conn.rollback()
             return json_utf8({"error": "Subunitatea nu mai există."}, 404)
 
-        cursor.execute("SELECT TIP, COALESCE(CLSFF, 0), COALESCE(CLSFE, 0) FROM AVACONT_COMUN.DefaCont "
+        cursor.execute("SELECT TIP, COALESCE(CLSFF, 0) AS CLSFF, COALESCE(CLSFE, 0) AS CLSFE FROM AVACONT_COMUN.DefaCont "
                        "WHERE Simbol = %s", (v["cont"],))
         baza = cursor.fetchone()
         if not baza:
             conn.rollback()
             return json_utf8({"error": f"Contul {v['cont']} nu există în nomenclator."}, 400)
-        cere_f, cere_e = bool(baza[1]), bool(baza[2])
+        cere_f, cere_e = bool(baza["CLSFF"]), bool(baza["CLSFE"])
 
         # The base account says whether a classification MAY be given: not asked -> refused (the symbol would not mean
         # the same thing for two accounts of the same base); asked -> optional, the client only suggests one.
@@ -273,12 +274,12 @@ def post_cont():
                                        "obicei pe analitice. Continuați?",
                               "reason": REASON_CONFIRMARE_ANALITIC}, 409)
 
-        fel = v["fel"] or (baza[0] or "")
+        fel = v["fel"] or (baza["TIP"] or "")
         if fel not in ("A", "B", "P"):
             conn.rollback()
             return json_utf8({"error": "Alegeți felul contului (A, B sau P)."}, 400)
         # The sector+source of the account; not sent = the default of the subunit.
-        ss = v["sursasector"] or sub[0]
+        ss = v["sursasector"] or sub["SursaSector"]
         cursor.execute("SELECT 1 FROM AVACONT_COMUN.DefaSursaSector WHERE SursaSector = %s LIMIT 1", (ss,))
         if not cursor.fetchone():
             conn.rollback()
@@ -296,10 +297,10 @@ def post_cont():
         else:
             cursor.execute("SELECT SursaSector, SimbolCont FROM TZ_PlanCont WHERE IdCont = %s FOR UPDATE", (idcont,))
             vechi = cursor.fetchone()
-            if not vechi or vechi[0] != sub[0]:
+            if not vechi or vechi["SursaSector"] != sub["SursaSector"]:
                 conn.rollback()
                 return json_utf8({"error": "Contul nu mai există."}, 404)
-            if vechi[1] != simbol:
+            if vechi["SimbolCont"] != simbol:
                 folosit = _folosit(cursor, idcont)
                 if folosit:
                     conn.rollback()
@@ -337,7 +338,7 @@ def delete_cont(idcont: int):
     try:
         conn = get_kbot_connection(db_name)
         conn.autocommit = False
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         if not conn.in_transaction:
             conn.start_transaction()
         cursor.execute("SELECT SimbolCont FROM TZ_PlanCont WHERE IdCont = %s FOR UPDATE", (idcont,))
@@ -348,11 +349,11 @@ def delete_cont(idcont: int):
         folosit = _folosit(cursor, idcont)
         if folosit:
             conn.rollback()
-            return json_utf8({"error": f"Contul {rand[0]} nu se poate șterge: este folosit în {folosit[0]} "
+            return json_utf8({"error": f"Contul {rand['SimbolCont']} nu se poate șterge: este folosit în {folosit[0]} "
                                        f"({folosit[1]}). Dacă nu se mai lucrează cu el, marcați-l ca inactiv."}, 409)
         cursor.execute("DELETE FROM TZ_PlanCont WHERE IdCont = %s", (idcont,))
         conn.commit()
-        logger.info("[avacont.conturi] %s: contul %s (%s) sters", db_name, idcont, rand[0])
+        logger.info("[avacont.conturi] %s: contul %s (%s) sters", db_name, idcont, rand["SimbolCont"])
         return json_utf8({"idcont": idcont}, 200)
     except mysql.connector.Error as e:
         rollback(conn)
