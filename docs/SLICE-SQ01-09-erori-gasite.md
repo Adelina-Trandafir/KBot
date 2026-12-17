@@ -1,15 +1,15 @@
 # Erori găsite în codul existent, pe parcursul SLICE-SQ01-09
 
-Cerută de operator (17.12.2026). Toate existau **înainte** de modificări. **Niciuna nu a fost reparată** în acest slice,
+Cerută de operator (17.12.2026). Toate existau **înainte** de modificări. Nu au fost reparate în acest slice,
 în afară de ce scrie «reparat». Constatările sunt din codul local; serverul poate rula altă variantă.
 
 ## Greșeli care opresc o funcție
 
 | # | Ce se întâmplă | Unde | Cum am confirmat |
 |---|---|---|---|
-| 1 | Comanda de **stare a serverului** din unealta de administrare se oprește cu eroare. Există două funcții cu numele `_run`; a doua o înlocuiește pe prima, deci comanda pornește din nou programul cu argumentele lui `ps` și `openssl`. | `routes/admin_cli/admin_cli.py`: `_run` la linia 821 și la linia 1230 | **rulată** pe copia locală: `invalid choice: 'ps'`, cod de ieșire 2 |
+| 1 | Comanda de **stare a serverului** din unealta de administrare se oprește cu eroare. Există două funcții cu numele `_run`; a doua o înlocuiește pe prima, deci comanda pornește din nou programul cu argumentele lui `ps` și `openssl`. | `routes/admin_cli/admin_cli.py`: `_run` la linia 821 și la linia 1230 | **reparat** (ME01-58); înainte: `invalid choice: 'ps'`, după: merge pe copia locală |
 | 2 | **Modificarea unei facturi storno** în VERCON se oprește cu eroare: se folosește `old_day`, care nu este definit. | `routes/vercon/documents.py`, funcția `edit_storno`, linia 556 | citit în cod; nerulată |
-| 3 | Comanda `ensure-role` se oprește cu eroare: `_role_id` nu este importat (e definit în `admin_rights.py`). | `routes/admin_cli/admin_cli.py`, `cmd_ensure_role` | citit în cod; nerulată |
+| 3 | Comanda `ensure-role` se oprește cu eroare: `_role_id` nu este importat (e definit în `admin_rights.py`). | `routes/admin_cli/admin_cli.py`, `cmd_ensure_role` | **reparat** (ME01-58); rulată pe copia locală |
 | 4 | Amortizare: când mijlocul fix ales nu aparține gestiunii, în loc de mesajul «Activul nu aparține gestiunii» apare o eroare internă (`NomError` neimportat). | `routes/vercon/depreciation_read.py`, `read` | citit în cod; nerulată |
 | 5 | Actualizarea programului: dacă fișierul cu ultima versiune are o valoare greșită la driver, în loc de mesajul despre ea apare altă eroare. | `routes/update.py`, `_validate_driver`, liniile 172 și 174 (`block[version]` în loc de `block["version"]`) | citit în cod; nerulată |
 | 6 | Șase triggere de jurnal folosesc coloane care nu mai există (de ex. `CodProgBug`). Pe copia locală nu se pot crea. | `000_DEMO`: `ORG_BugetCheltuiala` și `ORG_BugetVenit` (câte 3 triggere) | neverificat pe server dacă scrierea dă eroare sau doar nu se jurnalizează; alte baze neverificate |

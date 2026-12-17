@@ -115,7 +115,7 @@ from routes.admin_cli.admin_common import (
 from routes.schema_sync.schema_common import TIMING as SYNC_TIMING        # SLICE-ME02-09/10
 from routes.admin_cli.admin_rights import (
     cmd_accounts, cmd_roles, cmd_grant, cmd_revoke, cmd_acct_add,
-    cmd_acct_role, cmd_acct_remove, cmd_privileges_sync,
+    cmd_acct_role, cmd_acct_remove, cmd_privileges_sync, _role_id,
 )
 
 
@@ -818,7 +818,8 @@ def _meminfo():
     return values
 
 
-def _run(cmd, timeout=10):
+def _shell_output(cmd, timeout=10):
+    """What an OS command printed, or an empty string. Its own name: `_run` is the entry point of this module."""
     try:
         done = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=timeout, check=False)
         return done.stdout.decode("utf-8", "replace").strip()
@@ -829,7 +830,7 @@ def _run(cmd, timeout=10):
 def _cert_expiry():
     out = []
     for path in sorted(glob.glob("/etc/letsencrypt/live/*/fullchain.pem")):
-        text = _run(["openssl", "x509", "-enddate", "-noout", "-in", path])
+        text = _shell_output(["openssl", "x509", "-enddate", "-noout", "-in", path])
         if text.startswith("notAfter="):
             try:
                 end = datetime.strptime(text[len("notAfter="):].replace("  ", " "), "%b %d %H:%M:%S %Y %Z")
@@ -849,7 +850,7 @@ def cmd_status(args):
         if os.path.exists(path):
             total, used, free = shutil.disk_usage(path)
             disks.append({"label": label, "path": path, "total": total, "used": used, "free": free})
-    procs = [line for line in _run(["ps", "-eo", "pid,etime,pcpu,pmem,args"]).splitlines()
+    procs = [line for line in _shell_output(["ps", "-eo", "pid,etime,pcpu,pmem,args"]).splitlines()
              if "gunicorn" in line or "redis-server" in line or "mariadbd" in line or "mysqld" in line]
     db = {}
     conn = None
