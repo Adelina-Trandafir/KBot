@@ -167,9 +167,9 @@ _ARE_PRIMITE = ("(EXISTS (SELECT 1 FROM FX_DDF_Parteneri dp JOIN EF_Primite ep "
                 "         WHERE dp.IDDF = a.IDDF) "
                 " OR EXISTS (SELECT 1 FROM EF_PrimiteAsocieri pa WHERE pa.IDDF = a.IDDF))")
 _NO_PRIMITE = "0"
-_SQL_PRIMITE_TABLES = ("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = %s "
+_SQL_PRIMITE_TABLES = ("SELECT COUNT(*) AS Nr FROM information_schema.TABLES WHERE TABLE_SCHEMA = %s "
                        "AND TABLE_NAME IN ('EF_Primite', 'EF_PrimiteAsocieri', 'FX_DDF_Parteneri')")
-_SQL_NOTE_TABLE = ("SELECT COUNT(*) FROM information_schema.TABLES "
+_SQL_NOTE_TABLE = ("SELECT COUNT(*) AS Nr FROM information_schema.TABLES "
                    "WHERE TABLE_SCHEMA = %s AND TABLE_NAME = 'FX_NoteCAB_Corectii'")
 
 # WHERE-ul (PLAN_TreeDataApi.md):
@@ -216,7 +216,7 @@ _ORDER = "ORDER BY a.Descriere"
 # Slice 0100: the DataActualizare column, in its two shapes (see _SELECT).
 _DATA_ACTUALIZARE = "a.DataActualizare"
 _NO_DATA_ACTUALIZARE = "NULL"
-_SQL_DATA_ACTUALIZARE_COLUMN = ("SELECT COUNT(*) FROM information_schema.COLUMNS "
+_SQL_DATA_ACTUALIZARE_COLUMN = ("SELECT COUNT(*) AS Nr FROM information_schema.COLUMNS "
                                 "WHERE TABLE_SCHEMA = %s AND TABLE_NAME = 'FX_Angajamente' "
                                 "AND COLUMN_NAME = 'DataActualizare'")
 
@@ -224,7 +224,7 @@ _SQL_DATA_ACTUALIZARE_COLUMN = ("SELECT COUNT(*) FROM information_schema.COLUMNS
 # Slice 0008-02: the Alias column, in its two shapes (see _SELECT).
 _ALIAS = "a.Alias"
 _NO_ALIAS = "NULL"
-_SQL_ALIAS_COLUMN = ("SELECT COUNT(*) FROM information_schema.COLUMNS "
+_SQL_ALIAS_COLUMN = ("SELECT COUNT(*) AS Nr FROM information_schema.COLUMNS "
                      "WHERE TABLE_SCHEMA = %s AND TABLE_NAME = 'FX_Angajamente' "
                      "AND COLUMN_NAME = 'Alias'")
 
@@ -232,7 +232,7 @@ _SQL_ALIAS_COLUMN = ("SELECT COUNT(*) FROM information_schema.COLUMNS "
 # Slice 0131: the type columns, in their two shapes (see _SELECT).
 _ID_TIP = "a.IdTip"
 _TIP_DEN = "(SELECT t.Denumire FROM AVACONT_COMUN.FX_TipAngajament t WHERE t.IdTip = a.IdTip)"
-_SQL_ID_TIP_COLUMN = ("SELECT COUNT(*) FROM information_schema.COLUMNS "
+_SQL_ID_TIP_COLUMN = ("SELECT COUNT(*) AS Nr FROM information_schema.COLUMNS "
                       "WHERE TABLE_SCHEMA = %s AND TABLE_NAME = 'FX_Angajamente' "
                       "AND COLUMN_NAME = 'IdTip'")
 
@@ -302,17 +302,17 @@ def get_tree():
     conn = None
     try:
         conn = get_kbot_connection(db_name)
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         cursor.execute(_SQL_NOTE_TABLE, (db_name,))
-        has_note_tables = int(cursor.fetchone()[0] or 0) > 0
+        has_note_tables = int(cursor.fetchone()["Nr"] or 0) > 0
         cursor.execute(_SQL_DATA_ACTUALIZARE_COLUMN, (db_name,))
-        has_data_actualizare = int(cursor.fetchone()[0] or 0) > 0
+        has_data_actualizare = int(cursor.fetchone()["Nr"] or 0) > 0
         cursor.execute(_SQL_ALIAS_COLUMN, (db_name,))
-        has_alias = int(cursor.fetchone()[0] or 0) > 0
+        has_alias = int(cursor.fetchone()["Nr"] or 0) > 0
         cursor.execute(_SQL_PRIMITE_TABLES, (db_name,))
-        has_primite = int(cursor.fetchone()[0] or 0) == 3
+        has_primite = int(cursor.fetchone()["Nr"] or 0) == 3
         cursor.execute(_SQL_ID_TIP_COLUMN, (db_name,))
-        has_id_tip = int(cursor.fetchone()[0] or 0) > 0
+        has_id_tip = int(cursor.fetchone()["Nr"] or 0) > 0
         cursor.execute(_sql(has_note_tables, has_data_actualizare, has_alias, has_primite, has_id_tip),
                        (an, an, all_ss, ss, include_hidden))
         # The tree rows are read to the end FIRST: a second query on the same connection while this cursor still
@@ -326,46 +326,45 @@ def get_tree():
         # Slice 0122-10: receptions that do not add up to the reservations on a day when both exist (two queries).
         receptii_nepotrivite = gaseste_receptii_nepotrivite(conn.cursor(dictionary=True))
         rows = []
-        for (cod, iddf, descriere, stare, data_creare, data_def, incarcat, preluat,
-             ascuns, id_tip, tip_angajament, data_actualizare, surse,data_ang_nou, are_indicatori, are_istoric, are_revizii,
-             are_rezervari, are_receptii, are_plati, are_ddf, are_partener,
-             are_ord, are_extrase, are_note_cab, are_primite, alias, lant_neinchis,
-             rezervari_gresite) in randuri_arbore:
+        for r in randuri_arbore:
+            cod = r["CodAngajament"]
+            data_creare, data_def = r["DataCreare"], r["DataDefinitivare"]
+            data_actualizare, data_ang_nou = r["DataActualizare"], r["DataAngajamentNou"]
             rows.append({
                 "CodAngajament": cod,
-                "IDDF": iddf,
-                "Descriere": descriere,
-                "Stare": stare,
+                "IDDF": r["IDDF"],
+                "Descriere": r["Descriere"],
+                "Stare": r["Stare"],
                 "DataCreare": data_creare.isoformat() if data_creare is not None else None,
                 "DataDefinitivare": data_def.isoformat() if data_def is not None else None,
-                "Incarcat": bool(incarcat),
-                "Preluat": bool(preluat),
-                "IdTip": id_tip,
-                "TipAngajament": tip_angajament,
-                "Ascuns": bool(ascuns),
-                "Surse": surse,
+                "Incarcat": bool(r["Incarcat"]),
+                "Preluat": bool(r["Preluat"]),
+                "IdTip": r["IdTip"],
+                "TipAngajament": r["TipAngajament"],
+                "Ascuns": bool(r["ASCUNS"]),
+                "Surse": r["Surse"],
                 # Slice 0100: when the last download was saved; None = none since the column exists.
                 "DataActualizare": data_actualizare.isoformat() if data_actualizare is not None else None,
                 # Full datetime (time included): the date sort orders on it (slice 0777).
                 "DataAngajamentNou": data_ang_nou.isoformat() if data_ang_nou is not None else None,
-                "AreIndicatori": bool(are_indicatori),
-                "AreIstoric": bool(are_istoric),
-                "AreRevizii": bool(are_revizii),
-                "AreRezervari": bool(are_rezervari),
-                "AreReceptii": bool(are_receptii),
-                "ArePlati": bool(are_plati),
-                "AreDDF": bool(are_ddf),
-                "ArePartener": bool(are_partener),
-                "AreOrd": bool(are_ord),
-                "AreExtrase": bool(are_extrase),
-                "AreNoteCab": bool(are_note_cab),
-                "ArePrimite": bool(are_primite),
+                "AreIndicatori": bool(r["AreIndicatori"]),
+                "AreIstoric": bool(r["AreIstoric"]),
+                "AreRevizii": bool(r["AreRevizii"]),
+                "AreRezervari": bool(r["AreRezervari"]),
+                "AreReceptii": bool(r["AreReceptii"]),
+                "ArePlati": bool(r["ArePlati"]),
+                "AreDDF": bool(r["AreDDF"]),
+                "ArePartener": bool(r["ArePartener"]),
+                "AreOrd": bool(r["AreOrd"]),
+                "AreExtrase": bool(r["AreExtrase"]),
+                "AreNoteCab": bool(r["AreNoteCab"]),
+                "ArePrimite": bool(r["ArePrimite"]),
                 # Slice 0101: NULL = every chain closes (see _LANT_NEINCHIS for the shape).
                 # Slice 0008-02: the operator's name for the angajament (None = none).
-                "Alias": alias,
-                "LantNeinchis": lant_neinchis,
+                "Alias": r["Alias"],
+                "LantNeinchis": r["LantNeinchis"],
                 # NULL = every reservation chain holds (see _REZERVARI_GRESITE for the shape).
-                "RezervariGresite": rezervari_gresite,
+                "RezervariGresite": r["RezervariGresite"],
                 # Slice 0114-26: NULL = no reservation linked to a revision that does not cover it
                 # (shape in rezervari_legaturi.sir_pentru_arbore).
                 "LegaturiGresite": sir_pentru_arbore(legaturi_gresite.get(str(cod), [])),

@@ -42,27 +42,27 @@ from . import forexe_bp
 
 logger = logging.getLogger(__name__)
 
-_ULTIMA_ZI_SQL = "SELECT MAX(DataFX) FROM FX_Istoric"
+_ULTIMA_ZI_SQL = "SELECT MAX(DataFX) AS Ultima FROM FX_Istoric"
 
-_ISTORIC_N_SQL = "SELECT COUNT(*) FROM FX_Istoric WHERE DataFX >= %s AND DataFX < %s"
+_ISTORIC_N_SQL = "SELECT COUNT(*) AS Nr FROM FX_Istoric WHERE DataFX >= %s AND DataFX < %s"
 _ANGAJAMENTE_N_SQL = (
-    "SELECT COUNT(DISTINCT CodAngajament) FROM FX_Istoric WHERE DataFX >= %s AND DataFX < %s")
+    "SELECT COUNT(DISTINCT CodAngajament) AS Nr FROM FX_Istoric WHERE DataFX >= %s AND DataFX < %s")
 _REZERVARI_N_SQL = (
-    "SELECT COUNT(*) FROM FX_Rezervari R JOIN FX_Istoric I ON I.ID = R.IDH "
+    "SELECT COUNT(*) AS Nr FROM FX_Rezervari R JOIN FX_Istoric I ON I.ID = R.IDH "
     "WHERE I.DataFX >= %s AND I.DataFX < %s")
 _PLATI_N_SQL = (
-    "SELECT COUNT(*) FROM FX_Plati P JOIN FX_Istoric I ON I.ID = P.IDH "
+    "SELECT COUNT(*) AS Nr FROM FX_Plati P JOIN FX_Istoric I ON I.ID = P.IDH "
     "WHERE I.DataFX >= %s AND I.DataFX < %s")
 _RECEPTII_N_SQL = (
-    "SELECT COUNT(*) FROM FX_Receptii_H H JOIN FX_Istoric I ON I.ID = H.IDH "
+    "SELECT COUNT(*) AS Nr FROM FX_Receptii_H H JOIN FX_Istoric I ON I.ID = H.IDH "
     "WHERE I.DataFX >= %s AND I.DataFX < %s")
 
 # DDF in the month: a revision dated in it, or a reservation of the month that a DDF touches.
-_DDF_REV_N_SQL = "SELECT COUNT(*) FROM FX_DDF_REV WHERE DataRev >= %s AND DataRev < %s"
+_DDF_REV_N_SQL = "SELECT COUNT(*) AS Nr FROM FX_DDF_REV WHERE DataRev >= %s AND DataRev < %s"
 _DDF_REZ_N_SQL = (
-    "SELECT COUNT(*) FROM FX_Rezervari R JOIN FX_Istoric I ON I.ID = R.IDH "
+    "SELECT COUNT(*) AS Nr FROM FX_Rezervari R JOIN FX_Istoric I ON I.ID = R.IDH "
     "WHERE I.DataFX >= %s AND I.DataFX < %s AND (R.AreDDF = 1 OR R.IDREV IS NOT NULL)")
-_ORD_N_SQL = "SELECT COUNT(*) FROM FX_ORD WHERE DataORD >= %s AND DataORD < %s"
+_ORD_N_SQL = "SELECT COUNT(*) AS Nr FROM FX_ORD WHERE DataORD >= %s AND DataORD < %s"
 
 _STERGE_ISTORIC_SQL = "DELETE FROM FX_Istoric WHERE DataFX >= %s AND DataFX < %s"
 # Receptiile datate in luna: ele nu au ce cauta fara istoricul lunii (instantaneele lor au plecat).
@@ -98,15 +98,15 @@ def _parseaza_luna(text) -> Optional[date]:
 def _numara(cursor, sql: str, inceput: datetime, sfarsit: datetime) -> int:
     cursor.execute(sql, (inceput, sfarsit))
     rand = cursor.fetchone()
-    return int(rand[0] or 0) if rand else 0
+    return int(rand["Nr"] or 0) if rand else 0
 
 
 def _ultima_luna(cursor) -> Optional[date]:
     cursor.execute(_ULTIMA_ZI_SQL)
     rand = cursor.fetchone()
-    if not rand or rand[0] is None:
+    if not rand or rand["Ultima"] is None:
         return None
-    return date(rand[0].year, rand[0].month, 1)
+    return date(rand["Ultima"].year, rand["Ultima"].month, 1)
 
 
 def _descrie(cursor, luna: date) -> dict:
@@ -152,7 +152,7 @@ def get_istoric_luna_ultima():
     conn = None
     try:
         conn = get_kbot_connection(g.session.db_name)
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         luna = _ultima_luna(cursor)
         if luna is None:
             return _json_utf8({"luna": None}, 200)
@@ -188,7 +188,7 @@ def post_istoric_sterge_luna():
     conn = None
     try:
         conn = get_kbot_connection(g.session.db_name)
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         ultima = _ultima_luna(cursor)
         if ultima is None:
             return _json_utf8({"error": "Istoricul este gol: nu este nimic de șters."}, 409)

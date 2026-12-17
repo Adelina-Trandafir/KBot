@@ -106,11 +106,11 @@ def post_sumar_angajamente():
     conn = None
     try:
         conn = get_kbot_connection(db_name)
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
 
         cursor.execute(f"SELECT CodAngajament FROM FX_Angajamente WHERE CodAngajament IN ({sql_marks(len(coduri))})",
                        tuple(coduri))
-        gasite = [r[0] for r in cursor.fetchall()]
+        gasite = [r["CodAngajament"] for r in cursor.fetchall()]
 
         # The four IN lists, in the order they appear in the SQL: rezervari, receptii, plati, the outer filter.
         cursor.execute(_sql_randuri(len(coduri)), tuple(coduri) * 4)
@@ -122,17 +122,18 @@ def post_sumar_angajamente():
         azi = date.today()
 
         randuri = []
-        for (cod_ang, cod_indicator, id_clsf, clsf, total_rez, total_rec, total_plati) in citite:
+        for r in citite:
+            id_clsf = r["IdClsf"]
             valoare = buget.value(id_clsf, azi) if id_clsf else None
             randuri.append({
-                "cod_angajament": cod_ang,
-                "cod_indicator": cod_indicator,
+                "cod_angajament": r["CodAngajament"],
+                "cod_indicator": r["CodIndicator"],
                 "id_clsf": int(id_clsf) if id_clsf else 0,
-                "clsf": clsf or "",
+                "clsf": r["Clsf"] or "",
                 "buget_kbot": valoare,
-                "total_rezervari": _num(total_rez),
-                "total_receptii": _num(total_rec),
-                "total_plati": _num(total_plati),
+                "total_rezervari": _num(r["TotalRezervari"]),
+                "total_receptii": _num(r["TotalReceptii"]),
+                "total_plati": _num(r["TotalPlati"]),
             })
 
         logger.info("[forexe.sumar-angajamente] %s: %s coduri -> %s gasite, %s randuri",

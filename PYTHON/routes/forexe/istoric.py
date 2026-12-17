@@ -158,7 +158,7 @@ def _credit_initial_citit(cursor, cod: str) -> bool:
             raise
         return True
     rand = cursor.fetchone()
-    return True if rand is None else rand[0] is not None
+    return True if rand is None else rand["CreditInitialLa"] is not None
 
 
 @forexe_bp.route("/api/forexe/istoric", methods=["GET"])
@@ -183,57 +183,53 @@ def get_istoric():
     conn = None
     try:
         conn = get_kbot_connection(db_name)
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
 
         # --- randuri: FX_Istoric --------------------------------------------------------
         # SQL parametrizat — `cod` nu se interpoleaza NICIODATA in text.
         cursor.execute(_SQL_RANDURI, (cod,))
         randuri = []
-        for (rid, data_fx, clsf, id_clsf, tip_rand, cod_indicator, cod_ai,
-             descriere, observatii,
-             val_rez_i, val_rez_d, val_rez_ant, val_rez_dif,
-             val_ang_leg, val_receptie, val_plata,
-             id_trezor, doc, idrev) in cursor.fetchall():
+        for r in cursor.fetchall():
+            rid, data_fx, id_clsf, idrev = r["ID"], r["DataFX"], r["IdClsf"], r["IDREV"]
             randuri.append({
                 "id": int(rid) if rid is not None else None,
                 # §2.3 — ISO COMPLET (cu ora), nu trunchiat la zi.
                 "data_fx": _iso_dt(data_fx),
                 # §2.4 — coloana denormalizata, citita direct (fara join).
-                "clsf": clsf,
+                "clsf": r["Clsf"],
                 # §2.5 — Clasificatii.IDClsf (0080-01); cheia meniului de filtrare.
                 "id_clsf": int(id_clsf) if id_clsf is not None else 0,
-                "tip_rand": tip_rand,
-                "cod_indicator": cod_indicator,
-                "cod_ai": cod_ai,
-                "descriere": descriere,
-                "observatii": observatii,
-                "val_rezervare_i": _num(val_rez_i),
-                "val_rezervare_d": _num(val_rez_d),
-                "val_rezervare_ant": _num(val_rez_ant),
-                "val_rezervare_dif": _num(val_rez_dif),
-                "val_ang_leg": _num(val_ang_leg),
-                "val_receptie": _num(val_receptie),
-                "val_plata": _num(val_plata),
-                "id_trezor": id_trezor,
-                "doc": doc,
+                "tip_rand": r["TipRand"],
+                "cod_indicator": r["CodIndicator"],
+                "cod_ai": r["CodAI"],
+                "descriere": r["Descriere"],
+                "observatii": r["Observatii"],
+                "val_rezervare_i": _num(r["Val_Rezervare_I"]),
+                "val_rezervare_d": _num(r["Val_Rezervare_D"]),
+                "val_rezervare_ant": _num(r["Val_Rezervare_Ant"]),
+                "val_rezervare_dif": _num(r["Val_Rezervare_Dif"]),
+                "val_ang_leg": _num(r["Val_AngLeg"]),
+                "val_receptie": _num(r["Val_Receptie"]),
+                "val_plata": _num(r["Val_Plata"]),
+                "id_trezor": r["IdTrezor"],
+                "doc": r["Doc"],
                 "idrev": int(idrev) if idrev is not None else None,
             })
 
         # --- clasificatii: ierarhia de filtrare, o intrare per IDClsf --------------------
         cursor.execute(_SQL_CLASIFICATII, (cod,))
         clasificatii = []
-        for (id_clsf, clsf, capitol, subcapitol, articol, alineat,
-             den_subcapitol, den_articol, den_alineat) in cursor.fetchall():
+        for r in cursor.fetchall():
             clasificatii.append({
-                "id_clsf": int(id_clsf) if id_clsf is not None else 0,
-                "clsf": clsf,
-                "capitol": capitol,
-                "subcapitol": subcapitol,
-                "articol": articol,
-                "alineat": alineat,
-                "den_subcapitol": den_subcapitol,
-                "den_articol": den_articol,
-                "den_alineat": den_alineat,
+                "id_clsf": int(r["id_clsf"]) if r["id_clsf"] is not None else 0,
+                "clsf": r["clsf"],
+                "capitol": r["capitol"],
+                "subcapitol": r["subcapitol"],
+                "articol": r["articol"],
+                "alineat": r["alineat"],
+                "den_subcapitol": r["den_subcapitol"],
+                "den_articol": r["den_articol"],
+                "den_alineat": r["den_alineat"],
             })
 
         logger.info("[forexe.istoric] %s: cod=%s -> randuri=%s clasificatii=%s",

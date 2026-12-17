@@ -6,6 +6,7 @@
 |---|---|---|
 | SQ01-01 … SQ01-08 | Inventarul SQL, catalogul JSON «SQL aplicații», regula de întreținere, catalogul de decizie pentru marcatori. Documente: `docs/SLICE-SQ01-*.md`. | înainte de acest fișier |
 | SQ01-09 | Uniformizarea marcatorilor SQL și a codului Python care îi produce. [Worklog](../SLICE-SQ01-09-uniformizare-marcatori-sql.md). | COD GATA, verificat local; nepublicat |
+| SQ01-10 | FOREXE, arbore / sumar / istoric: randurile citite dupa nume (`cursor(dictionary=True)`). [Worklog](../SLICE-SQ01-10-ecranele-forexe-citire-dupa-nume.md). | COD GATA, vechi si nou identice local; neprobat in program, nepublicat |
 
 ## Current focus
 

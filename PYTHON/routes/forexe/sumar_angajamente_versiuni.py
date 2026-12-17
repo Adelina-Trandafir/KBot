@@ -171,19 +171,19 @@ _SELECT_VERSIUNE = ("SELECT IdVersiune, NrVersiune, DataVersiune, UltimaVerifica
 
 def _versiune_json(r):
     return {
-        "id_versiune": int(r[0]), "nr_versiune": int(r[1]),
-        "data_versiune": _iso(r[2]), "ultima_verificare": _iso(r[3]),
-        "nr_linii": int(r[4]), "adaugate": int(r[5]), "scoase": int(r[6]), "modificate": int(r[7]),
-        "un": r[8] or "",
+        "id_versiune": int(r["IdVersiune"]), "nr_versiune": int(r["NrVersiune"]),
+        "data_versiune": _iso(r["DataVersiune"]), "ultima_verificare": _iso(r["UltimaVerificare"]),
+        "nr_linii": int(r["NrLinii"]), "adaugate": int(r["Adaugate"]), "scoase": int(r["Scoase"]), "modificate": int(r["Modificate"]),
+        "un": r["UN"] or "",
     }
 
 
 def _linie_json(r):
     out = {}
-    for i, (camp, _, _) in enumerate(_TEXTE):
-        out[camp] = r[i] if r[i] is not None else ""
-    for j, (camp, _) in enumerate(_BANI):
-        out[camp] = float(r[len(_TEXTE) + j] or 0)
+    for camp, coloana, _ in _TEXTE:
+        out[camp] = r[coloana] if r[coloana] is not None else ""
+    for camp, coloana in _BANI:
+        out[camp] = float(r[coloana] or 0)
     return out
 
 
@@ -214,17 +214,17 @@ def post_sumar_versiune():
     try:
         conn = get_kbot_connection(db_name)
         conn.start_transaction()
-        cursor = conn.cursor(buffered=True)
+        cursor = conn.cursor(dictionary=True, buffered=True)
 
         # The last version, locked: two connections finishing together cannot both decide «changed» on the same base.
         cursor.execute("SELECT IdVersiune, NrVersiune, Amprenta FROM FX_SumarAng_Versiuni "
                        "ORDER BY NrVersiune DESC LIMIT 1 FOR UPDATE")
         ultima = cursor.fetchone()
 
-        if ultima is not None and ultima[2] == amprenta:
+        if ultima is not None and ultima["Amprenta"] == amprenta:
             # Nothing changed: the version number stays; only the date of the last check moves.
-            cursor.execute("UPDATE FX_SumarAng_Versiuni SET UltimaVerificare = NOW() WHERE IdVersiune = %s", (ultima[0],))
-            cursor.execute(_SELECT_VERSIUNE + "WHERE IdVersiune = %s", (ultima[0],))
+            cursor.execute("UPDATE FX_SumarAng_Versiuni SET UltimaVerificare = NOW() WHERE IdVersiune = %s", (ultima["IdVersiune"],))
+            cursor.execute(_SELECT_VERSIUNE + "WHERE IdVersiune = %s", (ultima["IdVersiune"],))
             versiune = _versiune_json(cursor.fetchone())
             conn.commit()
             logger.info("[forexe.sumar-versiuni] %s: v%s neschimbata (%s linii)", db_name, versiune["nr_versiune"], len(linii))
@@ -233,13 +233,12 @@ def post_sumar_versiune():
         # Changed (or the first ever): what differs from the previous version, for the tooltip of the node.
         vechi = {}
         if ultima is not None:
-            cursor.execute("SELECT " + ", ".join(_COLOANE) + " FROM FX_SumarAng_Linii WHERE IdVersiune = %s", (ultima[0],))
-            for r in cursor.fetchall():
-                linie = dict(zip(_COLOANE, r))
+            cursor.execute("SELECT " + ", ".join(_COLOANE) + " FROM FX_SumarAng_Linii WHERE IdVersiune = %s", (ultima["IdVersiune"],))
+            for linie in cursor.fetchall():
                 vechi[_cheie(linie)] = _valori(linie)
         noi = {_cheie(l): _valori(l) for l in linii}
         adaugate, scoase, modificate = _diferente(vechi, noi)
-        numar = (int(ultima[1]) + 1) if ultima is not None else 1
+        numar = (int(ultima["NrVersiune"]) + 1) if ultima is not None else 1
 
         cursor.execute(
             "INSERT INTO FX_SumarAng_Versiuni (NrVersiune, NrLinii, Adaugate, Scoase, Modificate, Amprenta, UN) "
@@ -276,7 +275,7 @@ def get_sumar_versiuni():
     conn = None
     try:
         conn = get_kbot_connection(g.session.db_name)
-        cursor = conn.cursor(buffered=True)
+        cursor = conn.cursor(dictionary=True, buffered=True)
         cursor.execute(_SELECT_VERSIUNE + "ORDER BY NrVersiune DESC")
         return _json_utf8({"versiuni": [_versiune_json(r) for r in cursor.fetchall()]}, 200)
     except Exception as e:
@@ -296,7 +295,7 @@ def get_sumar_versiune(id_versiune):
     conn = None
     try:
         conn = get_kbot_connection(g.session.db_name)
-        cursor = conn.cursor(buffered=True)
+        cursor = conn.cursor(dictionary=True, buffered=True)
         cursor.execute(_SELECT_VERSIUNE + "WHERE IdVersiune = %s", (id_versiune,))
         r = cursor.fetchone()
         if r is None:

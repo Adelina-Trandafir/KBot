@@ -233,7 +233,7 @@ def get_sumar():
     conn = None
     try:
         conn = get_kbot_connection(db_name)
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         # Cei sapte %s in ordinea aparitiei in textul SQL: aggRez, aggRec, aggPlati,
         # aggRev, apoi DOI in aggOrd (T.CodAngajament + subinterogarea pe CodAI) si
         # la final filtrul exterior. SQL parametrizat — `cod` nu se interpoleaza NICIODATA.
@@ -241,31 +241,29 @@ def get_sumar():
 
         header = None
         rows = []
-        for (cod_ang, data_fx, data_creare, data_def, descriere, stare, incarcat,
-             preluat, clsf, cod_indicator, partener, credit_bug, total_rez, total_rec,
-             total_plati, total_rev, total_ord) in cursor.fetchall():
+        for r in cursor.fetchall():
             if header is None:
                 # Coloanele de antet se repeta identic pe fiecare rand -> primul castiga.
                 header = {
-                    "cod_angajament": cod_ang,
-                    "data_fx": _iso(data_fx),
-                    "data_creare": _iso(data_creare),
-                    "data_definitivare": _iso(data_def),
-                    "descriere": descriere,
-                    "stare": stare,
-                    "incarcat": bool(incarcat),
-                    "preluat": bool(preluat),
+                    "cod_angajament": r["CodAngajament"],
+                    "data_fx": _iso(r["DataFX"]),
+                    "data_creare": _iso(r["DataCreare"]),
+                    "data_definitivare": _iso(r["DataDefinitivare"]),
+                    "descriere": r["Descriere"],
+                    "stare": r["Stare"],
+                    "incarcat": bool(r["Incarcat"]),
+                    "preluat": bool(r["Preluat"]),
                 }
             rows.append({
-                "clsf": clsf,
-                "cod_indicator": cod_indicator,
-                "partener": partener,
-                "credit_bug": _num(credit_bug),
-                "total_rezervari": _num(total_rez),
-                "total_receptii": _num(total_rec),
-                "total_plati": _num(total_plati),
-                "total_revizii": _num(total_rev),
-                "total_ordonantari": _num(total_ord),
+                "clsf": r["Clsf"],
+                "cod_indicator": r["CodIndicator"],
+                "partener": r["Partener"],
+                "credit_bug": _num(r["CreditBugetar"]),
+                "total_rezervari": _num(r["TotalRezervari"]),
+                "total_receptii": _num(r["TotalReceptii"]),
+                "total_plati": _num(r["TotalPlati"]),
+                "total_revizii": _num(r["TotalRevizii"]),
+                "total_ordonantari": _num(r["TotalOrdonantari"]),
             })
 
         logger.info("[forexe.sumar] %s: cod=%s -> %s randuri", db_name, cod, len(rows))
