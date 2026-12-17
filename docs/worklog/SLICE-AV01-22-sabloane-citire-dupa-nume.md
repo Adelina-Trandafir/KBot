@@ -17,5 +17,5 @@
   citiri, salvari, adaugari, stergeri si refuzuri. Raspunsuri si continutul celor 4 tabele identice (fara ora salvarii), doua rulari
   la rand. Fiecare scriere a fost anulata; numarul de randuri din baza nu s-a schimbat.
 - Toate cele 118 citiri dupa nume din liniile schimbate au fost atinse de proba.
-- Nu exista teste in `PYTHON/tests` pentru cele doua fisiere. Machetele din K-BOT nu au fost deschise.
+- Nu exista teste in `PYTHON/tests` pentru cele doua fisiere. Machetele de sabloane (operatii si salarii) probate de Adelina pe copia locala (`tools/KBotLocal`), 17.12.2026: au mers ambele.
 - **Nepublicat.** La publicare merg cele doua fisiere si catalogul.
