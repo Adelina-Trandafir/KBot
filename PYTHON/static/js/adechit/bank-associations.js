@@ -262,6 +262,8 @@ export function bindBankAssociations({ api, context, refresh, monthId }) {
     }
     data.extracts = more ? [...data.extracts, ...result.rows] : result.rows;
     next = result.next; grids[0].setRows(data.extracts);
+    // SLICE-AD21-03: the server sends the whole month; a "next" means the month is over its limit.
+    if (next != null && !more) message(`Luna are foarte multe încasări neasociate: s-au încărcat primele ${result.rows.length}. Apăsați «Mai multe încasări» pentru restul.`, 'warning');
     if (extract) grids[0].selectRow(extract.IDFXE);
     if (!allocations.length) renderAllocations();
     update(); return true;

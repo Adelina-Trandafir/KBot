@@ -162,7 +162,7 @@ def create_blueprint(authenticate=None, repository_factory=None, rights=None):
     @guard('read')
     def bank_extracts(repo):
         from .bank_associations import available
-        return available(repo, request.args)
+        return available(repo, request.args, whole_month=True)
 
     @bp.get('/api/adechit/bank-extracts/periods')
     @guard('read')

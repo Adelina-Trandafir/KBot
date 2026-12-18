@@ -17,6 +17,8 @@ SOURCE_FIELDS = ('IDFXE IDFXH IDOP CodAI DataBanca DataDoc NrDoc Referinta Refer
                  'platitor_nume platitor_cui platitor_iban suma_debit suma_credit Explicatii').split()
 SOURCE_SELECT = ','.join('e.`' + field + '`' for field in SOURCE_FIELDS)
 CNP_CLAUSE = "e.platitor_cui REGEXP '^[0-9]{13}$'"
+PAGE_ROWS = 150      # the automatic preview and any list without a chosen month
+MONTH_ROWS = 2000    # SLICE-AD21-03: one extract month in the manual list; past it the "more" button returns
 
 
 def fingerprint(row):
@@ -41,7 +43,9 @@ def date_filter(value):
         raise DomainError('DATE', 'Intervalul extraselor conține o dată invalidă.', 400) from error
 
 
-def available(repo, args):
+def available(repo, args, whole_month=False):
+    """Unassociated receipts, newest first. A page is PAGE_ROWS; with `whole_month` and a chosen extract month
+    (SLICE-AD21-03) the page is the whole month, up to MONTH_ROWS, so no button is needed to reach the rest."""
     start, end = date_filter(args.get('start')), date_filter(args.get('end'))
     require(not start or not end or start <= end, 'DATE', 'Data de început depășește data de sfârșit.', 400)
     cursor = args.get('before', '')
@@ -55,6 +59,7 @@ def available(repo, args):
                CNP_CLAUSE]
     params = []
     period = args.get('period', '')
+    page_rows = MONTH_ROWS if whole_month and period else PAGE_ROWS
     if period:
         try:
             first = date.fromisoformat(period + '-01')
@@ -86,13 +91,13 @@ def available(repo, args):
                           'LEFT JOIN (SELECT a.IDFXE, SUM(COALESCE(p.Plata,0)) AS asociat FROM AD_EXTRASE_ASOCIERI a '
                           'LEFT JOIN AD_Plati p ON p.IDPL=a.IDPL AND p.SubunitId=a.SUBUNIT_ID GROUP BY a.IDFXE) s '
                           'ON s.IDFXE=e.IDFXE WHERE '
-                          + ' AND '.join(clauses) + ' ORDER BY e.IDFXE DESC LIMIT 151', tuple(params))
+                          + ' AND '.join(clauses) + ' ORDER BY e.IDFXE DESC LIMIT %s', tuple(params + [page_rows + 1]))
         # AD_07 removed FelDoc; the requested correspondence restores it via manual SQL.
         repo.query('SELECT FelDoc FROM AD_AlteDoc LIMIT 0')
     except Exception as error:
         schema_error(error)
-    return {'rows': [{**row, 'fingerprint': fingerprint(row)} for row in rows[:150]],
-            'next': rows[149]['IDFXE'] if len(rows) > 150 else None}
+    return {'rows': [{**row, 'fingerprint': fingerprint(row)} for row in rows[:page_rows]],
+            'next': rows[page_rows - 1]['IDFXE'] if len(rows) > page_rows else None}
 
 
 def available_periods(repo):
