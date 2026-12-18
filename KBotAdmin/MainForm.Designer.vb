@@ -76,6 +76,8 @@ Partial Class MainForm
         Dim fldNavLog As KBotRibbonField = New KBotRibbonField()
         Dim rbSqlRun As KBotRibbonButton = New KBotRibbonButton()
         Dim rbSqlCheck As KBotRibbonButton = New KBotRibbonButton()
+        Dim rbSqlExplain As KBotRibbonButton = New KBotRibbonButton()
+        Dim rbSqlAnalyze As KBotRibbonButton = New KBotRibbonButton()
         Dim rbPyOpen As KBotRibbonButton = New KBotRibbonButton()
         Dim rbPyDefinition As KBotRibbonButton = New KBotRibbonButton()
         Dim rbPyDiff As KBotRibbonButton = New KBotRibbonButton()
@@ -511,18 +513,34 @@ Partial Class MainForm
         rgQueryCatalog.Text = "Catalog SQL"
         rbSqlRun.Image = AdminIcons.Get("play")
         rbSqlRun.Key = "sql_run"
+        rbSqlRun.ShortcutKeys = Keys.F5
         rbSqlRun.Text = "Rulează"
         rbSqlRun.ToolTipHeader = "Rulează"
         rbSqlRun.ToolTipText = "Rulează instrucțiunile din text, în ordine, pe fiecare bază țintă, într-un singur apel către server. Doar citiri (SELECT, WITH, SHOW, DESCRIBE, EXPLAIN): pornesc direct și nu pot modifica nimic. Orice altceva: după confirmare, trecut în Logs\interogari_baze.log; o instrucțiune care eșuează oprește baza ei. Pentru proceduri și triggere folosiți DELIMITER. USE și DROP DATABASE nu se rulează. Cel mult 5000 de rânduri pe rezultat (100.000 în total)."
         rbSqlRun.Visible = False
         rbSqlCheck.Image = AdminIcons.Get("play_check")
         rbSqlCheck.Key = "sql_check"
+        rbSqlCheck.ShortcutKeys = Keys.Control Or Keys.F5
         rbSqlCheck.Text = "Verifică SQL"
         rbSqlCheck.ToolTipHeader = "Verifică SQL"
         rbSqlCheck.ToolTipText = "Cere serverului să pregătească fiecare instrucțiune pe O SINGURĂ bază (cea bifată sau aleasă în arbore), fără s-o ruleze: arată erorile de sintaxă și tabelele sau coloanele care lipsesc, și duce cursorul la prima instrucțiune cu probleme."
         rbSqlCheck.Visible = False
+        rbSqlExplain.Image = AdminIcons.Get("search")
+        rbSqlExplain.Key = "sql_explain"
+        rbSqlExplain.Text = "EXPLAIN"
+        rbSqlExplain.ToolTipHeader = "EXPLAIN"
+        rbSqlExplain.ToolTipText = "Pune EXPLAIN în fața fiecărei interogări din text (doar SELECT sau WITH) și o rulează pe bazele țintă: arată planul serverului (tabele, chei folosite, rânduri estimate), fără să citească datele."
+        rbSqlExplain.Visible = False
+        rbSqlAnalyze.Image = AdminIcons.Get("visits")
+        rbSqlAnalyze.Key = "sql_analyze"
+        rbSqlAnalyze.Text = "ANALYZE"
+        rbSqlAnalyze.ToolTipHeader = "ANALYZE"
+        rbSqlAnalyze.ToolTipText = "Pune ANALYZE în fața fiecărei interogări din text (doar SELECT sau WITH) și o rulează de-adevăratelea pe bazele țintă: arată planul cu cifrele reale (rânduri citite, timp, filtrare). Interogarea se execută, deci poate dura cât ea însăși."
+        rbSqlAnalyze.Visible = False
         rgQueryRun.Buttons.Add(rbSqlRun)
         rgQueryRun.Buttons.Add(rbSqlCheck)
+        rgQueryRun.Buttons.Add(rbSqlExplain)
+        rgQueryRun.Buttons.Add(rbSqlAnalyze)
         rgQueryRun.Text = "Interogare"
         ribbon.ExtraRightGroups.Add(rgQueryCatalog)
         ribbon.ExtraRightGroups.Add(rgQueryRun)

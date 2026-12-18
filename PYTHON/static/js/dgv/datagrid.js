@@ -194,8 +194,11 @@ export class DataGrid {
     this._refresh({ rebuildHeader: true });
   }
 
-  /** Replaces the rows. With keepWidths the columns keep the widths they have (a tree node shows another part of the same rows). */
-  setRows(rows, { keepWidths = false } = {}) {
+  /**
+   * Replaces the rows. With keepWidths the columns keep the widths they have (a tree node shows another part of the same rows).
+   * With keepHeader (SLICE-AD23-08) the header is not rebuilt either: only the cells are redrawn (same columns, e.g. a list refilled under a loading box).
+   */
+  setRows(rows, { keepWidths = false, keepHeader = false } = {}) {
     if (this.hasEdit) throw new Error('Confirmați sau anulați editarea înainte de reîncărcare.');
     if (!Array.isArray(rows)) throw new Error('setRows needs an array');
     this._rows = rows;
@@ -206,8 +209,8 @@ export class DataGrid {
     this._selectionAnchor = null;
     if (this._opts.layoutId && typeof DataGrid.rowSink === 'function') DataGrid.rowSink(this._opts.layoutId, rows);
     this._selected = null;
-    if (!keepWidths) this._sized = false;
-    this._refresh({ rebuildHeader: true });
+    if (!keepWidths && !keepHeader) this._sized = false;
+    this._refresh({ rebuildHeader: !keepHeader });
   }
 
   sortBy(key, dir) {
@@ -271,6 +274,18 @@ export class DataGrid {
 
   setBusy(on) { this._root.inert = !!on; this._root.setAttribute('aria-busy', String(!!on)); }
 
+  /**
+   * SLICE-AD23-08: a loading box (spinner, «Se încarcă…») over the cells while the server works. The header and the footer stay as they are and
+   * nothing in the old rows can be clicked. Pair it with setRows(rows, { keepHeader: true }) so the header is not redrawn either.
+   */
+  setLoading(on) {
+    const k_on = !!on;
+    this._loading.style.top = `${this._opts.headerHeight}px`;
+    this._loading.style.bottom = `${this._foot.hidden ? 0 : this._foot.offsetHeight}px`;
+    this._loading.hidden = !k_on;
+    this._root.setAttribute('aria-busy', String(k_on));
+  }
+
   /** Repaint locally staged row values without replacing rows, their pending edit state or filters. */
   refreshRows() {
     if (this.hasEdit) throw new Error('Confirmați editarea celulei înainte de reafișare.');
@@ -313,7 +328,9 @@ export class DataGrid {
     this._empty = el('div', 'dgv__empty', this._opts.emptyText);
     this._foot = el('div', 'dgv__foot');
     this._scroll.append(this._head, this._viewport, this._foot);
-    root.append(this._scroll, this._empty);
+    this._loading = el('div', 'dgv__loading');   // SLICE-AD23-08: covers the cells only, never the header or the footer
+    this._loading.hidden = true;
+    root.append(this._scroll, this._empty, this._loading);
     this._container.appendChild(root);
 
     // Synchronous: a window of rows is cheap, and a frame callback would not run in a hidden tab.

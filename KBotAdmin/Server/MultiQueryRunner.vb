@@ -16,7 +16,10 @@ Public NotInheritable Class SqlSplitter
     Private Const Options As RegexOptions = RegexOptions.IgnoreCase Or RegexOptions.CultureInvariant
 
     ''' <summary>The words a statement that only reads starts with: the server's <c>query-run-many</c> accepts nothing else (admin_query.py).</summary>
-    Private Shared ReadOnly ReadStart As New Regex("^\s*(SELECT|WITH|SHOW|DESCRIBE|DESC|EXPLAIN)\b", Options Or RegexOptions.Compiled)
+    ''' <remarks>SLICE-ME23-23: <c>ANALYZE [FORMAT=JSON] SELECT|WITH</c> runs the query and reports the real figures; it is a read (the server runs it in a READ ONLY transaction). <c>ANALYZE TABLE</c> is not.</remarks>
+    Private Shared ReadOnly ReadStart As New Regex("^\s*(SELECT|WITH|SHOW|DESCRIBE|DESC|EXPLAIN|ANALYZE\s+(?:FORMAT\s*=\s*\w+\s+)?(?:SELECT|WITH))\b", Options Or RegexOptions.Compiled)
+    ''' <summary>SLICE-ME23-23: a statement «EXPLAIN» / «ANALYZE» can be put in front of.</summary>
+    Private Shared ReadOnly QueryStart As New Regex("^\s*(SELECT|WITH)\b", Options Or RegexOptions.Compiled)
     ''' <summary>What makes a read one that does more than read (or that the read-only call refuses): it then runs as a script.</summary>
     Private Shared ReadOnly MoreThanRead As New Regex("\bINTO\b|:=|\bFOR\s+UPDATE\b|\bLOCK\s+IN\s+SHARE\s+MODE\b", Options Or RegexOptions.Compiled)
     ''' <summary>A WHERE outside quotes and comments; used only to warn about a DELETE or an UPDATE that has none.</summary>
@@ -212,6 +215,13 @@ Public NotInheritable Class SqlSplitter
         If k_text.Contains("/*!", StringComparison.Ordinal) OrElse k_text.Contains("/*M!", StringComparison.Ordinal) Then Return False
         Dim k_code As String = CodeOnly(k_text)
         Return ReadStart.IsMatch(k_code) AndAlso Not MoreThanRead.IsMatch(k_code)
+    End Function
+
+    ''' <summary>SLICE-ME23-23: true for a plain SELECT / WITH, the only statements «EXPLAIN» and «ANALYZE» are put in front of.</summary>
+    Public Shared Function IsQuery(k_statement As String) As Boolean
+        Dim k_text As String = If(k_statement, String.Empty)
+        If Not IsPlainRead(k_text) Then Return False
+        Return QueryStart.IsMatch(CodeOnly(k_text))
     End Function
 
     ''' <summary>True for a DELETE or an UPDATE with no WHERE (it touches every row, on every database). A hint for the confirmation only.</summary>

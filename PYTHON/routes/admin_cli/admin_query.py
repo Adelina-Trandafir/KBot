@@ -12,7 +12,7 @@ here, is checked, runs once, and nothing is stored. A parameter is written :name
 --params-b64 (base64 of a JSON object {name: value}, value = text, number, true/false or null).
 
 What is checked before anything runs:
-    - one statement only, and it starts with SELECT / WITH / SHOW / DESCRIBE / EXPLAIN;
+    - one statement only, and it starts with SELECT / WITH / SHOW / DESCRIBE / EXPLAIN / ANALYZE SELECT (SLICE-ME23-23);
     - no INTO OUTFILE / DUMPFILE, no locking read (FOR UPDATE, LOCK IN SHARE MODE), no executable comment (/*! ... */);
     - the connection is opened READ ONLY (START TRANSACTION READ ONLY) and a statement may take 60 seconds at most.
 Every :name is replaced by a quoted literal made HERE (text escaped, numbers checked); the text then reaches the server with no
@@ -46,7 +46,8 @@ SCRIPT_FOLDER = "/tmp"
 SCRIPT_PREFIX = "kbot-script-"          # KBotAdmin names its uploaded scripts so; no other file is read
 
 _RX_NAME = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
-_RX_START = re.compile(r"^\s*(SELECT|WITH|SHOW|DESCRIBE|DESC|EXPLAIN)\b", re.IGNORECASE)
+# SLICE-ME23-23: ANALYZE [FORMAT=JSON] SELECT|WITH runs the query and reports real figures; it runs inside the READ ONLY transaction. ANALYZE TABLE is not accepted.
+_RX_START = re.compile(r"^\s*(SELECT|WITH|SHOW|DESCRIBE|DESC|EXPLAIN|ANALYZE\s+(?:FORMAT\s*=\s*\w+\s+)?(?:SELECT|WITH))\b", re.IGNORECASE)
 # what stands before the first word of a statement: spaces, comments, and the opener of an executable comment
 _RX_LEAD = re.compile(r"^(?:\s+|--(?=\s)[^\n]*|#[^\n]*|/\*(?!M?!).*?\*/|/\*M?!\d*)*", re.DOTALL)
 _RX_REFUSED = re.compile(r"(USE|DROP\s+(?:DATABASE|SCHEMA))\b", re.IGNORECASE)
@@ -298,7 +299,7 @@ def _checked_text(sql, params_b64):
     if ";" in code:
         raise AdminError("Interogarea trebuie sa fie o singura instructiune (am gasit ';' in mijloc).")
     if not _RX_START.match(code):
-        raise AdminError("Se accepta doar interogari care incep cu SELECT, WITH, SHOW, DESCRIBE sau EXPLAIN.")
+        raise AdminError("Se accepta doar interogari care incep cu SELECT, WITH, SHOW, DESCRIBE, EXPLAIN sau ANALYZE SELECT.")
     found = _RX_FORBIDDEN.search(code)
     if found:
         raise AdminError("Interogarea nu poate contine «%s»." % found.group(0).upper())

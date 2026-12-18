@@ -1,14 +1,14 @@
 const KEY = 'kbot-tooltip-settings-v1';
 export const TOOLTIP_DEFAULTS = Object.freeze({
   appearance: 'soft', position: 'top-right', accent: 'blue', width: 320,
-  delay: 0, duration: 6000, animation: 180, showHeader: false, title: '', icon: 'ℹ️',
-  fontFamily: '', fontSizePt: 9, textColor: '',
+  delay: 500, duration: 6000, animation: 180, showHeader: false, title: '', icon: 'ℹ️',
+  fontFamily: '', fontSizePt: 10.5, textColor: '',
 });
 export const TOOLTIP_CHOICES = {
   appearance: { soft: 'Pastel', solid: 'Colorat', minimal: 'Simplu' },
   position: { 'top-right': 'Dreapta sus', 'top-left': 'Stânga sus',
     'bottom-right': 'Dreapta jos', 'bottom-left': 'Stânga jos', center: 'Centru' },
-  accent: { blue: 'Galben pal', teal: 'Verde', purple: 'Violet' },
+  accent: { blue: 'Albastru aplicație', teal: 'Verde', purple: 'Violet' },
   fontFamily: { '': 'Implicit aplicație', Calibri: 'Calibri', Carlito: 'Carlito', 'Segoe UI': 'Segoe UI',
     Arial: 'Arial', Tahoma: 'Tahoma', Verdana: 'Verdana', 'Times New Roman': 'Times New Roman',
     Georgia: 'Georgia', Consolas: 'Consolas' },

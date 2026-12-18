@@ -24,6 +24,10 @@ Public NotInheritable Class PushFile
     Public Property RemoteSize As Long
     Public Property RegisteredSlices As String = String.Empty
     Public Property RegisteredReasons As String = String.Empty
+    ''' <summary>SLICE-ME01-63: chat session that touched or registered the file.</summary>
+    Public Property SessionName As String = String.Empty
+    ''' <summary>Every session that touched the file, the most recent first (the grid tooltip lists them).</summary>
+    Public Property Sessions As New List(Of String)
     Public Property DebugHash As String = String.Empty
     Public ReadOnly Property Extension As String
         Get
@@ -83,6 +87,7 @@ Public NotInheritable Class PushService
             Dim k_repo As String = DeploymentRegistry.RepositoryRoot(k_localRoot)
             Dim p_sqlHashPaths As HashSet(Of String) = ApplicationSqlCatalogPublication.HashScanPaths(k_repo)
             Dim k_records As List(Of DeploymentRecord) = DeploymentRegistry.Read(k_localRoot)
+            Dim k_sessionNotes As Dictionary(Of String, List(Of String)) = DeploymentRegistry.ReadSessions(k_localRoot)
             Dim k_debug As New Dictionary(Of String, DebugDeployment)(StringComparer.Ordinal)
             For Each k_entry As DebugDeployment In DeploymentPublisher.ListDebug(k_settings, k_onLine)
                 If Not DeploymentRegistry.SafePath(k_entry.path) OrElse Not Regex.IsMatch(k_entry.sha256, "^[a-f0-9]{64}$") OrElse
@@ -187,6 +192,10 @@ Public NotInheritable Class PushService
                         End If
                     End If
                     Dim k_entries As List(Of DeploymentRecord) = DeploymentRegistry.ForFile(k_records, k_repo, k_file)
+                    k_file.Sessions = DeploymentRegistry.SessionList(k_sessionNotes, k_entries,
+                        Path.GetRelativePath(k_repo, k_localFile).Replace("\"c, "/"c))
+                    k_file.SessionName = If(k_file.Sessions.Count = 0, String.Empty,
+                        k_file.Sessions(0) & If(k_file.Sessions.Count > 1, " (+" & (k_file.Sessions.Count - 1).ToString(Globalization.CultureInfo.InvariantCulture) & ")", String.Empty))
                     If k_entries.Count > 0 Then
                         Dim k_message As String = DeploymentRegistry.CommitMessage(k_entries)
                         k_file.RegisteredSlices = k_message.Split(ControlChars.Cr)(0)

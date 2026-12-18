@@ -111,16 +111,24 @@ def _session_notes(run):
     own blocks, grouped by login. Routes that note dc/user themselves overwrite
     the value in place. Only 8 characters of the token, as in api_server.log."""
     try:
-        from flask import g, has_request_context
+        from flask import g, has_request_context, request
         if not has_request_context():
             return
         session = getattr(g, "session", None)
         token = getattr(g, "session_token", None) or ""
-        if session is None or not token:
+        if session is not None and token:
+            run.notes["session"] = token[:8]
+            run.notes["user"] = session.username or "-"
+            run.notes["dc"] = session.db_name or "-"
             return
-        run.notes["session"] = token[:8]
-        run.notes["user"] = session.username or "-"
-        run.notes["dc"] = session.db_name or "-"
+        # SLICE-AD23-08: the web applications (ADECHIT, VERCON) sign in through the portal, not through the K-BOT bearer:
+        # without this mark their blocks belonged to nobody and the journal route never returned them.
+        portal = getattr(g, "portal", None)
+        portal_token = (request.headers.get("X-Portal-Token") or "").strip()
+        if portal and portal_token:
+            run.notes["session"] = portal_token[:8]
+            run.notes["user"] = portal.get("email") or "-"
+            run.notes["dc"] = portal.get("db_name") or "-"
     except Exception:            # a stopwatch must never break a route
         return
 

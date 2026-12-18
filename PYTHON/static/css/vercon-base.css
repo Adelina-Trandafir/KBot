@@ -1,7 +1,12 @@
 .portal.vc-page { --vc-head-h: 46px; min-height: calc(100 * var(--application-vh, 1vh)); background: var(--sky-1); color: var(--ink); }
 .vc-header { display: flex; align-items: center; justify-content: space-between; height: var(--vc-head-h); padding: 0 12px; background: #3b5a85; color: #fff; }
 .vc-brand { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
-.vc-brand__name { font-weight: 700; letter-spacing: .04em; }
+.vc-page .vc-header button.vc-brand { border-radius: 7px; }
+@media (hover: hover) {
+  .vc-page .vc-header button.vc-brand:not(:disabled):not([aria-disabled="true"]):hover { border-color: transparent; box-shadow: 0 3px 10px 2px rgb(140 205 255 / .85); filter: brightness(1.08); }
+}
+.vc-page .vc-header button.vc-brand:not(:disabled):not([aria-disabled="true"]):focus-visible { border-color: transparent; box-shadow: 0 3px 10px 2px rgb(140 205 255 / .85); outline: none; filter: brightness(1.08); }
+.vc-page .vc-header button.vc-brand:not(:disabled):not([aria-disabled="true"]):active { box-shadow: 2px 3px 4px 1px rgb(140 205 255 / .85); filter: brightness(.95); }
 .vc-header__right { display: flex; align-items: center; gap: 10px; }
 .vc-header__context { opacity: .9; }
 .vc-session-timer { flex: 0 0 auto; margin-inline: auto; padding: 2px 12px; background: rgba(255, 255, 255, .18); border-radius: 12px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }

@@ -15,11 +15,18 @@
 .ade-page.is-reports-collapsed .ade-header__context { display: none; }
 .ade-header .brand { justify-self: start; font-size: var(--fs-mp); }
 button.ade-brand { padding: 0; background: none; border: 0; cursor: pointer; font: inherit; }
+/* SLICE-AD23-05: the sign is the only click target of the header. No border (the shared blue edge is lost on the blue band): a light-blue glow,
+   2px wider than the shared shadow, shows the hover and the keyboard focus. */
+.ade-page .ade-header button.ade-brand { border-radius: 7px; }
+@media (hover: hover) {
+  .ade-page .ade-header button.ade-brand:not(:disabled):not([aria-disabled="true"]):hover { border-color: transparent; box-shadow: 0 3px 10px 2px rgb(140 205 255 / .85); filter: brightness(1.08); }
+}
+.ade-page .ade-header button.ade-brand:not(:disabled):not([aria-disabled="true"]):focus-visible { border-color: transparent; box-shadow: 0 3px 10px 2px rgb(140 205 255 / .85); outline: none; filter: brightness(1.08); }
+.ade-page .ade-header button.ade-brand:not(:disabled):not([aria-disabled="true"]):active { box-shadow: 0 1px 5px 1px rgb(140 205 255 / .85), inset 0 1px 4px rgb(0 0 0 / .3); filter: brightness(.95); }
 .ade-header__context { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-ms); }
 .ade-header .btn, .ade-header a.btn { min-height: 28px; padding: 4px 10px; border-radius: var(--radius-sm); font-size: var(--fs-ms); box-shadow: none; transform: none; }
 .portal.ade-page .ade-header, html[data-theme="dark"] .portal.ade-page .ade-header { background: var(--ade-header-back); border-color: var(--ade-header-back); backdrop-filter: none; color: var(--ade-header-text); }
 .ade-brand { display: inline-flex; align-items: center; gap: 8px; color: #fff; text-decoration: none; }
-.ade-brand__name { font-weight: 800; letter-spacing: .04em; color: #fff; }
 .ade-header__context { color: rgba(255, 255, 255, .8); }
 .ade-header .btn, .ade-header a.btn { color: #fff; background: transparent; border: 1px solid rgba(255, 255, 255, .45); }
 .ade-header .btn:hover, .ade-header a.btn:hover { background: rgba(255, 255, 255, .16); }

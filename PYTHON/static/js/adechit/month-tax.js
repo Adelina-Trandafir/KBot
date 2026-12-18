@@ -12,6 +12,9 @@ export function bindMonthTax({ api, host, state, month, loadSituation, selectChi
     onSelect: value => change(Number(value)),
   });
   combo.input.id = 'ade-month-tax-input';
+  combo.input.name = 'ade-month-tax';
+  // the label points at the input only once it exists (a static for= was flagged as matching no id)
+  host.querySelector('label')?.setAttribute('for', combo.input.id);
   combo.input.setAttribute('aria-label', 'Taxa zilnică a lunii alese');
 
   function paint() {

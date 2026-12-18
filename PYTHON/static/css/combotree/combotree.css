@@ -43,6 +43,9 @@
   transition: none;
 }
 .combotree-popup .treeview-dropdown:focus { outline: none; }
+/* SLICE-AD23-06: opening animation shared with the menu (see menu.css). The popup box itself grows (its shadow with it); no transform, the search box in it is fixed over the field. */
+.combotree-popup.visible.show-below { animation: popup-reveal-flat-down var(--popup-reveal-duration, 350ms) cubic-bezier(.2, .6, .3, 1), popup-fade 160ms ease-out; }
+.combotree-popup.visible.show-above { animation: popup-reveal-flat-up var(--popup-reveal-duration, 350ms) cubic-bezier(.2, .6, .3, 1), popup-fade 160ms ease-out; }
 .combotree-popup .treeview-item { transition: none; }
 .combotree-popup .treeview-dropdown .treeview-item.highlighted {
   background: #dbeafe;

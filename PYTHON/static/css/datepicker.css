@@ -6,6 +6,9 @@
 .kdp__button { position: absolute; right: 1px; top: 1px; bottom: 1px; width: 22px; padding: 0; color: inherit; background: transparent; border: 0; font-size: .95em; line-height: 1; cursor: pointer; }
 .kdp__button:hover { background: var(--sky-2); }
 .kdp__popup { position: fixed; z-index: 100000; box-sizing: border-box; width: 272px; padding: 8px; color: var(--ink); background: var(--card); border: 1px solid var(--blue); border-radius: 6px; box-shadow: 0 6px 18px rgb(0 0 0 / .25); font-size: var(--fs-md); user-select: none; }
+/* SLICE-AD23-06: opening animation shared with the menu (see menu.css); a calendar above its field opens upwards */
+.kdp__popup { animation: popup-reveal-down var(--popup-reveal-duration, 350ms) cubic-bezier(.2, .6, .3, 1), popup-fade 160ms ease-out; }
+.kdp__popup.is-above { animation: popup-reveal-up var(--popup-reveal-duration, 350ms) cubic-bezier(.2, .6, .3, 1), popup-fade 160ms ease-out; }
 .kdp__head { display: grid; grid-template-columns: 24px 24px 1fr 24px 24px; align-items: center; gap: 2px; margin-bottom: 6px; text-align: center; }
 .kdp__head strong { text-transform: capitalize; font-weight: 800; }
 .kdp__heading { text-transform: capitalize; font-weight: 800; }

@@ -7,6 +7,18 @@ Actualizat: 19.10.2026, SLICE-ADE9-08/09. Acest document consolidează rezultatu
 <!-- slice: WB02-01 -->
 Pe calculator, **Administratorul** unității curente găsește **Înrolează Certificat Digital** în meniul siglei **A**, deasupra **Setări tooltip**. Pagina verifică certificatul tokenului/cardului; numai apăsarea **Înrolează certificatul acesta** îl înrolează pe contul propriu și dezactivează certificatul anterior. **Dezactivează** oprește certificatul activ; **Înapoi în aplicație** revine la ADECHIT. Opțiunea lipsește pe telefon/tabletă. Sesiunea expirată cere revenire în aplicație și reautentificare.
 
+<!-- slice: AD23-04 -->
+În bara de sus se vede numai sigla **A**, fără text lângă ea; sigla deschide meniul aplicațiilor; la trecerea mouse-ului peste ea sigla are o umbră luminoasă, albastru deschis (AD23-05).
+
+<!-- slice: AD23-06 -->
+Listele derulante (de exemplu taxa zilnică a lunii), listele cu arbore, calendarul și meniurile se deschid toate la fel: lista se descoperă de sus în jos, sau de jos în sus când sub caseta ei nu este loc.
+
+<!-- slice: AD23-02 -->
+Meniul siglei **A** se încheie cu **Deconectare**: închide sesiunea și deschide pagina de autentificare, unde se poate alege alt cont. Cu modificări nesalvate, aplicația întreabă înainte.
+
+<!-- slice: AD23-01 -->
+Când contul are mai multe unități, **selectorul de unitate** rămâne în bara de sus, lângă selectorul de subunitate. Alegerea altei unități reîncarcă pagina pe ea; cu modificări nesalvate sau cu o fereastră deschisă, schimbarea este refuzată.
+
 <!-- slice: ADE9-08 -->
 Eroarea de sub antet se șterge și se ascunde la următoarea apăsare/clic, tastare, schimbare de valoare sau trimitere de formular. Dacă acțiunea eșuează, apare noua eroare. Hoverul nu o ascunde.
 
@@ -167,6 +179,9 @@ Implementat. Aspectul, interacțiunea drag-and-drop în browser și funcționare
 
 <!-- slice: AD15-01 -->
 În **Asociere extrase cu copii → Asociere manuală**, alege extrasul, luna înregistrării, copilul și plătitorul activ. Completează **Suma pentru copil (lei)** și **Explicație document**, apoi **Adaugă copil la repartizare**. Repetă inclusiv pentru alte grupe ale subunității curente. Lista se ordonează alfabetic după numele copilului; **Șterge** permite refacerea sumei. Câmpul propune restul; totalul repartizat și restul apar sub listă.
+
+<!-- slice: AD23-03 -->
+Când alegi o încasare al cărei plătitor este cunoscut (același cod fiscal și același cont ca la un plătitor activ al unui singur copil din subunitatea curentă), aplicația alege singură grupa, copilul și plătitorul, iar suma pentru copil este restul de asociat; poți salva direct. Plătitorii necunoscuți sau legați de mai mulți copii se aleg ca înainte.
 
 La **Asociază și înregistrează în Alte plăți**, verifică fiecare copil/sumă în confirmare. Sumele trebuie să fie pozitive, în lei întregi, cu total egal exact cu încasarea. Aceeași tranzacție creează o plată și un document per copil. Pentru un singur copil poți salva direct întreaga sumă, fără listă. Previzualizarea automată rămâne pentru un singur copil; repartizarea cere modul manual.
 

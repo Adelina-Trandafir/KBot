@@ -712,7 +712,7 @@ Public Class MainForm
                     Await ShowRightsActionAsync(AddressOf viewRights.ChangeRoleAsync)
                 Case KeyDumpTableSchema, KeyDumpTableData, KeyDumpDbSchema, KeyDumpDbData, KeyDumpSourceSchema
                     Await SaveDumpAsync(e.Key)
-                Case KeySqlRun, KeySqlCheck, KeyPyOpen, KeyPyDefinition, KeyPyDiff, KeyPyClose
+                Case KeySqlRun, KeySqlCheck, KeySqlExplain, KeySqlAnalyze, KeyPyOpen, KeyPyDefinition, KeyPyDiff, KeyPyClose
                     RunQueryCommand(e.Key)
                 Case KeyMulti
                     Await ShowViewAsync(_queryPageKey)   ' SLICE-ME23-13: the page SQL or PYTHON used last

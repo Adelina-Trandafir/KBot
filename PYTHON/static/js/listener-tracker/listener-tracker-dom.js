@@ -33,7 +33,9 @@ export function interceptDOMMethods(target) {
           startTime: Date.now(),
           instancesCount: 0,
         };
-        console.log('🌍 Inițializat global listener counters pe window');
+        if (window.LISTENER_TRACKER_VERBOSE === true) {
+          console.log('🌍 Inițializat global listener counters pe window');
+        }
       }
 
       // 🔍 VERIFICĂ DACĂ ELEMENTUL EXISTĂ ÎN DOM

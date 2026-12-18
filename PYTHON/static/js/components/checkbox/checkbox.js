@@ -12,6 +12,8 @@
  *   className   extra class(es) for the label element, so a screen can keep its own styling hooks
  *   onChange(checked, checkBox)   when the operator ticks / unticks it (the DOM `change`)
  */
+let checkBoxCount = 0;
+
 export class CheckBox {
   constructor(container, options = {}) {
     if (!container) throw new Error('CheckBox: container is required');
@@ -25,8 +27,9 @@ export class CheckBox {
     this.input = document.createElement('input');
     this.input.type = 'checkbox';
     this.input.className = 'cb__input';
-    if (options.name) this.input.name = options.name;
-    if (options.id) this.input.id = options.id;
+    // every form field carries an id and a name: the ones the screen gave, else generated ones
+    this.input.id = options.id || `cb-${++checkBoxCount}`;
+    this.input.name = options.name || this.input.id;
     if (options.ariaLabel) this.input.setAttribute('aria-label', options.ariaLabel);
     this.text = document.createElement('span');
     this.text.className = 'cb__text';

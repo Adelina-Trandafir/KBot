@@ -79,6 +79,16 @@ Public Class ApplicationSqlView
         p_executor.RunCommand()
     End Sub
 
+    ''' <summary>The ribbon button «EXPLAIN» (SLICE-ME23-23).</summary>
+    Friend Sub ExplainCommand()
+        p_executor.ExplainCommand()
+    End Sub
+
+    ''' <summary>The ribbon button «ANALYZE» (SLICE-ME23-23).</summary>
+    Friend Sub AnalyzeCommand()
+        p_executor.AnalyzeCommand()
+    End Sub
+
     ''' <summary>The ribbon button «Verifică SQL».</summary>
     Friend Sub CheckCommand()
         p_executor.CheckCommand()

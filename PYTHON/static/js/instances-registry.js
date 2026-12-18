@@ -124,7 +124,8 @@ export function getRegistryStats() {
  */
 const log = (() => {
   const fn = (message, data = null) => {
-    if (testMode) {
+    // Silent by default (only fn.error shows); window.REGISTRY_VERBOSE = true turns the trace on
+    if (testMode && window.REGISTRY_VERBOSE === true) {
       const now = new Date();
       const ts = `${now.toLocaleTimeString('en-GB', { hour12: false })}.${now
         .getMilliseconds()

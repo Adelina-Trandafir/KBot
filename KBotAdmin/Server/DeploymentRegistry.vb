@@ -11,6 +11,8 @@ Public NotInheritable Class DeploymentRecord
     Public Property file As String = String.Empty
     Public Property slice As String = String.Empty
     Public Property reason As String = String.Empty
+    ' SLICE-ME01-63: name of the chat session that registered the file (empty in older records).
+    Public Property session As String = String.Empty
     Public Property sha256 As String = String.Empty
     Public Property created_utc As String = String.Empty
     <System.Text.Json.Serialization.JsonIgnore>
@@ -117,6 +119,59 @@ Public NotInheritable Class DeploymentRegistry
             k_path.Split("/"c).All(Function(k_part) k_part <> "" AndAlso k_part <> "." AndAlso k_part <> ".." AndAlso
                 Not k_part.Equals(".git", StringComparison.OrdinalIgnoreCase) AndAlso
                 Not k_part.Equals(".kbotadmin-deployment", StringComparison.OrdinalIgnoreCase))
+    End Function
+
+    ' SLICE-ME01-63. One small file per (source path, session) in docs\deployment\sessions, written by tools\Note-FileSession.ps1
+    ' from the first edit of a file, so the Publicare grid can show the sessions before any registration exists.
+    ' Result: file path -> session names, the most recent first.
+    Public Shared Function ReadSessions(k_localRoot As String) As Dictionary(Of String, List(Of String))
+        Dim k_latest As New Dictionary(Of String, Dictionary(Of String, String))(StringComparer.OrdinalIgnoreCase)
+        Try
+            Dim k_dir As String = Path.Combine(RepositoryRoot(k_localRoot), "docs", "deployment", "sessions")
+            Dim k_result As New Dictionary(Of String, List(Of String))(StringComparer.OrdinalIgnoreCase)
+            If Not Directory.Exists(k_dir) Then Return k_result
+            For Each k_path As String In Directory.EnumerateFiles(k_dir, "*.json")
+                Try
+                    Using k_doc As JsonDocument = JsonDocument.Parse(File.ReadAllText(k_path))
+                        Dim k_file As JsonElement
+                        Dim k_session As JsonElement
+                        Dim k_updated As JsonElement
+                        If k_doc.RootElement.TryGetProperty("file", k_file) AndAlso k_doc.RootElement.TryGetProperty("session", k_session) AndAlso
+                           k_file.ValueKind = JsonValueKind.String AndAlso k_session.ValueKind = JsonValueKind.String Then
+                            Dim k_when As String = If(k_doc.RootElement.TryGetProperty("updated_utc", k_updated) AndAlso k_updated.ValueKind = JsonValueKind.String, k_updated.GetString(), String.Empty)
+                            Dim k_names As Dictionary(Of String, String) = Nothing
+                            If Not k_latest.TryGetValue(k_file.GetString(), k_names) Then
+                                k_names = New Dictionary(Of String, String)(StringComparer.Ordinal)
+                                k_latest(k_file.GetString()) = k_names
+                            End If
+                            Dim k_known As String = Nothing
+                            If Not k_names.TryGetValue(k_session.GetString(), k_known) OrElse String.CompareOrdinal(k_when, k_known) > 0 Then k_names(k_session.GetString()) = k_when
+                        End If
+                    End Using
+                Catch k_jsonEx As JsonException
+                    GlobalErrorLog.Write("DeploymentRegistry.ReadSessions", k_jsonEx)
+                End Try
+            Next
+            For Each k_pair In k_latest
+                k_result(k_pair.Key) = k_pair.Value.OrderByDescending(Function(k_name) k_name.Value, StringComparer.Ordinal).Select(Function(k_name) k_name.Key).ToList()
+            Next
+            Return k_result
+        Catch ex As Exception
+            GlobalErrorLog.Write("DeploymentRegistry.ReadSessions", ex)
+            Throw
+        End Try
+    End Function
+
+    ' Every session that touched one file: the notes (latest first), then the sessions named in its registrations.
+    Public Shared Function SessionList(k_notes As Dictionary(Of String, List(Of String)), k_records As IEnumerable(Of DeploymentRecord), k_relative As String) As List(Of String)
+        Dim k_result As New List(Of String)
+        Dim k_noted As List(Of String) = Nothing
+        If k_notes.TryGetValue(k_relative, k_noted) Then k_result.AddRange(k_noted.Where(Function(k_text) Not String.IsNullOrWhiteSpace(k_text)))
+        For Each k_session As String In k_records.Select(Function(k_record) k_record.session).Where(Function(k_text) Not String.IsNullOrWhiteSpace(k_text)).
+                Distinct(StringComparer.Ordinal).OrderBy(Function(k_text) k_text, Romanian)
+            If Not k_result.Contains(k_session, StringComparer.Ordinal) Then k_result.Add(k_session)
+        Next
+        Return k_result
     End Function
 
     Public Shared Function ForFile(k_records As IEnumerable(Of DeploymentRecord), k_repo As String, k_file As PushFile) As List(Of DeploymentRecord)

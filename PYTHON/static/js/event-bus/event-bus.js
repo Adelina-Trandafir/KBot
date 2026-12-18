@@ -416,7 +416,7 @@ class EventBus {
 export class EventBusHeavy extends EventBus {
   constructor(options = {}) {
     super({
-      debugMode: testMode,
+      debugMode: false, // silent: only error() reaches the console; turn on with eventBus.logger.setDebugMode(true)
       maxHistorySize: 100,
       returnBehavior: 'always-true',
       ...options,

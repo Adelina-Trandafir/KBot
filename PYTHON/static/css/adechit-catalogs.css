@@ -26,7 +26,6 @@
 @media (max-width: 980px) {
   .ade-header .btn { padding-inline: 6px; }
   .ade-search { min-width: 60px; }
-  .ade-brand__name { display: none; }
   .ade-catalog-header { align-items: flex-start; flex-direction: column; }
   .ade-catalog-content { padding-inline: 8px; }
 }

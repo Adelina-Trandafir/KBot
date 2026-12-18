@@ -868,6 +868,14 @@ function logoutNow() {
   toPortal(true);
 }
 
+// SLICE-AD23-02: the operator leaves on purpose; unsaved work is asked about first (the hour-over logout above does not ask).
+async function logoutFromMenu() {
+  if ((state.grid?.hasEdit || state.payers?.isDirty?.() || state.pending > 0 || unsavedWork())
+    && !await confirmBox('Renunțați la modificările nesalvate și vă deconectați?',
+      { title: 'Modificări nesalvate', yes: 'Mă deconectez', no: 'Rămân aici', warning: true })) return;
+  logoutNow();
+}
+
 async function leaveApplication(url) {
   if ((state.grid?.hasEdit || state.payers?.isDirty?.()) && !await confirmBox('Renunțați la modificările nesalvate și schimbați aplicația?',
     { title: 'Modificări nesalvate', yes: 'Renunț la modificări', no: 'Rămân aici', warning: true })) return;
@@ -935,6 +943,8 @@ function bind() {
       { icon: '📒', label: 'Avacont · în curând', disabled: true },
       ...entries.certificates,
       tooltipSettingsMenuEntry(),
+      // SLICE-AD23-02: closes the session and opens the sign-in page, where another account can be chosen.
+      { icon: '🚪', label: 'Deconectare', rule: true, run: () => logoutFromMenu().catch(report) },
     ], { label: 'Aplicații', below: $('ade-apps').closest('header') });
   });
   if (document.documentElement.dataset.adePreview !== 'true' && portalToken()) {
@@ -1106,25 +1116,44 @@ async function ensureUnit() {
   if (k_response.status === 401) { toPortal(true); return false; }
   if (!k_response.ok) throw new Error(k_me.error || `Eroare HTTP ${k_response.status}`);
   state.email = k_me.email || '';
-  if (k_me.db_name) return true;
   const k_units = k_me.units || [];
-  if (!k_units.length) { showMessage($('ade-message'), 'Contul nu are nicio unitate.', 'error'); return false; }
-  const k_combo = new Combobox($('ade-unit-combo'), {
-    readonly: true, placeholder: 'Unitate',
-    staticData: k_units.map((k_row) => ({ value: k_row.DC, label: k_row.NumeUnitate })),
-    onSelect: async (k_value) => {
-      try {
-        const k_opened = await fetch('/api/portal/unit', { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Portal-Token': portalToken() }, body: JSON.stringify({ db_name: k_value }) });
-        if (!k_opened.ok) { const k_body = await k_opened.json().catch(() => ({})); throw new Error(k_body.error || 'Unitatea nu a putut fi deschisă.'); }
-        window.location.reload();
-      } catch (k_error) { console.error('[ade] opening the unit failed', k_error); report(k_error); }
-    },
-  });
-  k_combo.input.id = 'ade-unit-combo-input';
-  k_combo.input.setAttribute('aria-label', 'Unitate');
-  $('ade-unit').hidden = false;
+  if (!k_me.db_name && !k_units.length) { showMessage($('ade-message'), 'Contul nu are nicio unitate.', 'error'); return false; }
+  // SLICE-AD23-01: the unit selector stays on screen while the account has several units, so another one can be chosen later.
+  if (k_units.length > 1 || !k_me.db_name) {
+    const k_combo = new Combobox($('ade-unit-combo'), {
+      readonly: true, placeholder: 'Unitate',
+      staticData: k_units.map((k_row) => ({ value: k_row.DC, label: k_row.NumeUnitate })),
+      onSelect: (k_value) => switchUnit(k_value, k_me.db_name, k_combo, k_units),
+    });
+    k_combo.input.id = 'ade-unit-combo-input';
+    k_combo.input.setAttribute('aria-label', 'Unitate');
+    const k_current = k_units.find((k_row) => k_row.DC === k_me.db_name);
+    if (k_current) k_combo.setValue(k_current.DC, k_current.NumeUnitate);
+    $('ade-unit').hidden = false;
+  }
+  if (k_me.db_name) return true;
   showMessage($('ade-message'), 'Alegeți unitatea în care lucrați.', 'info');
   return false;
+}
+
+// SLICE-AD23-01: opens another unit of the account. A switch reloads the page, so unsaved work blocks it (same rule as the subunit).
+async function switchUnit(k_value, k_openUnit, k_combo, k_units) {
+  try {
+    if (k_value === k_openUnit) return;
+    if (k_openUnit) {
+      const k_cellSaved = !state.grid?.hasEdit || await state.grid.commitEdit();
+      if (!k_cellSaved || state.pending > 0 || unsavedWork()) {
+        const k_current = k_units.find((k_row) => k_row.DC === k_openUnit);
+        if (k_current) k_combo.setValue(k_current.DC, k_current.NumeUnitate);
+        showMessage($('ade-message'), 'Salvați sau renunțați la modificările în curs înainte de a schimba unitatea.', 'error');
+        return;
+      }
+      closeReportPreviews();
+    }
+    const k_opened = await fetch('/api/portal/unit', { method: 'POST', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-Portal-Token': portalToken() }, body: JSON.stringify({ db_name: k_value }) });
+    if (!k_opened.ok) { const k_body = await k_opened.json().catch(() => ({})); throw new Error(k_body.error || 'Unitatea nu a putut fi deschisă.'); }
+    window.location.reload();
+  } catch (k_error) { console.error('[ade] opening the unit failed', k_error); report(k_error); }
 }
 
 // slice VC04-08: an expired session opens ONE reconnect dialog over the page; the open form and its data stay mounted.

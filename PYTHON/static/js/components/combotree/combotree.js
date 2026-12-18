@@ -90,6 +90,9 @@ export class ComboTree extends TreeView {
         left: `${Math.max(margin, Math.min(rect.left, viewport.width - width - margin))}px`,
         top: `${down ? rect.bottom + gap : rect.top - gap - height}px`,
         zIndex: String(Number(window.ZIndexManager?.getMax?.() || 1000) + 10000) });
+      // SLICE-AD23-06: the opening animation (menu.css) grows the popup to its full height; upwards it also moves `top`.
+      this.treeElement.style.setProperty('--popup-open-height', `${height}px`);
+      this.treeElement.style.setProperty('--popup-final-top', this.treeElement.style.top);
       this.treeElement.style.setProperty('--combotree-input-left', `${rect.left}px`);
       this.treeElement.style.setProperty('--combotree-input-top', `${rect.top}px`);
       this.treeElement.style.setProperty('--combotree-input-width', `${rect.width}px`);

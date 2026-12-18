@@ -2,6 +2,24 @@
 @import url("../../../css/textbox.css");
 @import url("../colorpicker/colorpicker.css");
 
+/* Colours come from the application's own variables (variables.css, portal-theme.css), so the dark theme needs no separate rules.
+   --_tt-color = accent (icon column / solid fill), --_tt-bg = card background, --_tt-icon-bg = tinted icon column. */
+.kbot-tooltip {
+  --_tt-surface: var(--card, #fff); --_tt-text: var(--ink, #1f2937); --_tt-border: var(--line, #cfe3f8);
+  --_tt-ok: #167047; --_tt-ok-soft: #e3f6ec; --_tt-warn: #906000; --_tt-warn-soft: #fff4dc;
+  --_tt-err: var(--err-ink, #8f1d17); --_tt-err-soft: var(--err-bg, #fdeceb);
+  --_tt-color: var(--blue, #309eff); --_tt-bg: var(--_tt-surface);
+  --_tt-shadow: 0 6px 18px rgb(15 23 42 / .16), 0 1px 3px rgb(15 23 42 / .10);
+  --_tt-from: -4px;
+}
+html[data-theme="dark"] .kbot-tooltip {
+  /* The apps' dark variables live under .portal / the page root, not on body, where the tooltip is mounted. */
+  --_tt-surface: #1b212b; --_tt-text: #e6ebf3; --_tt-border: #2f3a4d; --_tt-color: #6db3ff;
+  --_tt-err: #ffb4ae; --_tt-err-soft: #3a1f1f;
+  --_tt-ok: #6fd6a0; --_tt-ok-soft: #16301f; --_tt-warn: #f0c060; --_tt-warn-soft: #3a2f10;
+  --_tt-shadow: 0 6px 18px rgb(0 0 0 / .5), 0 1px 3px rgb(0 0 0 / .4);
+}
+
 .kbot-tooltip-host {
   position: fixed; inset: auto; display: flex; flex-direction: column; gap: 12px;
   width: max-content; max-width: calc(100 * var(--application-vw, 1vw) - 32px);
@@ -18,49 +36,59 @@
 .kbot-tooltip-host--center { top: 50%; left: 50%; transform: translate(-50%, -50%); }
 .kbot-tooltip-host--anchored { overflow: visible; }
 .kbot-tooltip {
-  --kbot-tooltip-color: #947421; --kbot-tooltip-tint: #fff2b5;
   position: relative; box-sizing: border-box; flex-shrink: 0;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start;
   width: max-content; max-width: min(var(--kbot-tooltip-width, 320px), calc(100 * var(--application-vw, 1vw) - 32px));
-  padding: 2px; color: var(--kbot-tooltip-text-color, #302600); background: var(--kbot-tooltip-tint);
-  border: 1px solid var(--kbot-tooltip-color); border-radius: 4px;
-  box-shadow: 0 2px 6px rgb(0 0 0 / .22);
-  font-family: var(--kbot-tooltip-font-family, var(--font-ui, system-ui, sans-serif)); font-size: var(--kbot-tooltip-font-size, var(--fs-2xs, 12px));
-  font-weight: var(--fw-strong, 700); font-style: italic; line-height: 1.2;
+  padding: 6px 10px; color: var(--kbot-tooltip-text-color, var(--_tt-text)); background-color: var(--_tt-bg);
+  border: 1px solid var(--_tt-border); border-radius: 8px;
+  box-shadow: var(--_tt-shadow);
+  font-family: var(--kbot-tooltip-font-family, var(--font-ui, system-ui, sans-serif)); font-size: var(--kbot-tooltip-font-size, 10.5pt);
+  font-weight: 400; font-style: normal; line-height: 1.4;
   overflow: visible; pointer-events: auto;
-  animation: kbot-tooltip-enter var(--kbot-tooltip-animation, 180ms) ease-out both;
+  animation: kbot-tooltip-enter var(--kbot-tooltip-animation, 180ms) cubic-bezier(.2, .6, .3, 1) both;
 }
+.kbot-tooltip-host[data-placement="above"] .kbot-tooltip { --_tt-from: 4px; }
 .kbot-tooltip > div { min-width: 0; }
 /* The application's global font rule is important; selected tooltip fonts must also reach its children. */
 .kbot-tooltip-host[popover] .kbot-tooltip,
 .kbot-tooltip-host[popover] .kbot-tooltip * { font-family: var(--kbot-tooltip-font-family, var(--font-ui, system-ui, sans-serif)) !important; }
 .kbot-tooltip--anchored { grid-template-columns: minmax(0, 1fr); gap: 0; }
-.kbot-tooltip--teal { --kbot-tooltip-color: #08776a; --kbot-tooltip-tint: #c9f4df; }
-.kbot-tooltip--purple { --kbot-tooltip-color: #7341a4; --kbot-tooltip-tint: #ead7ff; }
-.kbot-tooltip--warning { --kbot-tooltip-color: #906000; --kbot-tooltip-tint: #ffe49a; }
-.kbot-tooltip--error { --kbot-tooltip-color: #b52d36; --kbot-tooltip-tint: #ffd3d9; }
-.kbot-tooltip--success { --kbot-tooltip-color: #167047; --kbot-tooltip-tint: #c9f4d9; }
+
+/* Accents (the "accent" setting) and levels; the level wins over the accent. */
+.kbot-tooltip--teal { --_tt-color: #0d9488; }
+.kbot-tooltip--purple { --_tt-color: #7c3aed; }
+.kbot-tooltip--warning { --_tt-color: var(--_tt-warn); --_tt-bg: var(--_tt-warn-soft); }
+.kbot-tooltip--error { --_tt-color: var(--_tt-err); --_tt-bg: var(--_tt-err-soft); }
+.kbot-tooltip--success { --_tt-color: var(--_tt-ok); --_tt-bg: var(--_tt-ok-soft); }
+.kbot-tooltip { --_tt-icon-bg: color-mix(in srgb, var(--_tt-color) 14%, var(--_tt-surface)); }
+
 .kbot-tooltip .kbot-tooltip__header {
-  display: block; min-height: 0; margin: 0; padding: 0; border: 0;
+  display: block; min-height: 0; margin: 0 0 2px; padding: 0; border: 0;
   color: inherit; background: transparent; font: inherit;
 }
-.kbot-tooltip .kbot-tooltip__header strong { font: inherit; overflow-wrap: anywhere; }
+.kbot-tooltip .kbot-tooltip__header strong { font: inherit; font-weight: 600; overflow-wrap: anywhere; }
 .kbot-tooltip .kbot-tooltip__text {
   margin: 0; padding: 0; white-space: pre-wrap; overflow-wrap: anywhere;
   color: inherit; font: inherit;
 }
-.kbot-tooltip--solid { color: var(--kbot-tooltip-text-color, #fff); background: var(--kbot-tooltip-color); }
-.kbot-tooltip--minimal { box-shadow: 0 1px 3px rgb(0 0 0 / .18); }
-.kbot-tooltip--anchored::before {
-  content: ''; position: absolute; left: calc(var(--kbot-tooltip-arrow-left, 12px) - 4px);
-  width: 8px; height: 8px; background: inherit; transform: rotate(45deg); pointer-events: none;
+.kbot-tooltip--solid { --_tt-bg: var(--_tt-color); color: var(--kbot-tooltip-text-color, #fff); border-color: var(--_tt-color); }
+.kbot-tooltip--minimal { --_tt-shadow: 0 1px 3px rgb(15 23 42 / .16); }
+
+/* Narrow tinted column with the level icon, like the menu popup (kmenu-popup). No arrow. */
+.kbot-tooltip--icon {
+  --_tt-icon-column: 30px;
+  grid-template-columns: var(--_tt-icon-column) minmax(0, 1fr) auto; gap: 0; align-items: stretch;
+  padding: 0; overflow: hidden;
 }
-.kbot-tooltip-host[data-placement="below"] .kbot-tooltip--anchored::before {
-  top: -5px; border-top: 1px solid var(--kbot-tooltip-color); border-left: 1px solid var(--kbot-tooltip-color);
+.kbot-tooltip--icon.kbot-tooltip--anchored { grid-template-columns: var(--_tt-icon-column) minmax(0, 1fr); }
+.kbot-tooltip--icon > div { padding: 6px 10px; align-self: center; }
+.kbot-tooltip--icon .kbot-tooltip__icon {
+  display: grid; place-items: center; align-self: stretch;
+  background: var(--_tt-icon-bg); font-size: calc(var(--kbot-tooltip-font-size, 10.5pt) + 2px); line-height: 1;
 }
-.kbot-tooltip-host[data-placement="above"] .kbot-tooltip--anchored::before {
-  bottom: -5px; border-bottom: 1px solid var(--kbot-tooltip-color); border-right: 1px solid var(--kbot-tooltip-color);
-}
+.kbot-tooltip--icon.kbot-tooltip--solid .kbot-tooltip__icon { background: rgb(0 0 0 / .18); }
+.kbot-tooltip--icon .kbot-tooltip__close { margin: 6px 6px 0 0; }
+
 .kbot-tooltip .kbot-tooltip__close {
   position: static; display: grid; place-items: center; align-self: start;
   min-width: 14px; min-height: 14px; width: 14px; height: 14px; margin: 0; padding: 0;
@@ -71,8 +99,7 @@
 .kbot-tooltip .kbot-tooltip__close:hover { background: rgb(127 127 127 / .2); }
 .kbot-tooltip .kbot-tooltip__close:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
 .kbot-tooltip--closing { animation: kbot-tooltip-exit var(--kbot-tooltip-animation, 180ms) ease-in both; pointer-events: none; }
-[data-theme="dark"] .kbot-tooltip { color: var(--kbot-tooltip-text-color, #fff2bc); background: #4a3d12; }
-@keyframes kbot-tooltip-enter { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes kbot-tooltip-enter { from { opacity: 0; transform: translateY(var(--_tt-from, -4px)); } to { opacity: 1; transform: translateY(0); } }
 @keyframes kbot-tooltip-exit { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .kbot-tooltip { animation-duration: 0ms; } }
 @media (max-width: 900px), (hover: none), (pointer: coarse) { .kbot-tooltip-host { display: none !important; } }

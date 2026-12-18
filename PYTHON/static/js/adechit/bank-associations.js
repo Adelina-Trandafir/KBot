@@ -164,6 +164,13 @@ export function bindBankAssociations({ api, context, refresh, monthId }) {
     const result = await api(`/api/adechit/bank-extracts/defaults?IDL=${reference}`);
     if (!touched && selectedMonth()?.IDL === reference) explanation.value = result.explanation;
   }
+  // SLICE-AD23-08: the target lists (grids[1] Grupe, [2] Copii, [3] Plătitori) show a loading box over their cells while the server answers;
+  // their headers are not redrawn (setRows keepHeader).
+  async function withLoading(k_indexes, k_action) {
+    const k_lists = k_indexes.map((k_index) => grids[k_index]).filter(Boolean);
+    k_lists.forEach((k_list) => k_list.setLoading(true));
+    try { return await k_action(); } finally { k_lists.forEach((k_list) => k_list.setLoading(false)); }
+  }
   function createGrid(host, columns, key, onSelect, fill) {
     const instance = new DataGrid($(host), { rows: [], columns, rowKey: key, onSelect, autoSize: false,
       headerHeight: 32, mobileRowScale: 1.2, footer: true, footerCaption: '{0} înregistrări',
@@ -183,39 +190,42 @@ export function bindBankAssociations({ api, context, refresh, monthId }) {
       run(async () => {
         if (!await discardAllocations()) { if (extract) grids[0].selectRow(extract.IDFXE); return; }
         extract = row; await loadNumbering(); update();
+        await selectKnownChild(row);
       });
     }, 'Explicatii');
-    createGrid('ade-bank-groups', [text('Grupa', 'Grupa', 200)], 'IDG', (row) => run(async () => {
+    createGrid('ade-bank-groups', [text('Grupa', 'Grupa', 200)], 'IDG', (row) => run(() => withLoading([2, 3], async () => {
       group = row; child = null; payer = null; data.children = []; data.payers = [];
       amountInput.value = '';
-      grids[2].setRows([]); grids[3].setRows([]); update();
+      grids[2].setRows([], { keepHeader: true }); grids[3].setRows([], { keepHeader: true }); update();
       data.children = await loadChildren(row.IDG);
-      grids[2].setRows(data.children);
-    }), 'Grupa');
+      grids[2].setRows(data.children, { keepHeader: true });
+    })), 'Grupa');
     createGrid('ade-bank-children', [{ ...text('Nume', 'Copil', 210), minWidth: 50 },
       { ...text('CNP', 'CNP copil', 125), minWidth: 125 },
       { ...text('SID', 'SID', 65), minWidth: 65, valueType: ValueType.Number, align: 'right', formatter: money },
       { ...text('SIC', 'SIC', 65), minWidth: 65, valueType: ValueType.Number, align: 'right', formatter: money }], 'IDP',
-      (row) => run(() => selectChild(row)), 'Nume');
+      (row) => run(() => withLoading([1, 2, 3], () => selectChild(row))), 'Nume');
     createGrid('ade-bank-payers', [{ ...text('Nume', 'Plătitor', 242), minWidth: 242 }, text('CUI', 'CNP Plătitor', 135), text('Cont', 'Cont', 168),
       { ...text('Closed', 'Închis', 60), valueType: ValueType.Boolean, display: 'checkbox', filter: false }], 'IDS',
       (row) => { if (!busy) { payer = row; update(); } }, 'Nume');
   }
   function renderTargets() {
-    grids[1].setRows(data.groups); grids[2].setRows(data.children);
-    grids[3].setRows(data.payers.map((item) => ({ ...item, Closed: !Boolean(item.Activ) })));
+    grids[1].setRows(data.groups, { keepHeader: true }); grids[2].setRows(data.children, { keepHeader: true });
+    grids[3].setRows(data.payers.map((item) => ({ ...item, Closed: !Boolean(item.Activ) })), { keepHeader: true });
     if (group) grids[1].selectRow(group.IDG);
     if (child) grids[2].selectRow(child.IDP);
     if (payer) grids[3].selectRow(payer.IDS);
   }
   async function selectChild(row) {
-    child = row; payer = null; data.payers = []; grids[3].setRows([]); update();
+    child = row; payer = null; data.payers = []; grids[3].setRows([], { keepHeader: true }); update();
     suggestAmount();
     data.payers = (await api(`/api/adechit/bank-extracts/payers?IDP=${row.IDP}`)).rows;
     payer = data.payers.find((item) => item.Activ) || null;
     renderTargets(); update();
   }
-  async function selectSearchChild(found) {
+  // SLICE-AD23-08: a child found by search or by its payer also shows the loading boxes while its lists are filled
+  function selectSearchChild(found) { return withLoading([1, 2, 3], () => selectFoundChild(found)); }
+  async function selectFoundChild(found) {
     const catalog = await api(`/api/adechit/catalog-data?include_hidden=${$('ade-bank-show-hidden').checked ? '1' : '0'}`);
     const targetGroup = catalog.groups.find(item => item.IDG === found.IDG && !item.Ascunsa);
     if (!targetGroup) throw new Error('Grupa copilului nu mai este vizibilă. Refaceți căutarea.');
@@ -228,6 +238,17 @@ export function bindBankAssociations({ api, context, refresh, monthId }) {
     await selectChild(target);
     grids[1].selectRow(group.IDG, { reveal: true });
     grids[2].selectRow(child.IDP, { reveal: true });
+  }
+  // SLICE-AD23-03: a receipt whose payer is known (fiscal code + account, one active payer of one child in this subunit)
+  // selects its group and child by itself; the amount is the rest to associate, so the operator can save at once.
+  // No match, or an ambiguous one: nothing changes, the child is chosen by hand as before.
+  async function selectKnownChild(source) {
+    if (!selectedMonth()) return;
+    const found = (await api(`/api/adechit/bank-extracts/known-child?extract_id=${source.IDFXE}`)).child;
+    if (!found || extract?.IDFXE !== source.IDFXE || automatic || viewing) return;
+    if (!data.groups.some((item) => item.IDG === found.IDG)) return;   // a hidden group stays out unless «Ascunse» is ticked
+    await selectSearchChild({ IDG: found.IDG, IDP: found.IDP });
+    update();
   }
   async function loadCatalogs() {
     const [catalog, months] = await Promise.all([

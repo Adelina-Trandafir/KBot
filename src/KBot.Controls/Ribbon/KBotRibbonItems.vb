@@ -112,7 +112,7 @@ Public NotInheritable Class KBotRibbonButton
     Public Property Action As KBotRibbonAction
 
     <Category("K-BOT")>
-    <Description("Keyboard shortcut (slice RBB0-01): works like a click, only while the button is shown and enabled. It is written in the tooltip.")>
+    <Description("Keyboard shortcut (slice RBB0-01): works like a click, only while the button is shown and enabled. It is written in the tooltip. Slice RBB0-02: a function key (F1..F24) may stand without Ctrl / Alt / Shift.")>
     <DefaultValue(System.Windows.Forms.Keys.None)>
     Public Property ShortcutKeys As System.Windows.Forms.Keys
 

@@ -96,6 +96,17 @@ export const comboboxUIMixin = {
     this.isVisible = true;
     this.markMultilineOptions();
     this.positionDropdown();
+    this.setRevealHeight();
+  },
+
+  /**
+   * SLICE-AD23-06: the full height the opening animation (menu.css) grows to: the rows, or the cap when there are more.
+   * The animation starts at max-height 0, so the cap is read from its variable, not from the computed max-height.
+   */
+  setRevealHeight() {
+    const k_cap = parseFloat(getComputedStyle(this.dropdown).getPropertyValue('--combobox-max-height')) || 200;
+    const k_border = this.dropdown.offsetHeight - this.dropdown.clientHeight;
+    this.dropdown.style.setProperty('--popup-open-height', `${Math.min(this.dropdown.scrollHeight + k_border, k_cap)}px`);
   },
 
   /**

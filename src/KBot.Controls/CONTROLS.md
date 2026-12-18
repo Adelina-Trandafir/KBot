@@ -13,6 +13,7 @@ Conventions shared by every control are written ONCE here as `C1..C9`. A control
 | `KBotChartView` | [Chart/KBotChartView.md](Chart/KBotChartView.md) | Time chart + single-select tab band |
 | `KBotLaneView` | [Lane/KBotLaneView.md](Lane/KBotLaneView.md) | Placement surface: dated markers on draggable lanes, one time axis |
 | `KBotGraphView` | [Graph/KBotGraphView.md](Graph/KBotGraphView.md) | Map of dots and links: zoom, pan, hover fades all but the neighbours; positions set by the host (layout helper included) |
+| `KBotGraphicEditor` | [GraphicEditor/KBotGraphicEditor.md](GraphicEditor/KBotGraphicEditor.md) | Vector drawing editor for triangles and text, selection, position drag, zoom and pan |
 | `KBotNavList` | [NavList/KBotNavList.md](NavList/KBotNavList.md) | Sidebar / toolbar of keyed buttons, 3-state collapse, flyout |
 | `CustomPopup` | [Popup/CustomPopup.md](Popup/CustomPopup.md) | Themed context menu window (icons, mnemonics, sliders) |
 | `KBotHelpPopup` | [Popup/KBotHelpPopup.md](Popup/KBotHelpPopup.md) | The help's «?» popup + the search panel and list it shares with the help window (fed by the app) |

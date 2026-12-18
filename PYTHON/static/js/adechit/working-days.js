@@ -16,10 +16,12 @@ export function bindWorkingDays({ api, context, year, refresh, report }) {
   const heading = node('header', { className: 'ade-catalog-header' },
     node('h2', { textContent: 'Zile lucrătoare pe luni' }), subtitle);
   const yearInput = node('input', { type: 'number', min: '1900', max: '2200', step: '1', required: true });
+  yearInput.id = 'ade-working-days-year';
+  yearInput.name = 'ade-working-days-year';
   yearInput.setAttribute('aria-label', 'An');
   const loadButton = node('button', { type: 'button', className: 'btn', textContent: 'Încarcă anul' });
   const importButton = node('button', { type: 'button', className: 'btn', textContent: 'Descarcă zilele libere' });
-  const tools = node('div', { className: 'ade-working-days__tools' }, node('label', {}, 'An', yearInput), loadButton, importButton);
+  const tools = node('div', { className: 'ade-working-days__tools' }, node('label', { htmlFor: yearInput.id }, 'An', yearInput), loadButton, importButton);
   const message = node('p', { className: 'msg' });
   const hint = node('p', { className: 'ade-working-days__hint', textContent:
     'Zile prezență / lună = zile lucrătoare − zile libere legale − zile libere suplimentare. Editați zilele libere suplimentare în celulele colorate. Lunile închise sunt protejate.' });

@@ -691,16 +691,19 @@ export function exposeGlobalDebugFunctions() {
    */
   window.enableMixinDebug = function () {
     window.MIXIN_DEBUG_OVERRIDE = true;
+    window.LISTENER_TRACKER_VERBOSE = true;
     log.success('🔧 MIXIN DEBUG FORȚAT ACTIVAT - toate log-urile vor apărea');
   };
 
   window.disableMixinDebug = function () {
     window.MIXIN_DEBUG_OVERRIDE = false;
+    window.LISTENER_TRACKER_VERBOSE = false;
     log.warn('🔧 MIXIN DEBUG FORȚAT DEZACTIVAT - nu vor apărea log-uri');
   };
 
   window.resetMixinDebug = function () {
     window.MIXIN_DEBUG_OVERRIDE = undefined;
+    window.LISTENER_TRACKER_VERBOSE = false;
     log('🔧 MIXIN DEBUG RESET - va folosi debugMode din fiecare modul individual');
   };
 
@@ -742,17 +745,20 @@ export function exposeGlobalDebugFunctions() {
   // Adaugă flag pentru a nu expune din nou
   window._listenerDebugFunctionsAdded = true;
 
-  log.success('🌐 Funcții debug listeners expuse pe window:', [
-    'debugAllListeners(suppressInternalLogs=true)',
-    'cleanupAllListeners(suppressInternalLogs=true)',
-    'checkAllListenersHealth(suppressInternalLogs=true)',
-    'getAllListenerStats(suppressInternalLogs=true)',
-    'findListenersByElement(element)',
-    'removeListenersFromElement(element, eventType?)',
-    'listTrackedInstances()',
-    'enableMixinDebug()',
-    'disableMixinDebug()',
-    'resetMixinDebug()',
-    'getMixinDebugStatus()',
-  ]);
+  // Silent unless window.LISTENER_TRACKER_VERBOSE = true (set before the page scripts load)
+  if (window.LISTENER_TRACKER_VERBOSE === true) {
+    log.success('🌐 Funcții debug listeners expuse pe window:', [
+      'debugAllListeners(suppressInternalLogs=true)',
+      'cleanupAllListeners(suppressInternalLogs=true)',
+      'checkAllListenersHealth(suppressInternalLogs=true)',
+      'getAllListenerStats(suppressInternalLogs=true)',
+      'findListenersByElement(element)',
+      'removeListenersFromElement(element, eventType?)',
+      'listTrackedInstances()',
+      'enableMixinDebug()',
+      'disableMixinDebug()',
+      'resetMixinDebug()',
+      'getMixinDebugStatus()',
+    ]);
+  }
 }

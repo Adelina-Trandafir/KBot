@@ -1,5 +1,17 @@
 # VERCON — status (registru separat, ca ADECHIT_STATUS)
 
+## SLICE-VC27-03 — Contul conectat ascuns din antet — 18.12.2026
+
+**IMPLEMENTAT LOCAL.** Adresa contului nu se mai afișează în antet; rămâne în meniul siglei V. Nevăzut în browser, nepublicat. [Worklog VC27-03](../docs/worklog/SLICE-VC27-03-context-ascuns-din-antet.md)
+
+## SLICE-VC27-02 — Sigla V: efect clar la hover — 18.12.2026
+
+**IMPLEMENTAT LOCAL.** Efectul de la trecerea mouse-ului peste sigla V nu se vedea (chenarul albastru comun dispărea pe fundalul albastru); acum sigla are, fără chenar, o umbră albastru deschis mai mare cu 2 px decât cea comună, și la tastatură. Nevăzut în browser, nepublicat. [Worklog VC27-02](../docs/worklog/SLICE-VC27-02-sigla-hover-inel-alb.md)
+
+## SLICE-VC27-01 — Sigla V fără text lângă ea — 18.12.2026
+
+**IMPLEMENTAT LOCAL.** În bara de sus a aplicațiilor VERCON se scoate textul «VERCON» de după iconiță; iconița rămâne singurul obiect de click. Nevăzut în browser, nepublicat. [Worklog VC27-01](../docs/worklog/SLICE-VC27-01-sigla-fara-text-vercon.md)
+
 ## SLICE-VC19-02 — Amortizare: mesajul pentru un activ din altă gestiune — 17.12.2026
 
 **GATA, PUBLICAT.** În locul unei erori interne apare «Activul nu aparține gestiunii la data aleasă.». Probat doar cu date forțate, nu din aplicație. [Worklog VC19-02](../docs/worklog/SLICE-VC19-02-mesaj-amortizare-activ-strain.md)

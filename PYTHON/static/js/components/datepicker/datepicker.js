@@ -33,6 +33,8 @@ function fromText(k_text) {
   return k_date.getDate() === Number(k_match[1]) && k_date.getMonth() === Number(k_match[2]) - 1 ? k_date : null;
 }
 
+let datePickerCount = 0;
+
 export class DatePicker {
   constructor(input, options = {}) {
     if (!input) throw new Error('DatePicker: input is required');
@@ -51,6 +53,10 @@ export class DatePicker {
     this.field.type = 'text';
     this.field.className = 'kdp__field';
     this.field.autocomplete = 'off';
+    // a form field needs an id or a name (browser issue); derived from the hidden source input
+    const k_base = input.id || input.name || `kdp-${++datePickerCount}`;
+    this.field.id = `${k_base}-field`;
+    this.field.name = this.field.id;
     this.field.placeholder = 'zz.ll.aaaa';
     if (k_label) this.field.setAttribute('aria-label', k_label);
     this.button = document.createElement('button');
@@ -156,9 +162,13 @@ export class DatePicker {
   place() {
     const k_box = layoutRect(this.field);
     const k_pop = layoutRect(this.popup);
+    // SLICE-AD23-06: the opening animation starts at height 0, so the full height is the content height (and menu.css grows the box to it).
+    const k_height = this.popup.scrollHeight + this.popup.offsetHeight - this.popup.clientHeight;
+    this.popup.style.setProperty('--popup-open-height', `${k_height}px`);
     const k_viewport = layoutViewport();
     const k_below = k_box.bottom + 2;
-    const k_top = k_below + k_pop.height > k_viewport.height ? Math.max(4, k_box.top - k_pop.height - 2) : k_below;
+    const k_top = k_below + k_height > k_viewport.height ? Math.max(4, k_box.top - k_height - 2) : k_below;
+    this.popup.classList.toggle('is-above', k_top < k_below);   // SLICE-AD23-06: an upward calendar opens upwards
     this.popup.style.top = `${k_top}px`;
     this.popup.style.left = `${Math.max(4, Math.min(k_box.left, k_viewport.width - k_pop.width - 4))}px`;
   }

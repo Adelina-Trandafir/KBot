@@ -3,7 +3,8 @@
 param(
     [Parameter(Mandatory = $true)][ValidatePattern('^SLICE-[A-Za-z0-9]{4}-[0-9]{2,4}$')][string]$Slice,
     [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string]$Reason,
-    [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string[]]$Files
+    [Parameter(Mandatory = $true)][ValidateNotNullOrEmpty()][string[]]$Files,
+    [string]$Session = ''   # SLICE-ME01-63: title of the chat session doing the registration
 )
 $ErrorActionPreference = 'Stop'
 $repoRoot = [IO.Path]::GetFullPath((Split-Path -Parent $PSScriptRoot))
@@ -30,6 +31,7 @@ foreach ($itemPath in $Files) {
         file = $relativePath
         slice = $Slice.ToUpperInvariant()
         reason = $reasonText
+        session = $Session.Trim()
         sha256 = (Get-FileHash -LiteralPath $fullPath -Algorithm SHA256).Hash.ToLowerInvariant()
         created_utc = [DateTime]::UtcNow.ToString('o')
     }

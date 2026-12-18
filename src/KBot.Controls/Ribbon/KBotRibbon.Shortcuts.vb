@@ -52,8 +52,8 @@ Partial Public NotInheritable Class KBotRibbon
     Private Function HandleShortcut(ByRef k_message As Message) As Boolean
         If k_message.Msg <> WmKeyDown OrElse Not IsHandleCreated OrElse Not Visible Then Return False
         Dim k_keys As Keys = CType(CInt(k_message.WParam.ToInt64() And &HFFFFL), Keys) Or Control.ModifierKeys
-        ' A shortcut always has a modifier: a plain letter is typing.
-        If (k_keys And Keys.Modifiers) = Keys.None Then Return False
+        ' A shortcut has a modifier: a plain letter is typing. Slice RBB0-02: a function key (F1..F24) needs none.
+        If (k_keys And Keys.Modifiers) = Keys.None AndAlso Not IsFunctionKey(k_keys) Then Return False
         Dim k_button As KBotRibbonButton = ShortcutButton(k_keys)
         If k_button Is Nothing Then Return False
         If Not ShortcutAllowed(AdobeNativeMethods.GetAncestor(k_message.HWnd, AdobeNativeMethods.GA_ROOT)) Then Return False
@@ -62,6 +62,12 @@ Partial Public NotInheritable Class KBotRibbon
         Dim k_key As String = k_button.Key
         BeginInvoke(New Action(Sub() RunShortcut(k_key)))
         Return True
+    End Function
+
+    ' Slice RBB0-02: F1..F24 as typed (no modifier): the key is not text, so it may be a shortcut on its own.
+    Private Shared Function IsFunctionKey(k_keys As Keys) As Boolean
+        Dim k_code As Keys = k_keys And Keys.KeyCode
+        Return k_code >= Keys.F1 AndAlso k_code <= Keys.F24
     End Function
 
     Private Function ShortcutAllowed(k_root As IntPtr) As Boolean

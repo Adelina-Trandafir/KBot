@@ -28,6 +28,7 @@ Partial Class PushFilesView
         Dim gridFilesCol8 As KBotDataColumn = New KBotDataColumn()
         Dim gridFilesSlices As KBotDataColumn = New KBotDataColumn()
         Dim gridFilesReasons As KBotDataColumn = New KBotDataColumn()
+        Dim gridFilesSession As KBotDataColumn = New KBotDataColumn()
         Dim gridFilesDebug As KBotDataColumn = New KBotDataColumn()
         Dim gridExtCol1 As KBotDataColumn = New KBotDataColumn()
         Dim gridExtCol2 As KBotDataColumn = New KBotDataColumn()
@@ -414,11 +415,16 @@ Partial Class PushFilesView
         gridFilesSlices.HeaderText = "Slice / nomenclator"
         gridFilesSlices.ReadOnly = True
         gridFilesSlices.Width = 190
+        gridFilesSession.Key = "session"
+        gridFilesSession.HeaderText = "Sesiune"
+        gridFilesSession.ReadOnly = True
+        gridFilesSession.Width = 190
         gridFilesReasons.Key = "reasons"
         gridFilesReasons.HeaderText = "Motiv"
         gridFilesReasons.ReadOnly = True
         gridFilesReasons.Width = 300
         gridFiles.Columns.Add(gridFilesSlices)
+        gridFiles.Columns.Add(gridFilesSession)
         gridFiles.Columns.Add(gridFilesReasons)
         gridFiles.Columns.Add(gridFilesCol4)
         gridFiles.Columns.Add(gridFilesCol5)

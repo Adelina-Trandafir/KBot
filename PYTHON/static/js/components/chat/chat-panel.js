@@ -106,6 +106,7 @@ export class ChatPanel {
     area.append(el('span', 'kchat__filter-caption', 'Afișează:'));
     for (const [code, app] of Object.entries(APPLICATIONS)) {
       const control = new CheckBox(area, { label: code, checked: true, ariaLabel: app.label,
+        id: `kchat-filter-${code.toLowerCase()}`,
         onChange: () => {
           const selected = [...this.filters].filter(([, cb]) => cb.checked).map(([key]) => key);
           if (!selected.length) {
@@ -134,7 +135,7 @@ export class ChatPanel {
     this.replyArea.hidden = true;
     area.append(this.replyArea);
     const identity = el('div', 'kchat__identity');
-    this.anonymous = new CheckBox(identity, { label: 'Cu pseudonim', checked: true,
+    this.anonymous = new CheckBox(identity, { label: 'Cu pseudonim', checked: true, id: 'kchat-anonymous',
       onChange: checked => {
         this.paintIdentity();
         this.callbacks.onPreference?.({ anonymous: checked });
@@ -144,12 +145,12 @@ export class ChatPanel {
     identity.append(this.pseudonym);
     area.append(identity);
     this.nameHost = el('div', 'kchat__name');
-    this.name = new TextBox(this.nameHost, { maxLength: 80, allowCopyPaste: true,
+    this.name = new TextBox(this.nameHost, { maxLength: 80, allowCopyPaste: true, id: 'kchat-name',
       placeholder: 'Numele afișat la mesajele cu nume', ariaLabel: 'Numele afișat' });
     this.controls.push(this.name);
     identity.append(this.nameHost);
     const entry = el('div', 'kchat__entry');
-    this.text = new TextBox(entry, { multiline: true, rows: 3, maxLength: 4000, allowCopyPaste: true,
+    this.text = new TextBox(entry, { multiline: true, rows: 3, maxLength: 4000, allowCopyPaste: true, id: 'kchat-text',
       placeholder: 'Scrieți un mesaj…', ariaLabel: 'Mesaj',
       onInput: () => { this.text.clearError(); this.paintLength(); } });
     this.controls.push(this.text);

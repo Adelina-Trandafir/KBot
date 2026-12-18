@@ -16,7 +16,7 @@
        AssemblyVersion: ține-l STABIL. Incrementează doar la o schimbare de interfață care
        rupe compatibilitatea și, când o faci, livrează setul COMPLET, niciodată parțial. -->
   <PropertyGroup>
-    <FileVersion>1.86.25.0</FileVersion>
+    <FileVersion>1.86.25.13</FileVersion>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
   </PropertyGroup>
 
@@ -77,6 +77,7 @@
        acolo, iar controalele au venit toate aici. AdvancedTreeControl rămâne ne-tematizat
        (shell-ul îi împinge culorile); convenția IThemedControl se aplică restului. -->
   <ItemGroup>
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" />
     <ProjectReference Include="..\KBot.Common\KBot.Common.vbproj" />
     <ProjectReference Include="..\KBot.Theming\KBot.Theming.vbproj" />
   </ItemGroup>

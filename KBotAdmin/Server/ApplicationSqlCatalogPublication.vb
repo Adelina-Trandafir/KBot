@@ -51,6 +51,7 @@ Friend Module ApplicationSqlCatalogPublication
 
         Dim p_catalogFiles As Dictionary(Of String, ApplicationSqlFile) = p_catalog.p_files.ToDictionary(
             Function(p_file) p_file.p_path, StringComparer.OrdinalIgnoreCase)
+        Dim p_unregistered As New List(Of String)
         Dim p_sources As ILookup(Of String, ApplicationSqlEntry) = p_catalog.p_queries.ToLookup(
             Function(p_entry) p_entry.p_source.p_path, StringComparer.OrdinalIgnoreCase)
         For Each p_path As String In p_managed.Concat(p_items.Keys.Where(Function(p_key) p_catalogFiles.ContainsKey(p_key))).
@@ -66,7 +67,7 @@ Friend Module ApplicationSqlCatalogPublication
             Dim p_sourceItem As DeploymentItem = Nothing
             If p_items.TryGetValue(p_path, p_sourceItem) Then
                 If Not SameHash(p_sourceItem.Hash, p_catalogFile.p_hash) Then
-                    Throw New IOException("Amprenta sursei din lot diferă de catalogul SQL: " & p_path & ". Actualizați catalogul și scanați din nou.")
+                    p_unregistered.Add(p_path)
                 End If
             Else
                 ' Previously published pairs do not have to be sent again. The server verifies the installed bytes.
@@ -77,6 +78,10 @@ Friend Module ApplicationSqlCatalogPublication
                 p_plan.p_sqlSourceDependencies.Add(p_relative, p_catalogFile.p_hash.ToLowerInvariant())
             End If
         Next
+        ' SLICE-ME01-62: all the files whose hash differs from the catalog, listed once.
+        If p_unregistered.Count > 0 Then
+            Throw New IOException("Fișierele următoare nu sunt înregistrate complet:" & vbCrLf & String.Join(vbCrLf, p_unregistered))
+        End If
     End Sub
 
     Private Function IsPythonSource(p_path As String) As Boolean

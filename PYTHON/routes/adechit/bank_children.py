@@ -1,5 +1,6 @@
 """Read-only catalog children with the selected month's opening debit/credit balances."""
 from .calculations import calculate
+from .balance_data import balance_data
 from .domain import require
 
 
@@ -20,8 +21,7 @@ def children(repo, group_id, month_id):
                 balances[identity] = {key: snapshot[key] for key in ('SID', 'SIC')}
     pending = identities - balances.keys()
     if pending:
-        data = repo.data()
-        data['Platitori'] = [row for row in rows if row['IDP'] in pending]
+        data = balance_data(repo, [row for row in rows if row['IDP'] in pending], group_id)
         current = [row for row in data['Prezenta'] if row['IDL'] == month_id]
         for index, child in enumerate(data['Platitori']):
             matches = [row for row in current if row['IDP'] == child['IDP']]

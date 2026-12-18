@@ -62,6 +62,9 @@ Operator request, 10.10.2026: an administration program for the OWNER only. Desk
 | ME01-59 | Server (17.12.2026): actualizarea programului spune ce valoare din blocul «driver» e gresita, in loc de `NameError` | Probat local; publicat; **INCHIS 18.12.2026** | [ME01-59](../SLICE-ME01-59-mesaj-versiune-driver-gresita.md) |
 | ME01-60 | 17.12.2026: `config.py` de pe PC nu mai apare in publicare (`PYTHON/.pushignore`) | **INCHIS 18.12.2026**; regula e in `.pushignore`; scanarea din KBOTADMIN nu a fost verificata separat | [SLICE-ME01-60](../SLICE-ME01-60-config-py-nu-se-trimite.md) |
 | ME01-61 | 18.12.2026: AVC.Migrator - o evidentiere legata de mai multe e-facturi: fereastra «Legaturi e-factura» (propunere dupa furnizorul de pe contul 401, alegerea o face operatorul), tabel nou `EF_PrimiteOperatiiExcluse`, raport cu fraza completa pe factura lasata deoparte; verificarea citeste toate randurile EFT_O | Build 0/0, nerulat, SQL nerulat, fereastra nevazuta | [SLICE-ME01-61](../SLICE-ME01-61-legaturi-efactura-alese-de-operator.md) |
+| ME01-62 | 18.12.2026: Publicare, catalogul SQL: mesajul cu lista «Fisierele urmatoare nu sunt inregistrate complet:» | Build 0/0, nerulat pe ecran | [SLICE-ME01-62](../SLICE-ME01-62-mesaj-fisiere-neinregistrate.md) |
+| ME01-63 | 18.12.2026: Publicare > Fisiere: coloana «Sesiune» (numele sesiunii de chat, notat de la prima editare cu `tools/Note-FileSession.ps1`) | Build 0/0, coloana nevazuta pe ecran | [SLICE-ME01-63](../SLICE-ME01-63-numele-sesiunii-langa-fisier.md) |
+| ME01-64 | 18.12.2026: `$ssh` verifica catalogul SQL (`tools/Check-SqlCatalog.ps1`) si il inregistreaza in lot cand lotul il atinge | Scriptul probat pe fisierul curent; nerulat pe o inregistrare reala | [SLICE-ME01-64](../SLICE-ME01-64-catalog-sql-intra-in-ssh.md) |
 
 ## Current focus
 

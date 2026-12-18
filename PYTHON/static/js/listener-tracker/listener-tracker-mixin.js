@@ -66,26 +66,13 @@ class ListenerTracker {
    * 🔍 LOGGING HELPER ÎMBUNĂTĂȚIT CU OVERRIDE DEBUG ȘI STRUCTURĂ CA EVENTBUS
    */
   static _log(target, message, data = null) {
-    // 🆕 VERIFICARE DEBUG CU OVERRIDE GLOBAL
-    let targetDebugMode = true; // Default true
-    const globalMixinDebugOverride = window.MIXIN_DEBUG_OVERRIDE;
+    // SILENT by default: only errors and warnings reach the console.
+    // Full trace: window.LISTENER_TRACKER_VERBOSE = true (from the console, at runtime).
+    const isError =
+      message.includes('❌') || message.includes('ERROR') || message.includes('Eroare') || message.includes('EROARE');
+    const isWarning = !isError && (message.includes('⚠️') || message.includes('WARNING'));
 
-    if (target._trackerOptions) {
-      targetDebugMode = target._trackerOptions.debugMode;
-    }
-
-    // Logica de debug în ordinea priorității:
-    // 1. Dacă MIXIN_DEBUG_OVERRIDE este setat explicit (true/false), folosește-l
-    // 2. Altfel, folosește debugMode din target._trackerOptions
-    let shouldLog = false;
-
-    if (globalMixinDebugOverride !== undefined) {
-      shouldLog = globalMixinDebugOverride; // Override global prioritar
-    } else {
-      shouldLog = targetDebugMode !== false; // Default: true, doar dacă e explicit false nu loga
-    }
-
-    if (!shouldLog) return;
+    if (!isError && !isWarning && window.LISTENER_TRACKER_VERBOSE !== true) return;
 
     const now = new Date();
     const ts = `${now.toLocaleTimeString('en-GB', { hour12: false })}.${now.getMilliseconds().toString().padStart(3, '0')}`;
@@ -147,8 +134,11 @@ class ListenerTracker {
     }
 
     // 📢 LOG FINAL CU FORMATARE COMPLETĂ
-    console.log(
-      `%c[${ts}] [${prefix}] > [${target._trackerOptions.logPrefix.padEnd(15)}] ${message}`,
+    const k_sink = isError ? console.error : isWarning ? console.warn : console.log;
+    const k_owner = (target._trackerOptions?.logPrefix || 'Unknown').padEnd(15);
+    k_sink.call(
+      console,
+      `%c[${ts}] [${prefix}] > [${k_owner}] ${message}`,
       `color: ${prefixColor}; font-weight: ${fontWeight};`,
       data ?? ''
     );

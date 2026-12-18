@@ -19,7 +19,18 @@ Public Class PushFilesView
     Public Sub New()
         InitializeComponent()
         _log = New LogSink(logBox)
+        ' SLICE-ME01-63: the Sesiune cell lists every session that touched the file when there are several.
+        gridFiles.CellTooltip.OverlayCell = False
+        gridFiles.CellTooltipTextProvider = AddressOf SessionTooltip
     End Sub
+
+    ' Reached only through the grid's tooltip timer (already wrapped by the control).
+    Private Shared Function SessionTooltip(k_columnKey As String, k_row As KBotDataRow) As String
+        If Not String.Equals(k_columnKey, "session", StringComparison.Ordinal) Then Return Nothing
+        Dim k_file As PushFile = TryCast(k_row.Tag, PushFile)
+        If k_file Is Nothing OrElse k_file.Sessions.Count < 2 Then Return Nothing
+        Return "Sesiuni care au atins fișierul (cea mai recentă prima):" & vbCrLf & String.Join(vbCrLf, k_file.Sessions)
+    End Function
 
     Public Sub Attach(k_context As AdminContext) Implements IAdminView.Attach
         _context = k_context
@@ -118,6 +129,7 @@ Public Class PushFilesView
                 k_row("ext") = k_file.Extension
                 k_row("slices") = If(k_file.RegisteredSlices = String.Empty, "FĂRĂ GIT", k_file.RegisteredSlices)
                 k_row("reasons") = k_file.RegisteredReasons
+                k_row("session") = k_file.SessionName
                 k_row("size") = If(k_file.LocalMtimeUtc = DateTime.MinValue, Nothing, CType(k_file.LocalSize, Object))
                 k_row("srvsize") = If(k_file.State = PushState.NewOnServer, Nothing, CType(k_file.RemoteSize, Object))
                 k_row("local") = If(k_file.LocalMtimeUtc = DateTime.MinValue, Nothing, CType(k_file.LocalMtimeUtc, Object))

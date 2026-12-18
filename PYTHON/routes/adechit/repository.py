@@ -11,13 +11,14 @@ from datetime import date, datetime
 from mysql.connector import Error as DatabaseError
 from .domain import SCHEMA, require
 from utils.sql_text import lock_sql, sql_marks
+from utils.timing import watch   # SLICE-AD23-08: per-statement timing in the timing log (a no-op when timing is off)
 
 
 class Repository:
     def __init__(self, connection, sqlite=False):
         self.connection = connection
         self.sqlite = sqlite
-        self.cursor = connection.cursor() if sqlite else connection.cursor(dictionary=True)
+        self.cursor = connection.cursor() if sqlite else watch(connection.cursor(dictionary=True))
         self.subunit_id = None
         self.subunit_name = ''
         self.subunits = []

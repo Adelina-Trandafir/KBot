@@ -138,11 +138,46 @@ Public Class MultiQueryView
     ''' <summary>The ribbon button «Rulează».</summary>
     Friend Async Sub RunCommand()
         Try
-            If CanRunNow Then Await RunAsync()
+            If CanRunNow Then Await RunAsync(String.Empty)
         Catch ex As Exception
             GlobalErrorLog.Write("MultiQueryView.RunCommand", ex)
         End Try
     End Sub
+
+    ''' <summary>The ribbon button «EXPLAIN» (SLICE-ME23-23): the plan of every query of the text, nothing is read from the tables.</summary>
+    Friend Async Sub ExplainCommand()
+        Try
+            If CanRunNow Then Await RunAsync("EXPLAIN")
+        Catch ex As Exception
+            GlobalErrorLog.Write("MultiQueryView.ExplainCommand", ex)
+        End Try
+    End Sub
+
+    ''' <summary>The ribbon button «ANALYZE» (SLICE-ME23-23): runs every query of the text and answers with the plan and the real figures (rows read, time).</summary>
+    Friend Async Sub AnalyzeCommand()
+        Try
+            If CanRunNow Then Await RunAsync("ANALYZE")
+        Catch ex As Exception
+            GlobalErrorLog.Write("MultiQueryView.AnalyzeCommand", ex)
+        End Try
+    End Sub
+
+    ''' <summary>
+    ''' SLICE-ME23-23: puts «EXPLAIN» / «ANALYZE» in front of every statement. Only a plain SELECT / WITH takes it: for anything else the operator is told which statement
+    ''' and nothing runs. Nothing (after the message) when a statement is refused.
+    ''' </summary>
+    Private Shared Function WithPlanPrefix(k_statements As List(Of String), k_prefix As String) As List(Of String)
+        Dim k_result As New List(Of String)(k_statements.Count)
+        For k_i As Integer = 0 To k_statements.Count - 1
+            If Not SqlSplitter.IsQuery(k_statements(k_i)) Then
+                KBotMessage.Show(k_prefix & " se aplică doar unei interogări SELECT sau WITH, fără INTO. Instrucțiunea " & (k_i + 1).ToString(CultureInfo.InvariantCulture) &
+                                 " este altceva.", "Interogări pe baze", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                Return Nothing
+            End If
+            k_result.Add(k_prefix & " " & k_statements(k_i).TrimStart())
+        Next
+        Return k_result
+    End Function
 
     ''' <summary>The ribbon button «Verifică SQL».</summary>
     Friend Async Sub CheckCommand()
@@ -241,7 +276,8 @@ Public Class MultiQueryView
         End Select
     End Function
 
-    Private Async Function RunAsync() As Task
+    ''' <param name="k_planPrefix">Empty = run the text as typed; «EXPLAIN» or «ANALYZE» (SLICE-ME23-23) = run the plan of each query instead.</param>
+    Private Async Function RunAsync(k_planPrefix As String) As Task
         If _running Then Return
         Dim k_dbs As List(Of String) = TargetDatabases()
         Dim p_runText As String = txtSql.Text
@@ -253,6 +289,10 @@ Public Class MultiQueryView
         If k_statements.Count = 0 Then
             KBotMessage.Show("Scrieți cel puțin o interogare.", "Interogări pe baze", MessageBoxButtons.OK, MessageBoxIcon.Information)
             Return
+        End If
+        If k_planPrefix.Length > 0 Then
+            k_statements = WithPlanPrefix(k_statements, k_planPrefix)
+            If k_statements Is Nothing Then Return
         End If
         For k_i As Integer = 0 To k_statements.Count - 1
             Dim k_refusal As String = SqlSplitter.Refusal(k_statements(k_i))

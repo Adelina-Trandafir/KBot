@@ -76,10 +76,11 @@
     border: 1px solid #ddd;
     border-radius: 3px;
     box-shadow: 5px 5px 12px 1px rgba(0, 0, 0, .15);
-    max-height: 200px;
+    --combobox-max-height: 200px; /* SLICE-AD23-06: a variable so the opening animation can read the cap */
+    max-height: var(--combobox-max-height);
     overflow-y: auto;
     display: none;
-    transition: all .2s ease;
+    transition: box-shadow .2s ease; /* SLICE-AD23-06: not "all": the width and position set when it opens must not be animated (the list grew from left to right) */
     /* --- elastic --- */
     /* width: auto !important; */
     min-width: 0 !important;
@@ -90,6 +91,9 @@
 }
 .combobox-dropdown.visible{display: block;width: 100%;}
 .combobox-dropdown.show-above{box-shadow: 0 -4px 12px rgba(0,0,0,.15);}
+/* SLICE-AD23-06: opening animation shared with the menu (see menu.css) */
+.combobox-dropdown.visible.show-below{animation: popup-reveal-down var(--popup-reveal-duration, 350ms) cubic-bezier(.2, .6, .3, 1), popup-fade 160ms ease-out;}
+.combobox-dropdown.visible.show-above{animation: popup-reveal-up var(--popup-reveal-duration, 350ms) cubic-bezier(.2, .6, .3, 1), popup-fade 160ms ease-out;}
 
 /* scrollbar subțire */
 .combobox-dropdown::-webkit-scrollbar{width: 6px;}

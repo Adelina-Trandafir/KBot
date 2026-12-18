@@ -26,6 +26,7 @@
 | ME23-20 | 18.12.2026: grila de rezultat a editorului SQL arata selectorii de randuri | **INCHIS 18.12.2026**; probat de operator; programul KBOTADMIN nu se publica | [SLICE-ME23-20](../SLICE-ME23-20-selectorii-de-randuri-in-rezultatul-sql.md) |
 | ME23-21 | 18.12.2026: arborele SQL: iconita pe fiecare rand (grup / SQL editabil / blocat), si pe cele care sunt si grupuri | **INCHIS 18.12.2026**; probat de operator; programul KBOTADMIN nu se publica | [SLICE-ME23-21](../SLICE-ME23-21-iconite-in-arborele-sql.md) |
 | ME23-22 | 18.12.2026: arborele SQL: iconita `sql_part` pentru randurile care sunt doar parti de interogare | **INCHIS 18.12.2026**; probat de operator; programul KBOTADMIN nu se publica | [SLICE-ME23-22](../SLICE-ME23-22-iconita-pentru-partile-de-interogare.md) |
+| ME23-23 | 18.12.2026: editorul SQL: «Rulează» = F5, «Verifică SQL» = Ctrl+F5; butoane noi EXPLAIN si ANALYZE (fara scurtatura); ANALYZE cere si `admin_query.py` pus de mana pe server | **GATA pe cod** (build 0 erori), nevazut; server neurcat | [SLICE-ME23-23](../SLICE-ME23-23-explain-analyze-si-scurtaturi-f5.md) |
 
 ## Open threads
 

@@ -270,7 +270,7 @@ Public Class SetariForm
             Select Case key
                 ' Slice 0114-32: «Autentificare» is a tab of «Informatii», «Finantare.Org» of «Aplicatie», «Semnare DDF» of «Unitate», «Pagina FOREXE» of «FOREXE»; «Access» is gone.
                 Case "info" : Return New SetariInfoView(_session, _authApi, _updates, AddressOf InchideAplicatia, _apiOptions, _certificateApi, _reauth)
-                Case "aplicatie" : Return New SetariAplicatieView(_apiClient, _reauth, EsteDirector)
+                Case "aplicatie" : Return New SetariAplicatieView(_apiClient, _reauth, EsteDirector, _session)
                 Case "unitate" : Return New SetariUnitateView(_session, _apiClient, _reauth)   ' slice 0114-31
                 Case "forexe" : Return New SetariForexeView(_controller) With {.ApiClient = _apiClient, .Reauth = _reauth}
                 Case KeyMultithread : Return New SetariMultithreadView()

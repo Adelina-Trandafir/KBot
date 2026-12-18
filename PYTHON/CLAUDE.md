@@ -6,6 +6,13 @@ Apply on top of the root `CLAUDE.md`. (Written without diacritics, RULE 0.)
 
 ORICE schimbare posibila a `config.py` PE SERVER este STRICT INTERZISA: nicio trimitere, copiere, suprascriere, editare sau stergere, prin niciun script. `PYTHON/config.py` de pe acest PC este un MOCK; cel real exista doar pe server. Acelasi lucru pentru alte fisiere cu secrete (`*.env`, `admin_settings.json`, chei). `tools/Push-Changed.ps1` le exclude in cod (trei verificari) si nu are comutator care sa ridice regula. O setare care cere `config.py` (de ex. `TEST_MODE`) o pune operatorul, de mana, pe server.
 
+## CRITICAL - every element in HTML has an id (operator, 18.12.2026)
+
+- Every element a page shows, written in an `.html` file or created from JavaScript, carries an `id`. Form fields (`input`, `textarea`, `select`) also carry a `name`. Chrome reports a field without them in DevTools > Issues ("A form field element should have an id or name attribute").
+- A `<label for=...>` points at an id that exists in the page at load time. If the field is built later by JS, set `for` from the JS at the same moment as the id.
+- Shared controls (`TextBox`, `CheckBox`, `DatePicker`) generate an id and a name when the screen gives none; a screen still gives its own readable id (`kchat-name`, `ade-working-days-year`).
+- Done in the same task as any new or edited page or control: open DevTools > Issues on the page and leave it at zero.
+
 ## Database cursors - ALWAYS dictionary=True (operator, 17.12.2026)
 
 - Every query written or edited from now on in `PYTHON/` runs on `cursor(dictionary=True)` and reads its columns BY NAME (`row["Clsf"]`, never `row[1]`, never `a, b = row`). A computed column gets an `AS` name.

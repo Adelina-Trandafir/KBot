@@ -68,6 +68,7 @@ export class EventBusLogger {
    * Log fără header (clean output)
    */
   noHeader(message, data = null) {
+    if (!this.debugMode) return;
     if (data !== null && data !== undefined) {
       console.log(message);
       console.log(data);

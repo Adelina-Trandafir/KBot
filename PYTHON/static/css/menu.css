@@ -5,7 +5,16 @@
    popup  --mn-popup-font-size --mn-icon-size --reduce-by (inset on EACH side) --mn-reveal-duration
    --mn-icon-size is the size of the emoji alone (default: the text size + 2px, see --fs-nav-icon / --fs-menu-icon in typography.css) */
 
-:root { --hover-backcolor: var(--sky-2, #e3f1ff); --reduce-by: 2px; --mn-reveal-duration: 420ms; }
+:root { --hover-backcolor: var(--sky-2, #e3f1ff); --reduce-by: 2px; --mn-reveal-duration: 420ms; --popup-reveal-duration: 350ms; }
+/* SLICE-AD23-06: the opening of every list/calendar popup (combobox, combotree, calendar) is the menu's: the box itself grows from the top
+   edge downwards (from the bottom edge upwards when it opens above its field), so its shadow grows with it from the first frame. Same curve as the
+   menu; the duration is --popup-reveal-duration (350 ms; the menu keeps its own 420 ms). The popup sets --popup-open-height (its full height) before it is shown. */
+@keyframes popup-reveal-down { from { max-height: 0; overflow: hidden; transform: translateY(-8px); } to { max-height: var(--popup-open-height); overflow: hidden; transform: translateY(0); } }
+@keyframes popup-reveal-up { from { max-height: 0; overflow: hidden; transform: translateY(var(--popup-open-height)); } to { max-height: var(--popup-open-height); overflow: hidden; transform: translateY(0); } }
+/* A popup that holds a fixed child (combotree search box) cannot take a transform: same reveal without it, moving `top` instead. */
+@keyframes popup-reveal-flat-down { from { max-height: 0; overflow: hidden; } to { max-height: var(--popup-open-height); overflow: hidden; } }
+@keyframes popup-reveal-flat-up { from { max-height: 0; overflow: hidden; top: calc(var(--popup-final-top) + var(--popup-open-height)); } to { max-height: var(--popup-open-height); overflow: hidden; top: var(--popup-final-top); } }
+@keyframes popup-fade { from { opacity: 0; } to { opacity: 1; } }
 
 /* ---- bar ---- */
 .kmenu-bar { display: flex; flex-wrap: wrap; gap: var(--mn-gap, 4px); }

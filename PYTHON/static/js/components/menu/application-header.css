@@ -39,7 +39,6 @@ html[data-theme="dark"] .portal.vc-page .vc-header {
 }
 .portal .vc-header .vc-brand { padding: 0; font-size: var(--fs-mp); }
 .portal .vc-header .vc-brand__icon { flex: 0 0 30px; }
-.portal .vc-header .vc-brand__name { font-weight: 800; }
 .portal .vc-header__right { gap: 8px; }
 .portal .vc-header__context { color: rgb(255 255 255 / .8); opacity: 1; font-size: var(--fs-ms); }
 .portal .vc-header__right > button {

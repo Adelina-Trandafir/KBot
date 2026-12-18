@@ -92,3 +92,16 @@ Operator, 10.12.2026: orice export către documente ANAF / Trezorerie rotunjeșt
 - `DdfXmlBuilderTests` încă așteaptă «918446» / «-50.5»; de actualizat la cererea Adelinei.
 - Valorile salvate în `FX_DDF_REV_SA/SB` păstrează coada; nu s-au atins.
 - Alte exporturi (Excel, partea Python) nevăzute.
+
+## Slice 0135 — Tooltip web din ANAF, text 10,5 pt
+
+Operator, 18.12.2026: tooltipul din aplicațiile web (VERCON, ADECHIT, portal, inventar) părea nepotrivit și fontul era prea mic; se folosește componenta din `ANAF/UI/components/tooltip`.
+
+| Slice | Name | Status | Worklog |
+|------:|------|--------|---------|
+| 0135-01 | Card ANAF (coloană cu pictogramă, culori din variabilele aplicațiilor, dark), `renderContent`, text implicit 10,5 pt, accentul «Albastru aplicație» | GATA pe cod; văzut pe pagină de probă; neprobat în aplicații | [0135-01](../SLICE-0135-01-tooltip-web-din-anaf.md) |
+
+### Open threads — 0135
+
+- Probă în VERCON / ADECHIT / portal după publicare (face operatorul).
+- Browserele cu setări salvate păstrează mărimea veche până la «Implicit».

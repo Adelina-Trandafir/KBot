@@ -48,6 +48,7 @@ const TYPES = ['text', 'int', 'decimal', 'money', 'search'];
 const ALIGNS = ['left', 'right', 'center'];
 const CASINGS = ['none', 'upper', 'lower'];
 const CURSORS = ['ibeam', 'arrow'];
+let textBoxCount = 0;
 const NUMERIC = ['int', 'decimal', 'money'];
 
 // Opt-in money display: numberLocale: 'en-US' uses 1,234.56 and parses it
@@ -88,8 +89,9 @@ export class TextBox {
     this.input.spellcheck = false;
     if (NUMERIC.includes(k_type)) this.input.inputMode = k_type === 'int' ? 'numeric' : 'decimal';
     if (k_o.placeholder) this.input.placeholder = k_o.placeholder;
-    if (k_o.name) this.input.name = k_o.name;
-    if (k_o.id) this.input.id = k_o.id;
+    // every form field carries an id and a name: the ones the screen gave, else generated ones
+    this.input.id = k_o.id || `tb-${++textBoxCount}`;
+    this.input.name = k_o.name || this.input.id;
     if (k_o.ariaLabel) this.input.setAttribute('aria-label', k_o.ariaLabel);
     if (k_o.maxLength) this.input.maxLength = k_o.maxLength;
     this.element.append(this.input);

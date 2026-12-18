@@ -49,3 +49,7 @@ def register(bp, guard):
     @guard('collect', plain=True)
     def history():
         return extras_intake.history(unit())
+
+    # SLICE-AD23-03: the child known for the payer of a receipt (registered here so __init__.py stays untouched).
+    from . import bank_known_child
+    bank_known_child.register(bp, guard)

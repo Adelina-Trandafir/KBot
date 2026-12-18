@@ -8,6 +8,8 @@ import json
 from datetime import date
 from decimal import Decimal, InvalidOperation
 
+from utils.timing import watch   # SLICE-AD23-08: the BIC read is timed in the timing log (a no-op when timing is off)
+
 from .domain import DomainError, require
 from . import service, bank_numbers
 from .bank_targets import reviewed_target, ensure_payment_row
@@ -121,7 +123,7 @@ def payer_history(repo, child_id):
     if any(row.get('Cont') for row in rows):
         connection = get_kbot_comun_connection()
         try:
-            cursor = connection.cursor(dictionary=True, buffered=True)
+            cursor = watch(connection.cursor(dictionary=True, buffered=True))
             try:
                 cursor.execute('SELECT Cod, Banca FROM BIC')
                 bic = {str(row['Cod'] or '').strip().upper(): str(row['Banca'] or '').strip()
