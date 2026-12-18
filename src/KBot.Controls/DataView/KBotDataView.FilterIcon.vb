@@ -105,11 +105,15 @@ Partial Class KBotDataView
         ' Slice DGV0-12: a group cell is not the header of any column, so it shows no funnel.
         If _showHeader AndAlso pt.Y >= 0 AndAlso pt.Y < HeaderBandHeight() AndAlso Not IsOnHeaderGroupCell(pt) Then col = ColumnAtX(pt.X)
         SetHotHeaderCell(If(col Is Nothing, Nothing, col.Key))
+        ' Slice DGV0-21: the corner above the selector band is a header cell too.
+        SetHotSelectorCorner(_showRowSelectors AndAlso pt.X >= 0 AndAlso pt.X < RowSelectorWidth() AndAlso
+                             pt.Y >= 0 AndAlso pt.Y < HeaderBandHeight())
     End Sub
 
     ''' <summary>Cursorul a plecat din control: nicio coloană nu mai e survolată.</summary>
     Friend Sub ClearHeaderCellHover()
         SetHotHeaderCell(Nothing)
+        SetHotSelectorCorner(False)
     End Sub
 
     Private Sub SetHotHeaderCell(k_key As String)

@@ -20,6 +20,7 @@ Partial Class KBotDataView
     Private _selectorDragRemoves As Boolean
     Private _selectorScrollTimer As Timer
     Private _selectorMenu As KBotDropDownMenu
+    Private _hotSelectorCorner As Boolean
 
     <Category("K-BOT: Body"), DefaultValue(False)>
     Public Property ShowRowSelectors As Boolean
@@ -156,6 +157,48 @@ Partial Class KBotDataView
         End If
         p_e.Handled = True
         p_e.SuppressKeyPress = True
+        Return True
+    End Function
+
+    ''' <summary>Slice DGV0-21: selects every data row now in view (after filters and collapsed groups) and keeps the current row.</summary>
+    Public Sub SelectAllRows()
+        If Not _showRowSelectors OrElse Not _selectable Then Return
+        Try
+            EnsureBands()
+            Dim k_all As New HashSet(Of KBotDataRow)
+            Dim k_first As KBotDataRow = Nothing
+            Dim k_last As KBotDataRow = Nothing
+            For k_band As Integer = 0 To BandCount() - 1
+                Dim k_info As KBotBand = BandAt(k_band)
+                If k_info.Kind <> KBotGroupBandKind.Data Then Continue For
+                Dim k_row As KBotDataRow = _rows(ModelIndexAt(k_info.ViewPosition))
+                If k_row.IsDraft Then Continue For
+                k_all.Add(k_row)
+                If k_first Is Nothing Then k_first = k_row
+                k_last = k_row
+            Next
+            If k_first Is Nothing Then Return
+            Dim k_changed As Boolean = Not _selectedRows.SetEquals(k_all)
+            _selectedRows.Clear()
+            _selectedRows.UnionWith(k_all)
+            _rowSelectionAnchor = k_first
+            _lastSelectedRow = k_last
+            Dim k_current As KBotDataRow = If(CurrentRow IsNot Nothing AndAlso k_all.Contains(CurrentRow), CurrentRow, k_first)
+            SetCurrentCell(_rows.IndexOf(k_current), Nothing, p_fromSelector:=True, p_selectionChanged:=k_changed)
+        Catch ex As Exception
+            GlobalErrorLog.Write("KBotDataView.SelectAllRows", ex)
+            Throw
+        End Try
+    End Sub
+
+    ''' <summary>Slice DGV0-21: the corner of the header above the selector band; a left click selects every row.</summary>
+    Private Function HandleRowSelectorCornerMouseDown(p_e As MouseEventArgs) As Boolean
+        If Not _showRowSelectors OrElse p_e.X < 0 OrElse p_e.X >= RowSelectorWidth() OrElse
+            p_e.Y < 0 OrElse p_e.Y >= HeaderBandHeight() Then Return False
+        If Not _selectable OrElse p_e.Button <> MouseButtons.Left Then Return True
+        If Not CommitPendingEdit() Then Return True
+        Focus()
+        SelectAllRows()
         Return True
     End Function
 
@@ -323,6 +366,28 @@ Partial Class KBotDataView
         Dim size As Integer = Math.Max(1, Math.Min(Math.Min(SX(14), SY(14)), _rowHeight - 2))
         Return New Rectangle((RowSelectorWidth() - size) \ 2, p_y + (_rowHeight - size) \ 2, size, size)
     End Function
+
+    ''' <summary>Slice DGV0-21: header cell above the selector band: plain header, with the same hover wash as the other header cells.</summary>
+    Private Sub DrawRowSelectorCorner(p_g As Graphics, p_headerH As Integer)
+        Dim k_width As Integer = RowSelectorWidth()
+        If k_width <= 0 OrElse p_headerH <= 0 Then Return
+        Dim k_rect As New Rectangle(0, 0, k_width, p_headerH)
+        FillBand(p_g, k_rect, _bHeaderBack, _cHeaderGradientEnd)
+        If _hotSelectorCorner AndAlso _resizingColumn Is Nothing AndAlso Not KBotDesignTime.IsDesignTime(Me) Then
+            Using k_hoverBrush As New SolidBrush(HeaderCellHoverColor())
+                p_g.FillRectangle(k_hoverBrush, k_rect)
+            End Using
+        End If
+        Using k_separator As New Pen(_cHeaderSep)
+            p_g.DrawLine(k_separator, k_width - 1, 0, k_width - 1, p_headerH - 1)
+        End Using
+    End Sub
+
+    Private Sub SetHotSelectorCorner(p_hot As Boolean)
+        If p_hot = _hotSelectorCorner Then Return
+        _hotSelectorCorner = p_hot
+        Invalidate(New Rectangle(0, 0, Math.Max(1, RowSelectorWidth()), Math.Max(1, HeaderBandHeight())))
+    End Sub
 
     Private Sub DrawRowSelector(p_g As Graphics, p_row As KBotDataRow, p_rowIndex As Integer, p_y As Integer,
                                 p_selected As Boolean, p_enabled As Boolean)

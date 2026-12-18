@@ -524,6 +524,7 @@ Partial Class KBotDataView
             _headerSortArmedKey = Nothing      ' slice DGV0-13: only a plain press on a header cell arms the sort (see below)
             ' Any press closes the cell tooltip: the operator is working now, not reading.
             CancelCellTooltip()
+            If HandleRowSelectorCornerMouseDown(e) Then Return
             If HandleRowSelectorMouseDown(e) Then Return
 
             ' Slice 0085: a left press on the cell already being edited (its padding, around the

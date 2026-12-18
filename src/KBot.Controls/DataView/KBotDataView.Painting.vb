@@ -93,6 +93,7 @@ Partial Class KBotDataView
             DrawHeaderCell(g, cl.Column, cl.X, headerH)
         Next
         DrawHeaderSpans(g, k_spans, True, k_tierH)
+        DrawRowSelectorCorner(g, headerH)
 
         ' Linia de bază + accentul de sub antet. Amândouă atârnă de creionul de accent: cu
         ' `HeaderSeparatorWidth = 0` operatorul a cerut «fără linie», iar firul de dedesubt lăsat
