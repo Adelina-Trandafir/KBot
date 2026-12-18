@@ -25,6 +25,7 @@
 | ME23-19 | 18.12.2026: butonul de optiuni din antetul arborelui SQL: «Arata doar interogarile blocate» / «Arata toate interogarile» (la inceput: toate) | Build 0 erori, nevazut; **nepublicat** | [SLICE-ME23-19](../SLICE-ME23-19-filtru-interogari-blocate-in-arbore.md) |
 | ME23-20 | 18.12.2026: grila de rezultat a editorului SQL arata selectorii de randuri | Build 0 erori, nevazut; **nepublicat** | [SLICE-ME23-20](../SLICE-ME23-20-selectorii-de-randuri-in-rezultatul-sql.md) |
 | ME23-21 | 18.12.2026: arborele SQL: iconita pe fiecare rand (grup / SQL editabil / blocat), si pe cele care sunt si grupuri | Build 0 erori, nevazut; **nepublicat** | [SLICE-ME23-21](../SLICE-ME23-21-iconite-in-arborele-sql.md) |
+| ME23-22 | 18.12.2026: arborele SQL: iconita `sql_part` pentru randurile care sunt doar parti de interogare | Build 0 erori, nevazut; **nepublicat** | [SLICE-ME23-22](../SLICE-ME23-22-iconita-pentru-partile-de-interogare.md) |
 
 ## Open threads
 

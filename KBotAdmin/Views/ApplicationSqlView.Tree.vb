@@ -145,7 +145,8 @@ Partial Class ApplicationSqlView
                 ' A file with SQL of its own (the bold ones) is not only a group: locked when all its queries are locked, else editable.
                 Dim k_own As List(Of ApplicationSqlEntry) = k_shown.Rows.Where(Function(k_row) IsRealQuery(k_row.Entry)).
                     Select(Function(k_row) k_row.Entry).ToList()
-                SetNodeIcon(k_node, If(k_own.Count = 0, "sql_group", If(k_own.All(Function(k_e) LockReason(k_e) IsNot Nothing), "sql_locked", "sql_editable")))
+                ' No SQL of its own: only a group, or (SLICE-ME23-22) a file that holds nothing but parts of queries.
+                SetNodeIcon(k_node, If(k_own.Count = 0, If(k_shown.Rows.All(Function(k_row) IsPartial(k_row.Entry)), "sql_part", "sql_group"), If(k_own.All(Function(k_e) LockReason(k_e) IsNot Nothing), "sql_locked", "sql_editable")))
                 k_node.Bold = k_shown.Rows.Any(Function(k_row) IsRealQuery(k_row.Entry))
                 _fileNodes(k_node) = k_shown
             End If
@@ -162,7 +163,7 @@ Partial Class ApplicationSqlView
                  OrderBy(Function(k_g) k_g.All(Function(k_row) IsPartial(k_row.Entry))).ThenBy(Function(k_g) k_g.Key, k_sort)
             k_key += 1
             Dim k_methodNode As AdvancedTreeControl.TreeItem = p_tree.AddItem("m:" & k_key, k_method.Key, k_fileNode)
-            SetNodeIcon(k_methodNode, "sql_group")
+            SetNodeIcon(k_methodNode, If(k_method.All(Function(k_row) IsPartial(k_row.Entry)), "sql_part", "sql_group"))
             k_methodNode.Italic = k_method.All(Function(k_row) IsPartial(k_row.Entry))
             For Each k_row As SqlRow In k_method.OrderBy(Function(k_r) IsPartial(k_r.Entry)).
                      ThenBy(Function(k_r) k_r.Entry.p_caption, k_sort).ThenBy(Function(k_r) k_r.Entry.p_source.p_line)
@@ -193,6 +194,8 @@ Partial Class ApplicationSqlView
         If k_lock IsNot Nothing Then
             k_node.Tooltip &= vbCrLf & k_lock
             SetNodeIcon(k_node, "sql_locked")
+        ElseIf IsPartial(k_entry) Then
+            SetNodeIcon(k_node, "sql_part")   ' SLICE-ME23-22: only a part of a query, not real SQL
         ElseIf ApplicationSqlSourcePatch.CanApply(k_entry) Then
             SetNodeIcon(k_node, "sql_editable")
         Else

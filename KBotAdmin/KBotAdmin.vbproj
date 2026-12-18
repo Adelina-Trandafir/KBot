@@ -21,7 +21,7 @@
     <OptionCompare>Binary</OptionCompare>
     <Nullable>disable</Nullable>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.2.0.41</FileVersion>
+    <FileVersion>1.2.0.42</FileVersion>
     <ApplicationIcon>Images\KBotAdmin.ico</ApplicationIcon>
   </PropertyGroup>
 
@@ -72,6 +72,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="..\src\KBot.App\Resources\sql_editable.png" LogicalName="icon.sql_editable">
       <Link>Images\sql_editable.png</Link>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\src\KBot.App\Resources\sql_part.png" LogicalName="icon.sql_part">
+      <Link>Images\sql_part.png</Link>
     </EmbeddedResource>
     <EmbeddedResource Include="..\src\KBot.App\Resources\sql_locked.png" LogicalName="icon.sql_locked">
       <Link>Images\sql_locked.png</Link>
