@@ -124,7 +124,10 @@ Public Class ExtraseView
                 Return
             End If
             _requestedCod = k_cod
-            ShowEmpty("Se încarcă extrasele…")
+            ' Slice KM01-02: the view keeps its layout while the server answers; only the data of
+            ' the previous angajament goes away.
+            panel.ClearData()
+            ShowContent()
             ' Fire-and-forget on purpose (synchronous shell handler): LoadAsync handles ALL of
             ' its errors itself, as in the other views.
             LoadAsync(k_cod)

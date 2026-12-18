@@ -481,9 +481,12 @@ Public Class DdfView
                 Return
             End If
 
+            ' Slice KM01-02: the view keeps its layout while the server answers; only the data of
+            ' the previous angajament goes away (ClearAll also lets its document go).
+            ClearAll()
             _requestedCod = cod
             _preferredIddf = If(info.IDDF.HasValue, CInt(info.IDDF.Value), 0)
-            ShowEmpty("Se încarcă documentul de fundamentare…")
+            ShowContent()
             ' Fire-and-forget deliberat (handler sincron al shell-ului): metoda își tratează
             ' singură TOATE erorile — vezi comentariul din PlatiView/ReceptiiView.
             LoadAsync(cod)

@@ -45,8 +45,9 @@ Public Class DdfFileBrowser
     Public Sub SetContext(root As String, codAngajament As String)
         Try
             If String.IsNullOrWhiteSpace(codAngajament) Then
+                ' Slice KM01-02: no code = the revisions are still on their way; the page keeps its layout.
                 grid.ClearRows()
-                ShowEmpty("Selectați un angajament din arbore.")
+                ShowGrid()
                 Return
             End If
 

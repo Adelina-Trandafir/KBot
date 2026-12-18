@@ -388,7 +388,12 @@ Public Class RezervariView
             End If
 
             _requestedCod = cod
-            ShowEmpty("Se încarcă rezervările…")
+            ' Slice KM01-02: the view keeps its layout while the server answers; only the data of
+            ' the previous angajament goes away.
+            _rows = Nothing
+            tree.Clear()
+            grid.ClearRows()
+            ShowContent()
             ' Fire-and-forget deliberat (handler sincron al shell-ului): metoda își
             ' tratează singură TOATE erorile — vezi comentariul din SumarView.
             LoadAsync(cod)

@@ -353,7 +353,13 @@ Public Class ReceptiiView
             End If
 
             _requestedCod = cod
-            ShowEmpty("Se încarcă recepțiile…")
+            ' Slice KM01-02: the view keeps its layout while the server answers; only the data of
+            ' the previous angajament goes away.
+            _rows = Nothing
+            _plati = Nothing
+            tree.Clear()
+            grid.ClearRows()
+            ShowContent()
             ' Fire-and-forget deliberat (handler sincron al shell-ului): metoda își tratează
             ' singură TOATE erorile — vezi comentariul din SumarView/RezervariView.
             LoadAsync(cod)

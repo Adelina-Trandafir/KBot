@@ -156,7 +156,10 @@ Public Class SumarView
             ' the one header field the tree does not have, and it stays empty until the server
             ' answers.
             FillHeaderFromTree(info)
-            ShowEmpty("Se încarcă sumarul…")
+            ' Slice KM01-02: the grid stays on screen while the server answers, without the rows of
+            ' the previous angajament.
+            grid.ClearRows()
+            ShowGrid()
             ' Fire-and-forget deliberat: SetContext e apelat dintr-un handler sincron
             ' al shell-ului, iar încărcarea nu are voie să blocheze firul UI. Metoda
             ' își tratează singură TOATE erorile (nu iese nicio excepție neobservată).

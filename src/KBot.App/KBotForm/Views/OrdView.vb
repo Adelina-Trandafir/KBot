@@ -512,9 +512,12 @@ Public Class OrdView
                 Return
             End If
 
+            ' Slice KM01-02: the view keeps its layout while the server answers; only the data of
+            ' the previous angajament goes away (ClearAll also lets its document go).
+            ClearAll()
             _requestedCod = cod
             _surse = If(info.Surse, String.Empty)
-            ShowEmpty("Se încarcă ordonanțările…")
+            ShowContent()
             ' Fire-and-forget deliberat (handler sincron al shell-ului): metoda își tratează
             ' singură TOATE erorile — vezi comentariul din DdfView/PlatiView.
             LoadAsync(cod)

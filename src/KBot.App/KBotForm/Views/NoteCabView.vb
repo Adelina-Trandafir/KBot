@@ -275,8 +275,11 @@ Public Class NoteCabView
                 ShowEmpty("Selectați un angajament din arbore.")
                 Return
             End If
+            ' Slice KM01-02: the view keeps its layout while the server answers; only the data of
+            ' the previous angajament goes away (ClearAll also lets its document go).
+            ClearAll()
             _requestedCod = cod
-            ShowEmpty("Se încarcă notele de corecție…")
+            ShowContent()
             LoadAsync(cod)
         Catch ex As Exception
             GlobalErrorLog.Write("NoteCabView.SetContext", ex)

@@ -34,7 +34,13 @@ Public Class CabNoteVizualizarePage
             grdRanduri.BeginUpdate()
             Try
                 grdRanduri.ClearRows()
-                If ctx Is Nothing OrElse ctx.Notes.Count = 0 Then
+                ' Slice KM01-02: no context = the notes are still on their way; the page keeps its layout.
+                If ctx Is Nothing Then
+                    ShowEmpty(False)
+                    lblStare.Text = String.Empty
+                    Return
+                End If
+                If ctx.Notes.Count = 0 Then
                     ShowEmpty(True)
                     Return
                 End If
