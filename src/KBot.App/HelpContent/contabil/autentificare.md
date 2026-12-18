@@ -52,7 +52,7 @@ Dacă intrarea nu reușește:
 > parolă.
 
 ## După conectare: anul și subunitatea
-<!-- slice: 0001, 0086, 0097, 0097-03, 0113-07, 0113-08 -->
+<!-- slice: 0001, 0086, 0097, 0097-03, 0113-07, 0113-08, 0097-18 -->
 
 În bara de titlu a ferestrei principale alegi **An Date** (anul de lucru) și **Subunitate**.
 Fiecare subunitate are sursa/sectorul ei (de exemplu 02A), așa că alegând subunitatea alegi și sursa.
@@ -62,6 +62,19 @@ alegere se ține minte pentru data viitoare.
 
 Dacă ai acces la mai multe unități, poți trece la alta fără să te conectezi din nou, din bara de
 titlu — [Unitatea de lucru](topic:contabil.fereastra).
+
+**Paginile deschise urmează bara de titlu.** La schimbarea **unității** sau a **anului**, paginile
+**E-Factura** (Vânzare, Cumpărare, Trimite la Vercon) și **Extrase de cont** se deschid din nou, singure, pe
+unitatea și anul noi — nu rămâne nicio listă a unității vechi. Pagina care era în față rămâne în față; cele puse
+deoparte rămân deoparte.
+
+- O factură de vânzare cu **modificări nesalvate** întreabă mai întâi: **Da** o salvează, **Nu** renunță la
+  modificări, **Anulează** lasă unitatea (sau anul) neschimbat.
+- La schimbarea **unității**, celelalte pagini care depind de unitate (de exemplu «Modificare operații», «Transport
+  cadre», rapoartele ADECHIT și VERCON) se **închid**. Una care nu se închide, pentru că are modificări
+  nesalvate, oprește schimbarea, cu un mesaj; salvezi sau renunți la modificări și încerci din nou.
+- **Ajutorul** și **Istoricul versiunilor** rămân deschise.
+- Schimbarea **subunității** nu redeschide paginile.
 
 ## Când expiră sesiunea
 <!-- slice: 0097, 0097-13, 0000-200, 0114-32, 0097-16, 0000-219, 0097-17, 0000-227 -->

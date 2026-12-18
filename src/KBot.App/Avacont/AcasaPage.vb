@@ -6,8 +6,8 @@ Imports KBot.Theming
 
 ''' <summary>
 ''' The opening page of the main window: a foldable «Ce este nou» card at the top right (always folded on
-''' start; its title is dark red until the operator opens it once after an update; the last versions of <c>NOUTATI.md</c>, the same text as «Setari -> Istoric
-''' versiuni»; read only, no selection, no focus) and the K-BOT mark in the corner. The side panel
+''' start; its title is dark red until the operator opens it once after an update; the last versions of <c>NOUTATI.md</c>, the same text as «Istoric
+''' versiuni», in a <c>KBotTextTree</c>: slice TTRN-02) and the K-BOT mark in the corner. The side panel
 ''' (recent machete, recent actions, session information, session errors) belongs to the main
 ''' window, so it stays beside every page, this one included. A page of <c>AvacontMain</c>: it stays
 ''' loaded and is only shown or hidden.
@@ -15,7 +15,6 @@ Imports KBot.Theming
 Public Class AcasaPage
 
     Private ReadOnly _session As SessionContext
-    Private _newsFilter As NoInteractionFilter
     Private _newsFullHeight As Integer
     Private _newsUnseen As Boolean       ' this version's news were not opened yet: the title is dark red
     Private _newsSignature As String   ' what the news box was last filled with (see RefreshState)
@@ -31,8 +30,6 @@ Public Class AcasaPage
         _session = k_session
         _chat = k_chat
         HookChat()
-        edNoutati.Editabil = False
-        MakeNewsReadOnly()
         ' The card always starts folded. When this version's news were not opened yet, its title is dark red
         ' until the operator unfolds it once.
         _newsUnseen = Not String.Equals(AppSettings.Current.NewsSeenVersion, CurrentVersionText(), StringComparison.Ordinal)
@@ -62,10 +59,9 @@ Public Class AcasaPage
     Public Sub RefreshState()
         Try
             Dim k_blocks As List(Of NoteBlock) = ReleaseNotesText.HistoryBlocks(ReleaseNotesText.RecentVersions)
-            Dim k_box As RichTextBox = edNoutati.TextBox
-            Dim k_sign As String = NewsSignature(k_box, k_blocks)
+            Dim k_sign As String = NewsSignature(k_blocks)
             If String.Equals(k_sign, _newsSignature, StringComparison.Ordinal) Then Return
-            ReleaseNotesText.Fill(k_box, k_blocks)
+            ReleaseNotesText.FillTree(edNoutati, k_blocks, True)
             _newsSignature = k_sign
         Catch ex As Exception
             ' UI boundary (called from the host when the page is shown): log and swallow.
@@ -73,10 +69,10 @@ Public Class AcasaPage
         End Try
     End Sub
 
-    ' Everything that decides how the news box looks: the paragraphs, and the font / colour / dpi they are drawn with.
-    Private Shared Function NewsSignature(k_box As RichTextBox, k_blocks As IEnumerable(Of NoteBlock)) As String
+    ' What decides the news tree: the paragraphs (the tree draws itself from the theme, so only the text counts).
+    ' Refilling the same text would close what the operator opened and jump back to the top.
+    Private Shared Function NewsSignature(k_blocks As IEnumerable(Of NoteBlock)) As String
         Dim k_sb As New System.Text.StringBuilder()
-        k_sb.Append(k_box.Font.ToString()).Append("|"c).Append(k_box.ForeColor.ToArgb()).Append("|"c).Append(k_box.DeviceDpi).Append("|"c)
         For Each k_block As NoteBlock In k_blocks
             k_sb.Append(CInt(k_block.Kind)).Append(":"c).Append(k_block.Text).Append(ControlChars.Lf)
         Next
@@ -143,40 +139,6 @@ Public Class AcasaPage
         If _arrowDown Is Nothing Then BuildNewsArrows()
         btnNoutati.Image = If(k_folded, _arrowDown, _arrowUp)
     End Sub
-
-    ' No caret, no selection, no focus: the text is only read (the wheel still scrolls it).
-    Private Sub MakeNewsReadOnly()
-        Dim k_box As RichTextBox = edNoutati.TextBox
-        k_box.TabStop = False
-        k_box.Cursor = Cursors.Default
-        k_box.ShortcutsEnabled = False
-        _newsFilter = New NoInteractionFilter()
-        If k_box.IsHandleCreated Then _newsFilter.AssignHandle(k_box.Handle)
-        AddHandler k_box.HandleCreated, Sub(k_s, k_e) _newsFilter.AssignHandle(k_box.Handle)
-        AddHandler k_box.HandleDestroyed, Sub(k_s, k_e) _newsFilter.ReleaseHandle()
-    End Sub
-
-    ''' <summary>Swallows the mouse buttons, the context menu and the focus message of a control: it can be scrolled, nothing more.</summary>
-    Private NotInheritable Class NoInteractionFilter
-        Inherits NativeWindow
-
-        Private Const WM_SETFOCUS As Integer = &H7
-        Private Const WM_LBUTTONDOWN As Integer = &H201
-        Private Const WM_LBUTTONDBLCLK As Integer = &H203
-        Private Const WM_RBUTTONDOWN As Integer = &H204
-        Private Const WM_RBUTTONDBLCLK As Integer = &H206
-        Private Const WM_MBUTTONDOWN As Integer = &H207
-        Private Const WM_CONTEXTMENU As Integer = &H7B
-
-        Protected Overrides Sub WndProc(ByRef k_m As Message)
-            Select Case k_m.Msg
-                Case WM_SETFOCUS, WM_LBUTTONDOWN, WM_LBUTTONDBLCLK, WM_RBUTTONDOWN, WM_RBUTTONDBLCLK, WM_MBUTTONDOWN, WM_CONTEXTMENU
-                    k_m.Result = IntPtr.Zero
-                Case Else
-                    MyBase.WndProc(k_m)
-            End Select
-        End Sub
-    End Class
 
     ' ---- Discutii: the robot and its speech bubble (slice CHAT-08) ---------------------------------
 

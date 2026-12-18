@@ -89,7 +89,7 @@ Public Class ClasificatiiVenituriView
             _api = k_api
             _gate = k_gate
             _session = k_session
-            AddHandler _session.PeriodChanged, AddressOf SessionPeriodChanged
+            AddHandler _session.ContextChanged, AddressOf SessionPeriodChanged
             AddHandler Disposed, AddressOf ViewDisposed
             _plusIcon = gridBuget.FooterRightIcon
             _budgetCaption = gridBuget.FooterCaption
@@ -127,7 +127,7 @@ Public Class ClasificatiiVenituriView
 
     Private Sub ViewDisposed(sender As Object, e As EventArgs)
         Try
-            If _session IsNot Nothing Then RemoveHandler _session.PeriodChanged, AddressOf SessionPeriodChanged
+            If _session IsNot Nothing Then RemoveHandler _session.ContextChanged, AddressOf SessionPeriodChanged
         Catch ex As Exception
             GlobalErrorLog.Write("ClasificatiiVenituriView.ViewDisposed", ex)
         End Try
@@ -230,7 +230,7 @@ Public Class ClasificatiiVenituriView
 
     ' UI boundary: a change of the year or of the source in the title bar. What is typed is settled first (the question asks Yes / No / Cancel);
     ' Cancel keeps the screen as it is, still showing the budget of the unit it was read for.
-    Private Async Sub SessionPeriodChanged(sender As Object, e As PeriodChangedEventArgs)
+    Private Async Sub SessionPeriodChanged(sender As Object, e As ContextChangedEventArgs)
         Try
             If IsDisposed OrElse _api Is Nothing OrElse _busy Then Return
             If Not Await CommitAsync().ConfigureAwait(True) Then

@@ -14,6 +14,7 @@ singur — exact ce lipsea cand login-ul reusea dar prima cerere autentificata p
 SECURITY (R1): token-ul e credential bearer — se logheaza DOAR primele 8 caractere,
 niciodata valoarea intreaga; corpul si logul nu contin parola.
 """
+import dataclasses
 import json
 import logging
 import os
@@ -21,6 +22,7 @@ from functools import wraps
 
 from flask import request, jsonify, g, current_app
 
+from routes.auth import unit_access
 from routes.auth.session_store import (
     STORE,
     REASON_TOKEN_ABSENT, REASON_TOKEN_MALFORMED, REASON_TOKEN_UNKNOWN,
@@ -92,6 +94,37 @@ def _safe_size():
         return -1
 
 
+def _apply_unit_header(sess, token):
+    """
+    Slice 0097-20: the unit a request names in `X-Unit` (the FOREXE robot's queued operations carry the unit they
+    were asked on). -> (session, None) or (None, error response).
+
+    No header, a header equal to the session's unit, or an /api/auth/* route (switching unit, periods stay on the
+    token's unit): the session is returned as it is. Another unit the user has access to: a COPY of the session
+    with that unit's db_name and ctx (the one in the store is never touched). No access: 403. AVACONT_COMUN not
+    readable: 503 -- never let it through unchecked.
+    """
+    wanted = (request.headers.get(unit_access.UNIT_HEADER) or "").strip()
+    if not wanted or request.path.startswith("/api/auth/") or wanted == sess.db_name:
+        return sess, None
+    try:
+        ctx = unit_access.context_for_unit(sess.username, wanted, token)
+    except ValueError:
+        ctx = None
+    except Exception as err:
+        logger.error("X-Unit check failed: %s", err)
+        return None, json_response({"error": "Serviciul de autentificare este indisponibil. Reîncercați.",
+                                    "reason": "AUTH_UNAVAILABLE"}, 503)
+    if ctx is None:
+        logger.warning("AUTH_403 unit=%s user=%s path=%s token8=%s", wanted[:64], sess.username, request.path, token[:8])
+        return None, json_response({"error": _REASON_MESSAGES[REASON_CONTEXT_MISMATCH],
+                                    "reason": REASON_CONTEXT_MISMATCH}, 403)
+    if ctx["DbName"] == sess.db_name:
+        return sess, None   # the same unit written in another letter case
+    logger.info("AUTH_UNIT user=%s %s -> %s path=%s", sess.username, sess.db_name, ctx["DbName"], request.path)
+    return dataclasses.replace(sess, db_name=ctx["DbName"], ctx=ctx), None
+
+
 def _resolve(fn, args, kwargs, allow_restricted=False, touch=True):
     """Nucleul comun: valideaza bearer-ul, aseaza g.session/g.session_token, apeleaza
     handler-ul. Intoarce raspunsul de 401 (cu motiv) daca tokenul nu e viu."""
@@ -129,6 +162,9 @@ def _resolve(fn, args, kwargs, allow_restricted=False, touch=True):
         return json_response({"error": _REASON_MESSAGES[REASON_PASSWORD_CHANGE_REQUIRED],
                               "reason": REASON_PASSWORD_CHANGE_REQUIRED}, 403)
 
+    sess, refused = _apply_unit_header(sess, token)   # slice 0097-20
+    if refused is not None:
+        return refused
     g.session = sess
     g.session_token = token
 

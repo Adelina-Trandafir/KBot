@@ -581,7 +581,7 @@ Partial Public Class KbotForm
 
         ' With no DbName (no login -- possible only in the Debug harness) the list cannot be
         ' written, and an angajament without a header cannot be ingested either.
-        If String.IsNullOrEmpty(_session.DbName) Then
+        If String.IsNullOrEmpty(WorkSession.DbName) Then
             KBotMessage.Show(Me,
                 "Lista a fost descărcată, dar nu poate fi trimisă pe server: sesiunea nu are baza " &
                 "unității (necesită login). Angajamentul nou nu poate fi preluat.",
@@ -593,7 +593,7 @@ Partial Public Class KbotForm
         busyBar.Running = True
         Try
             rezultat = Await WithReauth(Of AngajamenteAdaugate)(
-                Function() _apiClient.AdaugaAngajamenteNoiAsync(_session.DbName, mapate, CancellationToken.None))
+                Function() _apiClient.AdaugaAngajamenteNoiAsync(WorkSession.DbName, mapate, CancellationToken.None))
         Finally
             busyBar.Running = False
         End Try

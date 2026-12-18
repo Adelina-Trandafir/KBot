@@ -26,6 +26,14 @@ Partial Public NotInheritable Class ForexeController
 
     Private ReadOnly _runner As IForexeRunner
     Private ReadOnly _session As SessionContext
+
+    ' Slice 0097-19: what the running operation works on -- the snapshot the robot queue took when it was asked (unit, year, subunit), or the live
+    ' session for an operation outside the queue. The live `_session` stays for the token (a re-login refreshes it).
+    Private ReadOnly Property Sess As SessionContext
+        Get
+            Return WorkScope.Resolve(_session)
+        End Get
+    End Property
     Private ReadOnly _store As New WorkflowResultStore()
 
     ' Un CancellationTokenSource per operație (butonul «Anulează» din consolă îl folosește).
@@ -230,7 +238,7 @@ Partial Public NotInheritable Class ForexeController
     Public Async Function ConnectAsync() As Task(Of Boolean)
         Try
             ' A director does not work with FOREXE (DirectorMode): no connection, whatever asked for it.
-            If DirectorMode.IsActive(_session) Then
+            If DirectorMode.IsActive(Sess) Then
                 RaporteazaEsec(DirectorMode.ReadOnlyMessage)
                 Return False
             End If
@@ -284,7 +292,7 @@ Partial Public NotInheritable Class ForexeController
 
     Public Async Function ConnectAsync(certificat As X509Certificate2) As Task(Of Boolean)
         Try
-            If DirectorMode.IsActive(_session) Then
+            If DirectorMode.IsActive(Sess) Then
                 RaporteazaEsec(DirectorMode.ReadOnlyMessage)
                 Return False
             End If
@@ -355,7 +363,7 @@ Partial Public NotInheritable Class ForexeController
     Public Async Function DownloadListaAsync() As Task(Of List(Of Angajament))
         ' Cutia neagră a descărcării (felia 0054): se deschide ÎNAINTE de orice ieșire, ca
         ' până și o cerere respinsă din start să lase o urmă pe disc.
-        Dim jurnal As New ForexeRunDump("ListaAngajamente", String.Empty, _session)
+        Dim jurnal As New ForexeRunDump("ListaAngajamente", String.Empty, Sess)
         Try
             _ultimulEsec = String.Empty
             If _busy Then
@@ -378,7 +386,7 @@ Partial Public NotInheritable Class ForexeController
                 _listaCheie = CheieLista()
                 _listaUltimCod = String.Empty
                 Dim codIesire As String = CodIesireLista(_listaCheie)
-                Dim job As JobRequest = JobBuilder.BuildListaAngajamente(_session, codIesire)
+                Dim job As JobRequest = JobBuilder.BuildListaAngajamente(Sess, codIesire)
                 jurnal.Note("cod_iesire", If(codIesire = WorkflowCatalog.DataIesireNiciuna, "niciunul (se citeste tot, de la sfarsit)", codIesire))
                 jurnal.NoteRequest(job)
                 Dim rezultat As JobResult = Await RunOrReplayAsync(job, String.Empty)
@@ -454,7 +462,7 @@ Partial Public NotInheritable Class ForexeController
     ''' Returns the path of the saved file, or Nothing when the flow could not start or failed (<see cref="LastFailure"/> says why).
     ''' </summary>
     Public Async Function DownloadSumarAngajamenteAsync() As Task(Of String)
-        Dim jurnal As New ForexeRunDump("SumarAngajamente", String.Empty, _session)
+        Dim jurnal As New ForexeRunDump("SumarAngajamente", String.Empty, Sess)
         Try
             _ultimulEsec = String.Empty
             If _replayMode Then
@@ -521,7 +529,7 @@ Partial Public NotInheritable Class ForexeController
     ''' for one of them is not reused.
     ''' </summary>
     Private Function CheieLista() As String
-        Return String.Join("|", _session.DbName, _session.An.ToString(Globalization.CultureInfo.InvariantCulture), "*", "*")
+        Return String.Join("|", Sess.DbName, Sess.An.ToString(Globalization.CultureInfo.InvariantCulture), "*", "*")
     End Function
 
     ''' <summary>
@@ -586,7 +594,7 @@ Partial Public NotInheritable Class ForexeController
                                             citesteIstoric As Func(Of String, CancellationToken, Task(Of IstoricInfo)),
                                             Optional receptiiSarite As ReceptiiSarite = Nothing) As Task(Of PrelucrareRezultat)
         ' Cutia neagră a descărcării (felia 0054) — vezi DownloadListaAsync.
-        Dim jurnal As New ForexeRunDump("PrelucrareCompleta", cod, _session)
+        Dim jurnal As New ForexeRunDump("PrelucrareCompleta", cod, Sess)
         Try
             _ultimulEsec = String.Empty
             If String.IsNullOrWhiteSpace(cod) Then
@@ -824,7 +832,7 @@ Partial Public NotInheritable Class ForexeController
             receptiiSarite As ReceptiiSarite,
             Optional transforma As Func(Of PrelucrareRezultat, PrelucrareRezultat) = Nothing) As Task(Of PrelucrareRezultat)
         ' Cutia neagră a descărcării (felia 0054) — vezi DownloadListaAsync.
-        Dim jurnal As New ForexeRunDump(eticheta, cod, _session)
+        Dim jurnal As New ForexeRunDump(eticheta, cod, Sess)
         Try
             _ultimulEsec = String.Empty
             If String.IsNullOrWhiteSpace(cod) Then
@@ -1272,7 +1280,7 @@ Partial Public NotInheritable Class ForexeController
     ''' Same black box on disk as the downloads (ForexeRunDump).
     ''' </summary>
     Public Async Function RuleazaTrimitereAsync(job As JobRequest, cod As String) As Task(Of JobResult)
-        Dim jurnal As New ForexeRunDump(If(job?.WorkflowName, "Trimitere"), If(cod, String.Empty), _session)
+        Dim jurnal As New ForexeRunDump(If(job?.WorkflowName, "Trimitere"), If(cod, String.Empty), Sess)
         Try
             ArgumentNullException.ThrowIfNull(job)
             _ultimulEsec = String.Empty
@@ -1390,7 +1398,7 @@ Partial Public NotInheritable Class ForexeController
 
         job.StopBeforeSave = _dryRunMode
         Dim result As JobResult = Await RunGatedAsync(Function() _runner.RunJobAsync(job, Progres(), _cts.Token))
-        Dim filePath As String = ForexeAnswerStore.Save(job, code, _session, result)
+        Dim filePath As String = ForexeAnswerStore.Save(job, code, Sess, result)
         If String.IsNullOrEmpty(filePath) Then
             RaporteazaStare("Răspunsul FOREXE nu s-a putut păstra în «Rezultate_Forexe» — vezi Logs\harness_errors.log.")
         Else
@@ -1436,8 +1444,8 @@ Partial Public NotInheritable Class ForexeController
         If Not String.Equals(answer.Code, If(code, String.Empty), StringComparison.OrdinalIgnoreCase) Then
             differences.Add($"angajamentul: «{answer.Code}» în fișier, «{code}» acum")
         End If
-        If Not String.Equals(answer.DbName, _session.DbName, StringComparison.OrdinalIgnoreCase) Then
-            differences.Add($"baza de date: «{answer.DbName}» în fișier, «{_session.DbName}» acum")
+        If Not String.Equals(answer.DbName, Sess.DbName, StringComparison.OrdinalIgnoreCase) Then
+            differences.Add($"baza de date: «{answer.DbName}» în fișier, «{Sess.DbName}» acum")
         End If
         Dim parameters As List(Of String) = ForexeAnswerStore.ParameterDifferences(answer, job)
         If parameters.Count > 0 Then differences.Add("datele trimise robotului: " & String.Join(", ", parameters))

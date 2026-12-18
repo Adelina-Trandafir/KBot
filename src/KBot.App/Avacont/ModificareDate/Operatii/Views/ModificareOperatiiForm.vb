@@ -62,7 +62,7 @@ Public Class ModificareOperatiiForm
     Private Sub ModificareOperatiiForm_Load(sender As Object, e As EventArgs) Handles Me.Load
         Try
             If _api Is Nothing Then Return
-            AddHandler _session.PeriodChanged, AddressOf SessionPeriodChanged
+            AddHandler _session.ContextChanged, AddressOf SessionPeriodChanged
             If _host IsNot Nothing Then AddHandler _host.SubunitPicked, AddressOf HostSubunitPicked
             LoadList()
         Catch ex As Exception
@@ -83,7 +83,7 @@ Public Class ModificareOperatiiForm
 
     Protected Overrides Sub OnFormClosed(e As FormClosedEventArgs)
         Try
-            If _session IsNot Nothing Then RemoveHandler _session.PeriodChanged, AddressOf SessionPeriodChanged
+            If _session IsNot Nothing Then RemoveHandler _session.ContextChanged, AddressOf SessionPeriodChanged
             If _host IsNot Nothing Then RemoveHandler _host.SubunitPicked, AddressOf HostSubunitPicked
             MyBase.OnFormClosed(e)
         Catch ex As Exception
@@ -92,7 +92,7 @@ Public Class ModificareOperatiiForm
     End Sub
 
     ' The title bar changed the year or the source: the subunit in force may be another one.
-    Private Sub SessionPeriodChanged(sender As Object, e As PeriodChangedEventArgs)
+    Private Sub SessionPeriodChanged(sender As Object, e As ContextChangedEventArgs)
         Try
             If IsDisposed Then Return
             SetCaption()

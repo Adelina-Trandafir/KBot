@@ -173,7 +173,7 @@ Public Class ClasificatiiBugetView
             _gate = k_gate
             _an = k_an
             _session = k_session
-            AddHandler _session.PeriodChanged, AddressOf SessionPeriodChanged
+            AddHandler _session.ContextChanged, AddressOf SessionPeriodChanged
             AddHandler Disposed, AddressOf ViewDisposed
             AddHandler DataChangeBus.Changed, AddressOf DataChangeBus_Changed   ' slice 0126-05
             _budgetCaption = gridBuget.FooterCaption
@@ -192,7 +192,7 @@ Public Class ClasificatiiBugetView
 
     Private Sub ViewDisposed(sender As Object, e As EventArgs)
         Try
-            If _session IsNot Nothing Then RemoveHandler _session.PeriodChanged, AddressOf SessionPeriodChanged
+            If _session IsNot Nothing Then RemoveHandler _session.ContextChanged, AddressOf SessionPeriodChanged
             RemoveHandler DataChangeBus.Changed, AddressOf DataChangeBus_Changed
         Catch ex As Exception
             GlobalErrorLog.Write("ClasificatiiBugetView.ViewDisposed", ex)
@@ -207,7 +207,7 @@ Public Class ClasificatiiBugetView
 
     ' UI boundary: another source in the title bar = another list. What is typed is settled first (Yes / No / Cancel); Cancel keeps the screen as
     ' it is. A change of the year alone does not touch the tree (the window keeps the year it opened with).
-    Private Async Sub SessionPeriodChanged(sender As Object, e As PeriodChangedEventArgs)
+    Private Async Sub SessionPeriodChanged(sender As Object, e As ContextChangedEventArgs)
         Try
             If IsDisposed OrElse _catalog Is Nothing Then Return
             Dim k_ss As String = CurrentSs()

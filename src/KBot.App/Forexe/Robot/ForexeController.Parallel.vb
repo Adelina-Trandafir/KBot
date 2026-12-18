@@ -157,7 +157,7 @@ Partial Public NotInheritable Class ForexeController
             RaporteazaStare($"«{cod}»: descărcarea a fost oprită — nu s-a salvat nimic.")
             Return rezultat
         End If
-        Dim jurnal As New ForexeRunDump("PrelucrareCompleta", cod, _session)
+        Dim jurnal As New ForexeRunDump("PrelucrareCompleta", cod, Sess)
         Try
             jurnal.NoteRequest(o.Job)
             jurnal.Note("tab_forexe", o.Worker.ToString(Globalization.CultureInfo.InvariantCulture))
@@ -166,7 +166,7 @@ Partial Public NotInheritable Class ForexeController
 
             ' The answer is kept on disk whatever the outcome, like every other run (ForexeAnswerStore).
             If job IsNot Nothing AndAlso o.Worker > 0 Then
-                Dim filePath As String = ForexeAnswerStore.Save(o.Job, cod, _session, job)
+                Dim filePath As String = ForexeAnswerStore.Save(o.Job, cod, Sess, job)
                 If String.IsNullOrEmpty(filePath) Then
                     RaporteazaStare($"«{cod}»: răspunsul FOREXE nu s-a putut păstra în «Rezultate_Forexe» — vezi Logs\harness_errors.log.")
                 End If

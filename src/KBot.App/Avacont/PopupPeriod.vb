@@ -10,7 +10,7 @@ Imports KBot.Domain
 ''' Slice AV10-01: the year and the subunit ONE popup window works on. The selectors of the application's title bar are locked
 ''' while a modal window is open, so a window that follows the subunit carries its own selector on its title bar.
 ''' This holds a private <see cref="SessionContext"/> that starts as the application's and changes only with that selector; the
-''' application's own session is never written. The pages of the window listen to <see cref="SessionContext.PeriodChanged"/> of
+''' application's own session is never written. The pages of the window listen to <see cref="SessionContext.ContextChanged"/> of
 ''' the private session, as they do with the application's.
 '''
 ''' <para>Slice 0133-01: the choice is a subunit or «Toate», by the rules of <see cref="SubunitChoice"/>. A window that lists the

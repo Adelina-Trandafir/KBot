@@ -73,6 +73,17 @@ rând. Sub rânduri, **lista** arată **angajamentele care mai așteaptă** un t
 
 Pentru **un singur angajament** nu se arată rândurile: fereastra rămâne ca pentru orice altă sarcină.
 
+## Unitatea, anul și subunitatea unei sarcini
+<!-- slice: 0097-19 -->
+
+O sarcină ține **unitatea, anul și subunitatea de la clipa în care ai cerut-o**. Dacă schimbi anul sau subunitatea din bara
+de titlu cât sarcina așteaptă sau lucrează, ea scrie tot acolo unde ai cerut-o.
+
+**Unitatea** nu se poate schimba cât coada are ceva (în lucru sau în așteptare): apare mesajul «Coada robotului are operații în
+așteptare…». Aștepți să se termine sau scoți sarcinile din coadă, apoi schimbi unitatea. Dacă totuși o sarcină a rămas pe o
+unitate care nu mai e cea deschisă, ea **nu mai rulează** și consola scrie «nu a rulat: unitatea s-a schimbat de când a intrat în
+coadă».
+
 ## Cât lucrează robotul
 <!-- slice: 0098, 0100, 0000-31 -->
 

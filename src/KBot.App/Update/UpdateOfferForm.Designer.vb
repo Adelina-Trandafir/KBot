@@ -19,7 +19,7 @@ Partial Class UpdateOfferForm
         pnlCard = New Panel()
         capBar = New Global.KBot.Controls.KBotCaptionBar()
         pnlText = New Panel()
-        edNoutati = New Global.KBot.Controls.KBotRichTextEditor()
+        edNoutati = New Global.KBot.Controls.KBotTextTree()
         lblIntrebare = New Label()
         pnlJos = New Panel()
         btnDa = New Button()
@@ -67,12 +67,9 @@ Partial Class UpdateOfferForm
         pnlText.TabIndex = 1
         pnlText.Tag = "Card"
         '
-        ' edNoutati -- read only, no toolbar, no footer; the text wraps, only the vertical bar scrolls
+        ' edNoutati -- read only tree (slice TTRN-02): the text wraps, only the vertical bar scrolls
         '
-        edNoutati.CollapseButton = False
         edNoutati.Dock = DockStyle.Fill
-        edNoutati.FooterVisible = False
-        edNoutati.HeaderVisible = False
         edNoutati.Location = New Point(16, 8)
         edNoutati.Name = "edNoutati"
         edNoutati.Size = New Size(606, 326)
@@ -149,7 +146,7 @@ Partial Class UpdateOfferForm
     Friend WithEvents pnlCard As Panel
     Friend WithEvents capBar As Global.KBot.Controls.KBotCaptionBar
     Friend WithEvents pnlText As Panel
-    Friend WithEvents edNoutati As Global.KBot.Controls.KBotRichTextEditor
+    Friend WithEvents edNoutati As Global.KBot.Controls.KBotTextTree
     Friend WithEvents lblIntrebare As Label
     Friend WithEvents pnlJos As Panel
     Friend WithEvents btnDa As Button

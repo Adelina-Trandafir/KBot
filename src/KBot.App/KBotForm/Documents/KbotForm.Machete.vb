@@ -194,8 +194,10 @@ Partial Public Class KbotForm
     Private Async Function ChangeYearAsync(k_an As Integer) As Task(Of Boolean)
         If _state.Periods Is Nothing OrElse Not _state.Periods.Any(Function(k_p) k_p.AN = k_an) Then Return False
         capBar.SetSelectorKey(KBotCaptionBar.SelectorYear, k_an.ToString(CultureInfo.InvariantCulture))
-        ApplySubunitChoice(CurrentWish())
-        Await LoadTreeAsync()
+        Using k_hold As IDisposable = _session.HoldEvents()   ' slice 0097-18: one message, with the tree of that year read
+            ApplySubunitChoice(CurrentWish())
+            Await LoadTreeAsync()
+        End Using
         Return True
     End Function
 

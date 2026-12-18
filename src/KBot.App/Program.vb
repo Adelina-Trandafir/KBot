@@ -476,7 +476,7 @@ Friend Module Program
                 opt.EnsureHttpsBaseUrl()
                 Dim handler As New ServerGateHandler(sp.GetRequiredService(Of ServerGate)(),
                                                      TimeSpan.FromSeconds(opt.TimeoutSeconds),
-                                                     New HttpClientHandler())
+                                                     New UnitHeaderHandler(New HttpClientHandler()))   ' slice 0097-20: X-Unit of a queued robot operation
                 Dim client As New HttpClient(handler) With {.BaseAddress = New Uri(opt.BaseUrl)}
                 client.Timeout = System.Threading.Timeout.InfiniteTimeSpan
                 Return client

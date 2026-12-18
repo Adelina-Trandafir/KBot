@@ -4,8 +4,8 @@ Imports KBot.Theming
 
 ''' <summary>
 ''' «Istoric versiuni» (01.10.2026): what every version of K-BOT changed, newest first, from the
-''' <c>NOUTATI.md</c> that ships next to the program. Read-only, in the themed rich-text box:
-''' a bold line per version, one bullet per change, the text wrapped to the page's width.
+''' <c>NOUTATI.md</c> that ships next to the program. Read-only, in a <c>KBotTextTree</c> (slice TTRN-01):
+''' a line per version, a line per group under it, one bullet per change; the newest version is open.
 ''' </summary>
 Public Class SetariIstoricView
     Implements ISetariView, IThemedContainer
@@ -15,7 +15,6 @@ Public Class SetariIstoricView
 
     Public Sub New()
         InitializeComponent()
-        edIstoric.Editabil = False
     End Sub
 
     Public ReadOnly Property ViewKey As String Implements ISetariView.ViewKey
@@ -31,7 +30,7 @@ Public Class SetariIstoricView
     ''' <summary>Re-reads the file each time the page comes on screen (cheap, and always current).</summary>
     Public Sub Activated() Implements ISetariView.Activated
         Try
-            ReleaseNotesText.Fill(edIstoric.TextBox, ReleaseNotesText.HistoryBlocks(0))
+            ReleaseNotesText.FillTree(treeIstoric, 0)
         Catch ex As Exception
             ' UI boundary (page switch): a throw would break the switch.
             GlobalErrorLog.Write("SetariIstoricView.Activated", ex)

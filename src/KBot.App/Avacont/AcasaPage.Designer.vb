@@ -23,7 +23,7 @@ Partial Class AcasaPage
         btnNoutati = New Button()
         pnlCentru = New Panel()
         pnlNoutati = New Panel()
-        edNoutati = New KBotRichTextEditor()
+        edNoutati = New KBotTextTree()
         pnlNoutatiHead = New Panel()
         lblNoutati = New Label()
         picLogo = New KBotChatRobot()
@@ -74,8 +74,6 @@ Partial Class AcasaPage
         ' 
         edNoutati.Dock = DockStyle.Fill
         edNoutati.Font = New Font("Calibri", 9F)
-        edNoutati.FooterVisible = False
-        edNoutati.HeaderVisible = False
         edNoutati.Location = New Point(0, 44)
         edNoutati.Margin = New Padding(0)
         edNoutati.Name = "edNoutati"
@@ -149,7 +147,7 @@ Partial Class AcasaPage
     Friend WithEvents tips As KBotToolTip
     Friend WithEvents pnlCentru As Panel
     Friend WithEvents pnlNoutati As Panel
-    Friend WithEvents edNoutati As KBotRichTextEditor
+    Friend WithEvents edNoutati As KBotTextTree
     Friend WithEvents pnlNoutatiHead As Panel
     Friend WithEvents lblNoutati As Label
     Friend WithEvents btnNoutati As Button

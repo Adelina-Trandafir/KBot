@@ -3,5 +3,10 @@
 /src/KBot.Migrator/
 /tests/KBot.Migrator.Tests/
 /tools/MigratorSmoke/
+# The Access sync API is deprecated (operator, 18.12.2026): see CLAUDE.md.
+/PYTHON/routes/clasificatii.py
+/PYTHON/utils/access_limits.py
+/sql/SEC02_access_sync_limite.sql
+/docs/vba/
 # KBotAdmin: the vendored editor (monaco-editor, minified)
 KBotAdmin/Monaco/vs/

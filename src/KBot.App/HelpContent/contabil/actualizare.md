@@ -51,11 +51,21 @@ Dacă apare «Lipsește ... din folderul aplicației», instalează o dată vers
 de instalare; de acolo încolo actualizările se fac singure.
 
 ## Ce a adus fiecare versiune: «Istoric versiuni»
-<!-- slice: 0118, 0115 -->
+<!-- slice: 0118, 0115, 0067-02, TTRN-01 -->
 
 Ce s-a schimbat în fiecare versiune de K-BOT, de la cea mai nouă, vezi în macheta **«Istoric versiuni»**: din ribbon,
 **Configurări › Configurare › «Istoric versiuni»**. Se deschide ca pagină a ferestrei principale; o închizi cu
 «Închide» din ribbon sau cu Esc. (Înainte era o pagină din Setări.) Ultimele trei versiuni se văd și pe pagina
 [«Acasă»](topic:contabil.acasa), în cardul «Ce este nou», care se desface singur după fiecare actualizare.
+Schimbările fiecărei versiuni sunt grupate sub trei titluri: **ADECHIT**, **VERCON** și **KBOT**; aceleași titluri apar și în fereastra care anunță o versiune nouă.
+
+Macheta e un arbore: fiecare versiune și fiecare grup are în față un mic triunghi. Se vede doar ultima versiune desfăcută;
+pe celelalte le desfaci cu clic pe triunghi sau cu dublu clic pe linia lor. Cu **clic dreapta pe spațiul gol** apare un
+meniu: **«Restrânge la Titlu»**, **«Restrânge la Subtitlu»**, **«Restrânge tot»**, apoi **«Desfă la Titlu»**,
+**«Desfă la Subtitlu»**, **«Desfă tot»**. Titlul e linia versiunii, subtitlul e grupul (ADECHIT, VERCON, KBOT).
+Textul se poate selecta cu mouse-ul, și **Ctrl+C** copiază doar textul ales, simplu; **Ctrl+Shift+C** îl copiază cu
+indentarea (câte două spații pe nivel). Se copiază numai ce se vede, nu și liniile strânse.
+Același arbore îl vezi în cardul «Ce este nou» de pe «Acasă», în «Ce e nou?» din ajutor și în fereastra care anunță o versiune
+nouă (acolo toate versiunile vin desfăcute).
 
 <!-- capture: istoric-versiuni | caption: Macheta «Istoric versiuni» | prepare: Din ribbon, Configurări › Configurare › «Istoric versiuni». -->

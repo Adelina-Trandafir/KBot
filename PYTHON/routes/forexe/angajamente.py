@@ -21,7 +21,7 @@ spre deosebire de `rowcount`, care sub ON DUPLICATE KEY numara 1 per insert si
 """
 import logging
 
-from flask import request, jsonify
+from flask import request, jsonify, g
 
 from routes.auth.guard import require_session    # bearer opac (Felia 1 auth)
 from utils.database import get_kbot_connection   # serverul K-BOT (DB_CONFIG_NEW)
@@ -32,6 +32,19 @@ from . import forexe_bp
 from utils.sql_text import sql_marks
 
 logger = logging.getLogger(__name__)
+
+
+def _other_unit_refusal(db_name):
+    """
+    Slice 0097-20: the unit these routes work on is the one of the session (the guard already put the unit the
+    request names in `X-Unit` there). `db_name` stays in the contract, but a different unit is refused (409):
+    the robot must never write into a unit other than the one it was asked on. None = same unit.
+    """
+    if str(db_name).upper() == str(g.session.db_name or "").upper():
+        return None
+    logger.warning("angajamente: db_name=%s differs from the unit of the session (%s), user=%s",
+                   db_name, g.session.db_name, g.session.username)
+    return jsonify({"error": "Cererea este pentru altă unitate decât cea în care lucrați. Reveniți la unitatea în care ați pornit operația."}), 409
 
 # Bulk-upsert. Insert seteaza DC + Preluat=1; update reimprospateaza doar
 # Descriere/Stare (decizie 1). CodAngajament este PRIMARY KEY.
@@ -120,6 +133,9 @@ def get_angajamente():
         db_name = _validate_db_name(db_name)
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
+    refused = _other_unit_refusal(db_name)
+    if refused is not None:
+        return refused
 
     # Assemble the main branch WHERE + params in placeholder order.
     main_where_parts = []
@@ -207,6 +223,9 @@ def upsert_angajamente():
         db_name = _validate_db_name(db_name)
     except ValueError as e:
         return jsonify({"error": str(e)}), 400
+    refused = _other_unit_refusal(db_name)
+    if refused is not None:
+        return refused
 
     # Construim valorile; sarim peste randurile cu Cod gol
     # (mirror VBA: If IsEmpty(dRow("Cod")) Then skip).

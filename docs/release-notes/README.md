@@ -54,8 +54,13 @@ Above the first `## ` heading of `NOUTATI.md` (newest first), in exactly this sh
 - The heading and the `release` line come ready-made in the request: copy them.
 - `felii:` = the ids of the worklogs you used (`SLICE-0097-02-...` → `0097-02`). The next request
   marks a worklog that an earlier version already listed.
-- **One change = one line starting with `- `.** No sub-lists, no headings, no blank line inside
-  a line. Only these lines reach the client.
+- **One change = one line starting with `- `.** No sub-lists, no blank line inside a line.
+- **Groups:** the lines are grouped under three subtitles, in this order, each written once as
+  `### ADECHIT`, `### VERCON`, `### KBOT` (accounting windows, VERCON stock pages, everything else:
+  FOREXE, login, CAB, Adobe, director, mobile, settings, grids, trees). A group with no line is left
+  out. The subtitle is sent as a plain line without the bullet mark, with a blank line above it. Do not
+  repeat the group name in every line, and never write the word AVACONT in the notes.
+  Only the group titles and the `- ` lines reach the client; any other heading is ignored.
 
 ## 3. Writing rules
 
@@ -106,6 +111,10 @@ to the version number, to the scripts or to an earlier version's section.
 <a id="slice-0067-02"></a>
 
 ## 6. Implementation history — 0067-02, 01.10.2026
+
+Later change (18.12.2026): `### GROUP` subtitles inside a section. `New-NotesSection` keeps them in `Items`
+(`Bullets` stays the plain list used for counts and warnings); `Get-SectionDisplayLines` builds the
+lines for `Text` (group as `### Name`) and `Installer` (group as a plain line). In the app, `ReleaseNotesText` (KBot.App/Update) reads `### Name` as a group subtitle (bold italic) in the update box and in «Istoric versiuni» / «Ce este nou». Script parsed with 0 errors, KBot.App built clean; nothing run, nothing tested.
 
 Absorbed from the worklog in D001-29. The original request was for Romanian notes at each publish-release/push-update, written by the Visual Studio Copilot or the assistant. Number 0067-02 was a pass over the update system, after the installer 01. At this checkpoint Copilot Chat had no CLI and Get-Command claude found none on this PC: the request was pasted, not dispatched by the script; installing a CLI later could reuse the same request. These are historical observations, not a capability check today. The original “with diacritics” instruction was superseded by §3 after the observed 1.1.1.7 rendering issue.
 

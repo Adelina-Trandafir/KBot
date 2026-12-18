@@ -112,7 +112,7 @@ Partial Public Class KbotForm
             ' With no DbName (no login -- possible only in the Debug harness) we cannot
             ' aim at the unit's database. The list was saved locally by the coordinator
             ' either way.
-            If String.IsNullOrEmpty(_session.DbName) Then
+            If String.IsNullOrEmpty(WorkSession.DbName) Then
                 KBotMessage.Show(Me,
                     "Lista a fost descărcată și salvată local, dar nu poate fi trimisă pe server: " &
                     "sesiunea nu are baza unității (necesită login).",
@@ -127,7 +127,7 @@ Partial Public Class KbotForm
             busyBar.Running = True
             Try
                 rezultat = Await WithReauth(Of AngajamenteAdaugate)(
-                    Function() _apiClient.AdaugaAngajamenteNoiAsync(_session.DbName, mapate,
+                    Function() _apiClient.AdaugaAngajamenteNoiAsync(WorkSession.DbName, mapate,
                                                                     CancellationToken.None))
             Finally
                 busyBar.Running = False

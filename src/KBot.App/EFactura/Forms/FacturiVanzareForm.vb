@@ -27,7 +27,19 @@ Imports KBot.Theming
 ''' customer view; FacturiForm.Furnizor = the issuer the window keeps and the title-bar menu «Conturi Unitate» / «Date Unitate»; FacturiForm.Linii = the lines grid and the units of measure.</para>
 ''' </summary>
 Public Class FacturiForm
-    Implements IPutAway
+    Implements IPutAway, IContextAware
+
+    ' ── Slice 0097-18: follows the unit / year of the title bar ─────────────────
+
+    ''' <summary>Asked before the unit or year changes. An unsaved invoice is asked about (save / drop / cancel).</summary>
+    Public Function CanFollowAsync(k_kinds As ContextKinds) As Task(Of Boolean) Implements IContextAware.CanFollowAsync
+        Return ConfirmLeaveAsync()
+    End Function
+
+    ''' <summary>Another unit or year: the page is built again (it holds the old unit's lists, accounts and clients).</summary>
+    Public Function OnContextChangedAsync(k_e As ContextChangedEventArgs) As Task(Of ContextReaction) Implements IContextAware.OnContextChangedAsync
+        Return Task.FromResult(If(k_e.Has(ContextKinds.Unit) OrElse k_e.Has(ContextKinds.Year), ContextReaction.Rebuilds, ContextReaction.Ignores))
+    End Function
 
     ''' <summary>What the right side is doing: showing an invoice, typing a new one, or modifying a draft.</summary>
     Private Enum EditMode
@@ -122,6 +134,9 @@ Public Class FacturiForm
         Try
             _cts.Cancel()
             _cts.Dispose()
+            ' Slice 0097-18: the window of the received invoices opened from the unit menu belongs to this unit and year: it goes with the page
+            ' (a rebuilt page on another unit must not leave it open on the old one).
+            If _facturiCumparareForm IsNot Nothing AndAlso Not _facturiCumparareForm.IsDisposed Then _facturiCumparareForm.Close()
         Catch ex As Exception
             ' UI boundary (event handler): log and swallow.
             GlobalErrorLog.Write("FacturiForm.FacturiForm_FormClosed", ex)

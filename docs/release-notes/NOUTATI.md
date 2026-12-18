@@ -6,6 +6,66 @@ Aici gasiti schimbarile din fiecare versiune, incepand cu cea mai noua.
 
 <!-- Sectiunile sunt adaugate la fiecare `publish-release.ps1` / `push-update.ps1`, conform regulilor din [README.md](README.md). Nu stergeti marcajele ascunse `<!\-\- release: ... \-\->` si `<!\-\- felii: ... \-\->`: ele stabilesc punctul de la care sunt urmarite schimbarile pentru versiunea urmatoare.-->
 
+## 1.1.7.5 (18.12.2026)
+<!-- release: utc=2026-12-18T13:20:07Z -->
+<!-- felii: VC14-03, VC14-04, VC14-05, VC16-01, VC16-02, VC16-03, VC16-04, VC16-05, VC16-07, VC17-01, VC18-01, VC19-01, VC19-02, VC20-01, VC20-02, VC20-03, VC23-01, VC24-01, VC24-05, VC25-01, VC25-02, VC25-03, VC26-01, VC26-02, VC08-25, VC08-26, VC08-27, VC08-28, VC06-45, VC04-07, VC04-08, VC09-19, VM01-01, VM01-02, 00EF-68, 03EF-15, 03EF-16, AD21-01, AD21-02, AD21-03, AD22-01, EXT0-01, EXT0-02, EXT0-03, AV02-06, AV02-08, AV02-09, AV02-13, AV02-15, AV02-17, AV08-01, AV08-02, AV08-07, AV01-19, AV01-20, AV03-04, AV03-06, AV03-12, AV04-02, AV04-03, AV10-01, AV19-01, AV20-08, AV20-12, AV20-14, AV25-01, AV25-02, AV25-07, BRS0-02, BRS0-05, DISP-06, DISP-07, DISP-08, OP01-01, SC01-06, SC01-07, SC01-08, SC01-09, SC01-11, SC01-12, SC01-13, 0133-01, 0131-04, 0097-10, 0097-11, 0097-12, 0097-13, 0097-14, 0097-15, 0097-16, 0097-17, 0106-02, 0034-03, 0092-02, 0092-03, 0093-06, 0093-07, 0114-32, 0114-33, CAB0-02, CAB0-06, CAB0-08, CAB0-09, ADB0-01, ADB0-03, ADB0-05, DIR1-04, DIR1-05, TRAY-03, MB01-14, MB01-16, ORD0-01, ORD0-02, 0051-05, DGV0-02, DGV0-03, DGV0-12, DGV0-13, DGV0-14, DGV0-15, RBB0-01, PDF01-01, 0066-04, 0132-01, 0000-180, 0000-269 -->
+
+### ADECHIT
+- «Extrase»: fila «Extrase», «Asocieri curente», stergerea completa a unei asocieri; lista incarca toata luna aleasa.
+- PDF-ul original al extrasului se deschide si se tipareste; o singura vedere in fereastra principala si separata.
+- Extrase doar cu platitori cu CNP; in «Prezenta», copilul se editeaza cu dublu clic.
+- Raport banca: data extrasului in loc de data platii.
+- «Operatii contabile»: arbore, facturi noi la cerere, butoane in ribbon; avertisment pe «Toate».
+- «Modificare operatii»: panoul lateral ramane vizibil; butoanele din ribbon sunt grupate.
+- Selectorul de subunitate din bara aplicatiei inlocuieste selectorul de sursa.
+- «Protectie operatii» in Setari > Aplicatie; perioada inchisa si anul anterior merg ca in Access.
+- Datele si numarul facturii nu se mai schimba la salvarea unei operatii.
+- «Sabloane»: butoanele in ribbon; un sablon de salarii nu mai schimba nimic fara sa spuna.
+- Pagina noua «Salarii»: arborele statelor si bara VA / PC / PN; «Sabloane salarii» cu liste de denumiri.
+- Pagina noua «Burse»: import din Excel, sabloane, evidentiere, plata si ordine de plata; «Stat burse» lunar.
+- «Parteneri»: mai multe conturi pe partener; fereastra popup cu butoane in ribbon.
+- «Clasificatii» si «Plan de conturi» se deschid ca ferestre peste fereastra principala.
+- «Clasificatii»: butonul «Finantare.Org» aduce bugetul; fereastra «Finantare.Org» cu versiuni si «Descarca buget».
+- Fereastra noua «Dispozitii bugetare»: adaugare de mana si legare dupa descarcarea extrasului.
+- «Ordine de plata»: lista devine arbore, campuri asezate altfel; PDF-ul «Ordin de plata» are cod de bare.
+- Transport cadre: ferestre noi, «Nomenclatoare» cu tarife din PDF, «Adauga luna», pontaj, «Traseu», «Persoana noua».
+
+### VERCON
+- Macheta si meniul «BU»; «Bon de retur (BR)» cu «+» in arbore, editare pe loc si numerotare proprie.
+- «Modifica numar» in arborii BC, BP, BT, BS; «Modifica furnizor» in arborele NIR, in orice perioada.
+- NIR cu numar dublu de factura avertizeaza; eFacturile se asociaza si cu facturi storno; numarul NIR se verifica la salvare.
+- NIR preluat din e-Factura: numarul se poate schimba din lista documentelor, iar mesajul despre numar urmareste data.
+- Anularea unui document il arhiveaza si il sterge.
+- «Lista alimente»: numar propus, bon de consum asociat, bonurile se pot schimba, caseta de semnatura in antet.
+- Macheta noua «Nota de comanda»; la «Adaugare NIR» data, numarul si campurile facturii sunt asezate altfel.
+- Furnizorii se pot adauga din ANAF, iar furnizorul nou din e-Factura se adauga la salvare.
+- «Trimite la Vercon»: clic pe o factura trimisa o arata, «Retrage» o elibereaza; filtru «netrimise in VERCON».
+- Arborii documentelor (NIR, BC, BP, BT) au cautare; derularea se pastreaza la alegerea unui nod.
+- Bon de consum cu conturile in antet; la OI si MF alegeti contul din «Produse».
+- Gestionari: salvare doar la schimbarea randului, fara mesaj.
+- Raport Amortizare fara coloana «Stare», cu valori si pentru bunurile nepredate; mesaj clar pentru alta gestiune.
+- Editurile manualelor intra in «Parteneri» odata cu manualele.
+- Reconectarea in VERCON si ADECHIT nu mai pierde lucrul; expirarea sesiunii cu formular deschis e tratata.
+
+### KBOT
+- «Sumar Angajamente»: istoricul angajamentelor active din FOREXE, comparat cu K-BOT, cu buton de sincronizare.
+- FOREXE: «Descarca angajamente NOI» citeste lista de la sfarsit si pastreaza ce a citit daca robotul se opreste.
+- FOREXE: asteptare mai mare (10 s) la pagini lente; optiune avansata pentru browser fara masca; capturi netrimise se sterg.
+- FOREXE: dupa o conectare esuata butoanele se deblocheaza; orice descarcare reimprospateaza ecranele deschise.
+- FOREXE: «Angajament nou.» e primul la acelasi rezervare; indicatorul adaugat dupa definitivare nu mai porneste de la 0.
+- Tipul angajamentului se vede si se alege din arbore.
+- Conectare cu tokenul ANAF; sesiunea tine 30 de minute de la ultima cerere; cu parola salvata nu mai apare fereastra.
+- Note de corectie CAB: «Genereaza XML», un singur «Salveaza», stergerea unei note nesemnate; directorul semneaza primul.
+- Adobe nu mai ramane blocat dupa semnare si salvare; K-BOT spune de ce; fara salvare automata dupa semnatura.
+- Director: fereastra proprie de setari, vede doar ce a ajuns la el; ordonantarea ajunge la aprobare.
+- K-BOT Mobil: notificari, note de corectie CAB in lista, ordonantari pentru director.
+- «Setari» ca fereastra popup, cu file in pagini; «Unitate» refacuta; grupul FOREXE are fila proprie.
+- Editorul de ordonantare si cel de DDF salveaza din ribbon; butoanele implicite de editare au scurtaturi.
+- Grile cu palnia filtrului la trecerea mouse-ului, sortare din antet, antet pe doua randuri, «Inregistrarea n / t».
+- Meniul filtrului de coloana arata cel mult 10 valori si se deschide sub coloana lui.
+- Arbori cu noduri mutabile prin tragere; cautarea arata si frunzele care nu se potrivesc.
+- Aplicatia se scaleaza corect la 100%, 125% si 150%; PDF-urile (DDF, ordonantari, e-Factura) se deschid in noul control PDF.
+
 ## 1.1.5.6 (10.11.2026)
 <!-- felii: -->
 

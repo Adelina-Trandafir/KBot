@@ -100,7 +100,7 @@ Partial Public Class KbotForm
             End If
             If k_dc.Length > 0 AndAlso Not String.Equals(k_dc, _session.DbName, StringComparison.Ordinal) Then
                 ' An open list belongs to the unit in the session: it is not pulled to another unit under the operator's hands.
-                If _directorDeSemnatDeschis OrElse _schimbaUnitatea OrElse _controller.IsBusy Then Return
+                If _directorDeSemnatDeschis OrElse _schimbaUnitatea OrElse _controller.IsBusy OrElse RobotHasWork() Then Return
                 Dim k_unit As UnitInfo = _unitati?.FirstOrDefault(
                     Function(k_u) String.Equals(k_u.DC, k_dc, StringComparison.Ordinal) AndAlso DirectorForm.AreListaRol(k_u.Rol))
                 If k_unit IsNot Nothing Then Await SchimbaUnitateaAsync(k_unit)

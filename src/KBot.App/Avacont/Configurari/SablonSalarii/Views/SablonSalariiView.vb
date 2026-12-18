@@ -79,7 +79,7 @@ Public Class SablonSalariiView
             _session = k_session
             If Not _bound Then
                 _bound = True
-                AddHandler _session.PeriodChanged, AddressOf SessionPeriodChanged
+                AddHandler _session.ContextChanged, AddressOf SessionPeriodChanged
                 AddHandler HandleDestroyed, AddressOf ViewDestroyed
             End If
             gridRet.Column(ColContD).ReadOnly = True
@@ -96,7 +96,7 @@ Public Class SablonSalariiView
 
     Private Sub ViewDestroyed(sender As Object, e As EventArgs)
         Try
-            If _session IsNot Nothing Then RemoveHandler _session.PeriodChanged, AddressOf SessionPeriodChanged
+            If _session IsNot Nothing Then RemoveHandler _session.ContextChanged, AddressOf SessionPeriodChanged
         Catch ex As Exception
             GlobalErrorLog.Write("SablonSalariiView.ViewDestroyed", ex)
         End Try
@@ -683,7 +683,7 @@ Public Class SablonSalariiView
     End Function
 
     ' The title bar changed its year, its sector/source or went to / left «Toate»: the chapters of that source show (what was typed stays in memory).
-    Private Sub SessionPeriodChanged(sender As Object, e As PeriodChangedEventArgs)
+    Private Sub SessionPeriodChanged(sender As Object, e As ContextChangedEventArgs)
         Try
             If IsDisposed OrElse Not _loaded OrElse _busy Then Return
             RebuildView(Nothing)

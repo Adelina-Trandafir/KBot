@@ -16,29 +16,26 @@ Partial Class SetariIstoricView
     <System.Diagnostics.DebuggerStepThrough()>
     Private Sub InitializeComponent()
         components = New ComponentModel.Container()
-        edIstoric = New Global.KBot.Controls.KBotRichTextEditor()
+        treeIstoric = New Global.KBot.Controls.KBotTextTree()
         SuspendLayout()
         '
-        ' edIstoric -- read only, no toolbar, no footer; the text wraps, only the vertical bar scrolls
+        ' treeIstoric -- read only: version > group > change, open / close, selection and copy (slice TTRN-01)
         '
-        edIstoric.CollapseButton = False
-        edIstoric.Dock = DockStyle.Fill
-        edIstoric.FooterVisible = False
-        edIstoric.HeaderVisible = False
-        edIstoric.Location = New Point(0, 0)
-        edIstoric.Name = "edIstoric"
-        edIstoric.Size = New Size(600, 400)
-        edIstoric.TabIndex = 0
+        treeIstoric.Dock = DockStyle.Fill
+        treeIstoric.Location = New Point(0, 0)
+        treeIstoric.Name = "treeIstoric"
+        treeIstoric.Size = New Size(600, 400)
+        treeIstoric.TabIndex = 0
         '
         ' SetariIstoricView
         '
         AutoScaleDimensions = New SizeF(96F, 96F)
         AutoScaleMode = AutoScaleMode.Dpi
-        Controls.Add(edIstoric)
+        Controls.Add(treeIstoric)
         Name = "SetariIstoricView"
         Size = New Size(600, 400)
         ResumeLayout(False)
     End Sub
 
-    Friend WithEvents edIstoric As Global.KBot.Controls.KBotRichTextEditor
+    Friend WithEvents treeIstoric As Global.KBot.Controls.KBotTextTree
 End Class

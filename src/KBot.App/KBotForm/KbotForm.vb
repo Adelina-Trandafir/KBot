@@ -116,7 +116,9 @@ Partial Public Class KbotForm
         _loginFactory = loginFactory
         _controller = forexe
         _robotQueue = New RobotQueue(Function() _controller.WaitUntilIdleAsync(),
-                                     Sub(text) _controller.SpuneStare(text))
+                                     Sub(text) _controller.SpuneStare(text),
+                                     Function() _session.WorkSnapshot(),   ' slice 0097-19: an operation keeps the unit / year / subunit of the moment it was asked
+                                     Sub(k_text) KBotMessage.Show(Me, k_text, "Coada robotului", MessageBoxButtons.OK, MessageBoxIcon.Warning))   ' slice 0097-20
         _setariFactory = setariFactory
         _capturiApi = capturiApi
         ' Slice 0086-02: the flows that left the form (KBotForm\Robot\*Flow.vb), built once.
@@ -213,8 +215,8 @@ Partial Public Class KbotForm
     ' A clear message for the operator: not an expired session, a unit mismatch.
     Private Shared Function ContextMismatchError(ex As ApiException) As ApiException
         Return New ApiException(
-            "Cererea a fost respinsă: sesiunea este deschisă pe altă unitate decât cea cerută " &
-            "(« CONTEXT_MISMATCH »). Este un defect, nu o sesiune expirată — contactați administratorul.",
+            "Cererea a fost respinsă: sesiunea nu are acces la unitatea pe care a fost cerută operația. " &
+            "Reveniți la unitatea în care ați pornit-o sau contactați administratorul.",
             403, ex.Reason)
     End Function
 

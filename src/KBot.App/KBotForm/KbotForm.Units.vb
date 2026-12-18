@@ -19,6 +19,21 @@ Partial Public Class KbotForm
     Private _schimbaUnitatea As Boolean
 
     ''' <summary>
+    ''' Slice 0097-19: the session a robot operation works in -- the snapshot the queue took when the operator asked for it (unit, year,
+    ''' subunit), or the live session outside a queued operation. A flow that writes what the robot downloaded reads THIS, never <c>_session</c>.
+    ''' </summary>
+    Private ReadOnly Property WorkSession As SessionContext
+        Get
+            Return WorkScope.Resolve(_session)
+        End Get
+    End Property
+
+    ''' <summary>Slice 0097-19: the robot queue has an operation running or waiting (it is tied to the unit it was asked on).</summary>
+    Private Function RobotHasWork() As Boolean
+        Return _robotQueue.Current IsNot Nothing OrElse _robotQueue.Waiting.Count > 0
+    End Function
+
+    ''' <summary>
     ''' Reads the operator's units and shows the selector when there are two or more. Never
     ''' throws: without the list the title simply stays the plain unit name.
     ''' </summary>
@@ -76,8 +91,14 @@ Partial Public Class KbotForm
             If tinta Is Nothing Then Return
 
             ' A running FOREXE operation is writing into the current unit: it has to end first.
-            If _controller.IsBusy Then
+            If _controller.IsBusy OrElse _robotQueue.Current IsNot Nothing Then
                 KBotMessage.Show(Me, "O operație FOREXE este în curs. Unitatea se poate schimba după ce se termină.",
+                                "Schimbă unitatea", MessageBoxButtons.OK, MessageBoxIcon.Information)
+                Return
+            End If
+            ' Slice 0097-19: a waiting operation was asked on THIS unit; on another one it could not run (the token moves with the unit).
+            If RobotHasWork() Then
+                KBotMessage.Show(Me, "Coada robotului are operații în așteptare. Unitatea se poate schimba după ce se termină sau după ce le scoateți din coadă.",
                                 "Schimbă unitatea", MessageBoxButtons.OK, MessageBoxIcon.Information)
                 Return
             End If
@@ -110,8 +131,10 @@ Partial Public Class KbotForm
     ''' </summary>
     Private Async Function SchimbaUnitateaAsync(tinta As UnitInfo) As Task
         _schimbaUnitatea = True
-        busyBar.Running = True
         Try
+            ' Slice 0097-18: the open pages are asked first (unsaved work); one that refuses keeps the unit as it is.
+            If Not Await ConfirmContextChangeAsync(ContextKinds.Unit).ConfigureAwait(True) Then Return
+            busyBar.Running = True
             ' The FOREXE session belongs to the unit being left: closed first, silently (operator,
             ' 30.09.2026 -- «se deconectează și apoi se schimbă unitatea»).
             ' The remembered certificate is forgotten only when the operator asked for it
@@ -123,15 +146,28 @@ Partial Public Class KbotForm
             Dim dc As String = tinta.DC
             Dim result As LoginResult = Await WithReauth(Of LoginResult)(
                 Function() _authApi.SwitchUnitAsync(_session.Token, dc, Environment.MachineName, CancellationToken.None))
-            _session.Populate(_session.OperatorName, result.Token, result.SessionContext)
-            _session.LastSS = result.LastSS
-            RetineUnitateaAleasa(dc)
-            ArataUnitateaInTitlu()
-            Await DeschideUnitateaCurentaAsync()
+            ' Slice 0097-18: the windows hear ONE message (Unit + Year + Subunit), when the new unit's catalogue, subunits, settings and
+            ' tree are in place -- not the half-built states in between.
+            Using k_hold As IDisposable = _session.HoldEvents()
+                _session.Populate(_session.OperatorName, result.Token, result.SessionContext)
+                _session.LastSS = result.LastSS
+                RetineUnitateaAleasa(dc)
+                ArataUnitateaInTitlu()
+                Await DeschideUnitateaCurentaAsync()
+            End Using
         Finally
             busyBar.Running = False
             _schimbaUnitatea = False
         End Try
+    End Function
+
+    ''' <summary>
+    ''' Slice 0097-18: asks the main window's open pages whether the unit / year may change now. True when the shell runs alone.
+    ''' </summary>
+    Private Async Function ConfirmContextChangeAsync(k_kinds As ContextKinds) As Task(Of Boolean)
+        Dim k_main As AvacontMain = TryCast(HostForm, AvacontMain)
+        If k_main Is Nothing Then Return True
+        Return Await k_main.ConfirmContextChangeAsync(k_kinds).ConfigureAwait(True)
     End Function
 
     ' Is the operator's role on this unit «Director»?

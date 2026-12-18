@@ -27,6 +27,7 @@ Conventions shared by every control are written ONCE here as `C1..C9`. A control
 | `KBotRichTextEditor` | [RichText/KBotRichTextEditor.md](RichText/KBotRichTextEditor.md) | Rich-text surface: toolbar band + counter band, RTF and plain text |
 | `KBotHtmlLabel` | [RichText/KBotHtmlLabel.md](RichText/KBotHtmlLabel.md) | `KBotLabel` whose text is a small HTML subset (b, br, div, colours, lists); plain text when it has none of the tags |
 | `KBotLogBox` | [RichText/KBotLogBox.md](RichText/KBotLogBox.md) | Read-only log surface: time in accent, level tag, errors dark red, tracebacks dim; one rtf build per refresh |
+| `KBotTextTree` | [TextTree/KBotTextTree.md](TextTree/KBotTextTree.md) | Read-only owner-drawn tree of pre-formatted text: Header / Title / Subtitle / Content, expander, indent, own fonts, character selection, Ctrl+C / Ctrl+Shift+C, menu on blank space |
 | `KBotNotesBox` | [RichText/KBotNotesBox.md](RichText/KBotNotesBox.md) | Read-only wrapped plain-text surface (release notes, descriptions) with our own scroll bars; text sibling of `KBotLogBox` |
 | `KBotTableLayoutPanel` | [Table/KBotTableLayoutPanel.md](Table/KBotTableLayoutPanel.md) | Themed table: logical fixed rows/columns/padding scaled per DPI like the tree, content fit, themed cell lines |
 | `KBotTextBox` | [TextField/KBotTextBox.md](TextField/KBotTextBox.md) | General text box, own border + own scrollbars |

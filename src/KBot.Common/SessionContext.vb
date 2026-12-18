@@ -7,7 +7,18 @@ Imports KBot.Domain
 Public Class SessionContext
     ' --- identitate, din login ---
     Public Property OperatorName As String = String.Empty   ' acum e-mailul operatorului
-    Public Property Token As String = String.Empty
+    Private _token As String = String.Empty
+    ' A work snapshot (slice 0097-19) does not hold a token of its own: it reads the live session's, so a re-login refreshes it.
+    Private _tokenSource As SessionContext
+    Public Property Token As String
+        Get
+            Return If(_tokenSource IsNot Nothing, _tokenSource.Token, _token)
+        End Get
+        Set(k_value As String)
+            If _tokenSource IsNot Nothing Then Throw New InvalidOperationException("A work snapshot reads the token of the live session; it never takes its own.")
+            _token = k_value
+        End Set
+    End Property
     Public Property CF As String = String.Empty
     Public Property NumeUnitate As String = String.Empty
     Public Property Role As String = String.Empty   ' Contabil / Administrator (neaplicat încă)
@@ -59,11 +70,18 @@ Public Class SessionContext
     End Property
 
     ''' <summary>
-    ''' App-wide message: the year or the subunit changed. Raised on the thread that called <see cref="SelectSubunit"/>
-    ''' (the UI thread); every window that follows them listens to this one event, not to the selector of the main window.
-    ''' A handler must not throw.
+    ''' App-wide message (slice 0097-18): the unit, the year or the subunit changed -- the ONE message every window that follows the
+    ''' title bar listens to (never to the selectors of the main window). <see cref="ContextChangedEventArgs.Kinds"/> says what changed.
+    ''' Raised on the thread that made the change (the UI thread); inside <see cref="HoldEvents"/> it is raised once, when the scope
+    ''' closes. A handler must not throw.
     ''' </summary>
-    Public Event PeriodChanged As EventHandler(Of PeriodChangedEventArgs)
+    Public Event ContextChanged As EventHandler(Of ContextChangedEventArgs)
+
+    ' HoldEvents: while > 0 nothing is raised; the state at the first hold is what the closing message is compared with.
+    Private _holdDepth As Integer
+    Private _heldDbName As String = String.Empty
+    Private _heldAn As Integer
+    Private _heldChoice As SubunitChoice = SubunitChoice.All
 
     ' Token-ul bearer opac emis de server la login. Este SINGURA credențială pe
     ' care clientul o deține după fluxul de login; ApiClient îl trimite per-request
@@ -105,14 +123,92 @@ Public Class SessionContext
     ''' <remarks>Raises <see cref="PeriodChanged"/> only when the year, the subunit, its source or its program differ.</remarks>
     Public Sub SelectSubunit(k_an As Integer, k_subunit As SubunitateInfo)
         Dim k_choice As New SubunitChoice(k_subunit)
-        Dim k_changed As Boolean = Me.An <> k_an OrElse
-                                   Not String.Equals(Choice.Key, k_choice.Key, StringComparison.Ordinal) OrElse
-                                   Not String.Equals(SectorSursa, k_choice.SectorSursa, StringComparison.Ordinal) OrElse
-                                   Not String.Equals(CodProgram, k_choice.CodProgram, StringComparison.Ordinal)
+        Dim k_oldAn As Integer = Me.An
+        Dim k_oldChoice As SubunitChoice = Choice
         _An = k_an
         _Choice = k_choice
-        If k_changed Then RaiseEvent PeriodChanged(Me, New PeriodChangedEventArgs(k_an, k_choice))
+        If _holdDepth > 0 Then Return
+        RaiseIfChanged(Me.DbName, k_oldAn, k_oldChoice, Me.DbName, Me.An, Choice)
     End Sub
+
+    ''' <summary>
+    ''' Opens a scope in which <see cref="ContextChanged"/> is NOT raised: a unit switch (or a year change followed by the tree reload)
+    ''' changes the session in several steps, and a window must hear ONE message, when the whole context is in place.
+    ''' Disposing the scope raises one message with everything that differs from the state at the opening (nothing, if nothing does).
+    ''' Scopes nest; the message leaves when the outermost closes.
+    ''' </summary>
+    Public Function HoldEvents() As IDisposable
+        If _holdDepth = 0 Then
+            _heldDbName = Me.DbName
+            _heldAn = Me.An
+            _heldChoice = Choice
+        End If
+        _holdDepth += 1
+        Return New HoldScope(Me)
+    End Function
+
+    Private Sub ReleaseHold()
+        If _holdDepth = 0 Then Return
+        _holdDepth -= 1
+        If _holdDepth > 0 Then Return
+        RaiseIfChanged(_heldDbName, _heldAn, _heldChoice, Me.DbName, Me.An, Choice)
+    End Sub
+
+    ' Compares the old state with the one now and raises the message when they differ. Another unit means a new year catalogue and new
+    ' subunits, so Unit always comes with Year and Subunit.
+    Private Sub RaiseIfChanged(k_oldDb As String, k_oldAn As Integer, k_oldChoice As SubunitChoice,
+                               k_newDb As String, k_newAn As Integer, k_newChoice As SubunitChoice)
+        Dim k_kinds As ContextKinds = ContextKinds.None
+        If Not String.Equals(k_oldDb, k_newDb, StringComparison.Ordinal) Then k_kinds = ContextKinds.Unit Or ContextKinds.Year Or ContextKinds.Subunit
+        If k_oldAn <> k_newAn Then k_kinds = k_kinds Or ContextKinds.Year
+        If Not String.Equals(k_oldChoice.Key, k_newChoice.Key, StringComparison.Ordinal) OrElse
+           Not String.Equals(k_oldChoice.SectorSursa, k_newChoice.SectorSursa, StringComparison.Ordinal) OrElse
+           Not String.Equals(k_oldChoice.CodProgram, k_newChoice.CodProgram, StringComparison.Ordinal) Then
+            k_kinds = k_kinds Or ContextKinds.Subunit
+        End If
+        If k_kinds = ContextKinds.None Then Return
+        RaiseEvent ContextChanged(Me, New ContextChangedEventArgs(k_kinds, k_newDb, Me.NumeUnitate, k_newAn, k_newChoice, k_oldDb, k_oldAn, k_oldChoice))
+    End Sub
+
+    Private NotInheritable Class HoldScope
+        Implements IDisposable
+
+        Private _owner As SessionContext
+
+        Public Sub New(k_owner As SessionContext)
+            _owner = k_owner
+        End Sub
+
+        Public Sub Dispose() Implements IDisposable.Dispose
+            Dim k_owner As SessionContext = _owner
+            _owner = Nothing   ' a second Dispose does nothing
+            k_owner?.ReleaseHold()
+        End Sub
+    End Class
+
+    ''' <summary>
+    ''' Slice 0097-19: a copy of this session as it is NOW, for one robot operation: the unit, the year, the subunit (source, program)
+    ''' and the identity are frozen, so a change in the title bar while the operation waits or runs does not move what it writes. The
+    ''' token is NOT frozen: the copy reads the live session's, so a silent re-login keeps working. The copy never raises
+    ''' <see cref="ContextChanged"/>.
+    ''' </summary>
+    Public Function WorkSnapshot() As SessionContext
+        Dim k_copy As New SessionContext() With {
+            .OperatorName = Me.OperatorName, .CF = Me.CF, .NumeUnitate = Me.NumeUnitate, .Role = Me.Role,
+            .DbName = Me.DbName, .LastSS = Me.LastSS}
+        k_copy._tokenSource = If(_tokenSource, Me)
+        k_copy._An = Me.An
+        k_copy._Choice = Me.Choice
+        Return k_copy
+    End Function
+
+    ''' <summary>
+    ''' False when this is a work snapshot whose unit is no longer the unit of the live session (the token now points to another
+    ''' database, so the operation must not run). True for a live session and for a snapshot still on its unit.
+    ''' </summary>
+    Public Function IsOnSourceUnit() As Boolean
+        Return _tokenSource Is Nothing OrElse String.Equals(_tokenSource.DbName, Me.DbName, StringComparison.Ordinal)
+    End Function
 
     ''' <summary>Golește contextul (deconectare / închidere).</summary>
     Public Sub Clear()
@@ -128,15 +224,41 @@ Public Class SessionContext
     End Sub
 End Class
 
-''' <summary>The period now in force on the session (see <see cref="SessionContext.PeriodChanged"/>). POCO.</summary>
-Public NotInheritable Class PeriodChangedEventArgs
+''' <summary>What changed in the session context (slice 0097-18). Flags: a unit change always carries Year and Subunit too.</summary>
+<Flags>
+Public Enum ContextKinds As Integer
+    None = 0
+    Unit = 1
+    Year = 2
+    Subunit = 4
+End Enum
+
+''' <summary>The context now in force on the session, and what it was (see <see cref="SessionContext.ContextChanged"/>). POCO.</summary>
+Public NotInheritable Class ContextChangedEventArgs
     Inherits EventArgs
 
+    Public ReadOnly Property Kinds As ContextKinds
+    Public ReadOnly Property DbName As String
+    Public ReadOnly Property NumeUnitate As String
     Public ReadOnly Property An As Integer
     Public ReadOnly Property Choice As SubunitChoice
+    Public ReadOnly Property OldDbName As String
+    Public ReadOnly Property OldAn As Integer
+    Public ReadOnly Property OldChoice As SubunitChoice
 
-    Public Sub New(k_an As Integer, k_choice As SubunitChoice)
-        Me.An = k_an
-        Me.Choice = k_choice
+    Public Sub New(k_kinds As ContextKinds, k_dbName As String, k_numeUnitate As String, k_an As Integer, k_choice As SubunitChoice,
+                   k_oldDbName As String, k_oldAn As Integer, k_oldChoice As SubunitChoice)
+        Kinds = k_kinds
+        DbName = k_dbName
+        NumeUnitate = k_numeUnitate
+        An = k_an
+        Choice = k_choice
+        OldDbName = k_oldDbName
+        OldAn = k_oldAn
+        OldChoice = k_oldChoice
     End Sub
+
+    Public Function Has(k_kind As ContextKinds) As Boolean
+        Return (Kinds And k_kind) <> ContextKinds.None
+    End Function
 End Class

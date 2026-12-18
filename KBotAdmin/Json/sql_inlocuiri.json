@@ -4,7 +4,7 @@
  "entries": {
   "sql-236c7e8e835e72f498216259": {
    "file": "PYTHON/routes/adechit/bank_associations.py",
-   "line": 81,
+   "line": 86,
    "verified": true,
    "problem": null,
    "markers": [
@@ -40,7 +40,7 @@
   },
   "sql-dabdf818dd2cb72b14f5a028": {
    "file": "PYTHON/routes/adechit/bank_associations.py",
-   "line": 179,
+   "line": 184,
    "verified": true,
    "problem": null,
    "markers": [
@@ -62,7 +62,7 @@
   },
   "sql-562d947dab30c14fe50cad2f": {
    "file": "PYTHON/routes/adechit/bank_associations.py",
-   "line": 310,
+   "line": 315,
    "verified": true,
    "problem": null,
    "markers": [
@@ -1140,7 +1140,7 @@
   },
   "sql-40ac9419de0c5e2e6a91f5d5": {
    "file": "PYTHON/routes/avacont/configurari/plan_cont/conturi.py",
-   "line": 200,
+   "line": 201,
    "verified": true,
    "problem": null,
    "markers": [
@@ -1188,7 +1188,7 @@
   },
   "sql-f8701af92fcd53df4e846ce7": {
    "file": "PYTHON/routes/avacont/configurari/plan_cont/conturi.py",
-   "line": 260,
+   "line": 261,
    "verified": true,
    "problem": null,
    "markers": [
@@ -1224,7 +1224,7 @@
   },
   "sql-df56d3322d742b569aaca4b7": {
    "file": "PYTHON/routes/avacont/configurari/plan_cont/solduri_parteneri.py",
-   "line": 199,
+   "line": 200,
    "verified": true,
    "problem": null,
    "markers": [
@@ -1263,7 +1263,7 @@
        "when": "daca cursor.fetchone()"
       },
       {
-       "value": "NULL",
+       "value": "NULL AS SursaCont",
        "when": "altfel"
       }
      ]
@@ -1476,31 +1476,9 @@
     }
    ]
   },
-  "sql-f7c028bd31de0e54fe02164d": {
-   "file": "PYTHON/routes/avacont/introducere_date/burse_stat/stat.py",
-   "line": 19,
-   "verified": true,
-   "problem": null,
-   "markers": [
-    {
-     "marker": "{{COMMON_DB}}",
-     "expression": "COMMON_DB",
-     "meaning": "Baza comună a serverului.",
-     "known": true,
-     "source": "cod",
-     "value": "AVACONT_COMUN",
-     "options": [
-      {
-       "value": "AVACONT_COMUN",
-       "when": ""
-      }
-     ]
-    }
-   ]
-  },
   "sql-a19960d7f3484d72804d82e2": {
    "file": "PYTHON/routes/avacont/introducere_date/burse_stat/stat.py",
-   "line": 52,
+   "line": 45,
    "verified": true,
    "problem": null,
    "markers": [
@@ -1526,7 +1504,7 @@
   },
   "sql-74ed37c948e56f568cb0f833": {
    "file": "PYTHON/routes/avacont/introducere_date/burse_stat/stat.py",
-   "line": 109,
+   "line": 102,
    "verified": true,
    "problem": null,
    "markers": [
@@ -1562,7 +1540,7 @@
   },
   "sql-10aa200f802593917f43ea6e": {
    "file": "PYTHON/routes/avacont/introducere_date/burse_stat/stat.py",
-   "line": 112,
+   "line": 105,
    "verified": true,
    "problem": null,
    "markers": [
@@ -4840,7 +4818,7 @@
   },
   "sql-9bb7d5edcd1e3f0f136dc809": {
    "file": "PYTHON/routes/forexe/angajamente.py",
-   "line": 146,
+   "line": 162,
    "verified": true,
    "problem": null,
    "markers": [
@@ -4884,7 +4862,7 @@
   },
   "sql-b24db842b927c695307a1590": {
    "file": "PYTHON/routes/forexe/angajamente.py",
-   "line": 241,
+   "line": 260,
    "verified": true,
    "problem": null,
    "markers": [
@@ -7966,7 +7944,7 @@
   },
   "sql-262b51165a8a7769ce7a7b2d": {
    "file": "PYTHON/routes/forexe/sumar_angajamente_versiuni.py",
-   "line": 251,
+   "line": 250,
    "verified": true,
    "problem": null,
    "markers": [
@@ -8002,7 +7980,7 @@
   },
   "sql-f730841527e0585eb8904b14": {
    "file": "PYTHON/routes/forexe/sumar_angajamente_versiuni.py",
-   "line": 304,
+   "line": 303,
    "verified": true,
    "problem": null,
    "markers": [

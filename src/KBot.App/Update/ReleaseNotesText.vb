@@ -4,6 +4,7 @@ Imports System.IO
 Imports System.Text.RegularExpressions
 Imports System.Windows.Forms
 Imports KBot.Common
+Imports KBot.Controls
 
 ''' <summary>What one paragraph of the release notes is.</summary>
 Friend Enum NoteBlockKind
@@ -11,6 +12,8 @@ Friend Enum NoteBlockKind
     Title
     ''' <summary>A bold line over a group of bullets (a version).</summary>
     Heading
+    ''' <summary>A subtitle over the bullets of one group (ADECHIT, VERCON, KBOT), 0067-02.</summary>
+    Group
     ''' <summary>One change: a bullet.</summary>
     Bullet
     ''' <summary>A plain paragraph.</summary>
@@ -35,12 +38,15 @@ Friend NotInheritable Class ReleaseSection
     Public Property Version As String = String.Empty
     Public Property Dated As String = String.Empty
     Public ReadOnly Property Changes As New List(Of String)()
+
+    ''' <summary>The group subtitles and the changes, in file order.</summary>
+    Public ReadOnly Property Blocks As New List(Of NoteBlock)()
 End Class
 
 ''' <summary>
 ''' The release notes as the operator reads them (01.10.2026): the update offer, «Istoric versiuni»
-''' in Setari and «Ce e nou?» in the help popup all write the same way -- a bold title or version,
-''' one bullet per change -- into a <see cref="RichTextBox"/> that wraps the text to its width.
+''' in Setari, the card on «Acasa» and «Ce e nou?» in the help popup all show the same paragraphs -- a version,
+''' its groups, one bullet per change -- in a <see cref="KBotTextTree"/> that wraps the text to its width (TTRN-02).
 ''' The history comes from <c>NOUTATI.md</c>, which ships next to the program.
 ''' </summary>
 Friend NotInheritable Class ReleaseNotesText
@@ -63,6 +69,9 @@ Friend NotInheritable Class ReleaseNotesText
             If t.Length = 0 Then Continue For
             If t.StartsWith("- ", StringComparison.Ordinal) OrElse t.StartsWith("* ", StringComparison.Ordinal) Then
                 blocks.Add(New NoteBlock(NoteBlockKind.Bullet, t.Substring(2).Trim()))
+            ElseIf t.StartsWith("###", StringComparison.Ordinal) Then
+                If blocks.Count > 0 Then blocks.Add(New NoteBlock(NoteBlockKind.Gap, String.Empty))
+                blocks.Add(New NoteBlock(NoteBlockKind.Group, t.TrimStart("#"c).Trim()))
             ElseIf t.StartsWith("#", StringComparison.Ordinal) Then
                 blocks.Add(New NoteBlock(NoteBlockKind.Heading, t.TrimStart("#"c).Trim()))
             Else
@@ -121,6 +130,9 @@ Friend NotInheritable Class ReleaseNotesText
                     result.Add(current)
                 ElseIf current IsNot Nothing AndAlso t.StartsWith("- ", StringComparison.Ordinal) Then
                     current.Changes.Add(t.Substring(2).Trim())
+                    current.Blocks.Add(New NoteBlock(NoteBlockKind.Bullet, t.Substring(2).Trim()))
+                ElseIf current IsNot Nothing AndAlso t.StartsWith("###", StringComparison.Ordinal) Then
+                    current.Blocks.Add(New NoteBlock(NoteBlockKind.Group, t.TrimStart("#"c).Trim()))
                 End If
             Next
             result.RemoveAll(Function(s) s.Changes.Count = 0)
@@ -152,8 +164,9 @@ Friend NotInheritable Class ReleaseNotesText
             For Each s As ReleaseSection In sections
                 blocks.Add(New NoteBlock(NoteBlockKind.Heading,
                     "Versiunea " & s.Version & If(s.Dated.Length > 0, "  ·  " & s.Dated, String.Empty)))
-                For Each c As String In s.Changes
-                    blocks.Add(New NoteBlock(NoteBlockKind.Bullet, c))
+                For Each b As NoteBlock In s.Blocks
+                    If b.Kind = NoteBlockKind.Group Then blocks.Add(New NoteBlock(NoteBlockKind.Gap, String.Empty))
+                    blocks.Add(b)
                 Next
                 blocks.Add(New NoteBlock(NoteBlockKind.Gap, String.Empty))
             Next
@@ -165,46 +178,51 @@ Friend NotInheritable Class ReleaseNotesText
         Return blocks
     End Function
 
-    ' ── Writing into the box ─────────────────────────────────────────────────
+    ' ── Writing into the tree (slice TTRN-01, TTRN-02) ───────────────────────
+
+    ''' <summary>The history («Istoric versiuni»): every version, or the last <paramref name="k_count"/> (0 = all).</summary>
+    Friend Shared Sub FillTree(k_tree As KBotTextTree, k_count As Integer)
+        FillTree(k_tree, HistoryBlocks(k_count), True)
+    End Sub
 
     ''' <summary>
-    ''' Replaces the content of <paramref name="box"/> with the paragraphs. Fonts come from the box's
-    ''' own font and colours from its ForeColor, so the theme (dark or not) and the text size apply;
-    ''' call it once the box has its final font (after Load). The box wraps, so no horizontal bar.
+    ''' Fills a <see cref="KBotTextTree"/> with the paragraphs: Title = the big line on top, Heading = a
+    ''' <c>Title</c> row (a version, or «Ce s-a schimbat»), Group = <c>Subtitle</c>, Bullet = <c>Content</c>, Plain = a plain
+    ''' line; a Gap is only space and is left out. With <paramref name="k_onlyFirstOpen"/> only the first Heading starts
+    ''' open (the history), otherwise every one does (an update offer).
     ''' </summary>
-    Friend Shared Sub Fill(box As RichTextBox, blocks As IEnumerable(Of NoteBlock))
+    Friend Shared Sub FillTree(k_tree As KBotTextTree, k_blocks As IEnumerable(Of NoteBlock), k_onlyFirstOpen As Boolean)
         Try
-            Dim zoom As Double = box.DeviceDpi / 96.0
-            Dim baseFont As Font = box.Font
-            box.WordWrap = True
-            box.Clear()
-            box.BulletIndent = CInt(Math.Round(16 * zoom))
-            Using title As New Font(baseFont.FontFamily, baseFont.Size * 1.2F, FontStyle.Bold)
-                Using bold As New Font(baseFont, FontStyle.Bold)
-                    Using small As New Font(baseFont.FontFamily, Math.Max(4.0F, baseFont.Size * 0.5F))
-                        For Each b As NoteBlock In blocks
-                            Dim start As Integer = box.TextLength
-                            Dim text As String = b.Text & ControlChars.Lf
-                            box.AppendText(text)
-                            box.Select(start, text.Length)
-                            box.SelectionBullet = (b.Kind = NoteBlockKind.Bullet)
-                            box.SelectionIndent = If(b.Kind = NoteBlockKind.Bullet, CInt(Math.Round(4 * zoom)), 0)
-                            Select Case b.Kind
-                                Case NoteBlockKind.Title : box.SelectionFont = title
-                                Case NoteBlockKind.Heading : box.SelectionFont = bold
-                                Case NoteBlockKind.Gap : box.SelectionFont = small
-                                Case Else : box.SelectionFont = baseFont
-                            End Select
-                        Next
-                    End Using
-                End Using
-            End Using
-            box.Select(0, 0)
-            box.ScrollToCaret()
+            k_tree.BeginUpdate()
+            Try
+                k_tree.Clear()
+                Dim k_first As Boolean = True
+                Dim k_heading As KBotTextTreeNode = Nothing
+                For Each k_block As NoteBlock In k_blocks
+                    Select Case k_block.Kind
+                        Case NoteBlockKind.Title
+                            k_tree.AddNode(KBotTextTreeKind.Header, k_block.Text)
+                        Case NoteBlockKind.Heading
+                            If k_heading IsNot Nothing Then k_heading.Expanded = Not k_onlyFirstOpen OrElse k_first
+                            If k_heading IsNot Nothing Then k_first = False
+                            k_heading = k_tree.AddNode(KBotTextTreeKind.Title, k_block.Text)
+                        Case NoteBlockKind.Group
+                            k_tree.AddNode(KBotTextTreeKind.Subtitle, k_block.Text)
+                        Case NoteBlockKind.Bullet
+                            k_tree.AddNode(KBotTextTreeKind.Content, k_block.Text)
+                        Case NoteBlockKind.Plain
+                            k_tree.AddNode(KBotTextTreeKind.Plain, k_block.Text)
+                    End Select
+                Next
+                If k_heading IsNot Nothing Then k_heading.Expanded = Not k_onlyFirstOpen OrElse k_first
+            Finally
+                k_tree.EndUpdate()
+            End Try
         Catch ex As Exception
-            GlobalErrorLog.Write("ReleaseNotesText.Fill", ex)
+            GlobalErrorLog.Write("ReleaseNotesText.FillTree", ex)
             Throw
         End Try
     End Sub
+
 
 End Class

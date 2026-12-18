@@ -87,9 +87,23 @@ Partial Public Class KbotForm
             If e Is Nothing OrElse _schimbaUnitatea Then Return
             Select Case e.Selector
                 Case KBotCaptionBar.SelectorYear
+                    ' Slice 0097-18: an open page with unsaved work may keep the year as it is (the selector has not moved yet).
+                    Dim k_mayChange As Boolean
+                    Try
+                        k_mayChange = Await ConfirmContextChangeAsync(ContextKinds.Year).ConfigureAwait(True)
+                    Catch ex As Exception
+                        GlobalErrorLog.Write("MainForm.CapBar_PeriodChanged.Confirm", ex)
+                        KBotMessage.Show(Me, "Anul nu a putut fi schimbat. Detalii în jurnalul de erori.",
+                                         "Schimbă anul", MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                        Return
+                    End Try
+                    If Not k_mayChange Then Return
                     capBar.SetSelectorKey(KBotCaptionBar.SelectorYear, e.Key)
-                    ApplySubunitChoice(CurrentWish())
-                    Await LoadTreeAsync()
+                    ' Slice 0097-18: the windows hear the year when the tree of that year is read too.
+                    Using k_hold As IDisposable = _session.HoldEvents()
+                        ApplySubunitChoice(CurrentWish())
+                        Await LoadTreeAsync()
+                    End Using
                 Case KBotCaptionBar.SelectorSubunit
                     ' Slice AV01-06: the «Plan de conturi» window moves its own selector once the pick went through.
                     Await OnSubunitPickedAsync(e.Key)
@@ -97,6 +111,8 @@ Partial Public Class KbotForm
         Catch ex As Exception
             ' UI boundary: a handler cannot re-throw (it would bring the process down) -- log and swallow.
             GlobalErrorLog.Write("MainForm.CapBar_PeriodChanged", ex)
+            KBotMessage.Show(Me, "Schimbarea din bara de titlu nu a putut fi făcută. Detalii în jurnalul de erori.",
+                             "Bara de titlu", MessageBoxButtons.OK, MessageBoxIcon.Warning)   ' slice 0097-20: never a silent failure
         End Try
     End Sub
 End Class

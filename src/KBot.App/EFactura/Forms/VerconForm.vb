@@ -14,6 +14,19 @@ Imports KBot.Domain
 ''' the accounts, the note, send and take back). The form only puts them together; it has no tree code and no sending code of its own.
 ''' </summary>
 Public Class VerconForm
+    Implements IContextAware
+
+    ' ── Slice 0097-18: follows the unit / year of the title bar ─────────────────
+
+    ''' <summary>Asked before the unit or year changes. This page asks nothing when it is closed, so it asks nothing here.</summary>
+    Public Function CanFollowAsync(k_kinds As ContextKinds) As Task(Of Boolean) Implements IContextAware.CanFollowAsync
+        Return Task.FromResult(True)
+    End Function
+
+    ''' <summary>Another unit or year: the page is built again (it holds the old unit's lists, accounts and clients).</summary>
+    Public Function OnContextChangedAsync(k_e As ContextChangedEventArgs) As Task(Of ContextReaction) Implements IContextAware.OnContextChangedAsync
+        Return Task.FromResult(If(k_e.Has(ContextKinds.Unit) OrElse k_e.Has(ContextKinds.Year), ContextReaction.Rebuilds, ContextReaction.Ignores))
+    End Function
 
     Private ReadOnly _api As IEFacturaApi
     Private ReadOnly _gate As ReauthGate

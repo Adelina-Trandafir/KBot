@@ -126,6 +126,7 @@ function New-NotesSection {
     $isBaseline = $false
     $ids        = New-Object System.Collections.Generic.List[string]
     $bullets    = New-Object System.Collections.Generic.List[string]
+    $items      = New-Object System.Collections.Generic.List[object]   # groups and bullets, in file order
     $open       = $false   # the previous line was part of a bullet: an indented line continues it
     for ($i = $Start + 1; $i -lt $End; $i++) {
         $line = $Lines[$i]
@@ -146,11 +147,18 @@ function New-NotesSection {
             continue
         }
         $m = [regex]::Match($line, '^\s*[-*]\s+(\S.*)$')
-        if ($m.Success) {
+        $g = [regex]::Match($line, '^\s*###(?!#)\s*(\S.*)$')
+        if ($g.Success) {
+            # "### GROUP": a subtitle over the bullets that follow it (shown as a plain line, no bullet).
+            $items.Add([pscustomobject]@{ Kind = 'Group'; Text = $g.Groups[1].Value.Trim() })
+            $open = $false
+        } elseif ($m.Success) {
             $bullets.Add($m.Groups[1].Value.Trim())
+            $items.Add([pscustomobject]@{ Kind = 'Bullet'; Text = $m.Groups[1].Value.Trim() })
             $open = $true
         } elseif ($open -and $line -match '^\s+\S') {
             $bullets[$bullets.Count - 1] = $bullets[$bullets.Count - 1] + ' ' + $line.Trim()
+            $items[$items.Count - 1].Text = $bullets[$bullets.Count - 1]
         } else {
             $open = $false
         }
@@ -164,7 +172,29 @@ function New-NotesSection {
         IsBaseline = $isBaseline
         Ids        = $ids.ToArray()
         Bullets    = $bullets.ToArray()
+        Items      = $items.ToArray()
     }
+}
+
+function Get-SectionDisplayLines {
+    # The lines of one section as the client shows them: a group is a plain line with a blank line
+    # above it (not at the very top), a bullet starts with the bullet mark. A group without bullets
+    # under it is left out.
+    param($Section, [switch]$GroupMarkdown)
+    $out   = New-Object System.Collections.Generic.List[string]
+    $items = @($Section.Items)
+    for ($i = 0; $i -lt $items.Count; $i++) {
+        $it = $items[$i]
+        if ($it.Kind -eq 'Group') {
+            $hasBullet = ($i + 1 -lt $items.Count) -and ($items[$i + 1].Kind -eq 'Bullet')
+            if (-not $hasBullet) { continue }
+            if ($out.Count -gt 0) { $out.Add('') }
+            $out.Add($(if ($GroupMarkdown) { "### $($it.Text)" } else { $it.Text }))
+        } else {
+            $out.Add("$BulletMark $($it.Text)")
+        }
+    }
+    return , $out.ToArray()
 }
 
 function Get-NotesSections {
@@ -317,7 +347,9 @@ function New-RequestText {
     [void]$sb.AppendLine("<!-- release: utc=$(Format-UtcStamp ([DateTime]::UtcNow)) -->")
     [void]$sb.AppendLine("<!-- felii: the worklog ids you used, comma separated (0097-02, 0000-25) -->")
     [void]$sb.AppendLine()
+    [void]$sb.AppendLine("### ADECHIT")
     [void]$sb.AppendLine("- one change per line, Romanian, plain words, WITHOUT diacritics (a b c only: the Setup/update window shows them as '?')")
+    [void]$sb.AppendLine("### VERCON  (then ### KBOT: every change goes under exactly one of the three groups, see README section 2)")
     [void]$sb.AppendLine()
     [void]$sb.AppendLine("4. Edit ONLY docs/release-notes/NOUTATI.md. Do not build, run, test or commit anything.")
     [void]$sb.AppendLine()
@@ -431,7 +463,8 @@ function Get-NotesText {
 
     $out = New-Object System.Collections.Generic.List[string]
     foreach ($s in $picked) {
-        foreach ($b in $s.Bullets) { $out.Add("$BulletMark $b") }
+        # "### Name" for a group: the update box (ReleaseNotesText.Parse) shows it as a subtitle.
+        foreach ($d in (Get-SectionDisplayLines -Section $s -GroupMarkdown)) { $out.Add($d) }
     }
     return ($out.ToArray() -join "`r`n")
 }
@@ -459,7 +492,7 @@ function Invoke-NotesInstaller {
     $parts = New-Object System.Collections.Generic.List[string]
     foreach ($s in $picked) {
         $parts.Add("Versiunea $($s.Heading)")
-        foreach ($b in $s.Bullets) { $parts.Add("$BulletMark $b") }
+        foreach ($d in (Get-SectionDisplayLines -Section $s)) { $parts.Add($d) }
         $parts.Add('')
     }
     while ($parts.Count -gt 0 -and $parts[$parts.Count - 1] -eq '') { $parts.RemoveAt($parts.Count - 1) }

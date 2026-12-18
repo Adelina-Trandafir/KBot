@@ -20,6 +20,7 @@ Imports KBot.Theming
 ''' here; a web link opens in the default browser, never inside the help.</para>
 ''' </summary>
 Public Class HelpForm
+    Implements IContextIndependent   ' slice 0097-18: help does not depend on the unit
 
     Private Const HomeKey As String = "home"
     Private Const TopicPrefix As String = "t:"

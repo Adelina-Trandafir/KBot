@@ -3,15 +3,15 @@
 Generat de `tools/SqlReplacements` din codul Python; nu se scrie de mână. Valorile exacte, pe fiecare interogare,
 sunt în `KBotAdmin/Json/sql_inlocuiri.json` și apar în fereastra de probă din KBOTADMIN.
 
-608 interogări au `{{...}}`: 553 completate trec verificarea MariaDB (`EXPLAIN`) pe baza locală, 5 nu trec, 50 nu se pot verifica.
-948 marcatori: la 733 valoarea este calculată din cod, la 215 programul o alege la rulare și este dat un exemplu, la 0 nu s-a putut afla.
+607 interogări au `{{...}}`: 552 completate trec verificarea MariaDB (`EXPLAIN`) pe baza locală, 5 nu trec, 50 nu se pot verifica.
+947 marcatori: la 732 valoarea este calculată din cod, la 215 programul o alege la rulare și este dat un exemplu, la 0 nu s-a putut afla.
 
 | Marcator | Ce este | Înlocuiri folosite (de câte ori) | Interogări |
 |---|---|---|---:|
 | `{{TABELA}}` | Numele tabelei sau al vederii pe care lucrează interogarea. | `Parteneri_Conturi` (17); `VC_Intrari` (13); `TZ_Debit` (10); ``Parteneri`` (10); … încă 54 | 192 |
 | `{{LISTA_PARAMETRI}}` | Șirul de marcatori %s pentru o listă de valori (IN (...) sau VALUES (...)). | `%s` (112); `%s, %s, %s, %s, %s, %s, %s, %s, %s, %s` (2); `%s, %s, %s, %s` (1); `%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s,...` (1); … încă 5 | 121 |
 | `{{FILTRU}}` | O condiție din WHERE (sau o bucată «AND ...») pe care programul o construiește după caz. | `(nimic)` (37); `CodAngajament=%s` (6); `o.IdOper = %s` (3); `IDDF IN (%s)` (3); … încă 50 | 116 |
-| `{{COMMON_DB}}` | Baza comună a serverului. | `AVACONT_COMUN` (66) | 66 |
+| `{{COMMON_DB}}` | Baza comună a serverului. | `AVACONT_COMUN` (65) | 65 |
 | `{{LISTA_COLOANE}}` | O listă de coloane. Aici: coloanele partenerului, cu IBAN-ul și banca propuse. | `C.IdCont, C.IdFurnizor, C.IdOm, C.IdPartener, C...` (4); `CodAngajament, CodIndicatorAng, Descriere, CodI...` (3); `(nimic)` (3); `*` (3); … încă 21 | 42 |
 | `{{COLOANA_CHEIE}}` | Coloana după care se identifică rândul. | `IDREV` (8); `IdIntrare` (6); `IDP` (4); `IDEXF` (4); … încă 11 | 40 |
 | `{{FOR_UPDATE}}` | Blocarea rândurilor până la salvare. La o probă de citire rămâne goală. | `(nimic)` (30) | 30 |

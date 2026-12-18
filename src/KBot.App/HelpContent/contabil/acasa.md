@@ -27,10 +27,12 @@ dreapta, jos, e semnul K-BOT, prin care ajungi la [Discuții](topic:contabil.aca
   ferestrei.
 
 ## «Ce este nou»
-<!-- slice: 0115 -->
+<!-- slice: 0115, TTRN-02 -->
 
-Cardul arată ce s-a schimbat în **ultimele trei versiuni** de K-BOT, cea mai nouă sus. Textul se poate doar citi;
-rotița mouse-ului îl derulează.
+Cardul arată ce s-a schimbat în **ultimele trei versiuni** de K-BOT, cea mai nouă sus. E un arbore: se vede desfăcută
+doar ultima versiune; pe celelalte (și pe grupurile ADECHIT, VERCON, KBOT) le desfaci cu clic pe triunghiul din față.
+Clic dreapta pe spațiul gol dă meniul «Restrânge / Desfă». Textul nu se scrie, dar se poate selecta cu mouse-ul:
+**Ctrl+C** îl copiază simplu, **Ctrl+Shift+C** cu indentarea. Rotița mouse-ului derulează.
 
 - Butonul cu săgeată din capul cardului îl **strânge** (rămâne doar titlul) sau îl **desface**. K-BOT ține minte
   alegerea.

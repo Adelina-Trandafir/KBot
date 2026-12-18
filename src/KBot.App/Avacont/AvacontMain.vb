@@ -39,6 +39,7 @@ Public Class AvacontMain
         _kbot = k_shell
         _registry = k_registry
         _session = k_session
+        AddHandler _session.ContextChanged, AddressOf Session_ContextChanged   ' slice 0097-18
         _controller = k_controller
         _tokenState = New Func(Of Task(Of EFacturaTokenState))(AddressOf k_shell.GetEFacturaTokenStateAsync)
         Current = Me
@@ -689,6 +690,7 @@ Public Class AvacontMain
     Protected Overrides Sub OnFormClosed(e As FormClosedEventArgs)
         RemoveHandler AppSettings.Changed, AddressOf AppSettings_Changed   ' static event: must end with the window
         RemoveHandler ServerSettings.Changed, AddressOf ServerSettings_Changed
+        RemoveHandler _session.ContextChanged, AddressOf Session_ContextChanged
         TearDownSidebar()
         If ReferenceEquals(Current, Me) Then Current = Nothing
         MyBase.OnFormClosed(e)

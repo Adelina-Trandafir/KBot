@@ -94,7 +94,7 @@ Public Class PlanContForm
             AddHandler viewSolduri.BusyChanged, AddressOf ViewBusyChanged
             AddHandler viewConturi.PlanChanged, AddressOf ViewPlanChanged
             AddHandler viewSolduri.PlanChanged, AddressOf ViewPlanChanged
-            AddHandler _ctx.Session.PeriodChanged, AddressOf SessionPeriodChanged
+            AddHandler _ctx.Session.ContextChanged, AddressOf SessionPeriodChanged
             viewConturi.Bind(_ctx, Nothing)
             LoadAll()
         Catch ex As Exception
@@ -104,7 +104,7 @@ Public Class PlanContForm
 
     ' The window's source selector changed the sector/source or went to / left «Toate»: the account fields follow it (SLICE-0097-06)
     ' and the chart of the subunit of that source is read again (slice AV01-06). UI boundary: started without await.
-    Private Async Sub SessionPeriodChanged(sender As Object, e As PeriodChangedEventArgs)
+    Private Async Sub SessionPeriodChanged(sender As Object, e As ContextChangedEventArgs)
         Try
             If IsDisposed OrElse _ctx Is Nothing Then Return
             viewConturi.RefreshSs()
@@ -128,7 +128,7 @@ Public Class PlanContForm
 
     Protected Overrides Sub OnFormClosed(e As FormClosedEventArgs)
         Try
-            If _ctx IsNot Nothing Then RemoveHandler _ctx.Session.PeriodChanged, AddressOf SessionPeriodChanged
+            If _ctx IsNot Nothing Then RemoveHandler _ctx.Session.ContextChanged, AddressOf SessionPeriodChanged
             MyBase.OnFormClosed(e)
         Catch ex As Exception
             GlobalErrorLog.Write("PlanContForm.OnFormClosed", ex)

@@ -44,6 +44,8 @@ Public NotInheritable Class RobotQueue
     Private ReadOnly _insideTask As New AsyncLocal(Of Boolean)()
     Private ReadOnly _waitRobotIdle As Func(Of Task)
     Private ReadOnly _say As Action(Of String)
+    Private ReadOnly _capture As Func(Of SessionContext)
+    Private ReadOnly _notify As Action(Of String)
     Private _current As RobotTask
     Private _paused As Boolean
     Private _pumping As Boolean
@@ -56,11 +58,19 @@ Public NotInheritable Class RobotQueue
     ''' <param name="waitRobotIdle">Awaited before each task: an operation started outside the
     ''' queue (the Conectare button, the Browser view) finishes first.</param>
     ''' <param name="say">Writes a line on the FOREXE console.</param>
-    Public Sub New(waitRobotIdle As Func(Of Task), say As Action(Of String))
+    ''' <param name="capture">Slice 0097-19: called when an operation is put in the queue; what it returns (the unit, year and subunit as
+    ''' they are then) is what the operation works in, whatever the title bar shows later (see <see cref="WorkScope"/>). Nothing = the operation
+    ''' reads the live session, as before.</param>
+    ''' <param name="notify">Slice 0097-20: shows the operator a sentence in a message box (a task that did not run because the unit changed).
+    ''' Nothing = only the console line.</param>
+    Public Sub New(waitRobotIdle As Func(Of Task), say As Action(Of String), Optional capture As Func(Of SessionContext) = Nothing,
+                   Optional notify As Action(Of String) = Nothing)
         ArgumentNullException.ThrowIfNull(waitRobotIdle)
         ArgumentNullException.ThrowIfNull(say)
         _waitRobotIdle = waitRobotIdle
         _say = say
+        _capture = capture
+        _notify = notify
     End Sub
 
     ''' <summary>The running task, or Nothing.</summary>
@@ -126,6 +136,7 @@ Public NotInheritable Class RobotQueue
             End If
 
             Dim done As New TaskCompletionSource(Of T)(TaskCreationOptions.RunContinuationsAsynchronously)
+            Dim k_work As SessionContext = If(_capture Is Nothing, Nothing, _capture.Invoke())   ' slice 0097-19: the target is fixed NOW
             _nextId += 1
             Dim item As New RobotTask With {
                 .Id = _nextId,
@@ -135,7 +146,20 @@ Public NotInheritable Class RobotQueue
             }
             item.Run = Async Function()
                            _insideTask.Value = True
+                           WorkScope.Current = k_work   ' what the operation reads through WorkScope.Resolve; visible only inside it
                            Try
+                               ' The token follows the unit switch: a task asked for another unit would write into this one.
+                               If k_work IsNot Nothing AndAlso Not k_work.IsOnSourceUnit() Then
+                                   Dim k_text As String = $"«{label}» nu a rulat: unitatea s-a schimbat de când a intrat în coadă. Cereți operația din nou, pe unitatea dorită."
+                                   _say(k_text)
+                                   Try
+                                       _notify?.Invoke(k_text)
+                                   Catch exNotify As Exception
+                                       GlobalErrorLog.Write("RobotQueue.Run.Notify", exNotify)
+                                   End Try
+                                   done.TrySetException(New RobotTaskDroppedException(k_text))
+                                   Return
+                               End If
                                done.TrySetResult(Await work().ConfigureAwait(True))
                            Catch ex As Exception
                                done.TrySetException(ex)

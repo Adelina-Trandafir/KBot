@@ -7,6 +7,7 @@ Imports KBot.Common
 ''' <c>NOUTATI.md</c> that ships next to the program.
 ''' </summary>
 Public Class IstoricVersiuniPage
+    Implements IContextIndependent   ' slice 0097-18: the version history does not depend on the unit
 
     Public Sub New()
         InitializeComponent()

@@ -19,7 +19,19 @@ Imports KBot.Theming
 ''' status line and being put away with its document.</para>
 ''' </summary>
 Public Class ExtraseForm
-    Implements IPutAway
+    Implements IPutAway, IContextAware
+
+    ' ── Slice 0097-18: follows the unit / year of the title bar ─────────────────
+
+    ''' <summary>Asked before the unit or year changes. A read-only list: nothing to ask.</summary>
+    Public Function CanFollowAsync(k_kinds As ContextKinds) As Task(Of Boolean) Implements IContextAware.CanFollowAsync
+        Return Task.FromResult(True)
+    End Function
+
+    ''' <summary>Another unit or year: the page is built again (it holds the old unit's lists, accounts and clients).</summary>
+    Public Function OnContextChangedAsync(k_e As ContextChangedEventArgs) As Task(Of ContextReaction) Implements IContextAware.OnContextChangedAsync
+        Return Task.FromResult(If(k_e.Has(ContextKinds.Unit) OrElse k_e.Has(ContextKinds.Year), ContextReaction.Rebuilds, ContextReaction.Ignores))
+    End Function
 
     Public Sub New(apiClient As IApiClient,
                    withReauth As Func(Of Func(Of Task(Of ExtraseInfo)), Task(Of ExtraseInfo)))
