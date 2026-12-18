@@ -38,6 +38,8 @@ Public Class MultiQueryView
     Private p_prepareCatalogSql As Func(Of String, IReadOnlyList(Of String), String)
     Private p_catalogEditable As Boolean
     Private p_catalogLocked As Boolean
+    ''' <summary>SLICE-ME23-18: the query on screen may be run and checked but not edited (its result is read by position in the Python code).</summary>
+    Private p_catalogFrozen As Boolean
     ''' <summary>SLICE-ME23-13: <see cref="CanRunNow"/> changed; the window updates the ribbon buttons «Rulează» / «Verifică SQL».</summary>
     Friend Event CommandStateChanged()
     Friend Event CatalogSqlChanged()
@@ -83,8 +85,9 @@ Public Class MultiQueryView
         SetButtons()
     End Sub
 
-    Friend Sub EditCatalogSql(p_sql As String, p_editable As Boolean)
+    Friend Sub EditCatalogSql(p_sql As String, p_editable As Boolean, Optional k_frozen As Boolean = False)
         p_catalogEditable = p_editable
+        p_catalogFrozen = k_frozen
         txtSql.Text = p_sql
         _results.Clear()
         _statements.Clear()
@@ -368,7 +371,7 @@ Public Class MultiQueryView
 
     Private Sub SetButtons()
         If p_prepareCatalogSql IsNot Nothing Then
-            txtSql.ReadOnly = Not CanRunNow
+            txtSql.ReadOnly = Not CanRunNow OrElse p_catalogFrozen
             RaiseEvent CatalogBusyChanged(_running)
         End If
         RaiseEvent CommandStateChanged()

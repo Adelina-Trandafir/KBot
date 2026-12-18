@@ -43,6 +43,11 @@ Partial Class ApplicationSqlView
         End Select
     End Function
 
+    ''' <summary>SLICE-ME23-18: why this query cannot be edited here (its result is read by position in the Python code), or Nothing.</summary>
+    Private Function LockReason(k_entry As ApplicationSqlEntry) As String
+        Return _locked.Reason(k_entry)
+    End Function
+
     ''' <summary>A part of a query (a condition, a WHERE, an ORDER BY...), completed by the program before it runs.</summary>
     Private Shared Function IsPartial(k_entry As ApplicationSqlEntry) As Boolean
         Return k_entry.p_kind = "fragment"
@@ -164,6 +169,12 @@ Partial Class ApplicationSqlView
         Dim k_node As AdvancedTreeControl.TreeItem = p_tree.AddItem(k_prefix & k_key, k_entry.p_caption & " · " &
             k_entry.p_source.p_line.ToString(CultureInfo.InvariantCulture), k_parent, pTag:=k_entry.p_id)
         k_node.Tooltip = k_entry.p_source.p_path
+        Dim k_lock As String = LockReason(k_entry)
+        If k_lock IsNot Nothing Then
+            k_node.Tooltip &= vbCrLf & k_lock
+            k_node.LeftIconClosed = AdminIcons.Get("login")   ' the closed padlock
+            k_node.LeftIconOpen = k_node.LeftIconClosed
+        End If
         k_node.Bold = IsRealQuery(k_entry)
         k_node.Italic = IsPartial(k_entry)
         Return k_node
@@ -192,6 +203,7 @@ Partial Class ApplicationSqlView
             k_text.Append("-- ").Append(k_row.Method).Append(" · linia ").
                 Append(_fileLines((k_branch.FilePath, k_row.Entry.p_id)).ToString(CultureInfo.InvariantCulture))
             If IsPartial(k_row.Entry) Then k_text.Append(" · parte de interogare")
+            If LockReason(k_row.Entry) IsNot Nothing Then k_text.Append(" · blocată (citită după poziție)")
             k_text.Append(vbLf).Append(k_sql)
             If Not k_sql.EndsWith(";"c) Then k_text.Append(";"c)
             k_text.Append(vbLf).Append(vbLf)

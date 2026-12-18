@@ -13,6 +13,8 @@ Public Class ApplicationSqlView
     Private p_catalogPath As String = String.Empty
     Private p_catalogHash As String = String.Empty
     Private p_catalog As ApplicationSqlCatalog
+    ''' <summary>SLICE-ME23-18: the queries read by position; they are shown with a lock and cannot be edited here.</summary>
+    Private _locked As New ApplicationSqlLocked With {.p_known = False}
     Private p_selected As ApplicationSqlEntry
     Private p_loading As Boolean
     Private p_initialized As Boolean
@@ -154,12 +156,16 @@ Public Class ApplicationSqlView
                     Dim p_next As ApplicationSqlCatalog = Await Task.Run(Function() ApplicationSqlCatalog.Read(p_bytes))
                     SetCatalog(p_next, ApplicationSqlSourcePatch.Hash(p_bytes))
                     p_root = p_repo
+                    _locked = ApplicationSqlLocked.Load(p_repo)
                     p_catalogPath = Path.GetFullPath(p_path)
                     p_drafts.Clear()
                     p_lastValues.Clear()
                     SelectEntry(Nothing)
                     FillTree()
                     p_context.Say(p_entries.Count.ToString("N0", CultureInfo.GetCultureInfo("ro-RO")) & " poziții din catalogul SQL.")
+                    If Not _locked.p_known Then
+                        KBotMessage.Show("Lipsește lista interogărilor citite după poziție (KBotAdmin/Json/sql_blocate.json). Până când o refaceți, toate interogările care citesc date sunt blocate la editare.", p_title, MessageBoxButtons.OK, MessageBoxIcon.Warning)
+                    End If
                 End Function)
         Finally
             p_loading = False
@@ -226,7 +232,7 @@ Public Class ApplicationSqlView
         If p_entry IsNot Nothing AndAlso Not p_drafts.TryGetValue(p_entry.p_id, p_text) Then
             p_text = InitialSql(p_entry)
         End If
-        p_executor.EditCatalogSql(p_text, p_entry IsNot Nothing)
+        p_executor.EditCatalogSql(p_text, p_entry IsNot Nothing, p_entry IsNot Nothing AndAlso LockReason(p_entry) IsNot Nothing)
         p_selected = p_entry
         UpdateButtons()
     End Sub
@@ -260,7 +266,7 @@ Public Class ApplicationSqlView
         _canShowDefinition = p_available AndAlso p_selected IsNot Nothing AndAlso p_selected.p_relatedIds.Count = 1 AndAlso
             p_firstNodes.ContainsKey(p_selected.p_relatedIds(0))
         _canShowDiff = p_available AndAlso IsProjectCatalog() AndAlso p_selected IsNot Nothing AndAlso p_drafts.ContainsKey(p_selected.p_id) AndAlso
-            ApplicationSqlSourcePatch.CanApply(p_selected)
+            ApplicationSqlSourcePatch.CanApply(p_selected) AndAlso LockReason(p_selected) Is Nothing
         RaiseEvent CommandStateChanged()
     End Sub
 
@@ -332,7 +338,7 @@ Public Class ApplicationSqlView
     ''' <summary>The ribbon button «Vezi diferența».</summary>
     Friend Async Sub ShowDiffCommand()
         Dim p_entry As ApplicationSqlEntry = p_selected
-        If p_entry Is Nothing OrElse p_loading OrElse p_executor.p_catalogBusy Then Return
+        If p_entry Is Nothing OrElse p_loading OrElse p_executor.p_catalogBusy OrElse LockReason(p_entry) IsNot Nothing Then Return
         Dim p_text As String = p_executor.p_catalogText
         Dim p_file As ApplicationSqlFile = Nothing
         p_files.TryGetValue(p_entry.p_source.p_path, p_file)

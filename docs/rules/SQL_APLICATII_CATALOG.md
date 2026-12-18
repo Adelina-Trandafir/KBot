@@ -16,6 +16,16 @@ KBOTADMIN citește **Interogări pe baze → SQL aplicații** din catalogul `kbo
 
 Pentru o definiție nouă folosește un ID unic în forma `sql-` urmat de 24 de cifre hexazecimale mici. Convenția deterministă a catalogului folosește primele 24 de caractere ale SHA-256 pentru calea relativă, funcția sau șirul gol, simbolul sau șirul gol, `kind` și ordinalul de la 1 în acel grup, separate prin caracterul NUL. Folosește următorul ordinal liber dacă rezultatul este deja atribuit. ID-urile existente rămân stabile când se deplasează coordonatele.
 
+## Interogările citite după poziție
+
+După orice schimbare de Python (o interogare trecută pe `dictionary=True`, una nouă, una mutată) se regenerează lista interogărilor blocate la editare în KBOTADMIN:
+
+```powershell
+PYTHON\.venv\Scripts\python.exe tools\SqlLocked\generate.py
+```
+
+Scrie `KBotAdmin/Json/sql_blocate.json`. O interogare al cărei rezultat e citit după poziție primește lacăt în arbore și nu se poate edita din KBOTADMIN (SLICE-ME23-18).
+
 ## Înlocuirile marcatorilor (`{{...}}`)
 
 După ce catalogul s-a schimbat, se regenerează `KBotAdmin/Json/sql_inlocuiri.json` și `docs/SQL_INLOCUIRI.md` (ce pune
