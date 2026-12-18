@@ -26,7 +26,13 @@ La o unitate, extrasele din decembrie 2026 erau toate în bază (2.12–17.12, 2
 
 ## Verificări
 
-Efectuat: parsare AST a celor două fișiere Python; verificarea pozițiilor din catalog față de fișierele noi. **Neverificat:** nicio rulare pe MariaDB sau în browser; nu s-au rulat teste; interogarea cu `LIMIT %s` nu a fost rulată pe baza locală (regula din `PYTHON/CLAUDE.md` cere rularea veche/nouă pe `000_DEMO` înainte de înregistrare). De probat de Adelina: luna decembrie arată de la 2.12 (279 de rânduri), fără apăsarea butonului.
+Efectuat:
+
+- Parsare AST a celor două fișiere Python; verificarea pozițiilor din catalog față de fișierele noi (101 poziții, fără nepotriviri).
+- **Probat de Adelina (18.12.2026)** în aplicație, cu publicarea de debugging: luna decembrie se încarcă întreagă, fără apăsarea butonului.
+- **Rulat pe baza locală `000_DEMO` (WSL), numai `SELECT`, 18.12.2026:** `available()` vechi (din `HEAD`) față de cel nou. Fără lună aleasă, răspunsul nou este identic cu cel vechi (fără filtre, cu căutare, cu dată de început și de sfârșit, cu lună). Cu luna aleasă și `whole_month`, rândurile sunt aceleași, în aceeași ordine, ca paginile vechi puse cap la cap, iar `next` este gol. Cu `MONTH_ROWS` pus temporar la 1, 2 și 3, `next` este mereu id-ul ultimului rând afișat, iar paginile puse cap la cap dau toate cele 4 încasări, în aceeași ordine. Nu s-a scris nimic în bază.
+
+**Neverificat:** datele locale au doar 4 încasări într-o singură lună, deci limita reală de 2000 și avertizarea din fereastră nu au fost încercate pe volum mare; nu s-au rulat teste automate.
 
 ## Fișiere
 

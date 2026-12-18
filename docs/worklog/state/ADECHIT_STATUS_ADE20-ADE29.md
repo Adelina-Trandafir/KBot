@@ -25,11 +25,11 @@ Corecții pentru asocierea extraselor și introducerea manuală a documentelor �
 | SLICE-AD20-15 | SQL manual pentru ștergerea plăților din extrase în noiembrie 2026 și eliberarea repreluării, cu păstrarea legăturilor copil–plătitor | SCRIS LOCAL; SQL NERULAT; NEÎNREGISTRAT, în așteptarea confirmării explicite | [Resetare plăți din extrase](../SLICE-AD20-15-reset-plati-extrase-luna-curenta.md) |
 | SLICE-AD21-01 | Fila Extrase în secțiunea de jos; mod «Asocieri curente» și ștergere completă a unei repartizări din luna deschisă, cu reapariția diferenței în lista de neasociate | SCRIS LOCAL; fără teste, MariaDB sau browser; fără SQL nou | [Fila Extrase și Asocieri curente](../SLICE-AD21-01-fila-extrase-asocieri-curente-stergere.md) |
 | SLICE-AD21-02 | Lista extraselor arată numai plătitori cu CNP (13 cifre); Referința intră în cheia de import, ca două plăți identice ale aceleiași persoane să se preia ambele | SCRIS LOCAL; fără teste, MariaDB sau browser; fără SQL nou | [Doar CNP și Referința în cheie](../SLICE-AD21-02-extrase-doar-cnp-referinta-in-cheie.md) |
-| SLICE-AD21-03 | Lista extraselor încarcă toată luna extraselor aleasă (până la 2000 de încasări), nu doar primele 150; butonul «Mai multe încasări» rămâne numai peste limită | SCRIS LOCAL; fără teste, MariaDB sau browser; fără SQL nou (interogarea existentă primește `LIMIT %s`) | [Luna întreagă în listă](../SLICE-AD21-03-extrase-luna-intreaga-in-lista.md) |
+| SLICE-AD21-03 | Lista extraselor încarcă toată luna extraselor aleasă (până la 2000 de încasări), nu doar primele 150; butonul «Mai multe încasări» rămâne numai peste limită | PROBAT DE ADELINA; VERIFICAT PE BAZA LOCALĂ 000_DEMO; ÎNREGISTRAT PENTRU SERVER; fără SQL nou (interogarea existentă primește `LIMIT %s`) | [Luna întreagă în listă](../SLICE-AD21-03-extrase-luna-intreaga-in-lista.md) |
 
 ### Current focus
 
-18.12.2026: AD21-03 face ca lista extraselor să încarce toată luna aleasă (până la 2000 de încasări), după ce o unitate vedea decembrie doar de la 9.12 din cauza paginii de 150. Scris local, neprobat.
+18.12.2026: AD21-03 face ca lista extraselor să încarce toată luna aleasă (până la 2000 de încasări), după ce o unitate vedea decembrie doar de la 9.12 din cauza paginii de 150. Probat de Adelina în aplicație; interogarea veche și cea nouă verificate pe baza locală 000_DEMO (SELECT).
 
 13.11.2026: AD21-02 filtrează lista extraselor la CNP (doar afișare) și adaugă Referința la cheia de import (`routes/forexe/extrase.py`, comună cu FOREXE). Scris local, neprobat.
 
@@ -39,7 +39,7 @@ Corecții pentru asocierea extraselor și introducerea manuală a documentelor �
 
 ### Open threads
 
-- AD21-03: SCRIS LOCAL, neprobat. De probat: la o unitate cu extrase din 2.12–17.12 lista arată de la 2.12 fără butonul «Mai multe încasări»; modul automat rămâne pe 150 de rânduri. Interogarea cu `LIMIT %s` nu a fost rulată pe baza locală (000_DEMO). Ajutor actualizat în lista de încasări; fără capturi noi.
+- AD21-03: PROBAT DE ADELINA, înregistrat pentru server; publicarea și Git pe server nu au fost executate de agent. Interogarea cu `LIMIT %s` rulată pe baza locală 000_DEMO: identică cu cea veche fără lună, aceleași rânduri cu luna întreagă, cursorul `next` corect la limită mică. Rămas: limita de 2000 și avertizarea nu au fost încercate pe volum mare (datele locale au 4 încasări). Ajutor actualizat în lista de încasări; fără capturi noi.
 
 - AD21-02: SCRIS LOCAL, neprobat. De probat: lista și arborele de luni arată numai CUI de 13 cifre; un extras cu două plăți identice (data, nr. document, CNP, sumă) le preia pe ambele. Extrasul deja încărcat din imagine trebuie șters și reîncărcat de mână (altfel e refuzat ca același fișier). Ajutor actualizat în secțiunea asocierii manuale; fără capturi noi.
 
