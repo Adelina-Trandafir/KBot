@@ -23,6 +23,7 @@
 | ME23-17 | 17.12.2026: arborele SQL grupat pe «_» din numele fisierelor, interogarile reale bold, partile italic la urma, arbore mai ingust | Probat pe baza locala; **nepublicat** | [SLICE-ME23-17](../SLICE-ME23-17-arborele-sql-grupat-pe-nume.md) |
 | ME23-18 | 18.12.2026: interogarile citite dupa pozitie au lacat in arbore si nu se pot edita (lista facuta de `tools/SqlLocked`) | Build 0 erori, nevazut; **nepublicat** | [SLICE-ME23-18](../SLICE-ME23-18-interogari-citite-dupa-pozitie-blocate.md) |
 | ME23-19 | 18.12.2026: butonul de optiuni din antetul arborelui SQL: «Arata doar interogarile blocate» / «Arata toate interogarile» (la inceput: toate) | Build 0 erori, nevazut; **nepublicat** | [SLICE-ME23-19](../SLICE-ME23-19-filtru-interogari-blocate-in-arbore.md) |
+| ME23-20 | 18.12.2026: grila de rezultat a editorului SQL arata selectorii de randuri | Build 0 erori, nevazut; **nepublicat** | [SLICE-ME23-20](../SLICE-ME23-20-selectorii-de-randuri-in-rezultatul-sql.md) |
 
 ## Open threads
 

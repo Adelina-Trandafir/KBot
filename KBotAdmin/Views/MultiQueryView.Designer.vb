@@ -182,6 +182,7 @@ Partial Class MultiQueryView
         gridRes.Margin = New Padding(0)
         gridRes.Name = "gridRes"
         gridRes.ReadOnlyGrid = True
+        gridRes.ShowRowSelectors = True
         gridRes.Size = New Size(658, 230)
         gridRes.TabIndex = 13
         '
