@@ -31,6 +31,10 @@ Partial Class ApplicationSqlView
     Private _fileLines As Dictionary(Of (FilePath As String, Id As String), Integer)
     ''' <summary>The file whose SQL is in the editor; Nothing when a query or nothing is there.</summary>
     Private _shownFile As AdvancedTreeControl.TreeItem
+    ''' <summary>SLICE-ME23-19: the tree shows only the locked queries (the option in the header of the tree). At the start: all of them.</summary>
+    Private _onlyLocked As Boolean
+    Private Const KeyOnlyLocked As String = "only-locked"
+    Private Const KeyAllQueries As String = "all-queries"
 
     ''' <summary>A query as written in the source that reads or changes rows. Calls without their own SQL, transactions and parts of queries are not.</summary>
     Private Shared Function IsRealQuery(k_entry As ApplicationSqlEntry) As Boolean
@@ -63,6 +67,7 @@ Partial Class ApplicationSqlView
         _fileLines = k_lines
         Dim k_rows As New List(Of SqlRow)
         For Each k_entry As ApplicationSqlEntry In p_catalog.p_queries
+            If _onlyLocked AndAlso LockReason(k_entry) Is Nothing Then Continue For
             k_rows.Add(New SqlRow With {.App = If(k_entry.p_application, "Servicii comune K-BOT"), .FilePath = k_entry.p_source.p_path,
                                         .Method = If(k_entry.p_function, "(modul)"), .Entry = k_entry})
             k_lines.TryAdd((k_entry.p_source.p_path, k_entry.p_id), k_entry.p_source.p_line)
@@ -153,7 +158,8 @@ Partial Class ApplicationSqlView
                 p_firstNodes.TryAdd(k_entry.p_id, k_node)
                 _nodeSources(k_node) = (k_branch.FilePath, k_lines((k_branch.FilePath, k_entry.p_id)))
                 If k_entry.p_relatedIds.Count <= 1 Then Continue For
-                For Each k_related As ApplicationSqlEntry In k_entry.p_relatedIds.Where(Function(k_id) p_entries.ContainsKey(k_id)).
+                For Each k_related As ApplicationSqlEntry In k_entry.p_relatedIds.Where(Function(k_id) p_entries.ContainsKey(k_id) AndAlso
+                             (Not _onlyLocked OrElse LockReason(p_entries(k_id)) IsNot Nothing)).
                          Select(Function(k_id) p_entries(k_id)).OrderBy(Function(k_e) IsPartial(k_e)).
                          ThenBy(Function(k_e) k_e.p_caption, k_sort).ThenBy(Function(k_e) k_e.p_source.p_line)
                     Dim k_child As AdvancedTreeControl.TreeItem = AddQuery("d:", k_related, k_node, k_key)
@@ -179,6 +185,43 @@ Partial Class ApplicationSqlView
         k_node.Italic = IsPartial(k_entry)
         Return k_node
     End Function
+
+    ''' <summary>SLICE-ME23-19: the button of the header of the tree: «Arată doar interogările blocate» / «Arată toate interogările».</summary>
+    Private Sub TreeOptionsClicked(k_e As MouseEventArgs) Handles p_tree.HeaderRightIconClicked
+        Try
+            If p_loading OrElse p_executor.p_catalogBusy OrElse CustomPopup.ClosedJustNow Then Return
+            Dim k_anchor As Rectangle = p_tree.HeaderRightIconRect
+            If k_anchor.IsEmpty Then Return
+            Dim k_items As New List(Of CustomPopupItem) From {
+                New CustomPopupItem(KeyOnlyLocked, "Arată &doar interogările blocate") With {.Checked = _onlyLocked},
+                New CustomPopupItem(KeyAllQueries, "Arată &toate interogările") With {.Checked = Not _onlyLocked}}
+            Dim k_menu As New CustomPopup(k_items)
+            AddHandler k_menu.ItemClicked, AddressOf TreeOptionChosen
+            k_menu.ShowBelow(p_tree, k_anchor)
+        Catch ex As Exception
+            ' UI boundary.
+            GlobalErrorLog.Write("ApplicationSqlView.TreeOptionsClicked", ex)
+        End Try
+    End Sub
+
+    Private Sub TreeOptionChosen(k_sender As Object, k_e As CustomPopupItemEventArgs)
+        Try
+            Dim k_only As Boolean = String.Equals(k_e.Item.Key, KeyOnlyLocked, StringComparison.Ordinal)
+            If k_only = _onlyLocked OrElse p_catalog Is Nothing Then Return
+            _onlyLocked = k_only
+            Dim k_keep As ApplicationSqlEntry = p_selected
+            FillTree()
+            Dim k_node As AdvancedTreeControl.TreeItem = Nothing
+            If k_keep IsNot Nothing AndAlso p_firstNodes.TryGetValue(k_keep.p_id, k_node) Then
+                p_tree.SelectAndReveal(k_node)
+            Else
+                SelectEntry(Nothing)
+            End If
+        Catch ex As Exception
+            ' UI boundary.
+            GlobalErrorLog.Write("ApplicationSqlView.TreeOptionChosen", ex)
+        End Try
+    End Sub
 
     ''' <summary>A click on a file: all its SQL in the editor, only to be read. One query is run or changed from its own row.</summary>
     Private Sub ShowFileSql(k_node As AdvancedTreeControl.TreeItem)

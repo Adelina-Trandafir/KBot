@@ -47,6 +47,8 @@ Partial Class ApplicationSqlView
         '
         p_tree.Dock = DockStyle.Fill
         p_tree.HeaderCaption = "Aplicație / Fișier / Funcție"
+        p_tree.HeaderRightIcon = AdminIcons.Get("tree_options")
+        p_tree.HeaderRightIconTooltip = "Opțiuni de afișare"
         p_tree.Name = "p_tree"
         p_tree.SearchIn = AdvancedTreeControl.En_Tree_SearchIn.SearchIn_Both
         p_tree.SearchShow = True
