@@ -208,15 +208,6 @@ Partial Public Class AdvancedTreeControl
         ' Feature 2 — actualizează coloanele dinamice la click pe nod (doar mod dinamic)
         If _treeListViewEnabled AndAlso _dynamicColumns Then ApplyDynamicColumns(it)
 
-        ' ── NODE INSPECTOR ──────────────────────────────────────────────
-        If p_e.Button = MouseButtons.Right Then
-            Dim _expR As Rectangle = GetExpanderRect(it)
-            If _expR <> Rectangle.Empty AndAlso _expR.Contains(p_e.Location) Then
-                ShowNodeInspector(it) : Return
-            End If
-        End If
-        ' ────────────────────────────────────────────────────────────────
-
         ' --- 1. LOGICĂ ZONĂ MOARTĂ (Folosind constantele din AdvancedTreeControl.vb) ---
         If it IsNot Nothing Then
             ' Calculăm punctul de start exact ca în Painting.vb
