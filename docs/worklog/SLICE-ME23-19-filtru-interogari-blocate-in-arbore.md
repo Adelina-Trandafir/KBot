@@ -8,4 +8,5 @@
   «Arata doar interogarile blocate» si «Arata toate interogarile»; la inceput este aleasa a doua.
 - Cu prima optiune arborele se reconstruieste numai cu interogarile blocate (ME23-18), cu aplicatiile, fisierele si functiile lor; interogarea aleasa
   ramane aleasa daca se vede si dupa schimbare, altfel editorul se goleste.
+- Antetul arborelui nu era afisat deloc (`HeaderVisible` e implicit fals si pagina nu il pornea): acum `p_tree.HeaderVisible = True`, deci se vede si butonul.
 - FileVersion KBotAdmin 1.2.0.37. Build 0 erori; nevazut pe ecran, neprobat de operator. Programul KBOTADMIN nu se publica.
