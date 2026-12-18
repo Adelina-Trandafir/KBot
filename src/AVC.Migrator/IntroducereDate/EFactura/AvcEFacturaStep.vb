@@ -153,6 +153,24 @@ Friend NotInheritable Class AvcEFacturaStep
         End Try
     End Sub
 
+    ' ── the operator's choice of the link (slice ME01-61) ──────────────────────────
+
+    ''' <summary>
+    ''' The evidence operations that Access links to more than one received invoice, for the window «Legături e-factură»: from what «Citește» read (the links and the operations),
+    ''' with the choices already recorded in the target. Reads the invoice file for the numbers, dates, suppliers and amounts. Access I/O: logs and rethrows.
+    ''' </summary>
+    Friend Function ChoiceSituations(k_context As AvcContext, k_excluded As ICollection(Of String)) As List(Of AvcEfSituation)
+        Try
+            If _eftLinks Is Nothing OrElse _operations Is Nothing Then
+                Throw New InvalidOperationException("«E-Factura» nu a fost citit din Access. Apăsați întâi «Citește unitățile bifate».")
+            End If
+            Return AvcEfLinkChoices.Build(k_context, _eftLinks, _operations, k_excluded)
+        Catch ex As Exception
+            GlobalErrorLog.Write("AvcEFacturaStep.ChoiceSituations", ex)
+            Throw
+        End Try
+    End Function
+
     ' ── verify ──────────────────────────────────────────────────────────────────
 
     ' Slice ME01-41: a finding about a table starts with its names, «Access ▸ MariaDB» (the importer's text often names neither).
@@ -183,6 +201,11 @@ Friend NotInheritable Class AvcEFacturaStep
                 Return k_findings
             End If
             Dim k_verifyOptions As EfImportOptions = BuildOptions(k_context)
+            ' slice ME01-61: the links the operator left out («Legături e-factură») are not brought
+            Dim k_excluded = AvcEfLinkChoices.ReadExcluded(k_cn)
+            For Each k_key In k_excluded.Keys
+                k_verifyOptions.ExcludedLinks.Add(k_key)
+            Next
             k_verifyOptions.KeepRows = True   ' slice ME01-41: «Detalii E-Factura» shows every row and what was decided about it
             Dim k_importer As New EfImporter(k_verifyOptions, AddressOf IgnoreText, AddressOf IgnoreStep)
             Dim k_report As EfImportReport = k_importer.Verify(CancellationToken.None)
@@ -197,8 +220,9 @@ Friend NotInheritable Class AvcEFacturaStep
                 k_findings.Add(New Finding(AvcKinds.EFACTURA, FindingClass.Informativ, "EF_Mesaje", "CuiUnitate",
                                            k_context.Codes.RewrittenText(k_messages, "mesaje noi"), CInt(Math.Min(k_messages, Integer.MaxValue))))
             End If
-            k_findings.AddRange(AvcFacturaPrimita.CheckAccess(k_context, k_report.Links, _operations))
-            k_findings.AddRange(AvcEftLinks.Check(k_context, _eftLinks, k_report.Links, _operations, k_verifyOptions.UnitBySursa))
+            k_findings.AddRange(AvcFacturaPrimita.CheckAccess(k_context, _eftLinks, _operations, k_excluded.Keys))
+            k_findings.AddRange(AvcEftLinks.Check(k_context, _eftLinks, k_report.Links, _operations, k_verifyOptions.UnitBySursa, k_excluded.Keys))
+            k_findings.AddRange(AvcEfLinkChoices.Findings(k_cn))
             Dim k_toWrite As Long = k_report.Tables.Sum(Function(k_t) k_t.RowsSelected)
             RowsToWrite = CInt(Math.Min(k_toWrite, Integer.MaxValue))
             For Each k_plan In k_report.Tables
@@ -221,6 +245,10 @@ Friend NotInheritable Class AvcEFacturaStep
             k_dump.WriteComment("EF_Primite", "E-Factura: scrisă de EfImporter pe conexiunea și tranzacția migrării (instrucțiunile nu se jurnalizează rând cu rând). " &
                                 "Rândurile existente rămân; legăturile din Access (EF_PrimiteOperatii) se rescriu complet.")
             Dim k_options As EfImportOptions = BuildOptions(k_context)
+            ' slice ME01-61: the links the operator left out are not brought (read on the runner's own connection, before the transaction writes)
+            For Each k_key In AvcEfLinkChoices.ReadExcluded(k_cn, k_transaction).Keys
+                k_options.ExcludedLinks.Add(k_key)
+            Next
             k_options.ExternalConnection = k_cn
             k_options.ExternalTransaction = k_transaction
             Dim k_importer As New EfImporter(k_options, Sub(k_text) k_progress.Report(k_text), Sub(k_done, k_total, k_label) k_context.Tick(k_done, k_total, "«" & k_label & "»"))

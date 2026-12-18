@@ -31,6 +31,7 @@ Partial Class AvcMigratorForm
     Friend WithEvents btnCiteste As System.Windows.Forms.Button
     Friend WithEvents btnVerifica As System.Windows.Forms.Button
     Friend WithEvents btnFurnizori As System.Windows.Forms.Button
+    Friend WithEvents btnLegaturiEf As System.Windows.Forms.Button
     Friend WithEvents btnCurata As System.Windows.Forms.Button
     Friend WithEvents btnMigreaza As System.Windows.Forms.Button
 
@@ -94,6 +95,7 @@ Partial Class AvcMigratorForm
         tlpActiune = New KBot.Controls.KBotTableLayoutPanel()
         btnVerifica = New Button()
         btnFurnizori = New Button()
+        btnLegaturiEf = New Button()
         btnCurata = New Button()
         btnMigreaza = New Button()
         btnStop = New Button()
@@ -528,20 +530,22 @@ Partial Class AvcMigratorForm
         ' 
         ' tlpActiune
         ' 
-        tlpActiune.ColumnCount = 9
-        tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 150F))
-        tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 310F))
-        tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 150F))
-        tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 150F))
+        tlpActiune.ColumnCount = 10
+        tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 110F))
+        tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 280F))
+        tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 120F))
+        tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 120F))
         tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
         tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 180F))
         tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 210F))
-        tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 230F))
-        tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 150F))
+        tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 200F))
+        tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 210F))
+        tlpActiune.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 130F))
         tlpActiune.Controls.Add(btnTabele, 5, 0)
         tlpActiune.Controls.Add(btnDetaliiEf, 6, 0)
-        tlpActiune.Controls.Add(btnRanduri, 7, 0)
-        tlpActiune.Controls.Add(BtnRaportHTML, 8, 0)
+        tlpActiune.Controls.Add(btnLegaturiEf, 7, 0)
+        tlpActiune.Controls.Add(btnRanduri, 8, 0)
+        tlpActiune.Controls.Add(BtnRaportHTML, 9, 0)
         tlpActiune.Controls.Add(btnFurnizori, 1, 0)
         tlpActiune.Controls.Add(btnVerifica, 2, 0)
         tlpActiune.Controls.Add(btnMigreaza, 3, 0)
@@ -567,6 +571,19 @@ Partial Class AvcMigratorForm
         tipAvc.SetToolTipHeader(btnFurnizori, "Pregătire furnizori")
         tipAvc.SetToolTipText(btnFurnizori, "Se rulează înaintea migrării, pe baza aleasă și pe unitățile bifate: completează «Furnizori» din baza comună (din sincronizările de pe server, apoi de la ANAF) și leagă partenerii de furnizorul lor. Arată întâi ce va face și cere confirmarea.")
         btnFurnizori.UseVisualStyleBackColor = True
+        '
+        ' btnLegaturiEf
+        '
+        btnLegaturiEf.Dock = DockStyle.Fill
+        btnLegaturiEf.Enabled = False
+        btnLegaturiEf.Margin = New Padding(0)
+        btnLegaturiEf.Name = "btnLegaturiEf"
+        btnLegaturiEf.Size = New Size(200, 42)
+        btnLegaturiEf.TabIndex = 14
+        btnLegaturiEf.Text = "Legături e-factură"
+        tipAvc.SetToolTipHeader(btnLegaturiEf, "Legături e-factură")
+        tipAvc.SetToolTipText(btnLegaturiEf, "Se deschide după «Citește unitățile bifate». Arată operațiile de evidențiere legate în Access de mai multe e-facturi și cere să alegeți factura care rămâne legată de fiecare; propune factura după furnizorul găsit pe operație. Alegerile se salvează în baza țintă; Access nu se schimbă.")
+        btnLegaturiEf.UseVisualStyleBackColor = True
         '
         ' btnCurata
         '

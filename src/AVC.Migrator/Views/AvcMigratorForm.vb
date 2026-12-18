@@ -102,6 +102,7 @@ Public Class AvcMigratorForm
         btnCiteste.Enabled = Not k_busy
         btnVerifica.Enabled = Not k_busy
         btnFurnizori.Enabled = Not k_busy
+        btnLegaturiEf.Enabled = Not k_busy AndAlso _context IsNot Nothing
         btnCurata.Enabled = Not k_busy
         btnStop.Enabled = k_busy AndAlso _cancellation IsNot Nothing
         pbProgres.Value = 0

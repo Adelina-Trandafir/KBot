@@ -64,6 +64,10 @@
       <SubType>Code</SubType>
       <DependentUpon>AvcMigratorForm.vb</DependentUpon>
     </Compile>
+    <Compile Update="Views\AvcMigratorForm.EfLinks.vb">
+      <SubType>Code</SubType>
+      <DependentUpon>AvcMigratorForm.vb</DependentUpon>
+    </Compile>
     <Compile Update="Views\AvcMigratorForm.ReadSnapshot.vb">
       <SubType>Code</SubType>
       <DependentUpon>AvcMigratorForm.vb</DependentUpon>

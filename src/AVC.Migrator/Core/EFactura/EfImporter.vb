@@ -784,6 +784,15 @@ Partial Public NotInheritable Class EfImporter
     Private Function ReceivedOperationSpec() As EfTableSpec
         Dim s = ReceivedChild("EFT_O", "EF_PrimiteOperatii", "IdOperatiePrimita", "IDEFTO", False)
         s.BroughtNote = "legăturile venite din Access se scriu din nou la fiecare migrare"
+        ' slice ME01-61: a link the operator left out («Legături e-factură») is not brought; the row stays in the detail with this reason
+        Dim k_baseCheck = s.RowCheck
+        s.RowCheck = Function(r As AccessTableReader) As EfRowDecision
+                         Dim k_key As String = AccessText(r.ValueOrMissing("IDEFTO"))
+                         If k_key.Length > 0 AndAlso _options.ExcludedLinks.Contains(k_key) Then
+                             Return EfRowDecision.LeftOutBecause("legătura a fost lăsată deoparte de operator, în fereastra «Legături e-factură»")
+                         End If
+                         Return k_baseCheck.Invoke(r)
+                     End Function
         s.ExtraSourceColumns.Add("IdClsf")
         s.ExtraSourceColumns.Add("IdUnitate")
         s.Columns.Add(Col("IdOperatiePrimita", "IDEFTO", EfKind.Whole, k_required:=True))

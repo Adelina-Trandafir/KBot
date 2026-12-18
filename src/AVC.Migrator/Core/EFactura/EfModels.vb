@@ -161,6 +161,12 @@ Public NotInheritable Class EfImportOptions
     ''' </summary>
     Public Property TargetUnitCui As String = String.Empty
 
+    ''' <summary>
+    ''' Slice ME01-61: the <c>EFT_O.IDEFTO</c> of the links the operator chose to leave out («Legaturi e-factura», table <c>EF_PrimiteOperatiiExcluse</c>). The importer does not bring them;
+    ''' each is named in the table detail with its reason. Empty (the default) = every link is brought.
+    ''' </summary>
+    Public ReadOnly Property ExcludedLinks As New HashSet(Of String)(StringComparer.Ordinal)
+
     ''' <summary>Slice ME01-41: keep, in each table plan, every row looked at and what was decided about it. Changes nothing that is written.</summary>
     Public Property KeepRows As Boolean
 

@@ -62,8 +62,10 @@ Friend NotInheritable Class AvcEftLinks
     ''' <c>EF_PrimiteOperatii.IdOperatie</c> is a foreign key to <c>TZ_Oper</c>. A link the import writes without a unit is refused as well.
     ''' </summary>
     ''' <param name="k_unitBySursa">The ticked units by source, as the importer uses them for a link without a unit.</param>
+    ''' <param name="k_excluded">Slice ME01-61: the <c>IDEFTO</c> of the links the operator left out; they are not checked.</param>
     Public Shared Function Check(k_context As AvcContext, k_rows As IEnumerable(Of AvcEftLinkRow), k_written As IEnumerable(Of EfOperationLink),
-                                 k_set As AvcOperatiiSet, k_unitBySursa As IDictionary(Of String, List(Of Integer))) As List(Of Finding)
+                                 k_set As AvcOperatiiSet, k_unitBySursa As IDictionary(Of String, List(Of Integer)),
+                                 k_excluded As ICollection(Of String)) As List(Of Finding)
         Try
             Dim k_refused As New AvcRefusals()
             Dim k_refusedRows As New HashSet(Of String)(StringComparer.Ordinal)
@@ -74,6 +76,8 @@ Friend NotInheritable Class AvcEftLinks
                 k_written.Where(Function(k_l) k_l.IdUnitate.HasValue).Select(Function(k_l) (k_l.IdUnitate.Value, k_l.IdOperatieAccess, k_l.IdEft)))
 
             For Each k_row In k_rows
+                ' slice ME01-61: a link the operator left out in «Legături e-factură» is not lost, it is a decision
+                If k_excluded.Contains(k_row.IdEfto) Then Continue For
                 Dim k_unit As Integer? = k_row.IdUnitate
                 If Not k_unit.HasValue AndAlso k_row.Sursa.Length > 0 Then
                     Dim k_units As List(Of Integer) = Nothing

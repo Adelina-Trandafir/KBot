@@ -27,34 +27,43 @@ Friend NotInheritable Class AvcFacturaPrimita
     Private Sub New()
     End Sub
 
-    ''' <summary>Verification, Access side: the links the e-invoice step will write, one evidence operation with two invoices.</summary>
-    Public Shared Function CheckAccess(k_context As AvcContext, k_links As IEnumerable(Of EfOperationLink), k_set As AvcOperatiiSet) As List(Of Finding)
+    ''' <summary>
+    ''' Verification, Access side: the evidence operations of the ticked units whose Access links (EFT_O) name more than one invoice. Slice ME01-61: it reads ALL the links of the file
+    ''' (not only the ones the import would write, so no operation is missed), leaves out the links the operator already left out in «Legături e-factură», and names every invoice
+    ''' (number, date, supplier, amount) so the operator knows what it is about.
+    ''' </summary>
+    Public Shared Function CheckAccess(k_context As AvcContext, k_rows As IEnumerable(Of AvcEftLinkRow), k_set As AvcOperatiiSet, k_excluded As ICollection(Of String)) As List(Of Finding)
         Try
+            Dim k_groups = AvcEfLinkChoices.Groups(k_context, k_rows, k_set, k_excluded, True)
+            Dim k_findings As New List(Of Finding)()
+            If k_groups.Count = 0 Then Return k_findings
+            Dim k_info = AvcEfLinkChoices.ReadInvoices(k_context, New HashSet(Of Integer)(k_groups.SelectMany(Function(k_g) k_g.Rows.Select(Function(k_r) k_r.IdEft.Value))))
             Dim k_documents As New Dictionary(Of (Integer, Integer), AvcDocumentRow)()
             For Each k_doc In k_set.Documente
                 k_documents((k_doc.IdUnitate, k_doc.IdDocument)) = k_doc
             Next
-            Dim k_operations As New Dictionary(Of (Integer, Integer), AvcOperRow)()
-            For Each k_op In k_set.Operatii
-                k_operations((k_op.IdUnitate, k_op.IdOperatie)) = k_op
-            Next
             Dim k_lines As New List(Of String)()
             Dim k_sources As New List(Of AvcSourceRow)()
-            For Each k_group In k_links.Where(Function(k_l) k_l.IdUnitate.HasValue AndAlso k_l.IdOperatieAccess > 0).
-                                        GroupBy(Function(k_l) (k_l.IdUnitate.Value, k_l.IdOperatieAccess))
-                If k_group.Select(Function(k_l) k_l.IdPrimita).Distinct().Count() < 2 Then Continue For
-                Dim k_op As AvcOperRow = Nothing
-                If Not k_operations.TryGetValue(k_group.Key, k_op) OrElse IsPayment(k_op, k_documents) Then Continue For
-                k_lines.Add($"operația {k_op.IdOperatie.ToString(CultureInfo.InvariantCulture)} (unitatea {k_context.UnitLabel(k_op.IdUnitate)}): {k_op.Explicatie} – " &
-                            "e-facturile IDEFT " & String.Join(", ", k_group.Select(Function(k_l) k_l.IdEft).Distinct().OrderBy(Function(k_id) k_id)))
-                k_sources.Add(k_op.SourceRow)
+            For Each k_group In k_groups
+                Dim k_text As New List(Of String)()
+                For Each k_id In k_group.Rows.Select(Function(k_r) k_r.IdEft.Value).Distinct().OrderBy(Function(k_i) k_i)
+                    Dim k_invoice As AvcEfInvoice = Nothing
+                    k_text.Add(If(k_info.TryGetValue(k_id, k_invoice), k_invoice.Describe(), "factura IDEFT " & k_id.ToString(CultureInfo.InvariantCulture)))
+                Next
+                Dim k_situation As New AvcEfSituation() With {
+                    .IdUnitate = k_group.IdUnitate, .UnitLabel = k_context.UnitLabel(k_group.IdUnitate), .IdOperatie = k_group.Operation.IdOperatie}
+                Dim k_doc As AvcDocumentRow = Nothing
+                If k_group.Operation.IdDocument.HasValue AndAlso k_documents.TryGetValue((k_group.IdUnitate, k_group.Operation.IdDocument.Value), k_doc) Then
+                    k_situation.NumarNC = k_doc.NumarNC
+                    k_situation.NumarDocument = k_doc.NumarDocument
+                    k_situation.DataDocument = k_doc.DataDocument
+                End If
+                k_lines.Add($"{AvcEfLinkChoices.Capital(k_situation.OperationText())}: {k_group.Operation.Explicatie} – " & String.Join("; ", k_text))
+                k_sources.Add(k_group.Operation.SourceRow)
             Next
-            Dim k_findings As New List(Of Finding)()
-            If k_lines.Count > 0 Then
-                k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.EFACTURA, FindingClass.Blocant, Area, String.Empty,
-                    $"{k_lines.Count} operații de evidențiere sunt legate de mai multe e-facturi (o factură = o evidențiere). Corectați în Access.", k_lines.Count).
-                    WithDetail(String.Join(vbLf, k_lines)), k_sources))
-            End If
+            k_findings.Add(k_context.FindingRows.Link(New Finding(AvcKinds.EFACTURA, FindingClass.Blocant, Area, String.Empty,
+                $"{k_lines.Count} operații de evidențiere sunt legate de mai multe e-facturi (o factură = o evidențiere). Alegeți factura care rămâne în «Legături e-factură»; Access nu se schimbă.", k_lines.Count).
+                WithDetail(String.Join(vbLf, k_lines)), k_sources))
             Return k_findings
         Catch ex As Exception
             GlobalErrorLog.Write("AvcFacturaPrimita.CheckAccess", ex)
@@ -104,7 +113,7 @@ Friend NotInheritable Class AvcFacturaPrimita
         End Try
     End Sub
 
-    Private Shared Function IsPayment(k_op As AvcOperRow, k_documents As Dictionary(Of (Integer, Integer), AvcDocumentRow)) As Boolean
+    Friend Shared Function IsPayment(k_op As AvcOperRow, k_documents As Dictionary(Of (Integer, Integer), AvcDocumentRow)) As Boolean
         If String.Equals(k_op.Tip, "P", StringComparison.OrdinalIgnoreCase) Then Return True
         Dim k_doc As AvcDocumentRow = Nothing
         Return k_op.IdDocument.HasValue AndAlso k_documents.TryGetValue((k_op.IdUnitate, k_op.IdDocument.Value), k_doc) AndAlso
