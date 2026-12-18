@@ -48,6 +48,8 @@ Partial Class ApplicationSqlView
         p_tree.Dock = DockStyle.Fill
         p_tree.HeaderCaption = "Aplicație / Fișier / Funcție"
         p_tree.HeaderVisible = True
+        p_tree.ItemHeight = 22
+        p_tree.LeftIconSize = New Size(16, 16)
         p_tree.HeaderRightIcon = AdminIcons.Get("tree_options")
         p_tree.HeaderRightIconTooltip = "Opțiuni de afișare"
         p_tree.Name = "p_tree"
