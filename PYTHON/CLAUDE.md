@@ -11,7 +11,15 @@ ORICE schimbare posibila a `config.py` PE SERVER este STRICT INTERZISA: nicio tr
 - Every query written or edited from now on in `PYTHON/` runs on `cursor(dictionary=True)` and reads its columns BY NAME (`row["Clsf"]`, never `row[1]`, never `a, b = row`). A computed column gets an `AS` name.
 - Watch out when changing an existing cursor: unpacking a dictionary row gives the column NAMES without any error. Change every read of that cursor together with it, including helpers that receive it.
 - If `dictionary=True` cannot be used for ANY reason (a shared helper or caller that expects positions, a driver without it, a response that must stay a list, ...): **STOP and ask the operator for instructions.** Never fall back to positional reading on your own.
-- Old positional code that a task does not touch stays as it is: no mass migration (operator's decision, 17.12.2026).
+- Old positional code that a task does not touch stays as it is: no mass migration (operator's decision, 17.12.2026). It is fenced off instead: KBOTADMIN shows such queries with a padlock and does not edit them (SLICE-ME23-18). Never put a new or edited query on that list.
+
+## Writing a query (operator, 18.12.2026)
+
+- Every computed column gets `AS Name` (`COUNT(*) AS Nr`, `COALESCE(x, 0) AS Total`). The key in code is the label exactly as written in the SELECT.
+- Two columns of one SELECT never share a name, in any letter case (`P.Denumire` and `D.DENUMIRE`: alias one of them), or one of them is lost in the dictionary row.
+- One statement = one string literal or one named constant, with `%s` markers only (only `%s` is substituted: write `%`, never `%%`). Variable parts go through `utils/sql_text` (`sql_marks(n)`, `lock_sql`), so the catalog can anchor the text and KBOTADMIN can write it back.
+- In the SAME task: update the SQL catalog (`catalogs/SLICE-SQ01-02-catalog-sql-aplicatii.json`, rules in `docs/rules/SQL_APLICATII_CATALOG.md`) and regenerate the list of queries read by position: `PYTHON\.venv\Scripts\python.exe tools\SqlLocked\generate.py` (from the repository root).
+- Before registering the files, run the old and the new code on the LOCAL base only (WSL, `000_DEMO`) with the same requests: same answers, same table changes, every write rolled back. Never on the real server.
 
 ## CSS / code structure
 
