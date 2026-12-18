@@ -314,12 +314,31 @@ Public Class MainForm
     Protected Overrides Async Sub OnShown(e As EventArgs)
         MyBase.OnShown(e)
         Try
+            RemindSchoolCalendar()
             Await RefreshAllAsync()
             WarnCertificateExpiry()
             Await RemindLocalBackupAsync()
         Catch ex As Exception
             ' UI boundary (async void): shown to the operator, logged, never rethrown.
             GlobalErrorLog.Write("MainForm.OnShown", ex)
+        End Try
+    End Sub
+
+    Private Sub RemindSchoolCalendar()
+        Try
+            Dim p_today As Date = Date.Today
+            If p_today.Month <> 8 Then Return
+
+            Dim p_settings As AdminSettings = _client.Settings
+            If p_settings.p_LastSchoolCalendarReminder.GetValueOrDefault() = p_today Then Return
+
+            Dim p_schoolYear As String = $"{p_today.Year}–{p_today.Year + 1}"
+            KBotMessage.Show(Me, $"Este momentul să căutați calendarul pentru anul școlar {p_schoolYear}.",
+                             "Calendar școlar", MessageBoxButtons.OK, MessageBoxIcon.Information)
+            p_settings.p_LastSchoolCalendarReminder = p_today
+            AdminSettingsStore.Save(p_settings)
+        Catch p_exception As Exception
+            GlobalErrorLog.Write("MainForm.RemindSchoolCalendar", p_exception)
         End Try
     End Sub
 

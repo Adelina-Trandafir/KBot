@@ -1,9 +1,9 @@
 """
 Rules of the monthly scholarship statement (slice BRS0-02). No Flask and no database here.
 
-Sources: methodology HG 732/2025 as amended by HG 738/2026 (art. 5, 6, 15, 18, 19, 21) and the operator's decisions of 12.12.2026:
-  * working days of a month (NZL) = Monday to Friday, without the legal holidays that fall on them;
-  * vacation days (NZV) = those same working days that are inside a vacation, so a holiday is never counted twice;
+Sources: methodology HG 732/2025 as amended by HG 738/2026 (art. 5, 6, 15, 18, 19, 21) and the operator's decisions:
+  * working days of a month (NZL) = all days from Monday to Friday, including legal holidays (SLICE-BRS0-07);
+  * vacation days (NZV) = the days from Monday to Friday that fall within a vacation applicable to the pupil;
   * every amount is rounded to whole lei, month by month.
 
 A position that cannot be decided from confirmed data is BLOCKED (Suma = None) with the reason; nothing is assumed.
@@ -41,16 +41,15 @@ def capete_luna(an, luna):
     return date(an, luna, 1), date(an, luna, monthrange(an, luna)[1])
 
 
-def zile_lucratoare(an, luna, sarbatori):
-    """The working days of the month: Monday to Friday without the holidays."""
-    first, last = capete_luna(an, luna)
-    days = []
-    day = first
-    while day <= last:
-        if day.weekday() < 5 and day not in sarbatori:
-            days.append(day)
-        day += timedelta(days=1)
-    return days
+def zile_lucratoare(p_an, p_luna):
+    """All days from Monday to Friday for the scholarship calculation."""
+    p_zi, p_ultima_zi = capete_luna(p_an, p_luna)
+    p_zile = []
+    while p_zi <= p_ultima_zi:
+        if p_zi.weekday() < 5:
+            p_zile.append(p_zi)
+        p_zi += timedelta(days=1)
+    return p_zile
 
 
 def in_vacanta(day, vacante):
@@ -89,14 +88,13 @@ def _rezultat(nzl, nzv, suma, motiv=None):
     return {"nzl": nzl, "nzv": nzv, "suma": suma, "motiv": motiv}
 
 
-def calculeaza_pozitia(an, luna, drept, editie, motiv_editie, clasa, inscriere, absenta, sarbatori, vacante):
+def calculeaza_pozitia(an, luna, drept, editie, motiv_editie, clasa, inscriere, absenta, vacante):
     """
     One position of the statement.
 
     drept: {Tip, SumaSupliment}; editie: {VersiuneMetoda, valori: {Cod: Decimal}} of the month, or None with motiv_editie;
     clasa: {DataSfarsitCursuri, DataRezultateExamen} or None; inscriere: {FaraSocialaVara, PrezentExamen} or None;
-    absenta: {NrNemotivate, Decizie, ActDecizie} or None (not confirmed); sarbatori: set of dates of the year, or an
-    empty set when the year was never downloaded; vacante: the intervals of the school year.
+    absenta: {NrNemotivate, Decizie, ActDecizie} or None (not confirmed); vacante: the intervals of the school year.
     """
     tip = drept["Tip"]
     supliment = drept.get("SumaSupliment") is not None
@@ -105,11 +103,9 @@ def calculeaza_pozitia(an, luna, drept, editie, motiv_editie, clasa, inscriere, 
     if editie["VersiuneMetoda"] != METODA:
         return _rezultat(None, None, None, "Ediția valorilor cere o metodă de calcul pe care această versiune K-BOT nu o are.")
     cuantum = cuantum_pentru(drept, editie)
-    if not sarbatori:
-        return _rezultat(None, None, None, "Zilele libere din %d nu sunt descărcate." % an)
     if not vacante:
         return _rezultat(None, None, None, "Vacanțele anului școlar nu sunt completate.")
-    lucratoare = zile_lucratoare(an, luna, sarbatori)
+    lucratoare = zile_lucratoare(an, luna)
     nzl = len(lucratoare)
     if nzl == 0:
         return _rezultat(0, 0, None, "Luna nu are zile lucrătoare.")

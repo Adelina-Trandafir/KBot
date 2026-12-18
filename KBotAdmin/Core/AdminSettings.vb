@@ -64,6 +64,9 @@ Public Class AdminSettings
     ''' </summary>
     Public Property DumpPaths As Dictionary(Of String, String) = New Dictionary(Of String, String)(StringComparer.Ordinal)
 
+    ''' <summary>Local date when the August school calendar reminder was last displayed (SLICE-BRS0-08).</summary>
+    Public Property p_LastSchoolCalendarReminder As Date?
+
     ''' <summary>The only extensions that are pushed (no leading dot).</summary>
     Public Property IncludeExtensions As List(Of String) = New List(Of String) From {
         "cfg", "css", "html", "ico", "ini", "jpg", "js", "json", "md", "png", "py", "sql", "svg", "toml", "txt", "webp", "xml", "yaml", "yml"

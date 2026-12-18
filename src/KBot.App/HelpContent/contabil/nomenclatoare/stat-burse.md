@@ -34,7 +34,7 @@ Un elev se adaugă de mână cu **«Adăugare» › «Adaugă elev»**, iar fiș
 
 Înainte de primul calcul, în **«Nomenclatoare»**, paginile **«Vacanțe»** și **«Clase»** (apeși **«Salvează»** după ce le completezi):
 
-- **Vacanțe**: toate vacanțele anului școlar, inclusiv cea de vară și vacanța mobilă a județului; **«Descarcă zile libere»** aduce sărbătorile legale.
+- **Vacanțe**: toate vacanțele anului școlar, inclusiv cea de vară și vacanța mobilă a județului.
 - **Clase**: clasele se adaugă pe rândul gol. La clasele terminale completezi **sfârșitul cursurilor** și **data rezultatelor** examenului.
 
 În tabelul de beneficiari alegi, unde e cazul, **«Socială vara»** (primește sau nu în iulie și august) și **«Examen»** (prezent sau absent). Alegerea se salvează pe loc.
@@ -52,9 +52,11 @@ Pagina **«Valori și reguli»** din **«Nomenclatoare»** arată cuantumurile, 
 Un stat păstrează ediția cu care a fost calculat: butonul de la capătul unui rând din «Stat de plată» o deschide. Pentru o lună mai veche se folosesc valorile lunii ei, chiar dacă plata se face mai târziu.
 
 ## Calculul și validarea
-<!-- slice: BRS0-02, 0000-260, 0000-262, BRS0-05, RBB0-01, 0000-268 -->
+<!-- slice: BRS0-02, 0000-260, 0000-262, BRS0-05, RBB0-01, 0000-268, BRS0-07 -->
 
 Adaugă luna cu **«Adăugare» › «Adaugă stat»**, apoi în «Stat de plată» apasă **«Calculează»**. Fiecare rând arată cuantumul, zilele, suma și explicația. Sumele sunt în lei întregi. În lunile cu vacanță, bursa de merit și cea tehnologică se dau pentru zilele de curs; bursa socială se dă întreagă.
+
+Calculul pornește de la toate zilele de luni până vineri, inclusiv sărbătorile legale. Din acest total se scad doar zilele de luni până vineri din vacanțele elevilor. Descărcarea listei de sărbători legale este opțională pentru calcul.
 
 Un rând cu **«DE LĂMURIT»** spune ce lipsește (absențe, clasă, vacanțe, confirmare). Cât există astfel de rânduri, statul nu se poate valida. După ce completezi, apasă din nou «Calculează», apoi **«Validează»**.
 

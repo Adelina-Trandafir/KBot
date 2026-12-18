@@ -6,8 +6,6 @@ only while none of its rows was taken into the accounting. Calculating changes t
 """
 from decimal import Decimal
 
-from utils.database import COMMON_DB
-
 from . import editii, evidenta, reguli
 from .reguli import StatEroare
 from utils.sql_text import lock_sql, sql_marks
@@ -15,16 +13,11 @@ from utils.sql_text import lock_sql, sql_marks
 _ROW_KEYS = ("IdElev", "IdDrept", "IdClasa", "IdEditie", "Cuantum", "NZL", "NZV", "Suma", "Motiv", "NumeElev", "NumeTitular", "CNPTitular", "IBAN", "Plata")
 
 
-def holidays(cursor, year):
-    cursor.execute(f"SELECT Data FROM {COMMON_DB}.ZileLibere WHERE Data >= %s AND Data < %s", (f"{year}-01-01", f"{year + 1}-01-01"))
-    return {row["Data"] for row in cursor.fetchall()}
-
-
 def compute(cursor, sid, an, luna):
     """The positions of a month, from the records as they are now."""
     an_scolar = reguli.an_scolar_al(an, luna)
     first, last = reguli.capete_luna(an, luna)
-    free_days, breaks = holidays(cursor, an), evidenta.vacations(cursor, an_scolar)
+    p_vacante = evidenta.vacations(cursor, an_scolar)
     edition, edition_reason = editii.pentru_luna(editii.load(cursor), an, luna)
     classes_of = evidenta.enrolments(cursor, sid, an_scolar)
     rights_of = evidenta.rights(cursor, sid, an_scolar)
@@ -39,7 +32,7 @@ def compute(cursor, sid, an, luna):
         enrolment = evidenta.enrolment_at(history, last) or evidenta.enrolment_at(history, first)
         for right in active:
             amount = reguli.cuantum_pentru(right, edition)
-            position = reguli.calculeaza_pozitia(an, luna, right, edition, edition_reason, enrolment, enrolment, absent.get(key), free_days, breaks)
+            position = reguli.calculeaza_pozitia(an, luna, right, edition, edition_reason, enrolment, enrolment, absent.get(key), p_vacante)
             result.append({"IdElev": key, "IdDrept": right["IdDrept"], "IdClasa": enrolment["IdClasa"] if enrolment else None,
                            "IdEditie": edition["IdEditie"] if edition else None,
                            "Cuantum": amount if amount is not None else Decimal("0.00"), "NZL": position["nzl"], "NZV": position["nzv"],
