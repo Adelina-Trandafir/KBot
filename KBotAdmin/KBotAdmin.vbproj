@@ -21,7 +21,7 @@
     <OptionCompare>Binary</OptionCompare>
     <Nullable>disable</Nullable>
     <AssemblyVersion>1.0.0.0</AssemblyVersion>
-    <FileVersion>1.2.0.38</FileVersion>
+    <FileVersion>1.2.0.39</FileVersion>
     <ApplicationIcon>Images\KBotAdmin.ico</ApplicationIcon>
   </PropertyGroup>
 
@@ -66,6 +66,15 @@
     </EmbeddedResource>
     <EmbeddedResource Include="..\src\KBot.App\Resources\database.png" LogicalName="icon.database">
       <Link>Images\database.png</Link>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\src\KBot.App\Resources\sql_group.png" LogicalName="icon.sql_group">
+      <Link>Images\sql_group.png</Link>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\src\KBot.App\Resources\sql_editable.png" LogicalName="icon.sql_editable">
+      <Link>Images\sql_editable.png</Link>
+    </EmbeddedResource>
+    <EmbeddedResource Include="..\src\KBot.App\Resources\sql_locked.png" LogicalName="icon.sql_locked">
+      <Link>Images\sql_locked.png</Link>
     </EmbeddedResource>
     <EmbeddedResource Include="..\src\KBot.App\Resources\Umut-Pulat-Tulliana-2-File-temporary.32.png" LogicalName="icon.once">
       <Link>Images\Umut-Pulat-Tulliana-2-File-temporary.32.png</Link>

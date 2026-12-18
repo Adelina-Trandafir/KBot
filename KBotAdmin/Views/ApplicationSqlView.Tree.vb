@@ -47,6 +47,12 @@ Partial Class ApplicationSqlView
         End Select
     End Function
 
+    ''' <summary>SLICE-ME23-21: the picture of a row (the same one open and closed, so a row with rows under it keeps it).</summary>
+    Private Shared Sub SetNodeIcon(k_node As AdvancedTreeControl.TreeItem, k_name As String)
+        k_node.LeftIconClosed = AdminIcons.Get(k_name)
+        k_node.LeftIconOpen = k_node.LeftIconClosed
+    End Sub
+
     ''' <summary>SLICE-ME23-18: why this query cannot be edited here (its result is read by position in the Python code), or Nothing.</summary>
     Private Function LockReason(k_entry As ApplicationSqlEntry) As String
         Return _locked.Reason(k_entry)
@@ -81,6 +87,7 @@ Partial Class ApplicationSqlView
         Dim k_key As Integer = 0
         For Each k_app In k_rows.Distinct().GroupBy(Function(k_row) k_row.App).OrderBy(Function(k_g) k_g.Key, AdminDataView.RomanianText)
             Dim k_appNode As AdvancedTreeControl.TreeItem = p_tree.AddItem("app:" & k_app.Key, k_app.Key)
+            SetNodeIcon(k_appNode, "sql_group")
             AddBranches(k_appNode, GroupByName(k_app), k_lines, k_key)
         Next
     End Sub
@@ -131,9 +138,11 @@ Partial Class ApplicationSqlView
             Dim k_node As AdvancedTreeControl.TreeItem
             If k_shown.FilePath Is Nothing Then
                 k_node = p_tree.AddItem("g:" & k_key, k_caption, k_parent)
+                SetNodeIcon(k_node, "sql_group")
             Else
                 k_node = p_tree.AddItem("f:" & k_key, k_caption, k_parent, pTag:=k_shown.FilePath)
                 k_node.Tooltip = k_shown.FilePath
+                SetNodeIcon(k_node, "sql_group")
                 k_node.Bold = k_shown.Rows.Any(Function(k_row) IsRealQuery(k_row.Entry))
                 _fileNodes(k_node) = k_shown
             End If
@@ -150,6 +159,7 @@ Partial Class ApplicationSqlView
                  OrderBy(Function(k_g) k_g.All(Function(k_row) IsPartial(k_row.Entry))).ThenBy(Function(k_g) k_g.Key, k_sort)
             k_key += 1
             Dim k_methodNode As AdvancedTreeControl.TreeItem = p_tree.AddItem("m:" & k_key, k_method.Key, k_fileNode)
+            SetNodeIcon(k_methodNode, "sql_group")
             k_methodNode.Italic = k_method.All(Function(k_row) IsPartial(k_row.Entry))
             For Each k_row As SqlRow In k_method.OrderBy(Function(k_r) IsPartial(k_r.Entry)).
                      ThenBy(Function(k_r) k_r.Entry.p_caption, k_sort).ThenBy(Function(k_r) k_r.Entry.p_source.p_line)
@@ -176,10 +186,14 @@ Partial Class ApplicationSqlView
             k_entry.p_source.p_line.ToString(CultureInfo.InvariantCulture), k_parent, pTag:=k_entry.p_id)
         k_node.Tooltip = k_entry.p_source.p_path
         Dim k_lock As String = LockReason(k_entry)
+        ' SLICE-ME23-21: a locked query, a query whose SQL can be edited, and any other row of the tree (only a group or a call without SQL of its own).
         If k_lock IsNot Nothing Then
             k_node.Tooltip &= vbCrLf & k_lock
-            k_node.LeftIconClosed = AdminIcons.Get("login")   ' the closed padlock
-            k_node.LeftIconOpen = k_node.LeftIconClosed
+            SetNodeIcon(k_node, "sql_locked")
+        ElseIf ApplicationSqlSourcePatch.CanApply(k_entry) Then
+            SetNodeIcon(k_node, "sql_editable")
+        Else
+            SetNodeIcon(k_node, "sql_group")
         End If
         k_node.Bold = IsRealQuery(k_entry)
         k_node.Italic = IsPartial(k_entry)
