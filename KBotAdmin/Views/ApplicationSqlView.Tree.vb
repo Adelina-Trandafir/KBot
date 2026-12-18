@@ -142,7 +142,10 @@ Partial Class ApplicationSqlView
             Else
                 k_node = p_tree.AddItem("f:" & k_key, k_caption, k_parent, pTag:=k_shown.FilePath)
                 k_node.Tooltip = k_shown.FilePath
-                SetNodeIcon(k_node, "sql_group")
+                ' A file with SQL of its own (the bold ones) is not only a group: locked when all its queries are locked, else editable.
+                Dim k_own As List(Of ApplicationSqlEntry) = k_shown.Rows.Where(Function(k_row) IsRealQuery(k_row.Entry)).
+                    Select(Function(k_row) k_row.Entry).ToList()
+                SetNodeIcon(k_node, If(k_own.Count = 0, "sql_group", If(k_own.All(Function(k_e) LockReason(k_e) IsNot Nothing), "sql_locked", "sql_editable")))
                 k_node.Bold = k_shown.Rows.Any(Function(k_row) IsRealQuery(k_row.Entry))
                 _fileNodes(k_node) = k_shown
             End If
