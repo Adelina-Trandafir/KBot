@@ -1,7 +1,7 @@
 # SLICE-ME01-59 — actualizarea programului: mesajul pentru un bloc «driver» greșit
 
-Cerut de operator (17.12.2026). Greșeală veche, găsită în timpul SLICE-SQ01-09
-([lista](../SLICE-SQ01-09-erori-gasite.md)). Ramura: `SLICE-SQ01-09-etichete`.
+**ÎNCHIS 18.12.2026.** Cerut de operator (17.12.2026). Greșeală veche, găsită în timpul SLICE-SQ01-09
+([lista](../SLICE-SQ01-09-erori-gasite.md)).
 
 ## Ce s-a schimbat și de ce
 
@@ -12,6 +12,6 @@ Cerut de operator (17.12.2026). Greșeală veche, găsită în timpul SLICE-SQ01
 
 Cu o versiune greșită și cu un nume de fișier greșit: codul vechi dă `NameError`, cel nou dă `LatestInvalid` cu valoarea.
 
-## Rămas
+## Stare
 
-Nepublicat (se încarcă `update.py`).
+Publicat (`update.py`).

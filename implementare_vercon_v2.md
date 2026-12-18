@@ -1052,12 +1052,12 @@ La salvare, daca valoarea din antet difera de totalul liniilor cu cel mult 1 leu
 
 ### [2026-12-16 — SLICE-VC08-28: Orice funcție SQL în sursele rapoartelor](docs/worklog/SLICE-VC08-28-substr-in-interogarile-rapoartelor.md)
 
-Modificat `PYTHON/routes/vercon/report_query.py`. Nerulat; fișierul nu este copiat pe server.
+Modificat `PYTHON/routes/vercon/report_query.py`. Publicat.
 
 ### [2026-12-17 — SLICE-VC09-19: Modificarea unei facturi storno nu se mai oprește cu eroare](docs/worklog/SLICE-VC09-19-modificarea-facturii-storno.md)
 
-Modificat `PYTHON/routes/vercon/documents.py`. Probat local pe `000_DEMO` într-o tranzacție anulată; nu din browser; fișierul nu este copiat pe server.
+Modificat `PYTHON/routes/vercon/documents.py`. Probat local pe `000_DEMO` într-o tranzacție anulată, nu din browser. Publicat.
 
 ### [2026-12-17 — SLICE-VC19-02: Amortizare, mesajul pentru un activ din altă gestiune](docs/worklog/SLICE-VC19-02-mesaj-amortizare-activ-strain.md)
 
-Modificat `PYTHON/routes/vercon/depreciation_read.py`. Probat doar cu date forțate; fișierul nu este copiat pe server.
+Modificat `PYTHON/routes/vercon/depreciation_read.py`. Probat doar cu date forțate. Publicat.

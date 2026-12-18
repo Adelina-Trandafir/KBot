@@ -17,8 +17,8 @@ Nume, Tip, Valoare (listă cu tastare, casetă sau calendar) și Explicație; nu
 
 ## Verificare
 
-Copia locală (`tools/KBotAdminLocal`), pe `000_DEMO`: listă + an, `FOR UPDATE` cu doi parametri, două date (28 de rânduri),
-text scris în listă. Pagina «Tabele» → «_Interogari» **nu a fost probată**.
+Probat de operator pe copia locală (`tools/KBotAdminLocal`, `000_DEMO`): listă + an, `FOR UPDATE` cu doi parametri, două date, text scris în listă.
+Pagina «Tabele» → «_Interogari» **nu a fost probată**. **ÎNCHIS 18.12.2026** (KBOTADMIN nu se publică).
 
 ## Ajutor
 

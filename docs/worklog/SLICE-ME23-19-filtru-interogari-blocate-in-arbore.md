@@ -9,4 +9,4 @@
 - Cu prima optiune arborele se reconstruieste numai cu interogarile blocate (ME23-18), cu aplicatiile, fisierele si functiile lor; interogarea aleasa
   ramane aleasa daca se vede si dupa schimbare, altfel editorul se goleste.
 - Antetul arborelui nu era afisat deloc (`HeaderVisible` e implicit fals si pagina nu il pornea): acum `p_tree.HeaderVisible = True`, deci se vede si butonul.
-- FileVersion KBotAdmin 1.2.0.37. Build 0 erori; nevazut pe ecran, neprobat de operator. Programul KBOTADMIN nu se publica.
+- Build 0 erori; probat de operator. **ÎNCHIS 18.12.2026** (KBOTADMIN nu se publica).

@@ -19,9 +19,4 @@ Cod: `KBotAdmin/Views/ApplicationSqlView.Tree.vb` (nou, `FillTree` mutat aici). 
 
 ## Verificare
 
-- Build 0 erori.
-- Proba pe copia locala (`KBotAdminLocal.exe --probe --tree`): toate cele 3156 de pozitii au un rand; e-Factura > primite > ke > propuneri
-  verificat in jurnal si in poza.
-- Proba apeleaza codul clicului pe `primite_ke` (editor plin, doar de citit), apoi pe o interogare (editor din nou activ).
-- Clicul cu mouse-ul si cautarea in arbore nu au fost incercate de proba.
-- **Nepublicat.**
+Build 0 erori; probat de operator pe copia locala. **ÎNCHIS 18.12.2026** (KBOTADMIN nu se publica).

@@ -1,7 +1,7 @@
 # SLICE-VC09-19 — modificarea unei facturi storno se oprea cu eroare
 
-Cerut de operator (17.12.2026). Greșeală veche, găsită în timpul SLICE-SQ01-09
-([lista](../SLICE-SQ01-09-erori-gasite.md)). Ramura: `SLICE-SQ01-09-etichete`.
+**ÎNCHIS 18.12.2026.** Cerut de operator (17.12.2026). Greșeală veche, găsită în timpul SLICE-SQ01-09
+([lista](../SLICE-SQ01-09-erori-gasite.md)).
 
 ## Ce s-a schimbat și de ce
 
@@ -16,6 +16,6 @@ Catalogul SQL: numai amprenta fișierului; niciun SQL schimbat.
 O factură storno creată și apoi modificată: codul vechi se oprește cu `name 'old_day' is not defined`, cel nou salvează
 (versiunea 2). După anulare baza are aceleași rânduri ca înainte. Fereastra din browser **nu a fost probată**.
 
-## Rămas
+## Stare
 
-Nepublicat (se încarcă `documents.py` și catalogul, odată cu restul din SQ01-09: fișierul folosește `utils/sql_text.py`).
+Publicat (`documents.py` și catalogul, odată cu restul din SQ01-09).

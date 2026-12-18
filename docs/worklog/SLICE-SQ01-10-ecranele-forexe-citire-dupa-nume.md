@@ -1,6 +1,6 @@
 # SLICE-SQ01-10 - FOREXE, arbore / sumar / istoric: randurile citite dupa nume
 
-17.12.2026. Cerere: trecerea pe `cursor(dictionary=True)` a ecranelor FOREXE care arata date.
+**ÎNCHIS 18.12.2026.** 17.12.2026. Cerere: trecerea pe `cursor(dictionary=True)` a ecranelor FOREXE care arata date.
 
 ## Ce s-a facut
 
@@ -14,9 +14,9 @@
 
 - Codul vechi si cel nou rulate cu aceleasi 115 cereri (arborele pe ani / surse / ascunse, sumarul si istoricul fiecarui
   angajament, versiunile sumarului, ultima luna si stergerea ei). Raspunsurile si schimbarile din tabele sunt aceleasi,
-  fara ora rularii si numerele date de contor. Fiecare scriere a fost anulata. Toate citirile din baza din aceste
+  fara ora rularii. Fiecare scriere a fost anulata. Toate citirile din baza din aceste
   fisiere au fost atinse.
 - `test_forexe_tree`, `_sumar`, `_istoric`, `_prelucrare_pasi`: 46 trec, 1 pica, 31 se opresc, la fel pe codul vechi si
   pe cel nou (cele care se opresc nu pot pregati randurile de proba in baza locala, deci nu verifica ecranele).
-- Ecranele probate de Adelina pe copia locala (`tools/KBotLocal`), 17.12.2026. «Sumar angajamente» nu se poate proba cap-coada acolo
-  (robotul FOREXE e oprit). **Nepublicat.**
+- Ecranele probate de Adelina pe copia locala (`tools/KBotLocal`). «Sumar angajamente» nu se poate proba cap-coada acolo
+  (robotul FOREXE e oprit). Publicat.

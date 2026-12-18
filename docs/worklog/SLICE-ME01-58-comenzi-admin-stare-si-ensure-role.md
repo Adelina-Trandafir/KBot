@@ -1,7 +1,7 @@
 # SLICE-ME01-58 — două comenzi de administrare care se opreau cu eroare
 
-Cerut de operator (17.12.2026). Greșeli vechi, găsite în timpul SLICE-SQ01-09
-([lista](../SLICE-SQ01-09-erori-gasite.md)). Ramura: `SLICE-SQ01-09-etichete`.
+**ÎNCHIS 18.12.2026.** Cerut de operator (17.12.2026). Greșeli vechi, găsite în timpul SLICE-SQ01-09
+([lista](../SLICE-SQ01-09-erori-gasite.md)).
 
 ## Ce s-a schimbat și de ce
 
@@ -19,6 +19,6 @@ Catalogul SQL: numai pozițiile din acest fișier (linii, octeți, amprente); ni
 - Testele: aceleași rezultate ca înainte (720 trecute, 30 picate, 77 erori). Niciun test nu acoperă cele două comenzi.
 - Catalogul se potrivește cu fișierele (0 nepotriviri).
 
-## Rămas
+## Stare
 
-- Nepublicat pe server, neînregistrat pentru publicare (așteaptă proba Adelinei). Se încarcă `admin_cli.py` și catalogul.
+Publicat (`admin_cli.py` și catalogul).

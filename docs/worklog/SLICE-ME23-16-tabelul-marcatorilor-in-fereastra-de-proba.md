@@ -24,4 +24,4 @@ cu mai multe valori lista le arată pe toate cele găsite.
 
 ## Probă
 
-Copia locală: interogări cu 1, 4 și 7 marcatori; cea din `forexe/tree.py` a rulat (34 de rânduri).
+Probat de operator pe copia locală. **ÎNCHIS 18.12.2026** (KBOTADMIN nu se publică).

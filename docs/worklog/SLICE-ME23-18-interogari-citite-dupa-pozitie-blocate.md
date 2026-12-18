@@ -17,4 +17,4 @@ poata edita de acolo.
 
 - Pe lista: 219 de interogari (133 `position`, 86 `unclear`) in 76 de fisiere. Cele trecute pe nume (plan de cont, sabloane, arbore/sumar/istoric)
   nu sunt pe lista; `forexe/pdf.py` este.
-- Build 0 erori. Nevazut pe ecran, neprobat de operator. Programul nu se publica.
+- Build 0 erori; probat de operator. **ÎNCHIS 18.12.2026** (KBOTADMIN nu se publica).

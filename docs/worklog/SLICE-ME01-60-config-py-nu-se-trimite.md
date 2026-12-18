@@ -4,4 +4,4 @@
 KBOTADMIN, deci aparea in «Publicare» ca modificat si bifat. Serverul refuza doar stergerea lui.
 
 - `PYTHON/.pushignore`: regula `/config.py`. Se citeste la «Scaneaza», fara recompilare.
-- Neincercat in KBOTADMIN (scanarea cere serverul).
+- **ÎNCHIS 18.12.2026.** Scanarea din KBOTADMIN nu a fost verificată separat pentru această regulă (cere serverul).

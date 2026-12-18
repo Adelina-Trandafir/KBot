@@ -2,11 +2,11 @@
 
 ## SLICE-VC19-02 — Amortizare: mesajul pentru un activ din altă gestiune — 17.12.2026
 
-**IMPLEMENTAT LOCAL.** În locul unei erori interne apare «Activul nu aparține gestiunii la data aleasă.». Probat doar cu date forțate; nepublicat. [Worklog VC19-02](../docs/worklog/SLICE-VC19-02-mesaj-amortizare-activ-strain.md)
+**GATA, PUBLICAT.** În locul unei erori interne apare «Activul nu aparține gestiunii la data aleasă.». Probat doar cu date forțate, nu din aplicație. [Worklog VC19-02](../docs/worklog/SLICE-VC19-02-mesaj-amortizare-activ-strain.md)
 
 ## SLICE-VC09-19 — Modificarea unei facturi storno — 17.12.2026
 
-**IMPLEMENTAT LOCAL.** Salvarea unei facturi storno modificate nu se mai oprește cu eroare. Probat pe `000_DEMO` (tranzacție anulată), nu din browser; nepublicat. [Worklog VC09-19](../docs/worklog/SLICE-VC09-19-modificarea-facturii-storno.md)
+**GATA, PUBLICAT.** Salvarea unei facturi storno modificate nu se mai oprește cu eroare. Probat pe `000_DEMO` (tranzacție anulată), nu din browser. [Worklog VC09-19](../docs/worklog/SLICE-VC09-19-modificarea-facturii-storno.md)
 
 ## SLICE-VC24-06 — Așezarea paginii Listă de alimente — 14.12.2026
 

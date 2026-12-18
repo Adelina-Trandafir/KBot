@@ -1,6 +1,6 @@
 # SLICE-AV01-23 - Planul de cont: randurile citite dupa nume (cursor dictionary=True)
 
-17.12.2026. Cerere: trecerea pe nume a fisierelor din `routes/avacont/configurari/plan_cont`.
+**ÎNCHIS 18.12.2026.** 17.12.2026. Cerere: trecerea pe nume a fisierelor din `routes/avacont/configurari/plan_cont`.
 
 ## Ce s-a facut
 
@@ -14,6 +14,6 @@
 
 - Codul vechi si cel nou rulate cu aceleasi 521 de cereri (citiri, salvari, stergeri, refuzuri; 897 de conturi,
   4 subunitati). Raspunsurile si schimbarile din cele 4 tabele sunt aceleasi; singura diferenta: numarul dat de baza
-  unei subunitati noi (contorul inaintase la prima rulare). Fiecare scriere a fost anulata.
+  unei subunitati noi. Fiecare scriere a fost anulata.
 - Toate cele 81 de citiri dupa nume au fost atinse de proba.
-- Machetele probate de Adelina pe copia locala (`tools/KBotLocal`), 17.12.2026. **Nepublicat.**
+- Machetele probate de Adelina pe copia locala (`tools/KBotLocal`). Publicat.
