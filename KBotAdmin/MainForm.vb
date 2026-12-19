@@ -718,12 +718,24 @@ Public Class MainForm
                     Await ShowViewAsync(_queryPageKey)   ' SLICE-ME23-13: the page SQL or PYTHON used last
                 Case "publish_admin"
                     viewScripts.RunPublishAdmin()
+                Case ExternalApps.KeyIconManager, ExternalApps.KeyXfaExtractor
+                    LaunchExternalApp(e.Key)
                 Case Else
                     Await ShowViewAsync(e.Key)
             End Select
         Catch ex As Exception
             ' UI boundary (async void): the page reports its own problems; this is the last wall.
             GlobalErrorLog.Write("MainForm.Ribbon_ItemClicked", ex)
+        End Try
+    End Sub
+
+    ''' <summary>A button of the tab «Aplicatii» (SLICE-ME25-01): starts the program; no page opens.</summary>
+    Private Sub LaunchExternalApp(k_key As String)
+        Try
+            ExternalApps.Launch(k_key)
+        Catch ex As Exception
+            ' UI boundary: Launch already logged it; the operator is told what did not start.
+            KBotMessage.Show("Programul nu a putut porni: " & ex.Message, "Aplicații", MessageBoxButtons.OK, MessageBoxIcon.Error)
         End Try
     End Sub
 

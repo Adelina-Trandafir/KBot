@@ -88,7 +88,7 @@ Public Class SetariFinantareView
             RaiseEvent StatusChanged(k_account)
         Catch ex As ApiException
             GlobalErrorLog.Write("SetariFinantareView.LoadPageAsync", ex)
-            RaiseEvent StatusChanged(ex.Message)
+            RaiseEvent StatusChanged(SetariStatus.Err(ex.Message))
         Catch ex As Exception
             GlobalErrorLog.Write("SetariFinantareView.LoadPageAsync", ex)
             RaiseEvent StatusChanged("Pagina Finantare.Org nu a putut fi citită. Detalii în jurnalul de erori.")
@@ -143,7 +143,7 @@ Public Class SetariFinantareView
             RaiseEvent StatusChanged("Contul Finantare.Org a fost salvat.")
         Catch ex As ApiException
             GlobalErrorLog.Write("SetariFinantareView.BtnSalveaza_Click", ex)
-            RaiseEvent StatusChanged(ex.Message)
+            RaiseEvent StatusChanged(SetariStatus.Err(ex.Message))
         Catch ex As Exception
             GlobalErrorLog.Write("SetariFinantareView.BtnSalveaza_Click", ex)
             RaiseEvent StatusChanged("Contul nu a putut fi salvat: " & ex.Message)

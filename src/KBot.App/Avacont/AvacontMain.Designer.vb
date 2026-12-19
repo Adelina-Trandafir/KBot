@@ -104,6 +104,9 @@ Partial Class AvacontMain
         Dim btnDispozitii As New Controls.KBotRibbonButton()
         Dim btnJurnalDosar As New Controls.KBotRibbonButton()
         Dim btnJurnalGoleste As New Controls.KBotRibbonButton()
+        Dim btnCfpImplicita As New Controls.KBotRibbonButton()
+        Dim btnCfpAdobe As New Controls.KBotRibbonButton()
+        Dim btnSemnareReincarca As New Controls.KBotRibbonButton()
         Dim btnNotaManuala As New Controls.KBotRibbonButton()
         Dim btnOperatiiStatNou As New Controls.KBotRibbonButton()
         Dim btnOperatiiStatSterge As New Controls.KBotRibbonButton()
@@ -482,6 +485,27 @@ Partial Class AvacontMain
         btnJurnalGoleste.ToolTipText = "<b>Șterge</b> fișiere de jurnal de pe disc." & vbLf & "Se cere confirmare, cu lista fișierelor și mărimea lor."
         btnJurnalGoleste.Visible = False
         ribbon.RightGroup.Buttons.Add(btnJurnalGoleste)
+        btnCfpImplicita.Image = My.Resources.Resources.reset_graphics
+        btnCfpImplicita.Key = "cfp_macheta_implicita"
+        btnCfpImplicita.Text = "Macheta implicită"
+        btnCfpImplicita.ToolTipHeader = "Macheta implicită"
+        btnCfpImplicita.ToolTipText = "Aduce pe ecran macheta implicită a semnăturii, în varianta aleasă." & vbLf & "Se păstrează numai după «Salvare»."
+        btnCfpImplicita.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnCfpImplicita)
+        btnCfpAdobe.Image = My.Resources.Resources.settings
+        btnCfpAdobe.Key = "cfp_config_adobe"
+        btnCfpAdobe.Text = "Config. în Adobe"
+        btnCfpAdobe.ToolTipHeader = "Configurare în Adobe"
+        btnCfpAdobe.ToolTipText = "Scrie grafica în profilul Adobe al semnăturii (Preferences > Signatures > Creation & Appearance)."
+        btnCfpAdobe.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnCfpAdobe)
+        btnSemnareReincarca.Image = My.Resources.Resources.refresh
+        btnSemnareReincarca.Key = "setari_semnare_reincarca"
+        btnSemnareReincarca.Text = "Reîncarcă"
+        btnSemnareReincarca.ToolTipHeader = "Reîncarcă"
+        btnSemnareReincarca.ToolTipText = "Citește din nou compartimentele și rolurile de pe server." & vbLf & "Alegerile nesalvate se pierd."
+        btnSemnareReincarca.Visible = False
+        ribbon.RightGroup.Buttons.Add(btnSemnareReincarca)
         btnOperatiiStatSterge.Image = My.Resources.Resources.minus_red
         btnOperatiiStatSterge.Key = "operatii_stat_sterge"
         btnOperatiiStatSterge.Text = "Șterge stat"

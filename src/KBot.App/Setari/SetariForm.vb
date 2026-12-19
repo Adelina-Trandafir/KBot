@@ -21,7 +21,7 @@ Imports KBot.Theming
 '''
 ''' <para><b>Every setting saves as it changes.</b> There is no «Salvează» for the window
 ''' as a whole; each page writes its own store the moment a value is confirmed, and says so
-''' on the status band. «Inchide» just closes. The page «Unitate» is the exception: it saves with the ribbon button.</para>
+''' on the status band. «Inchide» is in the ribbon (the window has no button of its own). The page «Unitate» is the exception: it saves with the ribbon button.</para>
 ''' </summary>
 Public Class SetariForm
     Implements IViewRibbon, IRibbonActionsView
@@ -255,7 +255,6 @@ Public Class SetariForm
             If previous IsNot Nothing AndAlso Not ReferenceEquals(previous, view) Then
                 DirectCast(previous, Control).Visible = False
             End If
-            SetStatus(String.Empty)
             view.Activated()
             ' The buttons in the ribbon are those of the page now on screen (slice 0114-32).
             RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)
@@ -307,7 +306,7 @@ Public Class SetariForm
     Public Event RibbonStateChanged As EventHandler Implements IViewRibbon.RibbonStateChanged
 
     ' Every button a page of this window can have (the buttons themselves are made in the designer of AvacontMain).
-    Private Shared ReadOnly AllRibbonKeys As IReadOnlyList(Of String) = New String() {SetariUnitateView.KeyAnaf}
+    Private Shared ReadOnly AllRibbonKeys As IReadOnlyList(Of String) = New String() {SetariUnitateView.KeyAnaf, SetariSemnareDdfView.KeyReincarca}
 
     Public ReadOnly Property RibbonCaption As String Implements IViewRibbon.RibbonCaption
         Get
@@ -360,11 +359,15 @@ Public Class SetariForm
         End Try
     End Sub
 
-    ' ---------------- status band ----------------
+    ' ---------------- errors and busy bar ----------------
 
+    ' UI boundary (event of a page): the window has no status band; only an error is told, as a message.
     Private Sub View_StatusChanged(text As String)
         Try
-            SetStatus(text)
+            Dim k_error As String = String.Empty
+            If SetariStatus.IsError(text, k_error) Then
+                KBotMessage.Show(Me, k_error, "Setări", MessageBoxButtons.OK, MessageBoxIcon.Error)
+            End If
         Catch ex As Exception
             GlobalErrorLog.Write("SetariForm.View_StatusChanged", ex)
         End Try
@@ -379,14 +382,6 @@ Public Class SetariForm
         End Try
     End Sub
 
-    Private Sub SetStatus(text As String)
-        lblStatus.Text = If(text, String.Empty)
-    End Sub
-
-    Private Sub BtnClose_Click(sender As Object, e As EventArgs) Handles btnClose.Click
-        Close()
-    End Sub
-
     ' ---------------- theme ----------------
 
     Protected Overrides Sub OnThemeChanged()
@@ -395,21 +390,8 @@ Public Class SetariForm
             Dim p As ThemePalette = ThemeManager.Current.Palette
             ' The form background IS the 1px outline of the window (Padding(1, 2, 1, 2)).
             BackColor = p.BorderColor
-            lblStatus.ForeColor = p.TextDimColor
-            ButtonStyles.ApplySecondary(btnClose, ThemeManager.Current)
         Catch ex As Exception
             GlobalErrorLog.Write("SetariForm.OnThemeChanged", ex)
-        End Try
-    End Sub
-
-    ' The two cards (root and status) draw the same 1px top line the shell's cards draw.
-    Private Sub PnlStatus_Paint(sender As Object, e As PaintEventArgs) Handles pnlStatus.Paint
-        Try
-            Using pen As New Pen(ThemeManager.Current.Palette.BorderColor)
-                e.Graphics.DrawLine(pen, 0, 0, pnlStatus.Width, 0)
-            End Using
-        Catch ex As Exception
-            GlobalErrorLog.Write("SetariForm.PnlStatus_Paint", ex)
         End Try
     End Sub
 

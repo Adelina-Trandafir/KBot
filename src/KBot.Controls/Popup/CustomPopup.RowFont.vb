@@ -42,7 +42,10 @@ Partial Public Class CustomPopup
     End Sub
 
     Protected Overrides Sub Dispose(disposing As Boolean)
-        If disposing Then DisposeRowFonts()
+        If disposing Then
+            DisposeRowFonts()
+            DisposeHoverTimer()
+        End If
         MyBase.Dispose(disposing)
     End Sub
 End Class

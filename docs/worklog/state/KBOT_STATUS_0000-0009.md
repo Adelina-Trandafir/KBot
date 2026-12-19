@@ -226,6 +226,10 @@ slice number. Worklogs: `SLICE-0000-NN-<slug>.md`.
 
 ### Ajutorul e la zi până la
 
+**19.12.2026 (0000-274): meniul de la clic dreapta din editorul semnăturii CFPP (feliile POP0-01 / POP0-02); nicio captură.** [worklog](../SLICE-0000-274-ajutor-meniu-clic-dreapta-semnatura-cfpp.md)
+
+**19.12.2026 (0000-273): fereastra «Editare vizuală a semnăturii CFPP» și coloanele din «Semnare DDF» (felia PDF01-03); nicio captură.** [worklog](../SLICE-0000-273-ajutor-semnatura-cfpp.md)
+
 **15.12.2026 (0000-269): Transport cadre: butoanele în ribbon, oraș din buletin, traseu tastat, autoturism pe localități, document din catalog (felia SC01-13); nicio captură.** [worklog](../SLICE-0000-269-ajutor-transport-cadre-ribbon-oras.md)
 
 **16.12.2026 (0000-270): clicul ascunde eticheta (felia 0035-03); nicio captură.** [worklog](../SLICE-0000-270-ajutor-clic-ascunde-eticheta.md)

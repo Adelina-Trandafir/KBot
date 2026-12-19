@@ -62,16 +62,42 @@ Friend NotInheritable Class CfpStampPdf
         Dim p_institutionText As String = Regex.Replace(If(p_institution, "").Trim(), "\s+", " ").ToUpper(p_culture)
         Dim p_holderText As String = Regex.Replace(If(p_holder, "").Trim(), "\s+", " ").ToUpper(p_culture)
         Dim p_numberText As String = If(p_number, "").Trim()
-        For Each p_text As KBotGraphicText In p_layout.Texts
-            Select Case p_text.Key
-                Case "institution" : p_text.Text = If(p_showSamples AndAlso p_institutionText.Length = 0, "DENUMIREA INSTITUȚIEI", p_institutionText)
-                Case "holder" : p_text.Text = If(p_showSamples AndAlso p_holderText.Length = 0, "NUME TITULAR CFP", p_holderText)
-                Case "number" : p_text.Text = If(p_showSamples AndAlso p_numberText.Length = 0, "1", p_numberText)
-                Case "approved" : p_text.Text = "VIZAT PENTRU"
-                Case "cfp" : p_text.Text = If(p_layout.HasCompanionArea, "CONTROL FINANCIAR", "CONTROL FINANCIAR PREVENTIV PROPRIU")
-                Case "cfp2" : p_text.Text = "PREVENTIV PROPRIU"
+        For Each p_text As KBotGraphicText In p_layout.AllElements.OfType(Of KBotGraphicText)()
+            InitializeTextField(p_text, p_layout.HasCompanionArea)
+            Select Case p_text.AutomaticField
+                Case KBotGraphicTextField.UnitName : p_text.SetAutomaticText(If(p_showSamples AndAlso p_institutionText.Length = 0, "DENUMIREA INSTITUȚIEI", p_institutionText))
+                Case KBotGraphicTextField.SignerName : p_text.SetAutomaticText(If(p_showSamples AndAlso p_holderText.Length = 0, "NUME TITULAR CFP", p_holderText))
+                Case KBotGraphicTextField.SealNumber : p_text.SetAutomaticText(If(p_showSamples AndAlso p_numberText.Length = 0, "1", p_numberText))
             End Select
         Next
+    End Sub
+
+    ''' <summary>Assigns the explicit source and mode when loading a layout made before the source property existed.</summary>
+    Private Shared Sub InitializeTextField(p_text As KBotGraphicText, p_withSignature As Boolean)
+        If p_text.AutomaticField <> KBotGraphicTextField.Unspecified AndAlso
+           [Enum].IsDefined(GetType(KBotGraphicTextField), p_text.AutomaticField) Then Return
+
+        Select Case p_text.Key
+            Case "institution"
+                p_text.AutomaticField = KBotGraphicTextField.UnitName
+                p_text.AutomaticTextEnabled = p_text.CustomText Is Nothing
+            Case "holder"
+                p_text.AutomaticField = KBotGraphicTextField.SignerName
+                p_text.AutomaticTextEnabled = p_text.CustomText Is Nothing
+            Case "number"
+                p_text.AutomaticField = KBotGraphicTextField.SealNumber
+                p_text.AutomaticTextEnabled = p_text.CustomText Is Nothing
+            Case Else
+                p_text.AutomaticField = KBotGraphicTextField.UnitName
+                p_text.AutomaticTextEnabled = False
+                If p_text.CustomText IsNot Nothing Then Return
+                Select Case p_text.Key
+                    Case "approved" : p_text.CustomText = "VIZAT PENTRU"
+                    Case "cfp" : p_text.CustomText = If(p_withSignature, "CONTROL FINANCIAR", "CONTROL FINANCIAR PREVENTIV PROPRIU")
+                    Case "cfp2" : p_text.CustomText = "PREVENTIV PROPRIU"
+                    Case Else : p_text.CustomText = String.Empty
+                End Select
+        End Select
     End Sub
 
     Public Shared Function Write(p_path As String, p_layout As KBotGraphicLayout, p_institution As String, p_holder As String, p_number As String) As String
@@ -87,19 +113,22 @@ Friend NotInheritable Class CfpStampPdf
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance)
             SetContent(p_layout, p_institution, p_holder, p_number, False)
             Dim p_elements As List(Of KBotGraphicElement) = p_layout.Elements.ToList()
+            If p_elements.Count = 0 Then Return "Macheta CFP nu conține elemente grafice."
             For Each p_element As KBotGraphicElement In p_elements
                 Dim p_vector As GraphicsPath = Nothing
-                Dim p_message As String = p_element.CreatePath(p_vector)
+                Dim p_message As String = p_layout.CreateElementPath(p_element, p_vector)
                 If p_message.Length <> 0 Then Return $"{p_element.Caption}: {p_message}"
                 p_paths.Add(p_vector)
+                If p_vector.PointCount = 0 Then Continue For
                 Dim p_bounds As RectangleF = p_vector.GetBounds()
-                Dim p_triangle As KBotGraphicTriangle = TryCast(p_element, KBotGraphicTriangle)
-                If p_triangle IsNot Nothing Then p_bounds.Inflate(p_triangle.StrokeWidth / 2.0F, p_triangle.StrokeWidth / 2.0F)
+                Dim p_stroked As KBotGraphicStrokedElement = TryCast(p_element, KBotGraphicStrokedElement)
+                If p_stroked IsNot Nothing Then p_bounds.Inflate(p_stroked.StrokeWidth / 2.0F, p_stroked.StrokeWidth / 2.0F)
                 If p_bounds.Left < -0.05F OrElse p_bounds.Top < -0.05F OrElse p_bounds.Right > p_layout.CanvasWidth + 0.05F OrElse
                    p_bounds.Bottom > p_layout.CanvasHeight + 0.05F Then
-                    Return $"Elementul «{p_element.Caption}» depășește marginea machetei. Ajustați poziția sau dimensiunea în editor."
+                    Return $"Elementul «{p_element.Caption}» depășește marginea machetei. Ajustați poziția, dimensiunea sau unghiul în editor."
                 End If
             Next
+            If Not p_paths.Any(Function(p_vector) p_vector.PointCount > 0) Then Return "Macheta CFP nu conține grafică vizibilă."
 
             Using p_stream As New FileStream(p_path, FileMode.Create, FileAccess.Write, FileShare.None)
                 Dim p_document As New iTextSharp.text.Document(New iTextSharp.text.Rectangle(p_layout.CanvasWidth, p_layout.OutputHeight), 0, 0, 0, 0)
@@ -171,9 +200,9 @@ Friend NotInheritable Class CfpStampPdf
                 If (CInt(p_types(p_index)) And CInt(PathPointType.CloseSubpath)) <> 0 Then p_canvas.ClosePath()
                 p_index += 1
             End While
-            Dim p_triangle As KBotGraphicTriangle = TryCast(p_element, KBotGraphicTriangle)
-            If p_triangle IsNot Nothing Then
-                p_canvas.SetLineWidth(p_triangle.StrokeWidth)
+            Dim p_stroked As KBotGraphicStrokedElement = TryCast(p_element, KBotGraphicStrokedElement)
+            If p_stroked IsNot Nothing Then
+                p_canvas.SetLineWidth(p_stroked.StrokeWidth)
                 p_canvas.Stroke()
             Else
                 p_canvas.Fill()

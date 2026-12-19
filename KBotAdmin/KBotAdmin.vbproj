@@ -155,6 +155,12 @@
     <EmbeddedResource Include="Images\play_check.png" LogicalName="icon.play_check" />
   </ItemGroup>
 
+  <!-- ME25-01: the pictures of the tab «Aplicatii» (copies of Surse\ICONS). -->
+  <ItemGroup>
+    <EmbeddedResource Include="Images\icon_editor.png" LogicalName="icon.icon_editor" />
+    <EmbeddedResource Include="Images\pdf_export.png" LogicalName="icon.pdf_export" />
+  </ItemGroup>
+
   <!-- ME23-14: the WPF half of the WebView2 package is not used here and clashes with WindowsBase (MSB3277). -->
   <Target Name="DropWebView2Wpf" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>

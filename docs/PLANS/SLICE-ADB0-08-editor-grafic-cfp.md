@@ -49,3 +49,39 @@ Se păstrează un singur design activ și același nume de profil Adobe. Configu
 ## Tratarea erorilor
 
 La cererea Adelinei, protecția `Try/Catch` este extinsă la operațiile de automatizare Adobe, inclusiv comenzile UI Automation individuale, căutările cu așteptare și callback-urile native. Eșecurile raportează operația concretă și mesajul excepției, iar așteptarea reîncearcă atunci când Adobe reconstruiește un element. Editorul, schimbarea machetei, istoricul Undo/Redo, serializarea, desenarea vectorială în PDF, eliberarea resurselor și evenimentele harness-ului jurnalizează erorile în `GlobalErrorLog`. Erorile de serializare nu înlocuiesc starea salvată sau intrarea validă din istoric. Revocarea sau eșecul unei operații păstrează comenzile formularului utilizabile, inclusiv la finalizarea operației asincrone.
+
+## Rotația elementelor
+
+Fiecare element are proprietatea `RotationDegrees` (Unghi, în grade), implicit zero. Rotația se aplică individual în jurul centrului conturului elementului, în coordonatele fizice ale paginii de ieșire. `KBotGraphicLayout.CreateElementPath` produce același contur rotit pentru editor, selecția cu mouse-ul și exportul PDF, ținând cont de raportul rubricii. Unghiul este salvat în macheta existentă și inclus în istoricul Undo/Redo; machetele anterioare păstrează unghiul zero. Ajutorul editorului actual `CfpSignatureForm` explică proprietatea.
+
+Elementul selectat afișează un contur de selecție orientat la unghiul său și un mâner rotund. Tragerea mânerului rotește doar acel element, cu precizia de 0,1°, folosind același centru ca exportul PDF. `ElementRotated` actualizează proprietățile pe durata tragerii, iar `EditCompleted` înregistrează o singură modificare Undo/Redo la încheierea gestului. Dimensiunea mânerului este independentă de zoom.
+
+## Redimensionare și compunerea liberă a machetei
+
+- Colțurile pătrate ale selecției redimensionează elementul cu colțul opus fix, inclusiv după rotire. Textul păstrează proporțiile prin modificarea fontului; linia are două mânere la capete și lungime proprie. Alt + săgeți rotește cu 1°, Alt + Shift + săgeți cu 0,1°. O redimensionare continuă cu mouse-ul intră ca un singur pas Undo/Redo.
+- Proprietatea «Text» permite conținut personalizat pentru orice text din desen. «Text automat» revine la valoarea preluată de la formular pentru câmpurile predefinite, păstrând legăturile existente. Textul personalizat se serializează și se exportă identic cu previzualizarea.
+- `CfpSignatureForm` oferă «Adaugă element…» cu Text, Linie, Triunghi, Cerc și un buton de eliminare pentru elementele adăugate. `KBotGraphicLayout.AdditionalElements` este o colecție ordonată, cu tipul fiecărui element serializat. Câmpurile predefinite și machetele vechi rămân compatibile. Toate elementele folosesc același contur vectorial pentru editor și PDF, inclusiv grosimea, culoarea, rotația și dimensiunile. Inserarea/eliminarea și editările de text sunt incluse în istoricul existent.
+
+## Meniurile contextuale ale editorului
+
+Click dreapta pe un element selectează elementul și deschide `CustomPopup` cu Copiază, Lipește, Duplică și Șterge. Copierea folosește clipboardul Windows cu format dedicat KBOT, păstrând geometria, stilul și textul vizibil. Lipirea și duplicarea creează elemente independente, cu identificatori unici. Ștergerea elimină elementele suplimentare, iar câmpurile predefinite sunt marcate ca șterse și omise la desen/export, păstrând compatibilitatea machetelor și istoricul Undo/Redo.
+
+Click dreapta pe fundalul editorului, inclusiv în afara zonei albe, deschide `CustomPopup` cu Adaugă element, Lipește, Raport semnătură (5/1 și 6.2/1), Zoom (introducere numerică) și Centrează. Submeniul Adaugă element folosește mecanismul `CustomPopup`, cu Text, Linie, Triunghi și Cerc. Elementul nou sau lipit este poziționat lângă locul clickului, în zona grafică disponibilă. Lipește este disponibil când clipboardul conține un element grafic KBOT. Pictogramele indicate de Adelina sunt copiate din `Surse/ICONS` în resursele aplicației și înregistrate în `Resources.resx` / `Resources.Designer.vb`.
+
+Cu editorul grafic focalizat, Ctrl + C, Ctrl + V, Ctrl + D și Del folosesc comenzile de copiere, lipire, duplicare și ștergere ale meniului contextual. Lipirea din tastatură deplasează copia cu 2 pt față de poziția copiată, în limitele machetei. Câmpurile de editare a proprietăților păstrează comenzile lor native de text.
+
+## Selecție multiplă și aliniere
+
+Ctrl + click adaugă sau scoate elemente din selecție. Ultimul element selectat este referința, marcată cu contur continuu. Celelalte au contur întrerupt. Clickul și clickul dreapta pe un membru păstrează grupul, iar tragerea și săgețile deplasează grupul împreună. Panoul de proprietăți afișează referința. Meniul contextual de grup conține Centrează (orizontal/vertical), Aliniază (dreapta/stânga/sus/jos), Aceeași înălțime și Aceeași lățime, cu pictogramele indicate de Adelina.
+
+Comenzile folosesc conturul rotit al fiecărui element, extins cu grosimea conturului, și păstrează poziția referinței. Egalizarea textului și a formelor rotite oblic păstrează proporțiile, iar formele aliniate cu axele își modifică dimensiunea cerută. Linia perpendiculară pe axa cerută își poate modifica grosimea. Dacă o dimensiune nu poate fi egalată, se restabilește întregul grup. Fiecare comandă și fiecare deplasare a grupului formează o singură modificare Undo/Redo. Selecția se reface după cheile elementelor la restaurarea machetei. Comenzile de rotire individuală, redimensionare individuală, copiere, duplicare și ștergere se folosesc cu un singur element selectat.
+
+## Câmpurile automate ale textului
+
+Fiecare element text, inclusiv cele adăugate ulterior, are proprietatea «Tip câmp automat» cu Numele unității, Numele semnatarului și Numărul ștampilei. «Text automat» activează/preia câmpul ales, iar textul manual rămâne stocat pentru revenirea la modul manual. Machetele vechi preiau sursele corespunzătoare pentru instituție, titular și cifră; mențiunile fixe devin text manual. Alegerea se salvează și se folosește la export, Undo/Redo, copiere și inserarea în alte machete. Descrierile proprietăților X, Y, Text și Text automat sunt actualizate conform cererii Adelinei.
+
+`KBotGraphicTextDescriptionProvider` face proprietățile din sheet editabile în funcție de modul textului: «Text» în modul manual și «Tip câmp automat» în modul automat. Schimbarea modului actualizează imediat starea ambelor proprietăți.
+
+Meniul zonei albe conține și «Centrează», cu pictograma `center.png`, care folosește `FitToView`. Banda de deasupra desenului, inclusiv titlul, și comenzile de zoom, raport, centrare, adăugare și ștergere din formular au fost eliminate. Editorul ocupă integral panoul de desen; selectorul elementului și proprietățile rămân în panoul din dreapta. Comenzile eliminate sunt disponibile prin meniurile contextuale și combinațiile de taste existente.
+
+Meniul de fundal se deschide prin click dreapta pe întreaga suprafață a editorului, inclusiv în afara paginii desenului. Un element este identificat numai în zona grafică vizibilă; în rest se folosește meniul de fundal. Elementele adăugate din afara paginii sunt poziționate în limitele machetei.

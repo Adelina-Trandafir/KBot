@@ -42,7 +42,73 @@ Public NotInheritable Class DevHarnessForm
             GlobalErrorLog.Write("DevHarnessForm.ctor.Discover", ex)
             AppendLog("EROARE la descoperirea testelor (vezi harness_errors.log): " & ex.Message)
         End Try
+        _lastExpanded = LoadLastExpanded()
         ApplyFilter()
+        _prevExpanded = ExpandedCategories()
+    End Sub
+
+    ' ---------- last expanded category: remembered on close, reopened expanded ----------
+    Private _lastExpanded As String = ""
+    Private _prevExpanded As HashSet(Of String) = New HashSet(Of String)()
+
+    Private Shared ReadOnly Property LastExpandedPath As String
+        Get
+            Return Path.Combine(AppContext.BaseDirectory, "Logs", "harness_last_node.txt")
+        End Get
+    End Property
+
+    Private Shared Function LoadLastExpanded() As String
+        Try
+            If Not File.Exists(LastExpandedPath) Then Return ""
+            Return File.ReadAllText(LastExpandedPath, System.Text.Encoding.UTF8).Trim()
+        Catch ex As Exception
+            GlobalErrorLog.Write("DevHarnessForm.LoadLastExpanded", ex)
+            Return ""
+        End Try
+    End Function
+
+    ' Captions of the category nodes that are expanded right now.
+    Private Function ExpandedCategories() As HashSet(Of String)
+        Dim k_set As New HashSet(Of String)()
+        For Each k_root As AdvancedTreeControl.TreeItem In treeTests.Items
+            If k_root.Expanded AndAlso k_root.Children.Count > 0 Then k_set.Add(k_root.Caption)
+        Next
+        Return k_set
+    End Function
+
+    ' The tree raises no expand event: after a click/key the toggle is already done, so diff the
+    ' expanded set against the previous one. A newly expanded category becomes "the last expanded".
+    Private Sub TrackExpansion()
+        Try
+            Dim k_now As HashSet(Of String) = ExpandedCategories()
+            For Each k_cap As String In k_now
+                If Not _prevExpanded.Contains(k_cap) Then _lastExpanded = k_cap
+            Next
+            If _lastExpanded.Length > 0 AndAlso Not k_now.Contains(_lastExpanded) Then _lastExpanded = ""
+            _prevExpanded = k_now
+        Catch ex As Exception
+            GlobalErrorLog.Write("DevHarnessForm.TrackExpansion", ex)
+        End Try
+    End Sub
+
+    Private Sub treeTests_MouseUp(sender As Object, e As MouseEventArgs) Handles treeTests.MouseUp
+        BeginInvoke(New Action(AddressOf TrackExpansion))
+    End Sub
+
+    Private Sub treeTests_KeyUp(sender As Object, e As KeyEventArgs) Handles treeTests.KeyUp
+        BeginInvoke(New Action(AddressOf TrackExpansion))
+    End Sub
+
+    Protected Overrides Sub OnFormClosing(e As FormClosingEventArgs)
+        Try
+            TrackExpansion()
+            Dim k_dir As String = Path.GetDirectoryName(LastExpandedPath)
+            If Not String.IsNullOrEmpty(k_dir) Then Directory.CreateDirectory(k_dir)
+            File.WriteAllText(LastExpandedPath, _lastExpanded, New System.Text.UTF8Encoding(False))
+        Catch ex As Exception
+            GlobalErrorLog.Write("DevHarnessForm.OnFormClosing", ex)
+        End Try
+        MyBase.OnFormClosing(e)
     End Sub
 
     ' Assembly-urile scanate pentru IHarnessTest: harness-ul + assembly-ul de intrare
@@ -93,7 +159,8 @@ Public NotInheritable Class DevHarnessForm
         Dim catIndex As Integer = 0
         For Each grp In _visibleTests.GroupBy(Function(t) t.Category).OrderBy(Function(g) g.Key)
             Dim catNode As AdvancedTreeControl.TreeItem =
-                treeTests.AddItem("cat::" & catIndex.ToString(), grp.Key, Nothing, pExpanded:=False)
+                treeTests.AddItem("cat::" & catIndex.ToString(), grp.Key, Nothing,
+                              pExpanded:=String.Equals(grp.Key, _lastExpanded, StringComparison.Ordinal))
             catNode.HasCheckBox = True
             catNode.Bold = True
 

@@ -48,7 +48,6 @@ Partial Class SetariAplicatieView
         chkAcroNou = New CheckBox()
         chkAcroLatime = New CheckBox()
         btnMesajeAdobe = New Button()
-        p_btnCfpStamp = New Button()
         cboExcelRibbon = New KBotComboBox()
         cboSortare = New KBotComboBox()
         cboOrdine = New KBotComboBox()
@@ -414,22 +413,6 @@ Partial Class SetariAplicatieView
         tips.SetToolTipText(btnMesajeAdobe, "Lista mesajelor «Warning: JavaScript Window» pe care K-BOT le închide singur (expresii regulate)." & vbLf & "Un mesaj care nu se potrivește cu lista rămâne pe ecran, pentru tine." & vbLf & "Se arată doar pentru motorul ActiveX.")
         btnMesajeAdobe.UseVisualStyleBackColor = True
         '
-        ' p_btnCfpStamp
-        '
-        p_btnCfpStamp.AutoSize = True
-        p_btnCfpStamp.Dock = DockStyle.Left
-        p_btnCfpStamp.FlatStyle = FlatStyle.Flat
-        p_btnCfpStamp.Location = New Point(404, 409)
-        p_btnCfpStamp.Margin = New Padding(4, 0, 4, 10)
-        p_btnCfpStamp.Name = "p_btnCfpStamp"
-        p_btnCfpStamp.Padding = New Padding(12, 4, 12, 4)
-        p_btnCfpStamp.Size = New Size(320, 45)
-        p_btnCfpStamp.TabIndex = 9
-        p_btnCfpStamp.Text = "Configurează ștampila CFP…"
-        tips.SetToolTipHeader(p_btnCfpStamp, "Ștampilă CFP")
-        tips.SetToolTipText(p_btnCfpStamp, "Generează grafică vectorială și configurează aspectul de semnare CFP în Adobe.")
-        p_btnCfpStamp.UseVisualStyleBackColor = True
-        '
         ' cboExcelRibbon
         '
         cboExcelRibbon.Anchor = AnchorStyles.Left Or AnchorStyles.Right
@@ -749,7 +732,6 @@ Partial Class SetariAplicatieView
         tlyDocumente.Controls.Add(chkAcroNou, 1, 6)
         tlyDocumente.Controls.Add(chkAcroLatime, 1, 7)
         tlyDocumente.Controls.Add(btnMesajeAdobe, 1, 8)
-        tlyDocumente.Controls.Add(p_btnCfpStamp, 1, 9)
         tlyDocumente.Controls.Add(lblExcelRibbon, 0, 10)
         tlyDocumente.Controls.Add(cboExcelRibbon, 1, 10)
         tlyDocumente.Dock = DockStyle.Top
@@ -1081,7 +1063,6 @@ Partial Class SetariAplicatieView
     Friend WithEvents chkAcroNou As CheckBox
     Friend WithEvents chkAcroLatime As CheckBox
     Friend WithEvents btnMesajeAdobe As Button
-    Friend WithEvents p_btnCfpStamp As Button
     Friend WithEvents lblExcelRibbon As Label
     Friend WithEvents cboExcelRibbon As KBotComboBox
     Friend WithEvents tlyPaginaKbot As KBotTableLayoutPanel

@@ -8,11 +8,11 @@ screens: SetariForm, SetariInfoView, SetariAplicatieView, SetariUnitateView, Set
 keywords: token, certificat, inrolare token, intra cu token, setari, configurare, configurare k-bot, tema, marime text, parola, informatii, autentificare, sesiune expirata, reafiseaza fereastra, tine minte parola, uita datele memorate, certificat memorat, uita certificatul, schimbare unitate, fereastra marita, tot ecranul, full screen, maximizat, la pornire, tur initial, nu mai arata turul, tutorial initial, tutorialul de inceput, nu mai arata tutorialul, mini-meniu, meniul din pagina
 open: setari:aplicatie
 ---
-<!-- slice: 0072, 0072-01, 0100-02, 0113, 0114, 0118, 0124-08, ORG0-01, 0114-31, 0114-32, 0114-33, 0000-232, RBB0-01, 0000-268 -->
+<!-- slice: 0072, 0072-01, 0100-02, 0113, 0114, 0118, 0124-08, ORG0-01, 0114-31, 0114-32, 0114-33, 0000-232, RBB0-01, 0000-268, PDF01-03, 0000-273 -->
 Setările se deschid din ribbon, **Configurări › Configurare › «Configurare K-BOT»**, într-o **fereastră de sine
 stătătoare** (de aceeași lățime cu «Operații contabile»), peste fereastra principală. Cât e deschisă, din ribbon merge
-doar capătul din dreapta: **«Închide»** o închide (tot așa o închid Esc sau butonul ei), iar pagina din fața ta poate avea acolo
-butoane proprii — la **Unitate**, **«Preia de la ANAF»** și **«Salvare»** ([Ribbonul](topic:contabil.ribbon)).
+doar capătul din dreapta: **«Închide»** o închide (tot așa o închide Esc; fereastra nu mai are un buton «Închide» al ei, jos), iar pagina din fața ta poate avea acolo
+butoane proprii — la **Unitate**, **«Preia de la ANAF»** și **«Salvare»**, iar la fila **Semnare DDF**, **«Salvare»** și **«Reîncarcă»** ([Ribbonul](topic:contabil.ribbon)).
 Jurnalele și istoria versiunilor nu mai sunt pagini aici: au machetele lor, **«Jurnal activitate»** și **«Istoric
 versiuni»**, în același grup al ribbonului — [Jurnal activitate](topic:contabil.jurnal),
 [Actualizarea K-BOT](topic:contabil.actualizare).
@@ -227,12 +227,18 @@ invers. Un certificat poate fi înrolat pe un singur cont.
 <!-- capture: setari-autentificare | caption: Fila «Autentificare» din Setări › Informații | goto: setari:info | prepare: Alegeți fila «Autentificare» din bara de sus a paginii «Informații». | redo: 2026-12-05 18:00 | why: 0114-32: «Autentificare» nu mai e pagină în lista din stânga, ci fila a doua a paginii «Informații»; înainte, 0097-13: sectiunea «Tokenul meu» intre «In timpul lucrului» si «Serverul» -->
 
 ## Pagina «Unitate», fila «Semnare DDF»
-<!-- slice: 0124-05, 0124-08, 0114-32 -->
+<!-- slice: 0124-05, 0124-08, 0114-32, PDF01-03, 0000-273 -->
 
 Fila **Semnare DDF** se alege din bara de sus a paginii **Unitate**. Aici stabilești **ce rol semnează Secțiunea A** a unui document de fundamentare nou, în funcție de **compartimentul**
 documentului. Lista are câte un rând pentru fiecare compartiment folosit de documentele unității; în a doua coloană
 alegi rolul (Contabil, Împuternicit, Secretar, Administrator sau Director) sau «(niciun rol)». Nimic nu se aplică până la
-**«Salvează»**; **«Reîncarcă»** aruncă alegerile nesalvate.
+**«Salvare»** din ribbon (în capătul din dreapta, ca la celelalte pagini); **«Reîncarcă»**, tot în ribbon, aruncă alegerile nesalvate.
+După salvare tabelul se citește din nou de pe server, deci vezi ce a păstrat serverul.
+
+Pe același rând mai completezi semnătura CFPP a compartimentului: **Titular** (cine semnează), **Varianta** (**1 — Grafică integrală** sau
+**2 — Grafică și semnătură Adobe**) și **Număr sigiliu**. Butonul cu iconița unui document semnat, din coloana **Machetă** a rândului, deschide editorul vizual al semnăturii,
+cu rolul, titularul și varianta de pe rând; vezi [Editarea vizuală a semnăturii CFPP](topic:contabil.ddf.semnatura-cfpp). Butonul vechi
+**«Configurează ștampila CFP…»** din pagina **Aplicație** a plecat: macheta se deschide de aici.
 
 Rolul ales se aplică documentelor **noi**, generate de acum înainte. Un compartiment fără rol oprește generarea unui document nou,
 cu un mesaj care îl numește. Vezi [Cine semnează A](topic:contabil.ddf.semnare).

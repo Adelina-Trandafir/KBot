@@ -56,7 +56,7 @@ Public Class CustomPopup
 
     ' Măsuri logice (px @96dpi), scalate la DPI la fiecare recalculare.
     Private Const PadXLogical As Integer = 8       ' aer stânga/dreapta, în interiorul ramei
-    Private Const PadYLogical As Integer = 4       ' aer sus/jos, în interiorul ramei
+    Private Const PadYLogical As Integer = 0       ' no air above the first / below the last row: the lit row reaches the frame like any menu
     Private Const IconGapLogical As Integer = 6    ' între banda de pictograme și text
     Private Const RowAirLogical As Integer = 8     ' înălțimea rândului = fontul + atât
     Private Const SeparatorLogical As Integer = 7  ' înălțimea slotului de separator
@@ -85,7 +85,7 @@ Public Class CustomPopup
     Private _cornerRadius As Integer = -1
     Private _itemGradient As Integer = 14
     Private _imageSize As Integer = 16
-    Private _itemHeight As Integer = 0
+    Private _itemHeight As Integer = 30
     Private _minimumPopupWidth As Integer = 120
     Private _maximumPopupWidth As Integer = 420
 
@@ -200,6 +200,11 @@ Public Class CustomPopup
             Dim normalized As Integer = If(IsSelectable(value), value, -1)
             If normalized = _selectedIndex Then Return
             _selectedIndex = normalized
+            ' One highlighted row at a time: a plain row taking the highlight takes it from a hovered input row.
+            If normalized >= 0 Then _inputHoverIndex = -1
+            ' The pointer / keys moved to another row: the submenu of the row left behind closes.
+            If HasOpenChild AndAlso normalized <> _childRowIndex Then CloseChild()
+            NoteHighlightChanged()
             EnsureVisible(normalized)
             Invalidate()
             RaiseEvent SelectedItemChanged(Me, EventArgs.Empty)
@@ -286,8 +291,11 @@ Public Class CustomPopup
         End Set
     End Property
 
-    ''' <summary>Înălțimea unui rând, px logici. 0 = derivată din font (implicit).</summary>
-    <DefaultValue(0)>
+    ''' <summary>
+    ''' Înălțimea ACEEAȘI pentru toate elementele (rânduri, cursoare, combo, casetă de text), px logici.
+    ''' Implicit 30. 0 = derivată din font (rândurile simple), iar rândurile cu control își iau înălțimea controlului.
+    ''' </summary>
+    <DefaultValue(30)>
     Public Property ItemHeight As Integer
         Get
             Return _itemHeight
@@ -620,7 +628,8 @@ Public Class CustomPopup
             _scroll = 0
             EnsureVisible(_selectedIndex)
 
-            Owner = anchor.FindForm()
+            ' A submenu is owned by its parent popup: closing it gives the activation back to the parent, not to the form below.
+            Owner = If(_parentPopup IsNot Nothing, CType(_parentPopup, Form), anchor.FindForm())
 
             ' Butonul care ne-a desfășurat rămâne aprins cât suntem pe ecran — meniul trebuie să
             ' pară continuarea lui, nu o fereastră care plutește alături. Stingerea o facem NOI,
@@ -703,10 +712,15 @@ Public Class CustomPopup
     ''' face nimic — iar asta nu e un no-op tăcut, ci refuzul cinstit al unui rând care n-a promis
     ''' niciodată o alegere (n-are nici literă de acces, tocmai de aceea).</para>
     ''' </summary>
-    Friend Sub ActivateItem(index As Integer)
+    Friend Sub ActivateItem(index As Integer, Optional fromKeyboard As Boolean = False)
         If Not IsSelectable(index) Then Return
         SelectedIndex = index
         If IsSliderRow(index) Then Return
+        ' A submenu the popup builds itself (SubItems): a second CustomPopup beside the row; from the keyboard its first row is lit.
+        If OpensOwnSubmenu(index) Then
+            OpenSubmenu(index, fromKeyboard)
+            Return
+        End If
         If _items(index).Submenu Then
             ' Slice 0008-02: the host opens the submenu; this popup stays until that closes.
             RaiseEvent ItemClicked(Me, New CustomPopupItemEventArgs(_items(index), index))
@@ -733,6 +747,8 @@ Public Class CustomPopup
     Protected Overrides Sub OnDeactivate(e As EventArgs)
         MyBase.OnDeactivate(e)
         If IsCommittingSlider Then Return
+        ' The activation went to our own submenu: this popup stays under it.
+        If HasOpenChild Then Return
         ' Slice 0000-31: held open (help capture tool, guided tour); closes when the guard is released.
         If KBot.Theming.KBotPopupGuard.KeepOpen Then
             KBot.Theming.KBotPopupGuard.CloseOnRelease(AddressOf CloseDismissed)

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>Schita - Editare vizuala a semnaturii CFPP</title>
+<style>
+body{font-family:Segoe UI,Arial,sans-serif;font-size:13px;background:#f3f3f3;margin:20px;color:#222}
+.w{width:960px;border:1px solid #666;background:#fff}
+.cap{display:flex;align-items:center;gap:10px;padding:6px 10px;background:#e4e4e4;border-bottom:1px solid #999}
+.cap .t{flex:1;font-weight:600}
+.help{border:1px solid #666;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-weight:600;font-size:12px}
+.tabs{display:flex;align-items:flex-end;gap:2px;padding:4px 10px 0;background:#e9e9e9;border-bottom:1px solid #999}
+.tab{padding:4px 14px;border:1px solid transparent;color:#444}
+.tab.sel{background:#f7f7f7;border:1px solid #999;border-bottom:1px solid #f7f7f7;margin-bottom:-1px;font-weight:600}
+.chev{margin-left:auto;padding:4px 8px;color:#666}
+.rib{display:flex;justify-content:flex-end;align-items:stretch;padding:6px 10px 0;border-bottom:1px solid #999;background:#f7f7f7;height:92px}
+.grp{display:flex;flex-direction:column;align-items:center;border-left:1px solid #bbb;padding:0 8px}
+.grp .btns{display:flex;gap:6px;flex:1;align-items:center}
+.grp .gc{font-size:11px;color:#555;padding:3px 0}
+.b{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 10px;min-width:78px;text-align:center}
+.b .ic{width:34px;height:34px;border:1px solid #777;border-radius:4px;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:600;color:#444}
+.b.opt .ic{border-style:dashed}
+.b span.l{font-size:12px}
+.n{position:absolute;top:-8px;left:-8px;background:#c0392b;color:#fff;border-radius:50%;width:18px;height:18px;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:600;z-index:2}
+.body{display:grid;grid-template-columns:1fr 250px;gap:12px;padding:12px}
+.col{display:flex;flex-direction:column;min-width:0}
+.band{height:36px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid #666;border-bottom:none;background:#ececec}
+.band .t{flex:1;font-weight:600;font-size:12px}
+.cb{position:relative;border:1px solid #777;border-radius:4px;padding:3px 8px;display:flex;justify-content:space-between;gap:10px;background:#fff;min-width:64px}
+.ibtn{position:relative;border:1px solid #777;border-radius:4px;width:28px;height:24px;display:flex;align-items:center;justify-content:center;background:#fff;font-size:12px}
+.box{position:relative;border:1px dashed #555;display:flex;align-items:center;justify-content:center;text-align:center;color:#555;padding:8px;background:#fafafa}
+.note{margin-top:16px;max-width:960px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="w">
+  <div class="cap"><span class="t">Editare vizuala a semnaturii CFPP - Unitate / Rol / Titular / Varianta</span><span>Tema</span><span class="help">?</span><span>_</span><span>[ ]</span><span>X</span></div>
+  <div class="tabs"><div class="tab sel">Semnatura</div><div class="chev">^</div></div>
+  <div class="rib">
+    <div class="grp"><div class="btns">
+      <div class="b"><span class="n">1</span><div class="ic">M</div><span class="l">Macheta<br>implicita</span></div>
+      <div class="b"><span class="n">2</span><div class="ic">A</div><span class="l">Config.<br>in Adobe</span></div>
+      <div class="b"><span class="n">3</span><div class="ic">S</div><span class="l">Salveaza</span></div>
+    </div><div class="gc">Semnatura</div></div>
+    <div class="grp"><div class="btns"><div class="b"><div class="ic">X</div><span class="l">Inchide</span></div></div><div class="gc">&nbsp;</div></div>
+  </div>
+  <div class="body">
+    <div class="col">
+      <div class="band"><span class="t">EDITARE VIZUALA A SEMNATURII CFPP</span>
+        <div class="cb" title="Zoom"><span class="n">A</span><span>100%</span><span>v</span></div>
+        <div class="cb" title="Raport"><span class="n">B</span><span>5 / 1</span><span>v</span></div>
+        <div class="ibtn" title="Centreaza"><span class="n">C</span>+</div>
+      </div>
+      <div class="box" style="height:250px;border-style:solid"><span class="n">6</span>Control custom de desen (KBotGraphicEditor)</div>
+      <div class="box" style="height:100px;margin-top:8px"><span class="n">8</span>KBotTextTree cu explicatiile</div>
+    </div>
+    <div class="col">
+      <div class="cb" style="height:36px;box-sizing:border-box;align-items:center;border-radius:0;border-bottom:none"><span class="n">E</span><span>Element: Triunghi</span><span>v</span></div>
+      <div class="box" style="flex:1;min-height:320px"><span class="n">5</span>Proprietati<br>(elementul ales)</div>
+    </div>
+  </div>
+</div>
+<div class="note">
+Fereastra se deschide din Setari &gt; Unitate &gt; Semnare DDF, din randul rolului (Unitate, Rol, Titular, Varianta si Numar sigiliu vin de acolo; nu mai exista combo Varianta si nici casete pe macheta).<br>
+Banda de deasupra desenului: A = Zoom (combo), B = Raport (combo: 5/1 si 6,2/1), C = Centreaza (buton doar cu icoana). Niciunul nu are eticheta, toate au tooltip. Fara linie de stare.<br>
+E = combo cu elementele desenului, lipit de proprietati (fara spatiu vertical intre E si 5), cu aceeasi inaltime ca banda din stanga.<br>
+Butoanele (1, 2, 3, Inchide) sunt in ribbon. Export PDF nu mai exista (era doar de teste).
+</div>
+</body>
+</html>

@@ -61,6 +61,12 @@ End Interface
 Public NotInheritable Class DdfCompRolRand
     Public Property Comp As String = String.Empty
     Public Property Rol As String = String.Empty
+    ''' <summary>PDF01-03: who signs; empty = not set.</summary>
+    Public Property Titular As String = String.Empty
+    ''' <summary>PDF01-03: 1 = whole graphic, 2 = graphic and the Adobe signature area; 0 = not set.</summary>
+    Public Property Varianta As Integer
+    ''' <summary>PDF01-03: the seal number; empty = not set.</summary>
+    Public Property NumarSigiliu As String = String.Empty
 End Class
 
 ''' <summary>0124-05: what the «Setari» window needs to edit the compartment -&gt; role table.</summary>
@@ -68,6 +74,8 @@ Public NotInheritable Class DdfCompRol
     Public ReadOnly Property Compartimente As New List(Of String)()
     Public ReadOnly Property Mapare As New List(Of DdfCompRolRand)()
     Public ReadOnly Property Roluri As New List(Of String)()
+    ''' <summary>PDF01-03: the server knows the columns Titular / Varianta / NumarSigiliu (an older server drops them silently).</summary>
+    Public Property CuColoaneSemnatura As Boolean
 End Class
 
 ''' <summary>0081-04: one section-A line and the row code forexecab gave it («Indicator ang»).</summary>

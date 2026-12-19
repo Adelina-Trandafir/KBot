@@ -76,22 +76,12 @@ Partial Public Class CustomPopup
         Dim fore As Color
         If Not it.Enabled Then
             fore = EffectiveDisabledForeColor
-        ElseIf evidentiat Then
-            fore = EffectiveHighlightForeColor
         Else
+            ' The lit row is filled with the pale icon-bar colour (see CustomPopup.Hover.vb): the normal text colour reads on it.
             fore = EffectiveItemForeColor
         End If
 
-        If evidentiat Then
-            ' Aceeași umplere ca a butoanelor din KBotNavList (ThemeShapes.FillModern): nicio
-            ' culoare nouă, doar două nuanțe derivate din culoarea de evidențiere a schemei.
-            Dim inset As Integer = ThemeShapes.ScaleDpi(ScaleRef, 2)
-            Dim h As Rectangle = Rectangle.Inflate(r, -inset, 0)
-            Dim raza As Integer = Math.Max(0, EffectiveRadius() - 1)
-            Using path As GraphicsPath = ThemeShapes.RoundedRect(h, raza)
-                ThemeShapes.FillModern(g, path, h, EffectiveHighlightBackColor, ItemGradient)
-            End Using
-        End If
+        If evidentiat Then FillRowHighlight(g, r)
 
         If gutter > 0 AndAlso it.Image IsNot Nothing Then
             Dim dest As Rectangle = IconRectOf(r)

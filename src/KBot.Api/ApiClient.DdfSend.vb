@@ -69,12 +69,16 @@ Partial Public Class ApiClient
     Private NotInheritable Class CompRolRandWire
         Public Property comp As String
         Public Property rol As String
+        Public Property titular As String
+        Public Property varianta As Integer
+        Public Property numar_sigiliu As String
     End Class
 
     Private NotInheritable Class CompRolResponse
         Public Property compartimente As List(Of String)
         Public Property mapare As List(Of CompRolRandWire)
         Public Property roluri As List(Of String)
+        Public Property coloane_semnatura As Boolean
     End Class
 
     Private NotInheritable Class CompRolRequest
@@ -233,11 +237,13 @@ Partial Public Class ApiClient
             "/api/forexe/ddf/flux/comp-rol", Nothing, "citirea tabelei compartiment-rol",
             "ApiClient.GetCompRolAsync", ct, HttpMethod.Get).ConfigureAwait(False)
         Dim rezultat As New DdfCompRol()
+        rezultat.CuColoaneSemnatura = resp IsNot Nothing AndAlso resp.coloane_semnatura
         If resp?.compartimente IsNot Nothing Then rezultat.Compartimente.AddRange(resp.compartimente)
         If resp?.roluri IsNot Nothing Then rezultat.Roluri.AddRange(resp.roluri)
         If resp?.mapare IsNot Nothing Then
             For Each w As CompRolRandWire In resp.mapare
-                rezultat.Mapare.Add(New DdfCompRolRand() With {.Comp = If(w.comp, String.Empty), .Rol = If(w.rol, String.Empty)})
+                rezultat.Mapare.Add(New DdfCompRolRand() With {.Comp = If(w.comp, String.Empty), .Rol = If(w.rol, String.Empty),
+                                                .Titular = If(w.titular, String.Empty), .Varianta = w.varianta, .NumarSigiliu = If(w.numar_sigiliu, String.Empty)})
             Next
         End If
         Return rezultat
@@ -248,7 +254,7 @@ Partial Public Class ApiClient
         Dim req As New CompRolRequest() With {.mapare = New List(Of CompRolRandWire)()}
         If mapare IsNot Nothing Then
             For Each r As DdfCompRolRand In mapare
-                req.mapare.Add(New CompRolRandWire() With {.comp = r.Comp, .rol = r.Rol})
+                req.mapare.Add(New CompRolRandWire() With {.comp = r.Comp, .rol = r.Rol, .titular = r.Titular, .varianta = r.Varianta, .numar_sigiliu = r.NumarSigiliu})
             Next
         End If
         Return TrimiteJsonAsync(Of CompRolRequest, Object)("/api/forexe/ddf/flux/comp-rol", req,

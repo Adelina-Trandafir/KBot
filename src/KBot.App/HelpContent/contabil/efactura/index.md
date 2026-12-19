@@ -4,7 +4,7 @@ title: E-Factura: facturile emise
 part: contabil
 order: 75
 parent: contabil
-screens: FacturiForm, DateUnitateForm, PrimiteForm, KeAngajamentForm, SetariAplicatieView.chkKeZi, VerconForm, EFacturaTree, VerconTrimitereView
+screens: FacturiForm, DateUnitateForm, FacturiCumparareForm, KeAngajamentForm, SetariAplicatieView.chkKeZi, VerconForm, EFacturaTree, VerconTrimitereView
 keywords: contare, contari, arhiva, arhivare, arhiveaza factura, vercon, trimite la vercon, trimitere la vercon, nir, administrator, cont vercon, efactura, e-factura, factura electronica, facturi emise, arbore, trimitere, trimite factura, validare, stornare, storno, factura clasica, pdf, eroare anaf, factura, client, cumparator, date unitate, unitate emitenta, cont emitent, iban, unitate de masura, linii, ciorna, serie, numar factura, anaf, token, certificat, certificat calificat, autorizare, reinnoire, spv, pin, expirat, vanzare, cumparare, facturi primite, ribbon e-factura, receptie, recepție, receptii, legare factura, legare de receptie, alocare, clasificatie, clasificatiile liniilor, indicator, avans, partial, final, plata factura, modifica receptia, receptie noua, storno receptie
 open: menu:efactura
 ---

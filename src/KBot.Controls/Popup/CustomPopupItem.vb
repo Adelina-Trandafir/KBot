@@ -196,6 +196,15 @@ Public NotInheritable Class CustomPopupItem
     <DefaultValue(False)>
     Public Property Submenu As Boolean
 
+    ''' <summary>
+    ''' The rows of a SUBMENU the popup opens itself, beside this row, as a second <see cref="CustomPopup"/> with the same look. Used with
+    ''' <see cref="Submenu"/> = True. A row picked there closes both menus and raises <c>ItemClicked</c> on the FIRST popup with THAT row
+    ''' (the host tells it by its key). Empty = the old way: the host opens its own second menu (<c>RowScreenBounds</c>).
+    ''' </summary>
+    <Browsable(False)>
+    <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
+    Public ReadOnly Property SubItems As List(Of CustomPopupItem) = New List(Of CustomPopupItem)()
+
     <Category("K-BOT")>
     <Description("True => rândul e un CURSOR care se trage, nu un rând care se apasă. Nu închide meniul; ridică SliderValueChanged.")>
     <DefaultValue(False)>

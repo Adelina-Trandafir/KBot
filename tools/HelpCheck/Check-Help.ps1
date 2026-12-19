@@ -226,6 +226,14 @@ foreach ($tr in $tours) {
 $statusIndex = Get-Content -LiteralPath (Join-Path $repo 'docs\worklog\KBOT_STATUS.md') -Raw -Encoding UTF8
 $worklogDir = Join-Path $repo 'docs\worklog'
 $knownSlice = @{}
+$stateText = (Get-ChildItem -LiteralPath (Join-Path $worklogDir 'state') -Filter '*.md' | ForEach-Object { Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8 }) -join "`n"
+function Test-StateRow([string]$id) {
+    # A row («| ID |» or «| [ID](worklog) |»), a «**date (ID): ...**» line of the help watermark, or a worklog file of its own.
+    $esc = [regex]::Escape($id)
+    if ($script:stateText -match ('(?m)^\|\s*\[?' + $esc + '[\]\s|]')) { return $true }
+    if ($script:stateText -match ('\(' + $esc + '\)')) { return $true }
+    return [bool](Get-ChildItem -LiteralPath $script:worklogDir -Filter "SLICE-$id*.md")
+}
 function Test-SliceId([string]$id, [string]$where) {
     if ($script:knownSlice.ContainsKey($id)) { return }
     $ok = $false
@@ -271,6 +279,10 @@ function Test-SliceId([string]$id, [string]$where) {
     elseif ($id -match '^RBB\d+(-\d{2})?$') {
         $ok = ($statusIndex -match '(?m)^\|\s*RBB\d*[\s|/-]') -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
     }
+    # Slice POP (the custom popup menu, family POPn-mm): a row in the index and a worklog.
+    elseif ($id -match '^POP\d+(-\d{2})?$') {
+        $ok = ($statusIndex -match '(?m)^\|\s*POP\d*[\s|/-]') -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
+    }
     # Slice EXT0 (bank statements, family EXT0-nn): a row in the index and a worklog.
     elseif ($id -match '^EXT0(-\d{2})?$') {
         $ok = ($statusIndex -match '(?m)^\|\s*EXT0[\s|/-]') -and [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
@@ -307,7 +319,9 @@ function Test-SliceId([string]$id, [string]$where) {
         $ok =($statusIndex -match "(?m)^\|\s*$($Matches[1])[\s|/-]") -or
               [bool](Get-ChildItem -LiteralPath $worklogDir -Filter "SLICE-$id*.md")
     }
-    if ($ok) { $script:knownSlice[$id] = $true } else { Add-Err "${where}: slice '$id' is not in KBOT_STATUS.md (nor has a worklog)" }
+    # The full record of a slice is its row in docs\worklog\state\*.md (older sub-slices have no worklog file of their own).
+    if (-not $ok) { $ok = Test-StateRow $id }
+    if ($ok) { $script:knownSlice[$id] = $true } else { Add-Err "${where}: slice '$id' is not in KBOT_STATUS.md (nor has a worklog, nor a row / line in state\)" }
 }
 function Test-SourceTags([string]$body, [string]$file, [bool]$needIntro) {
     $lines = $body -split "`r?`n"

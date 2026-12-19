@@ -4,7 +4,7 @@ The routes of the DDF signing flow for DDFs created in K-BOT (slice 0124-03). Ru
 `ddf_flux_core.py`.
 
     GET  /api/forexe/ddf/de-semnat                      what is addressed to the logged-in user, every role
-    GET  /api/forexe/ddf/flux/comp-rol                  compartments of the unit + the compartment -> role table
+    GET  /api/forexe/ddf/flux/comp-rol                  compartments of the unit + the compartment -> role table (+ holder, variant, seal)
     PUT  /api/forexe/ddf/flux/comp-rol                  replaces the table
 
 The list spans every unit the user has in `Unitati_Utilizatori`, each read with the role the user has THERE
@@ -116,8 +116,18 @@ def get_ddf_de_semnat():
 
 
 # ---------------------------------------------------------------------------------------
-# The compartment -> role table
+# The compartment -> role table, with the signature of the holder (slice PDF01-03)
 # ---------------------------------------------------------------------------------------
+# Titular / Varianta / NumarSigiliu are the three columns sql/PDF01-03 adds: who signs, which graphic (1 = whole graphic,
+# 2 = graphic + the Adobe signature area) and the seal number; the window "Editare vizuala a semnaturii CFPP" opens from them.
+_SQL_COMP_ROL_CITIRE = "SELECT Comp, Rol, Titular, Varianta, NumarSigiliu FROM FX_DDF_COMP_ROL ORDER BY Comp"
+_SQL_COMP_ROL_INSERARE = (
+    "INSERT INTO FX_DDF_COMP_ROL (Comp, Rol, Titular, Varianta, NumarSigiliu) VALUES (%s, %s, %s, %s, %s)"
+)
+_ERR_COLOANA_LIPSA = 1054   # unknown column: the script of slice PDF01-03 was not run on this unit's database
+_MSG_COLOANE_LIPSA = "Coloanele Titular, Varianta și NumarSigiliu nu există pe această unitate (scriptul PDF01-03 nu a ajuns pe baza unității)."
+
+
 @forexe_bp.route("/api/forexe/ddf/flux/comp-rol", methods=["GET"])
 @require_session
 def get_ddf_flux_comp_rol():
@@ -128,15 +138,22 @@ def get_ddf_flux_comp_rol():
     conn = None
     try:
         conn = get_kbot_connection(db_name)
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         if not are_comp_rol(cursor, db_name):
             return json_utf8({"error": "Tabela compartiment → rol nu există pe această unitate "
                                        "(scriptul 0124 nu a ajuns pe baza unității)."}, 409)
         cursor.execute("SELECT DISTINCT Comp FROM FX_DDF WHERE COALESCE(Comp, '') <> '' ORDER BY Comp")
-        compartimente = [str(r[0]).strip() for r in cursor.fetchall()]
-        cursor.execute("SELECT Comp, Rol FROM FX_DDF_COMP_ROL ORDER BY Comp")
-        mapare = [{"comp": str(r[0]), "rol": str(r[1])} for r in cursor.fetchall()]
-        return json_utf8({"compartimente": compartimente, "mapare": mapare, "roluri": list(ROLURI_FLUX)}, 200)
+        compartimente = [str(r["Comp"]).strip() for r in cursor.fetchall()]
+        cursor.execute(_SQL_COMP_ROL_CITIRE)
+        mapare = [{"comp": str(r["Comp"]), "rol": str(r["Rol"]), "titular": str(r["Titular"] or ""),
+                   "varianta": int(r["Varianta"] or 0), "numar_sigiliu": str(r["NumarSigiliu"] or "")}
+                  for r in cursor.fetchall()]
+        return json_utf8({"compartimente": compartimente, "mapare": mapare, "roluri": list(ROLURI_FLUX), "coloane_semnatura": True}, 200)
+    except mysql.connector.Error as e:
+        if e.errno == _ERR_COLOANA_LIPSA:
+            return json_utf8({"error": _MSG_COLOANE_LIPSA}, 409)
+        logger.error("[forexe.ddf_flux] comp-rol GET: %s", e, exc_info=True)
+        return json_utf8({"error": f"Eroare la citirea tabelei compartiment → rol: {e}"}, 500)
     except Exception as e:
         logger.error("[forexe.ddf_flux] comp-rol GET: %s", e, exc_info=True)
         return json_utf8({"error": f"Eroare la citirea tabelei compartiment → rol: {e}"}, 500)
@@ -148,7 +165,9 @@ def get_ddf_flux_comp_rol():
 @forexe_bp.route("/api/forexe/ddf/flux/comp-rol", methods=["PUT"])
 @require_session
 def put_ddf_flux_comp_rol():
-    """Replaces the whole table with {"mapare": [{"comp": "...", "rol": "..."}]}. All or nothing."""
+    """Replaces the whole table with {"mapare": [{"comp", "rol", "titular", "varianta", "numar_sigiliu"}]}. All or nothing.
+
+    titular / varianta / numar_sigiliu may be empty (varianta 0 or absent = none); varianta otherwise 1 or 2."""
     if rol_sesiune() in ROLURI_RESTRANSE:
         return json_utf8({"error": "Acțiune nepermisă pentru acest rol."}, 403)
     corp = request.get_json(silent=True) or {}
@@ -157,26 +176,36 @@ def put_ddf_flux_comp_rol():
         return json_utf8({"error": "Lipsește lista «mapare»."}, 400)
     mapare, vazute = [], set()
     for rand in primite:
-        comp = str((rand or {}).get("comp") or "").strip()
-        rol = str((rand or {}).get("rol") or "").strip()
+        rand = rand or {}
+        comp = str(rand.get("comp") or "").strip()
+        rol = str(rand.get("rol") or "").strip()
+        titular = str(rand.get("titular") or "").strip()
+        numar = str(rand.get("numar_sigiliu") or "").strip()
+        varianta = rand.get("varianta") or 0
         if not comp or len(comp) > 255:
             return json_utf8({"error": "Compartiment gol sau prea lung."}, 400)
         if rol not in ROLURI_FLUX:
             return json_utf8({"error": f"Rol necunoscut pentru «{comp}»: «{rol}»."}, 400)
+        if len(titular) > 255:
+            return json_utf8({"error": f"Titularul compartimentului «{comp}» este prea lung."}, 400)
+        if len(numar) > 32:
+            return json_utf8({"error": f"Numărul sigiliului compartimentului «{comp}» este prea lung."}, 400)
+        if varianta not in (0, 1, 2):
+            return json_utf8({"error": f"Varianta compartimentului «{comp}» trebuie să fie 1 sau 2."}, 400)
         if comp.lower() in vazute:
             return json_utf8({"error": f"Compartimentul «{comp}» apare de două ori."}, 400)
         vazute.add(comp.lower())
-        mapare.append((comp, rol))
+        mapare.append((comp, rol, titular or None, varianta or None, numar or None))
     db_name = g.session.db_name
     conn = None
     try:
         conn = get_kbot_connection(db_name)
-        cursor = conn.cursor()
+        cursor = conn.cursor(dictionary=True)
         if not are_comp_rol(cursor, db_name):
             return json_utf8({"error": "Tabela compartiment → rol nu există pe această unitate."}, 409)
         cursor.execute("DELETE FROM FX_DDF_COMP_ROL")
-        for comp, rol in mapare:
-            cursor.execute("INSERT INTO FX_DDF_COMP_ROL (Comp, Rol) VALUES (%s, %s)", (comp, rol))
+        for comp, rol, titular, varianta, numar in mapare:
+            cursor.execute(_SQL_COMP_ROL_INSERARE, (comp, rol, titular, varianta, numar))
         conn.commit()
         logger.info("[forexe.ddf_flux] %s: tabela compartiment -> rol salvata (%d randuri)", db_name, len(mapare))
         return json_utf8({"randuri": len(mapare)}, 200)
@@ -186,6 +215,8 @@ def put_ddf_flux_comp_rol():
                 conn.rollback()
             except Exception:
                 logger.warning("[forexe.ddf_flux] rollback esuat dupa eroarea de mai jos", exc_info=True)
+        if isinstance(e, mysql.connector.Error) and e.errno == _ERR_COLOANA_LIPSA:
+            return json_utf8({"error": _MSG_COLOANE_LIPSA}, 409)
         logger.error("[forexe.ddf_flux] comp-rol PUT: %s", e, exc_info=True)
         return json_utf8({"error": f"Eroare la salvarea tabelei: {e}"}, 500)
     finally:

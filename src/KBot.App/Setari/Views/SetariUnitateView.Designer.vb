@@ -75,12 +75,13 @@ Partial Class SetariUnitateView
         splitUnitate.Orientation = Orientation.Horizontal
         splitUnitate.Panel1.Controls.Add(pnlDateHost)
         splitUnitate.Panel1.Controls.Add(lblDate)
-        splitUnitate.Panel1MinSize = 300
+        splitUnitate.FixedPanel = FixedPanel.Panel1
+        splitUnitate.Panel1MinSize = 230
         splitUnitate.Panel2.Controls.Add(pnlConturiHost)
         splitUnitate.Panel2.Controls.Add(lblConturi)
         splitUnitate.Panel2MinSize = 140
         splitUnitate.Size = New Size(1200, 580)
-        splitUnitate.SplitterDistance = 360
+        splitUnitate.SplitterDistance = 250
         splitUnitate.SplitterWidth = 6
         splitUnitate.TabIndex = 0
         '

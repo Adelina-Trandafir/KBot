@@ -23,6 +23,7 @@ Partial Public Class CustomPopup
 
     Private ReadOnly _inputControls As New Dictionary(Of CustomPopupItem, Control)()
     Private _fixingInput As Boolean
+    Private _inputHoverIndex As Integer = -1   ' the input row the pointer is on (-1 = none); lit like a button row
 
     ' Makes the real controls of the input items (once each; not at design time, nothing is sited there).
     Private Sub EnsureInputControls()
@@ -32,7 +33,8 @@ Partial Public Class CustomPopup
             Dim k_control As Control
             If k_item.IsCombo Then
                 ' The item's text is the pale text of the face while nothing is picked (it is not a row of the list).
-                Dim k_combo As New KBotComboBox() With {.Editable = False, .PlaceholderText = k_item.Text,
+                ' HoverLook False: the lit ROW shows the hover, the box adds no outline / face of its own.
+                Dim k_combo As New KBotComboBox() With {.Editable = False, .PlaceholderText = k_item.Text, .HoverLook = False,
                                                  .TextAlign = If(BarOnRight(), HorizontalAlignment.Right, HorizontalAlignment.Left)}
                 For Each k_row As String In k_item.ComboRows
                     k_combo.Items.Add(k_row)
@@ -48,6 +50,12 @@ Partial Public Class CustomPopup
                     .PlaceholderText = k_item.InputPlaceholder, .PlaceholderWhileFocused = True,
                     .TextAlign = If(BarOnRight(), HorizontalAlignment.Right, HorizontalAlignment.Left),
                     .MaxLength = k_item.InputMaxLength, .Text = k_item.InputText}
+                ' A text box in a popup NEVER has vertical padding: the row is only ItemHeight tall and the text must not be cut.
+                k_box.TextPadding = New Padding(k_box.TextPadding.Left, 0, k_box.TextPadding.Right, 0)
+                ' One line: a KBotTextBox is multiline by default, and a multiline editor fills the whole interior with the text at
+                ' the TOP; a single-line one is centred vertically in the box.
+                k_box.Multiline = False
+                k_box.WordWrap = False
                 Dim k_textItem As CustomPopupItem = k_item
                 AddHandler k_box.FieldKeyDown, Sub(k_s, k_e) InputKeyDown(k_textItem, k_box, k_e)
                 AddHandler k_box.TextChanged, Sub(k_s, k_e) InputTextChanged(k_textItem, k_box)
@@ -56,9 +64,69 @@ Partial Public Class CustomPopup
             k_control.Enabled = k_item.Enabled
             _inputControls(k_item) = k_control
             Controls.Add(k_control)
+            HookInputHover(k_control)
             Dim k_themed As IThemedControl = TryCast(k_control, IThemedControl)
             If k_themed IsNot Nothing Then k_themed.ApplyTheme(ThemeManager.Current)
         Next
+    End Sub
+
+    ' ---- Hover: the pointer over the combo / text box (or the air around it) lights the WHOLE row -------------------
+
+    ' The real controls are child windows: the popup gets no mouse move while the pointer is over them, so each one
+    ' (and its inner parts, also the ones added later) reports enter / leave here.
+    Private Sub HookInputHover(k_control As Control)
+        AddHandler k_control.MouseEnter, AddressOf InputControlMouseEnter
+        AddHandler k_control.MouseLeave, AddressOf InputControlMouseLeave
+        AddHandler k_control.ControlAdded, Sub(k_s, k_e) HookInputHover(k_e.Control)
+        For Each k_child As Control In k_control.Controls
+            HookInputHover(k_child)
+        Next
+    End Sub
+
+    ' The index of the input row that owns this control or one of its inner parts (-1 = none).
+    Private Function InputRowOf(k_control As Control) As Integer
+        Dim k_top As Control = k_control
+        While k_top IsNot Nothing AndAlso k_top.Parent IsNot Me
+            k_top = k_top.Parent
+        End While
+        If k_top Is Nothing Then Return -1
+        For Each k_pair As KeyValuePair(Of CustomPopupItem, Control) In _inputControls
+            If k_pair.Value Is k_top Then Return _items.IndexOf(k_pair.Key)
+        Next
+        Return -1
+    End Function
+
+    ''' <summary>Lights the input row <paramref name="k_index"/> (-1 = none) and takes the highlight off the plain rows.</summary>
+    Friend Sub SetInputHover(k_index As Integer)
+        If k_index >= 0 AndAlso (k_index >= _items.Count OrElse Not _items(k_index).IsInput OrElse Not _items(k_index).Enabled) Then
+            k_index = -1
+        End If
+        If k_index = _inputHoverIndex Then Return
+        _inputHoverIndex = k_index
+        If k_index >= 0 Then SelectedIndex = -1
+        NoteHighlightChanged()
+        Invalidate()
+        InvalidateInputControls()
+    End Sub
+
+    ' UI boundary (mouse event): logs and swallows.
+    Private Sub InputControlMouseEnter(k_sender As Object, k_e As EventArgs)
+        Try
+            Dim k_control As Control = TryCast(k_sender, Control)
+            If k_control IsNot Nothing Then SetInputHover(InputRowOf(k_control))
+        Catch ex As Exception
+            GlobalErrorLog.Write("CustomPopup.InputControlMouseEnter", ex)
+        End Try
+    End Sub
+
+    ' UI boundary (mouse event): logs and swallows. Leaving onto the popup itself is settled by OnMouseMove (the row's air
+    ' still counts); only a pointer that left the popup altogether clears the light.
+    Private Sub InputControlMouseLeave(k_sender As Object, k_e As EventArgs)
+        Try
+            If Not ClientRectangle.Contains(PointToClient(Cursor.Position)) Then SetInputHover(-1)
+        Catch ex As Exception
+            GlobalErrorLog.Write("CustomPopup.InputControlMouseLeave", ex)
+        End Try
     End Sub
 
     ' The height the real control of an input row wants at the popup's font (the combo forces its own).
@@ -73,8 +141,12 @@ Partial Public Class CustomPopup
         Return k_control.GetPreferredSize(Size.Empty).Height
     End Function
 
-    ''' <summary>The height of an input row: the control and a little air above and below (never under a plain row).</summary>
+    ''' <summary>
+    ''' The height of an input row: the SAME as every other element (<see cref="ItemHeight"/>). With <c>ItemHeight = 0</c>
+    ''' (from the font) it is the control and a little air above and below, never under a plain row.
+    ''' </summary>
     Friend Function InputRowHeight(k_item As CustomPopupItem) As Integer
+        If ItemHeight > 0 Then Return EffectiveRowHeight()
         Return Math.Max(EffectiveRowHeight(), InputControlHeight(k_item) + 2 * ThemeShapes.ScaleDpi(ScaleRef, InputGapLogical))
     End Function
 
@@ -94,7 +166,10 @@ Partial Public Class CustomPopup
             If Not _inputControls.TryGetValue(_items(k_i), k_control) Then Continue For
             If k_i >= _rows.Length Then Continue For
             Dim k_row As Rectangle = _rows(k_i)
-            Dim k_h As Integer = Math.Min(k_row.Height, InputControlHeight(_items(k_i)))
+            ' With a fixed ItemHeight the control fills the row minus its air (the combo never goes below one line of text).
+            Dim k_gap As Integer = ThemeShapes.ScaleDpi(ScaleRef, InputGapLogical)
+            Dim k_h As Integer = If(ItemHeight > 0, Math.Max(1, k_row.Height - 2 * k_gap),
+                                    Math.Min(k_row.Height, InputControlHeight(_items(k_i))))
             k_control.Bounds = New Rectangle(k_row.Left + k_padX + k_left, k_row.Top + (k_row.Height - k_h) \ 2 - _scroll,
                                              Math.Max(1, k_row.Width - 2 * k_padX - k_gutter), k_h)
             k_control.Visible = True
@@ -104,6 +179,8 @@ Partial Public Class CustomPopup
     ' An input row paints only its icon (the control itself is a child window, with its own pale text).
     Private Sub DrawInputRow(k_g As Graphics, k_index As Integer, k_row As Rectangle, k_padX As Integer)
         Dim k_item As CustomPopupItem = Items(k_index)
+        ' The pointer is over the control (or the air around it): the whole row is lit, like a button row.
+        If k_index = _inputHoverIndex Then FillRowHighlight(k_g, k_row)
         If IconGutter() <= 0 OrElse k_item.Image Is Nothing Then Return
         Dim k_dest As Rectangle = IconRectOf(k_row)
         KBotNavList.DrawItemImage(k_g, k_item.Image, k_dest, k_item.Enabled)

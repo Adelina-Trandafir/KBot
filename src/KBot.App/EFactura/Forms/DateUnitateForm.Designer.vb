@@ -97,13 +97,13 @@ Partial Class DateUnitateForm
         tlyCampuri.Location = New System.Drawing.Point(0, 90)
         tlyCampuri.Margin = New System.Windows.Forms.Padding(0)
         tlyCampuri.Name = "tlyCampuri"
-        tlyCampuri.Padding = New System.Windows.Forms.Padding(16, 12, 16, 8)
+        tlyCampuri.Padding = New System.Windows.Forms.Padding(16, 6, 16, 4)
         tlyCampuri.RowCount = 6
-        tlyCampuri.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 46.0!))
-        tlyCampuri.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 46.0!))
-        tlyCampuri.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 46.0!))
-        tlyCampuri.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 46.0!))
-        tlyCampuri.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 46.0!))
+        tlyCampuri.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30.0!))
+        tlyCampuri.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30.0!))
+        tlyCampuri.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30.0!))
+        tlyCampuri.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30.0!))
+        tlyCampuri.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Absolute, 30.0!))
         tlyCampuri.RowStyles.Add(New System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100.0!))
         tlyCampuri.Size = New System.Drawing.Size(716, 318)
         tlyCampuri.TabIndex = 0
@@ -124,9 +124,9 @@ Partial Class DateUnitateForm
         pnlDenCf.Controls.Add(lblCf)
         pnlDenCf.Controls.Add(txtCf)
         pnlDenCf.Dock = System.Windows.Forms.DockStyle.Fill
-        pnlDenCf.Margin = New System.Windows.Forms.Padding(0)
+        pnlDenCf.Margin = New System.Windows.Forms.Padding(0, 2, 0, 2)
         pnlDenCf.Name = "pnlDenCf"
-        pnlDenCf.Size = New System.Drawing.Size(564, 46)
+        pnlDenCf.Size = New System.Drawing.Size(564, 26)
         pnlDenCf.TabIndex = 1
         '
         ' txtDen
@@ -136,7 +136,8 @@ Partial Class DateUnitateForm
         txtDen.Location = New System.Drawing.Point(0, 0)
         txtDen.MaxLength = 255
         txtDen.Name = "txtDen"
-        txtDen.Size = New System.Drawing.Size(244, 46)
+        txtDen.TextPadding = New System.Windows.Forms.Padding(12, 0, 12, 0)
+        txtDen.Size = New System.Drawing.Size(244, 26)
         txtDen.TabIndex = 0
         tips.SetToolTipText(txtDen, "Denumirea unității, așa cum merge în factură.")
         '
@@ -145,7 +146,7 @@ Partial Class DateUnitateForm
         lblCf.Dock = System.Windows.Forms.DockStyle.Right
         lblCf.Name = "lblCf"
         lblCf.Padding = New System.Windows.Forms.Padding(0, 0, 10, 0)
-        lblCf.Size = New System.Drawing.Size(120, 46)
+        lblCf.Size = New System.Drawing.Size(120, 26)
         lblCf.TabIndex = 1
         lblCf.Text = "Cod fiscal *"
         lblCf.TextAlign = System.Drawing.ContentAlignment.MiddleRight
@@ -156,7 +157,8 @@ Partial Class DateUnitateForm
         txtCf.Dock = System.Windows.Forms.DockStyle.Right
         txtCf.MaxLength = 32
         txtCf.Name = "txtCf"
-        txtCf.Size = New System.Drawing.Size(200, 46)
+        txtCf.TextPadding = New System.Windows.Forms.Padding(12, 0, 12, 0)
+        txtCf.Size = New System.Drawing.Size(200, 26)
         txtCf.TabIndex = 2
         tips.SetToolTipText(txtCf, "Cifre, cu «RO» în față dacă unitatea este plătitoare de TVA (exact cum se trimite la ANAF).")
         '
@@ -174,7 +176,7 @@ Partial Class DateUnitateForm
         cmbJud.Dock = System.Windows.Forms.DockStyle.Fill
         cmbJud.Editable = True
         cmbJud.FindAsYouType = True
-        cmbJud.Margin = New System.Windows.Forms.Padding(0, 4, 0, 4)
+        cmbJud.Margin = New System.Windows.Forms.Padding(0, 2, 0, 2)
         cmbJud.Name = "cmbJud"
         cmbJud.TabIndex = 3
         tips.SetToolTipText(cmbJud, "Județul unității; în XML se trimite codul lui (de exemplu PH).")
@@ -193,9 +195,10 @@ Partial Class DateUnitateForm
         '
         txtOras.BackColor = System.Drawing.Color.Transparent
         txtOras.Dock = System.Windows.Forms.DockStyle.Fill
-        txtOras.Margin = New System.Windows.Forms.Padding(0, 4, 0, 4)
+        txtOras.Margin = New System.Windows.Forms.Padding(0, 2, 0, 2)
         txtOras.MaxLength = 255
         txtOras.Name = "txtOras"
+        txtOras.TextPadding = New System.Windows.Forms.Padding(12, 0, 12, 0)
         txtOras.TabIndex = 5
         '
         ' lblAdresa
@@ -212,9 +215,10 @@ Partial Class DateUnitateForm
         txtAdresa.BackColor = System.Drawing.Color.Transparent
         tlyCampuri.SetColumnSpan(txtAdresa, 3)
         txtAdresa.Dock = System.Windows.Forms.DockStyle.Fill
-        txtAdresa.Margin = New System.Windows.Forms.Padding(0, 4, 0, 4)
+        txtAdresa.Margin = New System.Windows.Forms.Padding(0, 2, 0, 2)
         txtAdresa.MaxLength = 255
         txtAdresa.Name = "txtAdresa"
+        txtAdresa.TextPadding = New System.Windows.Forms.Padding(12, 0, 12, 0)
         txtAdresa.TabIndex = 7
         '
         ' lblTel
@@ -231,9 +235,10 @@ Partial Class DateUnitateForm
         txtTel.BackColor = System.Drawing.Color.Transparent
         txtTel.Dock = System.Windows.Forms.DockStyle.Fill
         txtTel.InputMask = "0000.000.000"
-        txtTel.Margin = New System.Windows.Forms.Padding(0, 4, 0, 4)
+        txtTel.Margin = New System.Windows.Forms.Padding(0, 2, 0, 2)
         txtTel.MaxLength = 64
         txtTel.Name = "txtTel"
+        txtTel.TextPadding = New System.Windows.Forms.Padding(12, 0, 12, 0)
         txtTel.TabIndex = 9
         tips.SetToolTipText(txtTel, "Zece cifre; punctele se pun singure (de exemplu 0721.123.456). Poate rămâne gol.")
         '
@@ -251,9 +256,10 @@ Partial Class DateUnitateForm
         '
         txtMail.BackColor = System.Drawing.Color.Transparent
         txtMail.Dock = System.Windows.Forms.DockStyle.Fill
-        txtMail.Margin = New System.Windows.Forms.Padding(0, 4, 0, 4)
+        txtMail.Margin = New System.Windows.Forms.Padding(0, 2, 0, 2)
         txtMail.MaxLength = 255
         txtMail.Name = "txtMail"
+        txtMail.TextPadding = New System.Windows.Forms.Padding(12, 0, 12, 0)
         txtMail.TabIndex = 11
         '
         ' lblSerie
@@ -269,9 +275,10 @@ Partial Class DateUnitateForm
         '
         txtSerie.BackColor = System.Drawing.Color.Transparent
         txtSerie.Dock = System.Windows.Forms.DockStyle.Fill
-        txtSerie.Margin = New System.Windows.Forms.Padding(0, 4, 0, 4)
+        txtSerie.Margin = New System.Windows.Forms.Padding(0, 2, 0, 2)
         txtSerie.MaxLength = 10
         txtSerie.Name = "txtSerie"
+        txtSerie.TextPadding = New System.Windows.Forms.Padding(12, 0, 12, 0)
         txtSerie.TabIndex = 13
         tips.SetToolTipText(txtSerie, "Se pune în fața numărului fiecărei facturi (de exemplu «AB»). Poate rămâne goală. După prima factură emisă nu se mai schimbă.")
         '
@@ -289,9 +296,10 @@ Partial Class DateUnitateForm
         '
         txtNumar.BackColor = System.Drawing.Color.Transparent
         txtNumar.Dock = System.Windows.Forms.DockStyle.Fill
-        txtNumar.Margin = New System.Windows.Forms.Padding(0, 4, 0, 4)
+        txtNumar.Margin = New System.Windows.Forms.Padding(0, 2, 0, 2)
         txtNumar.MaxLength = 9
         txtNumar.Name = "txtNumar"
+        txtNumar.TextPadding = New System.Windows.Forms.Padding(12, 0, 12, 0)
         txtNumar.TabIndex = 15
         tips.SetToolTipText(txtNumar, "De aici începe numerotarea facturilor seriei. După prima factură emisă nu se mai schimbă.")
         '
@@ -299,7 +307,7 @@ Partial Class DateUnitateForm
         '
         tlyCampuri.SetColumnSpan(lblNota, 4)
         lblNota.Dock = System.Windows.Forms.DockStyle.Fill
-        lblNota.Margin = New System.Windows.Forms.Padding(0, 8, 0, 0)
+        lblNota.Margin = New System.Windows.Forms.Padding(0, 6, 0, 0)
         lblNota.Name = "lblNota"
         lblNota.TabIndex = 16
         lblNota.Text = "ATENȚIE! Orice modificare a datelor unității are efect asupra tuturor documentelor generate de aici înainte."

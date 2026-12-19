@@ -34,7 +34,7 @@ Apasă <b>«Adăugare»</b>. Seria și numărul apar cu mențiunea «provizoriu�
 
 ## Clientul
 <!-- slice: 00EF-13, 0000-58 -->
-target: FacturiForm.cmbClient
+target: FacturiForm>VanzareCumparatorPage.cmbClient
 wait: changed
 Ești în vederea <b>Cumpărător</b>. Alege <b>clientul</b> facturii din listă (tastează o parte din denumire sau din codul fiscal).<BR>
 <mark>Clientul nu e în listă? Apasă «Client nou», completează câmpurile și «Salvează clientul», apoi alege-l.</mark>
@@ -47,7 +47,7 @@ Deschide vederea <b>Conținut</b>.
 
 ## Completează linia
 <!-- slice: 00EF-13, 0000-58, 000T-13, 00EF-50, 0000-129 -->
-target: FacturiForm.gridLinii
+target: FacturiForm>VanzareContinutPage.gridLinii
 Scrie direct în <b>rândul gol</b> de la sfârșitul tabelului: <b>Conținut</b> (ce vinzi), <b>Um</b> (unitatea de măsură, din listă; implicit XPP, bucată), <b>Cant</b> (implicit 1) și <b>PU</b> (prețul). <b>Valoarea</b> se calculează singură. Sub linie apare alt rând gol, așa că poți adăuga câte linii ai nevoie; <b>«❐»</b> copiază o linie, <b>«✕»</b> o șterge. Apoi apasă «Înainte» (săgeata verde cu bară, jos în dreapta, ⇥).
 
 ## Generale
@@ -58,7 +58,7 @@ Deschide vederea <b>Generale</b>.
 
 ## Cont emitent
 <!-- slice: 00EF-13, 0000-58, 00EF-52, 0000-130 -->
-target: FacturiForm.cmbContPlata
+target: FacturiForm>VanzareGeneralePage.cmbContPlata
 wait: changed
 Alege <b>contul emitent (IBAN)</b> în care se plătește factura; implicit e cel al ultimei facturi. Poți scrie și un cont nou: se adaugă la conturile unității când salvezi factura.<BR>
 <mark>Aici verifici și data facturii, comentariile și referința comenzii (opționale).</mark>

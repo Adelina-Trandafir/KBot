@@ -29,42 +29,20 @@ Partial Class SetariForm
         Dim KBotNavItem12 As KBotNavItem = New KBotNavItem()
         Dim KBotNavItem16 As KBotNavItem = New KBotNavItem()
         tips = New KBotToolTip(components)
-        btnClose = New Button()
         pnlRoot = New Panel()
         pnlWork = New Panel()
         viewHost = New Panel()
         navViews = New KBotNavList()
-        pnlStatus = New Panel()
-        tlyStatus = New KBotTableLayoutPanel()
-        lblStatus = New Label()
         busyBar = New KBotBusyBar()
         capBar = New KBotCaptionBar()
         pnlRoot.SuspendLayout()
         pnlWork.SuspendLayout()
         CType(navViews, ComponentModel.ISupportInitialize).BeginInit()
-        pnlStatus.SuspendLayout()
-        tlyStatus.SuspendLayout()
         SuspendLayout()
-        ' 
-        ' btnClose
-        ' 
-        btnClose.Dock = DockStyle.Fill
-        btnClose.FlatStyle = FlatStyle.Flat
-        btnClose.Font = New Font("Segoe UI", 9F)
-        btnClose.Location = New Point(1007, 12)
-        btnClose.Margin = New Padding(4, 0, 4, 0)
-        btnClose.Name = "btnClose"
-        btnClose.Size = New Size(172, 49)
-        btnClose.TabIndex = 1
-        btnClose.Text = "Închide"
-        tips.SetToolTipHeader(btnClose, "Închide")
-        tips.SetToolTipText(btnClose, "Închide fereastra de setări. Setările se salvează pe măsură ce le schimbi.")
-        btnClose.UseVisualStyleBackColor = True
         ' 
         ' pnlRoot
         ' 
         pnlRoot.Controls.Add(pnlWork)
-        pnlRoot.Controls.Add(pnlStatus)
         pnlRoot.Controls.Add(busyBar)
         pnlRoot.Controls.Add(capBar)
         pnlRoot.Dock = DockStyle.Fill
@@ -84,7 +62,7 @@ Partial Class SetariForm
         pnlWork.Margin = New Padding(4, 5, 4, 5)
         pnlWork.Name = "pnlWork"
         pnlWork.Padding = New Padding(11, 13, 11, 13)
-        pnlWork.Size = New Size(1198, 761)
+        pnlWork.Size = New Size(1198, 834)
         pnlWork.TabIndex = 0
         ' 
         ' viewHost
@@ -149,45 +127,6 @@ Partial Class SetariForm
         navViews.Size = New Size(230, 735)
         navViews.TabIndex = 0
         ' 
-        ' pnlStatus
-        ' 
-        pnlStatus.Controls.Add(tlyStatus)
-        pnlStatus.Dock = DockStyle.Bottom
-        pnlStatus.Location = New Point(0, 823)
-        pnlStatus.Margin = New Padding(4, 5, 4, 5)
-        pnlStatus.Name = "pnlStatus"
-        pnlStatus.Size = New Size(1198, 73)
-        pnlStatus.TabIndex = 1
-        pnlStatus.Tag = "Card"
-        ' 
-        ' tlyStatus
-        ' 
-        tlyStatus.ColumnCount = 2
-        tlyStatus.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyStatus.ColumnStyles.Add(New ColumnStyle(SizeType.Absolute, 180F))
-        tlyStatus.Controls.Add(lblStatus, 0, 0)
-        tlyStatus.Controls.Add(btnClose, 1, 0)
-        tlyStatus.Dock = DockStyle.Fill
-        tlyStatus.Location = New Point(0, 0)
-        tlyStatus.Margin = New Padding(0)
-        tlyStatus.Name = "tlyStatus"
-        tlyStatus.Padding = New Padding(15, 12, 15, 12)
-        tlyStatus.RowCount = 1
-        tlyStatus.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyStatus.Size = New Size(1198, 73)
-        tlyStatus.TabIndex = 0
-        ' 
-        ' lblStatus
-        ' 
-        lblStatus.AutoEllipsis = True
-        lblStatus.Dock = DockStyle.Fill
-        lblStatus.Location = New Point(19, 12)
-        lblStatus.Margin = New Padding(4, 0, 4, 0)
-        lblStatus.Name = "lblStatus"
-        lblStatus.Size = New Size(980, 49)
-        lblStatus.TabIndex = 0
-        lblStatus.TextAlign = ContentAlignment.MiddleLeft
-        ' 
         ' busyBar
         ' 
         busyBar.Dock = DockStyle.Top
@@ -232,8 +171,6 @@ Partial Class SetariForm
         pnlRoot.ResumeLayout(False)
         pnlWork.ResumeLayout(False)
         CType(navViews, ComponentModel.ISupportInitialize).EndInit()
-        pnlStatus.ResumeLayout(False)
-        tlyStatus.ResumeLayout(False)
         ResumeLayout(False)
     End Sub
 
@@ -244,8 +181,4 @@ Partial Class SetariForm
     Friend WithEvents pnlWork As Panel
     Friend WithEvents navViews As KBotNavList
     Friend WithEvents viewHost As Panel
-    Friend WithEvents pnlStatus As Panel
-    Friend WithEvents tlyStatus As KBotTableLayoutPanel
-    Friend WithEvents lblStatus As Label
-    Friend WithEvents btnClose As Button
 End Class

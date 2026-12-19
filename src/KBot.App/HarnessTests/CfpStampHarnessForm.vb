@@ -53,7 +53,7 @@ Public NotInheritable Class CfpStampHarnessForm
         Try
             SetBusy(True)
             Await p_viewer.ClearAsync()
-            Using p_dialog As New CfpStampForm(String.Empty, String.Empty, AddressOf Write)
+            Using p_dialog As New CfpSignatureForm("Unitate proba", "Rol proba", "Titular proba", 2, "000")
                 p_dialog.ShowDialog(Me)
             End Using
             If Not String.IsNullOrEmpty(p_copyPath) Then Await OpenCopyAsync()

@@ -70,7 +70,7 @@ Partial Public Class SetariAutentificareView
                 Case "COD_EXPIRAT", "COD_EPUIZAT"
                     _pending = Nothing
             End Select
-            RaiseEvent StatusChanged(ex.Message)
+            RaiseEvent StatusChanged(SetariStatus.Err(ex.Message))
         Catch ex As Exception
             GlobalErrorLog.Write(k_source, ex)
             RaiseEvent StatusChanged("Operația cu tokenul nu a reușit: " & ex.Message)

@@ -100,7 +100,8 @@ Public Class SetariUnitateView
                     If _api IsNot Nothing AndAlso IsHandleCreated Then BuildAsync()
                 Case PAGE_SEMNARE
                     If _semnare Is Nothing AndAlso _api IsNot Nothing Then
-                        _semnare = New SetariSemnareDdfView(_api, _gate)
+                        _semnare = New SetariSemnareDdfView(_api, _gate, _session)
+                        AddHandler _semnare.RibbonStateChanged, AddressOf Semnare_RibbonStateChanged
                         SetariChild.Embed(pnlSemnare, _semnare,
                                           Sub(k_text) RaiseEvent StatusChanged(k_text),
                                           Sub(k_busy) RaiseEvent BusyChanged(k_busy))
@@ -156,7 +157,7 @@ Public Class SetariUnitateView
             RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)
         Catch ex As ApiException
             GlobalErrorLog.Write("SetariUnitateView.BuildAsync", ex)
-            If Not IsDisposed Then RaiseEvent StatusChanged(ex.Message)
+            If Not IsDisposed Then RaiseEvent StatusChanged(SetariStatus.Err(ex.Message))
         Catch ex As Exception
             GlobalErrorLog.Write("SetariUnitateView.BuildAsync", ex)
             If Not IsDisposed Then RaiseEvent StatusChanged("Datele unității nu au putut fi încărcate. Detalii în jurnalul de erori.")
@@ -226,12 +227,16 @@ Public Class SetariUnitateView
 
     Public ReadOnly Property RibbonKeys As IReadOnlyList(Of String) Implements ISetariRibbon.RibbonKeys
         Get
-            Return New String() {KeyAnaf}
+            Return New String() {KeyAnaf, SetariSemnareDdfView.KeyReincarca}
         End Get
     End Property
 
     ' Only on the tab «Date unitate» and once the forms are built. «Salveaza» is dimmed while there is nothing to save.
     Public Function RibbonButtonState(k_key As String) As ViewButtonState Implements ISetariRibbon.RibbonButtonState
+        If String.Equals(k_key, SetariSemnareDdfView.KeyReincarca, StringComparison.Ordinal) Then
+            If Not pnlSemnare.Visible OrElse _semnare Is Nothing OrElse _semnare.IsDisposed Then Return ViewButtonState.Hidden
+            Return If(_semnare.CanReload, ViewButtonState.Enabled, ViewButtonState.Dimmed)
+        End If
         If Not pnlDate.Visible OrElse _date Is Nothing OrElse _conturi Is Nothing OrElse _date.IsDisposed OrElse _conturi.IsDisposed Then
             Return ViewButtonState.Hidden
         End If
@@ -255,6 +260,12 @@ Public Class SetariUnitateView
 
     Private Sub Actions_QueryState(sender As Object, e As ViewRibbonStateEventArgs) Handles _actions.QueryState
         If e.Action <> KBotRibbonAction.Save Then Return
+        If pnlSemnare.Visible Then
+            If _semnare IsNot Nothing AndAlso Not _semnare.IsDisposed Then
+                e.Show(_semnare.CanSave, "Salvează", "Scrie pe server rolurile, titularii, variantele și numerele de sigiliu alese pentru compartimente.")
+            End If
+            Return
+        End If
         If Not pnlDate.Visible OrElse _date Is Nothing OrElse _conturi Is Nothing OrElse _date.IsDisposed OrElse _conturi.IsDisposed Then Return
         e.Show(Not (_date.IsWorking OrElse _conturi.IsWorking) AndAlso (_date.IsDirty OrElse _conturi.IsDirty),
                "Salvează", "Scrie pe server datele unității și conturile ei, cele care au fost schimbate.")
@@ -263,6 +274,10 @@ Public Class SetariUnitateView
     ' UI boundary (ribbon command): the forms tell the operator what went wrong; nothing is thrown.
     Private Async Sub Actions_Save(sender As Object, e As ViewRibbonActionEventArgs) Handles _actions.SaveClicked
         Try
+            If pnlSemnare.Visible Then
+                If _semnare IsNot Nothing AndAlso Not _semnare.IsDisposed Then Await _semnare.SaveAsync().ConfigureAwait(True)
+                Return
+            End If
             If _date Is Nothing OrElse _conturi Is Nothing OrElse _date.IsDisposed OrElse _conturi.IsDisposed Then Return
             ' The data first; if that did not go through (a field is wrong), the accounts wait: the operator fixes it and presses again.
             If _date.IsDirty Then Await _date.SaveAsync().ConfigureAwait(True)
@@ -275,6 +290,10 @@ Public Class SetariUnitateView
     ' UI boundary (ribbon click): the forms tell the operator what went wrong; nothing is thrown.
     Public Async Sub RunRibbonButton(k_key As String) Implements ISetariRibbon.RunRibbonButton
         Try
+            If String.Equals(k_key, SetariSemnareDdfView.KeyReincarca, StringComparison.Ordinal) Then
+                If _semnare IsNot Nothing AndAlso Not _semnare.IsDisposed Then _semnare.Reload()
+                Return
+            End If
             If _date Is Nothing OrElse _conturi Is Nothing OrElse _date.IsDisposed OrElse _conturi.IsDisposed Then Return
             Select Case k_key
                 Case KeyAnaf
@@ -284,6 +303,15 @@ Public Class SetariUnitateView
             End Select
         Catch ex As Exception
             GlobalErrorLog.Write("SetariUnitateView.RunRibbonButton", ex)
+        End Try
+    End Sub
+
+    ' UI boundary (event of the tab): the page itself has no buttons, so its ribbon ones follow it.
+    Private Sub Semnare_RibbonStateChanged(sender As Object, e As EventArgs)
+        Try
+            RaiseEvent RibbonStateChanged(Me, EventArgs.Empty)
+        Catch ex As Exception
+            GlobalErrorLog.Write("SetariUnitateView.Semnare_RibbonStateChanged", ex)
         End Try
     End Sub
 

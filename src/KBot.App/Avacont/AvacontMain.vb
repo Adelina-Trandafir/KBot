@@ -583,6 +583,7 @@ Public Class AvacontMain
         OperatiiRibbon.KeyDeleteOperation, OperatiiRibbon.KeyDeleteDocument, OperatiiRibbon.KeyEliminaBurse,
         OpuriRibbon.KeyPrint,
         SetariJurnalView.KeyDosar, SetariJurnalView.KeyGoleste,
+        CfpSignatureForm.KeyDefault, CfpSignatureForm.KeyAdobe, SetariSemnareDdfView.KeyReincarca,
         SetariUnitateView.KeyAnaf,
         NavetaCadreForm.KeyPersoanaNoua, NavetaCadreForm.KeyNomenclatoare, NavetaCadreForm.KeyAdauga, NavetaCadreForm.KeyReincarca,
         NavetaExpenseForm.KeyCatalog, NavetaPresenceForm.KeyCauta, NavetaTariffForm.KeyCiteste,

@@ -9,6 +9,8 @@
 | [BRS0-04](../SLICE-BRS0-04-stat-burse-deschidere-fereastra.md) | Fereastra «Stat burse» cădea la deschidere (`SplitterDistance`); reparat la cele patru ferestre cu despărțitor | compilat, nerulat |
 | [BRS0-05](../SLICE-BRS0-05-stat-burse-ribbon-si-grila.md) | Anul școlar din anul de date, butoanele în ribbon, vacanțele și clasele în «Nomenclatoare», grila beneficiarilor, «Reîncarcă» în arbore. Ajutor 0000-262 | compilat, nerulat |
 | [BRS0-06](../SLICE-BRS0-06-stat-burse-ordinea-claselor.md) | Clasele din «Beneficiari» în ordinea nivelului (cu DGV0-18). Ajutor 0000-263 | compilat, nerulat |
+| [BRS0-07](../SLICE-BRS0-07-stat-burse-zile-lucratoare-cu-sarbatori.md) | Zilele lucratoare ale lunii includ sarbatorile legale; se scad doar zilele din vacantele elevului; lista sarbatorilor nu mai e necesara calculului (jurnal scris dupa fapt, 19.12.2026) | comis 18.12.2026, nerulat |
+| [BRS0-08](../SLICE-BRS0-08-kbotadmin-memento-calendar-scolar.md) | KBotAdmin: in august, o data pe zi, mesajul «Este momentul sa cautati calendarul pentru anul scolar» (jurnal scris dupa fapt, 19.12.2026) | comis 18.12.2026, nevazut pe ecran |
 
 ## Decizii (operator, 14.12.2026)
 - O ediție nouă a valorilor o publică numai Adelina (script); aplicația doar le arată.
@@ -16,7 +18,7 @@
 ## Decizii (operator, 12.12.2026)
 - Lista inițială de elevi se salvează dintr-un prim import; un beneficiar poate avea mai mulți copii.
 - Lucrează secretarul; contabilul are și el voie.
-- Zilele libere nu se numără de două ori; suma se rotunjește la leu pe fiecare lună.
+- Suma se rotunjește la leu pe fiecare lună. Zilele lucrătoare includ sărbătorile legale; se scad doar zilele din vacanțele elevului (BRS0-07, a înlocuit regula din 12.12.2026).
 - Pagina «Burse» (AV20-09 … AV20-14) și zilele libere (SC01-12) sunt testate.
 
 ## Open threads

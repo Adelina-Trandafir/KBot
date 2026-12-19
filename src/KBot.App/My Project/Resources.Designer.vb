@@ -1283,6 +1283,16 @@ Namespace My.Resources
         '''<summary>
         '''  Looks up a localized resource of type System.Drawing.Bitmap.
         '''</summary>
+        Friend ReadOnly Property reset_graphics() As System.Drawing.Bitmap
+            Get
+                Dim obj As Object = ResourceManager.GetObject("reset_graphics", resourceCulture)
+                Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+        
+        '''<summary>
+        '''  Looks up a localized resource of type System.Drawing.Bitmap.
+        '''</summary>
         Friend ReadOnly Property undo() As System.Drawing.Bitmap
             Get
                 Dim obj As Object = ResourceManager.GetObject("undo", resourceCulture)
@@ -1406,6 +1416,146 @@ Namespace My.Resources
             Get
                 Dim obj As Object = ResourceManager.GetObject("doc_semnat", resourceCulture)
                 Return CType(obj,System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property copy_element() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("copy_element", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property paste_element() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("paste_element", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property ctrl_duplicate() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("ctrl_duplicate", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property delete_element() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("delete_element", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property add_element() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("add_element", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property ctrl_text() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("ctrl_text", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property ctrl_line() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("ctrl_line", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property ctrl_triangle() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("ctrl_triangle", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property ctrl_circle() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("ctrl_circle", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property scale() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("scale", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property zoom() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("zoom", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property center() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("center", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property align_bottom() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("align_bottom", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property align_center_vertical() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("align_center_vertical", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property align_center_horizontal() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("align_center_horizontal", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property align_left() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("align_left", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property align_right() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("align_right", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property align_top() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("align_top", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property same_size_horizontal() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("same_size_horizontal", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
+            End Get
+        End Property
+
+        Friend ReadOnly Property same_size_vertical() As System.Drawing.Bitmap
+            Get
+                Dim p_object As Object = ResourceManager.GetObject("same_size_vertical", resourceCulture)
+                Return CType(p_object, System.Drawing.Bitmap)
             End Get
         End Property
 

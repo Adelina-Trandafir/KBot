@@ -526,18 +526,6 @@ Public Class SetariAplicatieView
         End Try
     End Sub
 
-    Private Sub CfpStampClick(p_sender As Object, p_event As EventArgs) Handles p_btnCfpStamp.Click
-        Try
-            Using p_dialog As New CfpStampForm(If(p_session?.NumeUnitate, String.Empty), If(p_session?.DbName, String.Empty))
-                p_dialog.ShowDialog(FindForm())
-                RaiseEvent StatusChanged(p_dialog.ResultMessage)
-            End Using
-        Catch p_error As Exception
-            GlobalErrorLog.Write("SetariAplicatieView.CfpStampClick", p_error)
-            RaiseEvent StatusChanged(p_error.Message)
-        End Try
-    End Sub
-
     ' Modal, owned by the settings window; the dialog writes its own stores and hands back one
     ' line for the band. Abandoned = nothing changed, and the band says nothing.
     Private Sub DeschideOptiunileGazduirii()
@@ -767,7 +755,6 @@ Public Class SetariAplicatieView
                 caption.BackColor = Color.Transparent
             Next
             ButtonStyles.ApplySecondary(btnAdobeGazduire, scheme)
-            ButtonStyles.ApplySecondary(p_btnCfpStamp, scheme)
             ButtonStyles.ApplySecondary(btnMesajeAdobe, scheme)
         Catch ex As Exception
             GlobalErrorLog.Write("SetariAplicatieView.ApplyTheme", ex)

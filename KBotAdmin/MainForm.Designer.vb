@@ -98,6 +98,10 @@ Partial Class MainForm
         Dim rtCopii As KBotRibbonTab = New KBotRibbonTab()
         Dim rtPublicare As KBotRibbonTab = New KBotRibbonTab()
         Dim rtVercon As KBotRibbonTab = New KBotRibbonTab()
+        Dim rtAplicatii As KBotRibbonTab = New KBotRibbonTab()
+        Dim rgPrograme As KBotRibbonGroup = New KBotRibbonGroup()
+        Dim rbIconManager As KBotRibbonButton = New KBotRibbonButton()
+        Dim rbXfaExtractor As KBotRibbonButton = New KBotRibbonButton()
         tips = New KBotToolTip(components)
         notify = New NotifyIcon(components)
         mnuTray = New ContextMenuStrip(components)
@@ -429,6 +433,21 @@ Partial Class MainForm
         rtPublicare.Text = "Publicare"
         rtVercon.Groups.Add(rgVercon)
         rtVercon.Text = "VERCON"
+        rbIconManager.Image = AdminIcons.Get("icon_editor")
+        rbIconManager.Key = "app-icon-manager"
+        rbIconManager.Text = "Icon Manager"
+        rbIconManager.ToolTipHeader = "Icon Manager"
+        rbIconManager.ToolTipText = "Pornește IconReader.exe din rădăcina proiectului."
+        rgPrograme.Buttons.Add(rbIconManager)
+        rbXfaExtractor.Image = AdminIcons.Get("pdf_export")
+        rbXfaExtractor.Key = "app-xfa-extractor"
+        rbXfaExtractor.Text = "XFA Extractor"
+        rbXfaExtractor.ToolTipHeader = "XFA Extractor"
+        rbXfaExtractor.ToolTipText = "Pornește PDF_XML.exe din rădăcina proiectului."
+        rgPrograme.Buttons.Add(rbXfaExtractor)
+        rgPrograme.Text = "Programe"
+        rtAplicatii.Groups.Add(rgPrograme)
+        rtAplicatii.Text = "Aplicații"
         ribbon.Dock = DockStyle.Top
         ribbon.Location = New Point(0, 44)
         fldNavLog.Caption = "Jurnal navigare"
@@ -561,6 +580,7 @@ Partial Class MainForm
         ribbon.Tabs.Add(rtCopii)
         ribbon.Tabs.Add(rtPublicare)
         ribbon.Tabs.Add(rtVercon)
+        ribbon.Tabs.Add(rtAplicatii)
         ribbon.Tooltip = tips
         '
         ' pnlStatus

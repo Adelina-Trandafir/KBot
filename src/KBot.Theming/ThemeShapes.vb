@@ -68,9 +68,17 @@ Public Module ThemeShapes
     ''' background pass fills the whole rectangle with the control's own colour, which shows as white corner squares on a grey page.
     ''' </summary>
     Public Function BackdropColor(k_ctrl As Control) As Color
+        Dim k_child As Control = k_ctrl
         Dim k_parent As Control = k_ctrl.Parent
         Do While k_parent IsNot Nothing
+            ' A container may paint more than a flat colour behind the child (a lit row of a popup).
+            Dim k_provider As IBackdropProvider = TryCast(k_parent, IBackdropProvider)
+            If k_provider IsNot Nothing Then
+                Dim k_own As Color = k_provider.BackdropColorFor(k_child)
+                If k_own.A = 255 Then Return k_own
+            End If
             If k_parent.BackColor.A = 255 Then Return k_parent.BackColor
+            k_child = k_parent
             k_parent = k_parent.Parent
         Loop
         Return ThemeManager.Current.Palette.SurfaceColor

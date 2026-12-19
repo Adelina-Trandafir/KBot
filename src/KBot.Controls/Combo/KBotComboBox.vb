@@ -1328,6 +1328,25 @@ Partial Public Class KBotComboBox
         End Set
     End Property
 
+    ''' <summary>
+    ''' False = the box draws no hover look of its own (no hover outline, no hover face): used where the row behind it shows the
+    ''' hover (the input rows of <c>CustomPopup</c>). An open list and the focus still show their outline.
+    ''' </summary>
+    <Category("K-BOT")>
+    <Description("False => caseta nu are aspect propriu la survolare (rândul din spatele ei arată hoverul).")>
+    <DefaultValue(True)>
+    Public Property HoverLook As Boolean
+        Get
+            Return _hoverLook
+        End Get
+        Set(value As Boolean)
+            If value = _hoverLook Then Return
+            _hoverLook = value
+            Invalidate()
+        End Set
+    End Property
+    Private _hoverLook As Boolean = True
+
     ' -- The effective colours (the property if it was chosen, otherwise "auto" from the theme) ---
     <Browsable(False)> <DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)>
     Public ReadOnly Property EffectiveHoverColor As Color
@@ -1564,7 +1583,7 @@ Partial Public Class KBotComboBox
                 ' With the text box showing, it repaints its own rectangle with its own
                 ' background, so a hover wash would only show as a thick frame: hover moves to
                 ' the outline instead.
-                Dim hot As Boolean = _hovered OrElse DroppedDown
+                Dim hot As Boolean = (_hoverLook AndAlso _hovered) OrElse DroppedDown
                 Dim fill As Color = If(hot AndAlso Not _edit.Visible, EffectiveHoverColor, BackColor)
                 Dim outline As Color = If(ContainsFocus OrElse (hot AndAlso _edit.Visible),
                                           ThemeManager.Current.Palette.FocusRingColor, EffectiveBorderColor)

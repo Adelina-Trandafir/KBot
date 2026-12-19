@@ -53,8 +53,17 @@ Partial Public Class CustomPopup
                     ' vede de drum: un meniu în care stânga/dreapta nu fac nimic e mai bun decât
                     ' unul în care fac altceva decât se așteaptă operatorul.
                     If NudgeSelectedSlider(-SliderKeyStep) Then Return True
+                    ' Left in a submenu goes back to its parent (only the submenu closes).
+                    If _parentPopup IsNot Nothing Then
+                        CloseWith(Nothing, -1)
+                        Return True
+                    End If
                 Case Keys.Right
                     If NudgeSelectedSlider(SliderKeyStep) Then Return True
+                    If OpensOwnSubmenu(SelectedIndex) Then
+                        OpenSubmenu(SelectedIndex, True)
+                        Return True
+                    End If
                 Case Keys.Home
                     ' Pe un cursor, Home/End sunt capetele ȘINEI, nu capetele meniului — asta
                     ' așteaptă oricine a mai folosit un cursor.
@@ -72,7 +81,7 @@ Partial Public Class CustomPopup
                     SelectEdge(False)
                     Return True
                 Case Keys.Enter, Keys.Space
-                    ActivateItem(SelectedIndex)
+                    ActivateItem(SelectedIndex, True)
                     Return True
             End Select
 
@@ -133,7 +142,7 @@ Partial Public Class CustomPopup
 
         If potriviri.Count = 0 Then Return False
         If potriviri.Count = 1 Then
-            ActivateItem(potriviri(0))
+            ActivateItem(potriviri(0), True)
             Return True
         End If
 
@@ -222,6 +231,8 @@ Partial Public Class CustomPopup
 
             Dim i As Integer = HitTest(e.Location)
             If IsSelectable(i) Then SelectedIndex = i
+            ' Over the air around a combo / text box: that row is lit too (not only while over the control itself).
+            SetInputHover(If(i >= 0 AndAlso i < Items.Count AndAlso Items(i).IsInput, i, -1))
         Catch ex As Exception
             GlobalErrorLog.Write("CustomPopup.OnMouseMove", ex)
         End Try

@@ -25,17 +25,17 @@ Partial Class SetariSemnareDdfView
         components = New ComponentModel.Container()
         Dim KBotDataColumn1 As KBotDataColumn = New KBotDataColumn()
         Dim KBotDataColumn2 As KBotDataColumn = New KBotDataColumn()
+        Dim KBotDataColumn3 As KBotDataColumn = New KBotDataColumn()
+        Dim KBotDataColumn4 As KBotDataColumn = New KBotDataColumn()
+        Dim KBotDataColumn5 As KBotDataColumn = New KBotDataColumn()
+        Dim KBotDataColumn6 As KBotDataColumn = New KBotDataColumn()
         tips = New KBotToolTip(components)
         tlyBody = New KBotTableLayoutPanel()
         lblTitlu = New Label()
         lblHint = New Label()
         grila = New KBotDataView()
-        tlyButoane = New KBotTableLayoutPanel()
-        btnReincarca = New Button()
-        btnSalveaza = New Button()
         tlyBody.SuspendLayout()
         CType(grila, ComponentModel.ISupportInitialize).BeginInit()
-        tlyButoane.SuspendLayout()
         SuspendLayout()
         '
         ' tlyBody
@@ -45,17 +45,15 @@ Partial Class SetariSemnareDdfView
         tlyBody.Controls.Add(lblTitlu, 0, 0)
         tlyBody.Controls.Add(lblHint, 0, 1)
         tlyBody.Controls.Add(grila, 0, 2)
-        tlyBody.Controls.Add(tlyButoane, 0, 3)
         tlyBody.Dock = DockStyle.Fill
         tlyBody.Location = New Point(0, 0)
         tlyBody.Margin = New Padding(0)
         tlyBody.Name = "tlyBody"
         tlyBody.Padding = New Padding(24, 18, 24, 18)
-        tlyBody.RowCount = 4
+        tlyBody.RowCount = 3
         tlyBody.RowStyles.Add(New RowStyle())
         tlyBody.RowStyles.Add(New RowStyle())
         tlyBody.RowStyles.Add(New RowStyle(SizeType.Percent, 100F))
-        tlyBody.RowStyles.Add(New RowStyle())
         tlyBody.Size = New Size(1400, 840)
         tlyBody.TabIndex = 0
         '
@@ -79,7 +77,7 @@ Partial Class SetariSemnareDdfView
         lblHint.Name = "lblHint"
         lblHint.Size = New Size(1336, 52)
         lblHint.TabIndex = 1
-        lblHint.Text = "Pentru un document de fundamentare nou, creat în K-BOT, Secțiunea A o semnează rolul ales aici pentru compartimentul documentului. Documentul apare în lista de semnat a acelui rol. Un compartiment fără rol oprește generarea documentului, cu un mesaj. Nimic nu se aplică până la «Salvează»."
+        lblHint.Text = "Pentru un document de fundamentare nou, creat în K-BOT, Secțiunea A o semnează rolul ales aici pentru compartimentul documentului. Documentul apare în lista de semnat a acelui rol. Un compartiment fără rol oprește generarea documentului, cu un mesaj. Titularul, varianta și numărul sigiliului sunt ale semnăturii CFPP a compartimentului; butonul «Macheta semnăturii…» deschide editorul ei vizual. Nimic nu se aplică până la «Salvează»."
         '
         ' grila
         '
@@ -93,7 +91,7 @@ Partial Class SetariSemnareDdfView
         KBotDataColumn1.MinWidth = 160
         KBotDataColumn1.OptionGroup = Nothing
         KBotDataColumn1.ReadOnly = True
-        KBotDataColumn1.Width = 500
+        KBotDataColumn1.Width = 340
         KBotDataColumn2.AggregateFormatString = Nothing
         KBotDataColumn2.ColumnType = KBotColumnType.Combo
         KBotDataColumn2.FormatString = Nothing
@@ -102,9 +100,49 @@ Partial Class SetariSemnareDdfView
         KBotDataColumn2.Key = "rol"
         KBotDataColumn2.MinWidth = 160
         KBotDataColumn2.OptionGroup = Nothing
-        KBotDataColumn2.Width = 320
+        KBotDataColumn2.Width = 220
+        KBotDataColumn3.AggregateFormatString = Nothing
+        KBotDataColumn3.FormatString = Nothing
+        KBotDataColumn3.HeaderText = "Titular"
+        KBotDataColumn3.HeaderTextAlign = ContentAlignment.MiddleCenter
+        KBotDataColumn3.Key = "titular"
+        KBotDataColumn3.MinWidth = 160
+        KBotDataColumn3.OptionGroup = Nothing
+        KBotDataColumn3.Width = 280
+        KBotDataColumn4.AggregateFormatString = Nothing
+        KBotDataColumn4.ColumnType = KBotColumnType.Combo
+        KBotDataColumn4.FormatString = Nothing
+        KBotDataColumn4.HeaderText = "Varianta"
+        KBotDataColumn4.HeaderTextAlign = ContentAlignment.MiddleCenter
+        KBotDataColumn4.Key = "varianta"
+        KBotDataColumn4.MinWidth = 160
+        KBotDataColumn4.OptionGroup = Nothing
+        KBotDataColumn4.Width = 300
+        KBotDataColumn5.AggregateFormatString = Nothing
+        KBotDataColumn5.FormatString = Nothing
+        KBotDataColumn5.HeaderText = "Număr sigiliu"
+        KBotDataColumn5.HeaderTextAlign = ContentAlignment.MiddleCenter
+        KBotDataColumn5.Key = "numar"
+        KBotDataColumn5.MinWidth = 100
+        KBotDataColumn5.OptionGroup = Nothing
+        KBotDataColumn5.Width = 150
+        KBotDataColumn6.AggregateFormatString = Nothing
+        KBotDataColumn6.ButtonImage = My.Resources.Resources.doc_semnat
+        KBotDataColumn6.ButtonKind = KBotButtonKind.Sync
+        KBotDataColumn6.ColumnType = KBotColumnType.Button
+        KBotDataColumn6.FormatString = Nothing
+        KBotDataColumn6.HeaderText = "Machetă"
+        KBotDataColumn6.HeaderTextAlign = ContentAlignment.MiddleCenter
+        KBotDataColumn6.Key = "macheta"
+        KBotDataColumn6.MinWidth = 60
+        KBotDataColumn6.OptionGroup = Nothing
+        KBotDataColumn6.Width = 90
         grila.Columns.Add(KBotDataColumn1)
         grila.Columns.Add(KBotDataColumn2)
+        grila.Columns.Add(KBotDataColumn3)
+        grila.Columns.Add(KBotDataColumn4)
+        grila.Columns.Add(KBotDataColumn5)
+        grila.Columns.Add(KBotDataColumn6)
         grila.Dock = DockStyle.Fill
         grila.FillColumnKey = "comp"
         grila.Location = New Point(28, 122)
@@ -112,55 +150,6 @@ Partial Class SetariSemnareDdfView
         grila.Name = "grila"
         grila.Size = New Size(1344, 640)
         grila.TabIndex = 2
-        '
-        ' tlyButoane
-        '
-        tlyButoane.AutoFitToTheme = False
-        tlyButoane.AutoSize = True
-        tlyButoane.ColumnCount = 3
-        tlyButoane.ColumnStyles.Add(New ColumnStyle())
-        tlyButoane.ColumnStyles.Add(New ColumnStyle(SizeType.Percent, 100F))
-        tlyButoane.ColumnStyles.Add(New ColumnStyle())
-        tlyButoane.Controls.Add(btnReincarca, 0, 0)
-        tlyButoane.Controls.Add(btnSalveaza, 2, 0)
-        tlyButoane.Dock = DockStyle.Top
-        tlyButoane.Location = New Point(28, 774)
-        tlyButoane.Margin = New Padding(4, 0, 4, 0)
-        tlyButoane.Name = "tlyButoane"
-        tlyButoane.RowCount = 1
-        tlyButoane.RowStyles.Add(New RowStyle())
-        tlyButoane.Size = New Size(1344, 52)
-        tlyButoane.TabIndex = 3
-        '
-        ' btnReincarca
-        '
-        btnReincarca.AutoSize = True
-        btnReincarca.FlatStyle = FlatStyle.Flat
-        btnReincarca.Location = New Point(0, 0)
-        btnReincarca.Margin = New Padding(0, 0, 6, 0)
-        btnReincarca.Name = "btnReincarca"
-        btnReincarca.Padding = New Padding(6, 3, 6, 3)
-        btnReincarca.Size = New Size(170, 46)
-        btnReincarca.TabIndex = 0
-        btnReincarca.Text = "Reîncarcă"
-        tips.SetToolTipHeader(btnReincarca, "Reîncarcă")
-        tips.SetToolTipText(btnReincarca, "Citește din nou compartimentele și rolurile de pe server." & vbLf & "Alegerile nesalvate se pierd.")
-        btnReincarca.UseVisualStyleBackColor = True
-        '
-        ' btnSalveaza
-        '
-        btnSalveaza.AutoSize = True
-        btnSalveaza.FlatStyle = FlatStyle.Flat
-        btnSalveaza.Location = New Point(1188, 0)
-        btnSalveaza.Margin = New Padding(0)
-        btnSalveaza.Name = "btnSalveaza"
-        btnSalveaza.Padding = New Padding(8, 3, 8, 3)
-        btnSalveaza.Size = New Size(156, 46)
-        btnSalveaza.TabIndex = 1
-        btnSalveaza.Text = "Salvează"
-        tips.SetToolTipHeader(btnSalveaza, "Salvează")
-        tips.SetToolTipText(btnSalveaza, "Scrie pe server rolurile alese pentru compartimente." & vbLf & "Se aplică documentelor noi, generate de acum înainte.")
-        btnSalveaza.UseVisualStyleBackColor = True
         '
         ' SetariSemnareDdfView
         '
@@ -172,8 +161,6 @@ Partial Class SetariSemnareDdfView
         tlyBody.ResumeLayout(False)
         tlyBody.PerformLayout()
         CType(grila, ComponentModel.ISupportInitialize).EndInit()
-        tlyButoane.ResumeLayout(False)
-        tlyButoane.PerformLayout()
         ResumeLayout(False)
     End Sub
 
@@ -182,7 +169,4 @@ Partial Class SetariSemnareDdfView
     Friend WithEvents lblTitlu As Label
     Friend WithEvents lblHint As Label
     Friend WithEvents grila As KBotDataView
-    Friend WithEvents tlyButoane As KBotTableLayoutPanel
-    Friend WithEvents btnReincarca As Button
-    Friend WithEvents btnSalveaza As Button
 End Class
